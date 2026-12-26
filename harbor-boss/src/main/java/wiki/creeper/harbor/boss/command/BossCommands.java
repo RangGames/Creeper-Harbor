@@ -13,7 +13,6 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -73,6 +72,7 @@ public final class BossCommands {
     // ------------------------------------------------------------------ Player commands
 
     public void registerPlayerCommands(Commands commands) {
+        var raids = new RaidEntryCommand(api, encounters, instances);
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("보스")
                         .requires(src -> src.getSender().hasPermission("harbor.boss"))
@@ -96,7 +96,8 @@ public final class BossCommands {
                         .then(
                                 Commands.literal("입장")
                                         .requires(BossCommands::isPlayer)
-                                        .then(bossArg().executes(this::enter)))
+                                        .executes(raids::show)
+                                        .then(raids.argument().executes(raids::enter)))
                         .then(
                                 Commands.literal("역할")
                                         .requires(BossCommands::isPlayer)
@@ -263,23 +264,6 @@ public final class BossCommands {
                 .deliverPending(
                         java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor()),
                         true);
-        return Command.SINGLE_SUCCESS;
-    }
-
-    private int enter(CommandContext<CommandSourceStack> ctx) {
-        Player p =
-                java.util.Objects.requireNonNull(
-                        java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor()));
-        Optional<BossDef> def = boss(ctx);
-        if (def.isEmpty()) {
-            api.messages().send(p, "boss.cmd.unknown_boss");
-            return 0;
-        }
-        InstanceManager.EnterResult r = instances.requestEntry(p, def.get().id());
-        if (r != InstanceManager.EnterResult.REQUESTED) {
-            api.messages().send(p, "boss.instance." + r.name().toLowerCase(Locale.ROOT));
-            return 0;
-        }
         return Command.SINGLE_SUCCESS;
     }
 
@@ -586,7 +570,8 @@ public final class BossCommands {
                                 c -> {
                                     try (var ps =
                                             c.prepareStatement(
-                                                    "INSERT INTO admin_log (admin, action, target, detail) VALUES (?, ?, ?, ?)")) {
+                                                    "INSERT INTO admin_log (admin, action, target,"
+                                                            + " detail) VALUES (?, ?, ?, ?)")) {
                                         ps.setString(1, admin);
                                         ps.setString(2, "boss." + action);
                                         ps.setString(3, target);

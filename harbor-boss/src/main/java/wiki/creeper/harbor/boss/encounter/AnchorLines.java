@@ -5,6 +5,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.EncounterState;
+import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.fishing.api.MinigameResult;
@@ -32,8 +33,40 @@ final class AnchorLines {
         return !s.paused() && s.inSafeZone();
     }
 
+    /** Only an active, raised rod contributes tension and advances the hook gauge. */
+    Fight.Inputs inputs(long now) {
+        int active = 0;
+        int safe = 0;
+        for (Member m : e.members.values()) {
+            TensionSession s = m.session;
+            if (s != null && m.canAct(now) && s.isActive() && !s.paused()) {
+                active++;
+                if (inSafe(s)) {
+                    safe++;
+                    m.tensionTicks++;
+                    m.activity(now);
+                    e.worldBoss.activity(m.uuid, now);
+                }
+            }
+            if (m.present() && now - m.lastActivity <= e.bb.activeWindowTicks()) m.activeTicks++;
+            if (e.def.isWorld() && m.fallenUntil >= 0 && now >= m.fallenUntil) {
+                // A world boss is fought from the player's own boat: leave them aboard.
+                m.fallenUntil = -1;
+                if (m.present()) e.send(m.uuid, "boss.fall.back");
+            }
+            if (m.reopenAt >= 0 && now >= m.reopenAt) {
+                m.reopenAt = -1;
+                open(m);
+            }
+        }
+        boolean grace = e.anchorGraceUntil >= 0 && now < e.anchorGraceUntil;
+        boolean allAbsent =
+                !e.def.isWorld() && e.members.values().stream().noneMatch(Member::present);
+        return new Fight.Inputs(safe, active, grace, allAbsent);
+    }
+
     void open(Member m) {
-        if (e.finished() || m.session != null || !m.present()) {
+        if (e.finished() || m.session != null || !m.canAct(e.mgr.now())) {
             return;
         }
         EncounterState s = e.fight.state();
@@ -41,7 +74,7 @@ final class AnchorLines {
             return;
         }
         Player p = Bukkit.getPlayer(m.uuid);
-        if (p == null) {
+        if (p == null || (AnchorDuty.requiresRod(e.def) && !AnchorDuty.hasRod(p))) {
             return;
         }
         Grade grade =

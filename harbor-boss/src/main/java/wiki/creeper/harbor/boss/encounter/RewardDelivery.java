@@ -1,23 +1,22 @@
 package wiki.creeper.harbor.boss.encounter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.boss.data.BossRepository;
 import wiki.creeper.harbor.boss.data.PendingReward;
+import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
-import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.fishing.api.CatchOptions;
-import wiki.creeper.harbor.fishing.api.CatchResult;
 
 /**
  * Delivery of pending boss rewards (docs 20 10.4 steps 4-5): puts pending rows into the inventory,
@@ -74,128 +73,144 @@ final class RewardDelivery {
         return out;
     }
 
+    // saveNow is a no-op once the transfer snapshot has been taken. Leave those rows open.
+    @SuppressWarnings(
+            "ReferenceEquality") // An old Player instance can equal a new session by UUID.
+    private boolean writable(Player player) {
+        UUID id = player.getUniqueId();
+        return player.isOnline()
+                && Bukkit.getPlayer(id) == player
+                && api.players().get(id).isPresent()
+                && !api.players().frozen(id);
+    }
+
     private void deliver(Player player, List<PendingReward> list, boolean notifyEmpty) {
-        if (!player.isOnline()) {
-            return;
-        }
+        if (!writable(player)) return;
         if (list.isEmpty()) {
-            if (notifyEmpty) {
-                api.messages().send(player, "boss.reward.nothing");
-            }
+            if (notifyEmpty) api.messages().send(player, "boss.reward.nothing");
             return;
         }
-        Set<String> done = BossItems.delivered(player);
-        List<UUID> close = new ArrayList<>();
-        List<String> marked = new ArrayList<>();
-        boolean full = false;
-        for (PendingReward r : list) {
-            if (done.contains(r.id().toString())) {
-                close.add(r.id());
-                continue;
-            }
-            List<ItemStack> stacks = build(player, r);
-            if (!fits(player, stacks)) {
-                full = true;
-                continue;
-            }
-            for (ItemStack s : stacks) {
-                var _ = ItemReceipt.insert(api.messages(), player, s);
-            }
-            marked.add(r.id().toString());
-            close.add(r.id());
+        RewardBatch batch =
+                RewardBatch.claim(list, BossItems.delivered(player), r -> grant(player, r));
+        if (batch.full()) api.messages().send(player, "boss.reward.inventory_full");
+        if (batch.unavailable() && notifyEmpty) {
+            api.messages().send(player, "boss.reward.unavailable");
         }
-        if (!marked.isEmpty()) {
-            BossItems.markDelivered(player, marked);
-        }
-        if (full) {
-            api.messages().send(player, "boss.reward.inventory_full");
-        }
-        if (!close.isEmpty()) {
-            // Save the delivered items and PDC marker first, then close the DB reward rows. In the
-            // reverse order, if the server died after closing, the inventory would roll back to
-            // before delivery and the rewards would be lost. If the save fails, the rows stay open
-            // and the next delivery handles them via the PDC marker (if in memory) or by granting
-            // again. Vanilla saveData() does not help because the Harbor save is the source of
-            // truth
-            UUID uuid = player.getUniqueId();
-            var _ =
-                    api.players()
-                            .saveNow(uuid)
-                            .thenCompose(
-                                    v ->
-                                            api.database()
-                                                    .asyncVoid(
-                                                            c ->
-                                                                    BossRepository.markDelivered(
-                                                                            c, close)))
-                            .exceptionally(
-                                    e -> {
-                                        mgr.log()
-                                                .warn(
-                                                        "보스 보상 지급 기록 실패 {}: {}",
-                                                        uuid,
-                                                        String.valueOf(e.getMessage()));
-                                        return null;
-                                    });
-        }
+        if (batch.close().isEmpty() || !writable(player)) return;
+
+        UUID uuid = player.getUniqueId();
+        var saved =
+                batch.afterSave(
+                        api.players().saveNow(uuid),
+                        ids -> api.database().asyncVoid(c -> BossRepository.markDelivered(c, ids)));
+        api.players().holdSession(uuid, saved);
+        var _ =
+                saved.exceptionally(
+                        e -> {
+                            mgr.log().warn("보스 보상 지급 기록 실패 {}: {}", uuid, e.getMessage());
+                            return null;
+                        });
     }
 
-    private List<ItemStack> build(Player player, PendingReward r) {
-        List<ItemStack> out = new ArrayList<>();
-        for (PendingReward.Entry entry : r.entries()) {
-            try {
+    /** Validate the entire row and reserve enough room before firing any catch events. */
+    private RewardBatch.Result grant(Player player, PendingReward row) {
+        if (!writable(player) || !row.player().equals(player.getUniqueId())) {
+            return RewardBatch.Result.UNAVAILABLE;
+        }
+        var inventory = player.getInventory();
+        List<ItemStack> stacks = new ArrayList<>();
+        List<FishDef> fish = new ArrayList<>();
+        long slots = 0;
+        try {
+            for (PendingReward.Entry entry : row.entries()) {
+                if (entry.count() < 1 || entry.id() == null) {
+                    throw new IllegalArgumentException("Invalid reward entry " + entry);
+                }
                 if ("fish".equals(entry.type())) {
-                    BossBalance bb = mgr.balance();
-                    Optional<CatchResult> fish =
-                            mgr.fishing()
-                                    .createCatch(
-                                            player,
-                                            new FishId(HarborId.parse(entry.id())),
-                                            new CatchOptions(
-                                                    bb.captureQualityStars(),
-                                                    bb.captureLuck(),
-                                                    true));
-                    fish.map(CatchResult::stack)
-                            .ifPresent(
-                                    s -> {
-                                        if (s != null) {
-                                            out.add(s);
-                                        }
-                                    });
-                    continue;
+                    if (entry.count() != 1)
+                        throw new IllegalArgumentException("Invalid fish count");
+                    FishId id = FishId.parse(entry.id());
+                    FishDef def =
+                            api.content()
+                                    .snapshot()
+                                    .get(FishDef.TYPE, id.id())
+                                    .orElseThrow(() -> new IllegalArgumentException(entry.id()));
+                    fish.add(def);
+                    if (!def.releaseOnly()) slots++;
+                } else if ("item".equals(entry.type())) {
+                    ItemStack stack =
+                            mgr.items()
+                                    .create(ItemId.parse(entry.id()), entry.count())
+                                    .orElseThrow(() -> new IllegalArgumentException(entry.id()));
+                    String uid = entry.uid();
+                    if (uid != null) {
+                        stack.editPersistentDataContainer(
+                                pdc ->
+                                        pdc.set(
+                                                BossItems.BOSS_UID,
+                                                org.bukkit.persistence.PersistentDataType.STRING,
+                                                uid));
+                    }
+                    int max = Math.min(inventory.getMaxStackSize(), stack.getMaxStackSize());
+                    slots += Math.ceilDiv(entry.count(), max);
+                    stacks.add(stack);
+                } else {
+                    throw new IllegalArgumentException("Unknown reward type " + entry.type());
                 }
-                Optional<ItemStack> stack =
-                        mgr.items().create(new ItemId(HarborId.parse(entry.id())), entry.count());
-                if (stack.isEmpty()) {
-                    mgr.log().warn("보상 아이템이 콘텐츠에 없습니다: {}", entry.id());
-                    continue;
-                }
-                ItemStack s = stack.get();
-                String uid = entry.uid();
-                if (uid != null) {
-                    s.editPersistentDataContainer(
-                            pdc ->
-                                    pdc.set(
-                                            BossItems.BOSS_UID,
-                                            org.bukkit.persistence.PersistentDataType.STRING,
-                                            uid));
-                }
-                out.add(s);
-            } catch (IllegalArgumentException e) {
-                mgr.log().warn("보상 항목 형식이 틀렸습니다: {}", entry);
             }
-        }
-        return out;
-    }
+            long empty =
+                    Arrays.stream(inventory.getStorageContents())
+                            .filter(s -> s == null || s.isEmpty())
+                            .count();
+            if (slots > empty) return RewardBatch.Result.FULL;
 
-    /** Whether everything fits in the inventory (judged conservatively by empty slot count). */
-    private static boolean fits(Player player, List<ItemStack> stacks) {
-        int empty = 0;
-        for (ItemStack s : player.getInventory().getStorageContents()) {
-            if (s == null || s.isEmpty()) {
-                empty++;
+            BossBalance bb = mgr.balance();
+            for (FishDef def : fish) {
+                var result =
+                        mgr.fishing()
+                                .createCatch(
+                                        player,
+                                        def.id(),
+                                        new CatchOptions(
+                                                bb.captureQualityStars(), bb.captureLuck(), true))
+                                .orElseThrow(
+                                        () -> new IllegalArgumentException(def.id().toString()));
+                ItemStack stack = result.stack();
+                if (stack != null) stacks.add(stack);
+                else if (!def.releaseOnly())
+                    throw new IllegalArgumentException(def.id().toString());
             }
+        } catch (IllegalArgumentException e) {
+            mgr.log().warn("보상 지급 보류 {}: {}", row.id(), e.getMessage());
+            return RewardBatch.Result.UNAVAILABLE;
         }
-        return empty >= stacks.size();
+        if (!writable(player)) return RewardBatch.Result.UNAVAILABLE;
+
+        // Bukkit can mutate both the input stack and the live inventory while inserting.
+        ItemStack[] before = inventory.getStorageContents();
+        for (int i = 0; i < before.length; i++) {
+            if (before[i] != null) before[i] = before[i].clone();
+        }
+        try {
+            for (ItemStack stack : stacks) {
+                if (!inventory.addItem(stack.clone()).isEmpty()) {
+                    inventory.setStorageContents(before);
+                    return RewardBatch.Result.FULL;
+                }
+            }
+            BossItems.markDelivered(player, List.of(row.id().toString()));
+        } catch (RuntimeException error) {
+            inventory.setStorageContents(before);
+            throw error;
+        }
+        for (ItemStack stack : stacks) {
+            ItemReceipt.show(
+                    api.messages(),
+                    player,
+                    "receipt.inventory",
+                    stack.effectiveName(),
+                    stack.getAmount());
+        }
+        return RewardBatch.Result.GRANTED;
     }
 }

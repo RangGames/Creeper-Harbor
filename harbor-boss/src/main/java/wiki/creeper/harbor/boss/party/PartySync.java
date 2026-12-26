@@ -85,6 +85,33 @@ public final class PartySync implements PartyManager.Replicator, Listener {
     private final Logger log;
     private final PartyManager parties;
     private final IntSupplier holdTicks;
+    private final Absences absences = new Absences();
+
+    /** The latest quit owns the only valid timeout, including while its Redis read is in flight. */
+    static final class Absences {
+        static final class Ticket {}
+
+        private final Map<UUID, Ticket> pending = new HashMap<>();
+
+        Ticket left(UUID id) {
+            Ticket ticket = new Ticket();
+            pending.put(id, ticket);
+            return ticket;
+        }
+
+        void joined(UUID id) {
+            pending.remove(id);
+        }
+
+        boolean current(UUID id, Ticket ticket) {
+            return pending.get(id) == ticket;
+        }
+
+        boolean finish(UUID id, Ticket ticket) {
+            return pending.remove(id, ticket);
+        }
+    }
+
     private final String serverId;
 
     /**
@@ -334,11 +361,13 @@ public final class PartySync implements PartyManager.Replicator, Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        absences.joined(event.getPlayer().getUniqueId());
         NAMES.put(event.getPlayer().getUniqueId(), event.getPlayer().getName());
     }
 
     @EventHandler
     public void onNetworkJoin(NetworkJoinEvent event) {
+        absences.joined(event.player());
         NAMES.put(event.player(), event.name());
     }
 
@@ -352,23 +381,27 @@ public final class PartySync implements PartyManager.Replicator, Listener {
         checkGoneLater(event.player());
     }
 
-    /** After the seat hold time, removes the player from their party if they left the network. */
+    /** A server switch fires a local quit before a later, unrelated network disconnect. */
     private void checkGoneLater(UUID uuid) {
+        var ticket = absences.left(uuid);
         var _ =
                 tasks.later(
                         holdTicks.getAsInt() + 20L,
                         () -> {
+                            if (!absences.current(uuid, ticket)) return;
                             if (Bukkit.getPlayer(uuid) != null || parties.partyOf(uuid).isEmpty()) {
+                                absences.finish(uuid, ticket);
                                 return;
                             }
                             var _ =
                                     tasks.supplyAsync(() -> onNetwork(uuid))
-                                            .thenAcceptAsync(
-                                                    online -> {
-                                                        if (!online
-                                                                && Bukkit.getPlayer(uuid) == null) {
+                                            .whenCompleteAsync(
+                                                    (online, error) -> {
+                                                        if (!absences.finish(uuid, ticket)) return;
+                                                        if (error == null
+                                                                && Boolean.FALSE.equals(online)
+                                                                && Bukkit.getPlayer(uuid) == null)
                                                             parties.dropOffline(uuid);
-                                                        }
                                                     },
                                                     tasks.main());
                         });

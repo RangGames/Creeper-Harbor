@@ -54,6 +54,24 @@ class FightTest {
         assertEquals("ready", t.getFirst().cause());
     }
 
+    @Test
+    void asynchronousLaunchPreservesIntroAndFullTimeLimit() {
+        Fight f = started();
+        now = RULES.prepareTicks() + 80L;
+        assertEquals("ready", f.allReady(now).getFirst().cause());
+        assertEquals(0, f.elapsed());
+        assertEquals(RULES.timeLimitTicks(), f.remainingTicks());
+        run(f, RULES.introTicks() - 1, Fight.Inputs.IDLE);
+        assertEquals(EncounterState.INTRO, f.state());
+        assertTrue(f.allReady(now + 20).isEmpty());
+        assertEquals(RULES.introTicks() - 1, f.elapsed());
+        run(f, 1, Fight.Inputs.IDLE);
+        assertEquals(EncounterState.HOOK, f.state());
+        run(f, (int) RULES.timeLimitTicks() - RULES.introTicks() - 1, Fight.Inputs.IDLE);
+        assertEquals(1, f.remainingTicks());
+        assertEquals("time", run(f, 1, Fight.Inputs.IDLE).getFirst().cause());
+    }
+
     private Fight hooked() {
         Fight f = started();
         f.allReady();
@@ -155,6 +173,25 @@ class FightTest {
         assertEquals(EncounterState.FINAL_TUG, f.state());
         assertEquals("tug_retry", t.getFirst().cause());
         assertEquals(new Fight.FinalTug(1, 0, 0), f.phase());
+    }
+
+    @Test
+    void continuousTugAppliesOneResultPerGameWithNoPhantomRounds() {
+        Fight f = countering();
+        assertTrue(f.tugResult(true).isEmpty());
+        f.damage(850, new ArrayList<>());
+        assertEquals("tug_failed", f.tugResult(false).getFirst().cause());
+        assertEquals(0.35, f.hpRatio(), 1e-9);
+        f.damage(200, new ArrayList<>());
+        for (int attempt = 0; attempt < 3; attempt++) {
+            List<Fight.Transition> transition = f.tugResult(false);
+            assertEquals(1, transition.size());
+            assertEquals("tug_retry", transition.getFirst().cause());
+            assertEquals(new Fight.FinalTug(1, 0, 0), f.phase());
+            assertEquals(0.15, f.hpRatio(), 1e-9);
+        }
+        assertEquals(EncounterState.CLEARED, f.tugResult(true).getFirst().to());
+        assertTrue(f.tugResult(false).isEmpty());
     }
 
     @Test

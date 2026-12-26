@@ -52,6 +52,9 @@ buttons:
   - {label: "이벤트 달력", tooltip: "<gray>주간 낚시 대회 · 해상 이벤트<newline><gray>날짜별 시간과 장소를 확인해요.", command: "달력", roles: [main], skin: beige, icon: calendar}
   - {label: "친구와 교류", tooltip: "<gray>친구 목록 · 친구 추가 · 소라톡<newline><gray>프로필 · 칭호 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [main], skin: beige, icon: social}
   - {label: "탈출", tooltip: "<gray>끼었을 때 현재 해역의 안전 지점으로 이동", command: "탈출", roles: [main], skin: beige, icon: exit}
+  - {label: "던전 · 레이드", tooltip: "<gray>가라앉은 왕궁과 군주의 분노<newline><gray>입장 조건 · 남은 횟수 · 지호 길찾기", command: "던전", roles: [main], skin: beige, icon: nautilus}
+  - {label: "동행 구하기", tooltip: "<gray>왕궁과 레이드에 함께 갈 선원을 모집하거나 참가를 신청해요.", command: "동행", roles: [main], skin: beige, icon: mail}
+  - {label: "보스 수첩", tooltip: "<gray>전투 기록과 보스 패턴을 살펴보고 갑판 회피를 연습해요.", command: "보스수첩", roles: [main], skin: beige, icon: squid}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [main], skin: green, icon: creeper}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", roles: [main], skin: slate, icon: rod}
   - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [main], skin: slate, icon: spyglass}

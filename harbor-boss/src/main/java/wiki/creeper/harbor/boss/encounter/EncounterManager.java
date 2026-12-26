@@ -1,6 +1,5 @@
 package wiki.creeper.harbor.boss.encounter;
 
-import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -21,10 +20,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.api.BossService;
-import wiki.creeper.harbor.boss.api.Contribution;
 import wiki.creeper.harbor.boss.api.EncounterInfo;
 import wiki.creeper.harbor.boss.api.EncounterState;
-import wiki.creeper.harbor.boss.api.event.BossEncounterEndEvent;
 import wiki.creeper.harbor.boss.api.event.BossPhaseChangeEvent;
 import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.boss.content.BossDef;
@@ -33,7 +30,6 @@ import wiki.creeper.harbor.boss.data.BossRepository;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.party.PartyManager;
 import wiki.creeper.harbor.common.content.type.Balance;
-import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.BossId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.PlayerComponent;
@@ -100,6 +96,10 @@ public final class EncounterManager implements BossService {
         void ended(UUID encounter, Map<UUID, String> origins, Collection<UUID> members);
 
         void quit(UUID player, UUID encounter);
+
+        boolean transferring(UUID player);
+
+        void clearRejoins(Collection<UUID> players);
     }
 
     public EncounterManager(
@@ -145,6 +145,15 @@ public final class EncounterManager implements BossService {
 
     public void setWorldHooks(@Nullable WorldHooks hooks) {
         this.worldHooks = hooks;
+    }
+
+    public boolean transferring(UUID player) {
+        InstanceHooks hooks = instanceHooks;
+        return hooks != null && hooks.transferring(player);
+    }
+
+    public void returnFromRaid(Player p) {
+        RaidRecovery.restore(this, p);
     }
 
     public void setInstanceHooks(@Nullable InstanceHooks hooks) {
@@ -263,6 +272,15 @@ public final class EncounterManager implements BossService {
         return e != null && !e.finished();
     }
 
+    /** Only a present member inside the active arena is subject to normal encounter damage. */
+    public boolean onBattlefield(Player player) {
+        Encounter e = byPlayer.get(player.getUniqueId());
+        return e != null
+                && !e.finished()
+                && e.inArena(BossItems.loc(player))
+                && e.member(player.getUniqueId()).filter(Member::present).isPresent();
+    }
+
     @Override
     public List<EncounterInfo> encounters() {
         return byId.values().stream().map(Encounter::info).toList();
@@ -274,16 +292,7 @@ public final class EncounterManager implements BossService {
 
     @Override
     public StartResult forceStart(BossId bossId, Player leader) {
-        Optional<BossDef> def = definition(bossId);
-        if (def.isEmpty()) {
-            return StartResult.UNKNOWN_BOSS;
-        }
-        if (def.get().isWorld()) {
-            return StartResult.WRONG_SERVER;
-        }
-        List<Player> party = starter.partyPlayers(leader);
-        return starter.startField(
-                def.get(), leader, party, null, EncounterStarter.FieldStart.ADMIN);
+        return starter.forceStart(bossId, leader);
     }
 
     @Override
@@ -450,90 +459,43 @@ public final class EncounterManager implements BossService {
      * taken during departure, it is refunded.
      */
     void finishEarly(Encounter e, String messageKey) {
-        rewards.refundIfTaken(e);
-        e.broadcast(messageKey);
-        e.cleanup();
-        byId.remove(e.id);
-        costs.forget(e.id);
-        releaseMembers(e);
+        if (e.finished()) return;
+        try {
+            rewards.refundIfTaken(e);
+            e.broadcast(messageKey);
+        } finally {
+            try {
+                detach(e);
+            } finally {
+                returnRaid(e);
+            }
+        }
     }
 
-    /**
-     * End (docs 20 10.4 step 6): record the result → BossEncounterEndEvent → result screen → reward
-     * transaction → remove rig and Interactions → restore the world border.
-     */
+    /** Never keep a slot or a member bound because an effect failed to close. */
+    void detach(Encounter e) {
+        try {
+            e.cleanup();
+        } catch (RuntimeException ex) {
+            log.error("보스 조우 정리 실패 {}", e.id, ex);
+        } finally {
+            byId.remove(e.id);
+            costs.forget(e.id);
+            releaseMembers(e);
+        }
+    }
+
+    void returnRaid(Encounter e) {
+        InstanceHooks hooks = instanceHooks;
+        if (hooks != null
+                && e.def.arena().mode() == BossDef.ArenaMode.INSTANCE
+                && !e.origins.isEmpty()) {
+            hooks.ended(e.id, Map.copyOf(e.origins), List.copyOf(e.origins.keySet()));
+        }
+    }
+
     void finish(Encounter e, EncounterState result, String cause) {
-        if (e.finished()) {
-            return;
-        }
-        List<Contribution> contributions = e.contributions();
-        EncounterInfo info = e.info();
-        e.fx.hud.result(result);
-        e.cleanup();
-        byId.remove(e.id);
-        costs.forget(e.id);
-        releaseMembers(e);
-        long durationMs = e.fight.elapsed() * 50L;
-        Instant endedAt = Instant.now();
-        boolean releaseOnly = false;
-        var fishId = e.def.fish();
-        if (fishId != null) {
-            releaseOnly =
-                    api.content()
-                            .snapshot()
-                            .get(FishDef.TYPE, fishId.id())
-                            .map(FishDef::releaseOnly)
-                            .orElse(false);
-        }
-        Bukkit.getPluginManager()
-                .callEvent(
-                        new BossEncounterEndEvent(
-                                info,
-                                result,
-                                e.def.type(),
-                                contributions,
-                                fishId,
-                                releaseOnly,
-                                durationMs,
-                                e.def.story()));
-        int size = contributions.size();
-        recorder.recordEnd(e, result, endedAt, durationMs, contributions);
-        // The result screen and effects are cosmetic, so an exception there must not block rewards
-        // or follow-up handling
-        try {
-            results.showResult(e, result, contributions);
-            results.playOutro(e, result);
-            ClearBonus.apply(e, result);
-        } catch (RuntimeException ex) {
-            log.error("보스 결과 연출 오류 {}", e.id, ex);
-        }
-        try {
-            rewards.settle(e, info, result, contributions, durationMs, endedAt, releaseOnly);
-        } catch (RuntimeException ex) {
-            // The instance return and world boss cleanup hooks must still run so players are not
-            // left in the arena
-            log.error("보스 보상 정산 오류 {}", e.id, ex);
-        }
-        if (e.def.isWorld()) {
-            WorldHooks hooks = worldHooks;
-            if (hooks != null) {
-                hooks.ended(info, result);
-            }
-        }
-        if (e.def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
-            InstanceHooks hooks = instanceHooks;
-            if (hooks != null) {
-                hooks.ended(e.id, e.origins, info.members());
-            }
-        }
-        log.info(
-                "보스 조우 종료 {} {} {} ({}ms, {}명, {})",
-                e.def.id(),
-                e.id,
-                result,
-                durationMs,
-                size,
-                cause);
+        results.finish(e, result, cause, recorder, worldHooks);
     }
 
     static String formatMs(long ms) {
@@ -577,6 +539,13 @@ public final class EncounterManager implements BossService {
      * server is shutting down.
      */
     public void shutdown() {
+        if (instanceHooks != null) {
+            instanceHooks.clearRejoins(
+                    byId.values().stream()
+                            .flatMap(e -> e.origins.keySet().stream())
+                            .distinct()
+                            .toList());
+        }
         for (Encounter e : List.copyOf(byId.values())) {
             if (e.def.isWorld()) {
                 // World bosses are left RUNNING for resume

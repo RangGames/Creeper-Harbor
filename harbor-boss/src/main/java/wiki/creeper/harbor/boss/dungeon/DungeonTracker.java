@@ -106,7 +106,7 @@ final class DungeonTracker {
             part = 1;
             goal =
                     msg.get(
-                            run.lastRoom() || run.chestBonus > 0
+                            run.chest != null
                                     ? "dungeon.tracker.goal.chest"
                                     : "dungeon.tracker.goal.next");
         } else {
@@ -152,8 +152,7 @@ final class DungeonTracker {
                                 msg.get(
                                         "dungeon.tracker.goal.elite",
                                         Placeholder.unparsed(
-                                                "left",
-                                                String.valueOf(Math.max(0, run.mobs.size() - 1))));
+                                                "left", String.valueOf(run.livingAdds())));
                 case TREASURE -> goal = msg.get("dungeon.tracker.goal.chest");
                 case BOSS -> {
                     var fight =
@@ -177,7 +176,9 @@ final class DungeonTracker {
                     } else {
                         goal =
                                 msg.get(
-                                        "dungeon.tracker.goal.boss_reset",
+                                        run.waitingForRod()
+                                                ? "dungeon.tracker.goal.rod_wait"
+                                                : "dungeon.tracker.goal.boss_reset",
                                         Placeholder.unparsed(
                                                 "seconds", String.valueOf(run.bossRetry)));
                     }

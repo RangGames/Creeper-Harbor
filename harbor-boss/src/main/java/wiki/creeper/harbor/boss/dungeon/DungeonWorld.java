@@ -1,14 +1,11 @@
 package wiki.creeper.harbor.boss.dungeon;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
@@ -16,17 +13,12 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Biome;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockState;
-import org.bukkit.block.structure.Mirror;
-import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.structure.Structure;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.BoundingBox;
 import org.jspecify.annotations.Nullable;
@@ -50,8 +42,7 @@ final class DungeonWorld {
             DungeonDef.Room def, Location origin, BlockVector size, List<PlacedMarker> markers) {
 
         BoundingBox box() {
-            return BoundingBox.of(
-                    origin.toVector(), origin.toVector().add(size.clone().subtract(ONE)));
+            return BoundingBox.of(origin.toVector(), origin.toVector().add(size.clone()));
         }
 
         List<Location> all(DungeonMarker.Kind kind) {
@@ -91,21 +82,30 @@ final class DungeonWorld {
     /** A marker at its world block. */
     record PlacedMarker(DungeonMarker marker, Location at) {}
 
-    private static final org.bukkit.util.Vector ONE = new org.bukkit.util.Vector(1, 1, 1);
-
-    private final Plugin plugin;
     private final Logger log;
-    private final Path structures;
-    private final Map<String, Structure> cache = new HashMap<>();
+    final RoomAssembler assembler;
+    private final java.util.Set<UUID> previewing = new java.util.HashSet<>();
 
-    DungeonWorld(Plugin plugin, Logger log, Path contentRoot) {
-        this.plugin = plugin;
+    DungeonWorld(
+            Plugin plugin,
+            Logger log,
+            Path contentRoot,
+            wiki.creeper.harbor.core.task.Tasks tasks) {
         this.log = log;
-        this.structures = contentRoot.resolve("structures");
+        assembler = new RoomAssembler(plugin, tasks, log, contentRoot.resolve("structures"));
+    }
+
+    /** Never treat the main ocean, the lobby or the raid sea as a writable dungeon. */
+    static boolean dedicated(String name) {
+        return "harbor_dungeon".equals(name) || name.matches("harbor_dungeon_[a-z0-9_]+");
     }
 
     /** Loads or creates the dungeon world (main thread). */
     @Nullable World ensure(String name) {
+        if (!dedicated(name)) {
+            log.error("던전 전용 월드가 아니므로 배치를 차단했습니다 · {}", name);
+            return null;
+        }
         World existing = Bukkit.getWorld(name);
         if (existing != null) {
             return existing;
@@ -113,6 +113,8 @@ final class DungeonWorld {
         World world =
                 new WorldCreator(name)
                         .environment(World.Environment.NORMAL)
+                        // Purpur 26.4 needs a flat delegate to run the custom noise generator.
+                        .type(org.bukkit.WorldType.FLAT)
                         .generateStructures(false)
                         .generator(new Empty())
                         .biomeProvider(new DeepOcean())
@@ -135,78 +137,26 @@ final class DungeonWorld {
         return world;
     }
 
-    /** Clears the structure cache (content reload). */
     void reload() {
-        cache.clear();
+        assembler.reload();
     }
 
-    Optional<Structure> structure(String path) {
-        Structure cached = cache.get(path);
-        if (cached != null) {
-            return Optional.of(cached);
-        }
-        Path file = structures.resolve(path + ".nbt");
-        if (!Files.isRegularFile(file)) {
-            return Optional.empty();
-        }
-        try {
-            Structure s = Bukkit.getStructureManager().loadStructure(file.toFile());
-            if (allAir(s)) {
-                log.warn("던전 구조물 {}의 블록이 모두 공기로 읽혔습니다 (팔레트 형식 확인)", path);
-                return Optional.empty();
-            }
-            cache.put(path, s);
-            return Optional.of(s);
-        } catch (IOException e) {
-            log.warn("던전 구조물 {}를 읽지 못했습니다: {}", path, String.valueOf(e.getMessage()));
-            return Optional.empty();
-        }
-    }
-
-    /** Whether every block of the first palette is air (palette keys this server cannot read). */
-    private static boolean allAir(Structure s) {
-        if (s.getPalettes().isEmpty()) {
-            return true;
-        }
-        for (BlockState state : s.getPalettes().getFirst().getBlocks()) {
-            if (!state.getType().isAir()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Places the given rooms in the cell, starting {@code x} blocks along +X from the cell origin
-     * (main thread). Rooms of a run are placed in order; a branch room is placed after the choice.
-     */
-    List<PlacedRoom> place(
-            List<DungeonDef.Room> list,
-            World world,
-            DungeonBalance b,
-            int cell,
-            int startX,
-            Random random) {
-        Location base = cellOrigin(world, b, cell);
-        List<PlacedRoom> rooms = new ArrayList<>();
-        int x = startX;
-        for (DungeonDef.Room r : list) {
-            Optional<Structure> s = structure(r.structure());
-            if (s.isEmpty()) {
-                throw new IllegalStateException("structure missing: " + r.structure());
-            }
-            BlockVector size = s.get().getSize();
-            Location origin = base.clone().add(x, 0, -Math.floorDiv(size.getBlockZ(), 2));
-            keepLoaded(world, origin, size, true);
-            int placed = place(s.get(), origin, random);
-            if (placed <= 0) {
-                throw new IllegalStateException("structure has no blocks: " + r.structure());
-            }
-            List<PlacedMarker> markers = readMarkers(origin, size, b);
-            rooms.add(new PlacedRoom(r, origin, size, markers));
-            x += size.getBlockX();
-        }
-        return rooms;
+    /** Dedicated preview cell only. A preview never owns tickets after it finishes. */
+    java.util.concurrent.CompletableFuture<List<PlacedRoom>> preview(
+            DungeonDef def, World world, DungeonBalance b) {
+        UUID id = world.getUID();
+        if (!previewing.add(id))
+            return java.util.concurrent.CompletableFuture.failedFuture(
+                    new IllegalStateException("이미 미리보기를 준비하고 있습니다"));
+        reload();
+        return assembler
+                .prepare(def)
+                .thenCompose(_ -> assembler.place(def.rooms(), world, b, b.cells(), 0, () -> true))
+                .whenComplete(
+                        (rooms, err) -> {
+                            previewing.remove(id);
+                            if (rooms != null) assembler.release(rooms);
+                        });
     }
 
     /** X offset after the rooms already placed (where the next room goes). */
@@ -218,197 +168,18 @@ final class DungeonWorld {
         return x;
     }
 
-    /** Structures of the dungeon that are missing (empty = ready). */
-    List<String> missing(DungeonDef def) {
-        List<String> out = new ArrayList<>();
-        for (DungeonDef.Room r : def.rooms()) {
-            if (structure(r.structure()).isEmpty()) {
-                out.add(r.structure());
-            }
-        }
-        return out;
-    }
-
     /** Origin of a cell (the first room's entry wall, floor foundation, cell z line). */
     static Location cellOrigin(World world, DungeonBalance b, int cell) {
         return new Location(world, 0, b.baseY(), (long) cell * b.cellSpacing());
     }
 
-    /**
-     * Places every room of the dungeon in the cell (main thread, synchronous) and reads the
-     * markers. Entities left in the cell are removed first.
-     */
-    List<PlacedRoom> build(DungeonDef def, World world, DungeonBalance b, int cell, Random random) {
-        Location base = cellOrigin(world, b, cell);
-        clearEntities(world, cellBox(def, base));
-        List<PlacedRoom> rooms = new ArrayList<>();
-        int x = 0;
-        for (DungeonDef.Room r : def.rooms()) {
-            Optional<Structure> s = structure(r.structure());
-            if (s.isEmpty()) {
-                throw new IllegalStateException("structure missing: " + r.structure());
-            }
-            BlockVector size = s.get().getSize();
-            Location origin = base.clone().add(x, 0, -Math.floorDiv(size.getBlockZ(), 2));
-            keepLoaded(world, origin, size, true);
-            int placed = place(s.get(), origin, random);
-            if (placed <= 0) {
-                throw new IllegalStateException("structure has no blocks: " + r.structure());
-            }
-            List<PlacedMarker> markers = readMarkers(origin, size, b);
-            log.info(
-                    "던전 방 {} 배치: 블록 {}개, 표식 {}개 ({}, {}, {})",
-                    r.structure(),
-                    placed,
-                    markers.size(),
-                    origin.getBlockX(),
-                    origin.getBlockY(),
-                    origin.getBlockZ());
-            rooms.add(new PlacedRoom(r, origin, size, markers));
-            x += size.getBlockX();
-        }
-        return rooms;
-    }
-
-    /**
-     * Places the structure (block updates off) and returns its block count. Block states in the
-     * .nbt palette use the 26.3 keys ("id"/"properties"); files written with the old
-     * "Name"/"Properties" keys at the current data version load as all air.
-     *
-     * @return blocks in the structure (0 = it loaded empty)
-     */
-    private static int place(Structure structure, Location origin, Random random) {
-        if (structure.getPalettes().isEmpty()) {
-            return 0;
-        }
-        // Clear the box first: placing over water left by an earlier room (cells are reused)
-        // makes vanilla waterlog fences, bars and lanterns, which then spill into dry boss halls
-        BlockVector size = structure.getSize();
-        World world = origin.getWorld();
-        for (int dy = 0; dy < size.getBlockY(); dy++) {
-            for (int dz = 0; dz < size.getBlockZ(); dz++) {
-                for (int dx = 0; dx < size.getBlockX(); dx++) {
-                    world.getBlockAt(
-                                    origin.getBlockX() + dx,
-                                    origin.getBlockY() + dy,
-                                    origin.getBlockZ() + dz)
-                            .setType(Material.AIR, false);
-                }
+    /** Only clear a party's actual rooms. Other cells and the preview stay untouched. */
+    void clearEntities(List<PlacedRoom> rooms) {
+        for (PlacedRoom room : rooms) {
+            for (Entity e : room.origin().getWorld().getNearbyEntities(room.box())) {
+                if (!(e instanceof Player)) e.remove();
             }
         }
-        structure.place(origin, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0f, random);
-        return structure.getPalettes().getFirst().getBlockCount();
-    }
-
-    /** Bounding box of all rooms of the cell (entity cleanup). */
-    BoundingBox cellBox(DungeonDef def, Location base) {
-        int width = 0;
-        int height = 0;
-        int depth = 0;
-        // Every room of the dungeon side by side: an upper bound for any random plan
-        for (DungeonDef.Room r : def.rooms()) {
-            Optional<Structure> s = structure(r.structure());
-            if (s.isPresent()) {
-                BlockVector size = s.get().getSize();
-                width += size.getBlockX();
-                height = Math.max(height, size.getBlockY());
-                depth = Math.max(depth, size.getBlockZ());
-            }
-        }
-        return new BoundingBox(
-                base.getX() - 4,
-                base.getY() - 4,
-                base.getZ() - depth / 2.0 - 4,
-                base.getX() + width + 4,
-                base.getY() + height + 4,
-                base.getZ() + depth / 2.0 + 4);
-    }
-
-    void clearEntities(World world, BoundingBox box) {
-        for (Entity e : world.getNearbyEntities(box)) {
-            if (!(e instanceof Player)) {
-                e.remove();
-            }
-        }
-    }
-
-    /** Adds or removes plugin chunk tickets over the area. */
-    void keepLoaded(World world, Location origin, BlockVector size, boolean add) {
-        int x1 = origin.getBlockX() >> 4;
-        int z1 = origin.getBlockZ() >> 4;
-        int x2 = (origin.getBlockX() + size.getBlockX()) >> 4;
-        int z2 = (origin.getBlockZ() + size.getBlockZ()) >> 4;
-        for (int cx = x1; cx <= x2; cx++) {
-            for (int cz = z1; cz <= z2; cz++) {
-                if (add) {
-                    world.addPluginChunkTicket(cx, cz, plugin);
-                } else {
-                    world.removePluginChunkTicket(cx, cz, plugin);
-                }
-            }
-        }
-    }
-
-    /**
-     * Finds the DATA structure blocks of a placed room, turns them into dungeon markers and
-     * replaces each with water (gates with the gate block). Unknown metadata is left as water too.
-     */
-    private List<PlacedMarker> readMarkers(Location origin, BlockVector size, DungeonBalance b) {
-        World world = origin.getWorld();
-        List<PlacedMarker> out = new ArrayList<>();
-        Material gate = material(b.gateBlock(), Material.IRON_BARS);
-        Material glyph = material(b.glyphIdleBlock(), Material.CHISELED_STONE_BRICKS);
-        for (int dy = 0; dy < size.getBlockY(); dy++) {
-            for (int dz = 0; dz < size.getBlockZ(); dz++) {
-                for (int dx = 0; dx < size.getBlockX(); dx++) {
-                    Block block =
-                            world.getBlockAt(
-                                    origin.getBlockX() + dx,
-                                    origin.getBlockY() + dy,
-                                    origin.getBlockZ() + dz);
-                    if (block.getType() != Material.STRUCTURE_BLOCK) {
-                        continue;
-                    }
-                    BlockState state = block.getState(false);
-                    Optional<DungeonMarker> m =
-                            state instanceof org.bukkit.block.Structure s
-                                    ? DungeonMarker.parse(s.getMetadata())
-                                    : Optional.empty();
-                    if (m.isPresent()) {
-                        out.add(new PlacedMarker(m.get(), block.getLocation()));
-                    }
-                    DungeonMarker.Kind kind =
-                            m.map(DungeonMarker::kind).orElse(DungeonMarker.Kind.AIR);
-                    switch (kind) {
-                        case GATE -> setWaterlogged(block, gate);
-                        case GLYPH -> block.setType(glyph, false);
-                        // The arena marker sits in the boss room's deck: keep the deck whole
-                        case ARENA -> block.setType(Material.SPRUCE_PLANKS, false);
-                        // A marker in the dry part of a boss hall must not leave a water source
-                        default -> block.setType(dry(block) ? Material.AIR : Material.WATER, false);
-                    }
-                }
-            }
-        }
-        return out;
-    }
-
-    /** Whether a marker block is in a dry part (the first non-marker block above it is air). */
-    private static boolean dry(Block block) {
-        Block above = block.getRelative(0, 1, 0);
-        while (above.getType() == Material.STRUCTURE_BLOCK) {
-            above = above.getRelative(0, 1, 0);
-        }
-        return above.getType().isAir();
-    }
-
-    /** Sets a block, waterlogged when the block can be. */
-    static void setWaterlogged(Block block, Material type) {
-        var data = type.createBlockData();
-        if (data instanceof org.bukkit.block.data.Waterlogged w) {
-            w.setWaterlogged(true);
-        }
-        block.setBlockData(data, false);
     }
 
     static Material material(String key, Material fallback) {

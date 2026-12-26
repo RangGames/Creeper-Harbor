@@ -3,26 +3,15 @@ package wiki.creeper.harbor.boss.dungeon;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Chest;
-import org.bukkit.entity.Drowned;
-import org.bukkit.entity.ElderGuardian;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Guardian;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.PufferFish;
-import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.boss.content.DungeonBalance;
 import wiki.creeper.harbor.boss.content.DungeonDef;
 import wiki.creeper.harbor.boss.content.DungeonDef.Objective;
@@ -31,7 +20,6 @@ import wiki.creeper.harbor.boss.dungeon.DungeonWorld.PlacedRoom;
 import wiki.creeper.harbor.boss.encounter.BossItems;
 import wiki.creeper.harbor.boss.logic.DungeonMarker;
 import wiki.creeper.harbor.boss.logic.DungeonMarker.Kind;
-import wiki.creeper.harbor.boss.logic.DungeonMarker.MobType;
 import wiki.creeper.harbor.boss.logic.GlyphSequence;
 
 /**
@@ -43,9 +31,11 @@ import wiki.creeper.harbor.boss.logic.GlyphSequence;
 final class DungeonRooms {
 
     private final DungeonManager mgr;
+    private final DungeonMobs mobs;
 
     DungeonRooms(DungeonManager mgr) {
         this.mgr = mgr;
+        this.mobs = new DungeonMobs(mgr);
     }
 
     private DungeonBalance b() {
@@ -69,7 +59,7 @@ final class DungeonRooms {
                     }
                 }
                 if (numbers.isEmpty()) {
-                    done(run);
+                    mgr.abortRoom(run);
                     return;
                 }
                 int length = DungeonVariations.glyphLength(run, numbers.size());
@@ -81,16 +71,12 @@ final class DungeonRooms {
                                         run.seed ^ (run.room * 0x9E3779B97F4A7C15L)));
                 run.retryIn = 2;
             }
-            case GUARDIANS -> {
-                run.wave = 0;
-                run.waveGap = 2;
-                // Variation: 40% of runs face one more wave
-                run.waveTotal = def.waves() + (run.random.nextDouble() < 0.4 ? 1 : 0);
-            }
-            case RINGS -> DungeonVariations.ringPlan(run, room);
-            case ELITE -> {
-                run.eliteScale = 1 + run.random.nextDouble() * 0.25;
-                startElite(run, room);
+            case GUARDIANS, ELITE -> mobs.begin(run, room);
+            case RINGS -> {
+                DungeonVariations.ringPlan(run, room);
+                if (run.ringOrder.isEmpty()) {
+                    mgr.abortRoom(run);
+                }
             }
             case BOSS -> mgr.bosses.start(run);
             case TREASURE -> done(run);
@@ -119,51 +105,7 @@ final class DungeonRooms {
                     mgr.broadcast(run, "dungeon.rings.timeout");
                 }
             }
-            case GUARDIANS -> {
-                run.mobs.removeIf(u -> !alive(run, u));
-                if (!run.mobs.isEmpty()) {
-                    return;
-                }
-                if (run.wave >= run.waveTotal) {
-                    done(run);
-                } else if (run.waveGap > 0) {
-                    run.waveGap--;
-                } else {
-                    run.wave++;
-                    spawnWave(run, room);
-                    mgr.broadcast(
-                            run,
-                            "dungeon.guardians.wave",
-                            Placeholder.unparsed("wave", String.valueOf(run.wave)),
-                            Placeholder.unparsed("waves", String.valueOf(run.waveTotal)));
-                    run.waveGap = b().waveGapSeconds();
-                }
-            }
-            case ELITE -> {
-                UUID elite = run.elite;
-                if (elite == null || !alive(run, elite)) {
-                    clearMobs(run);
-                    mgr.broadcast(run, "dungeon.elite.defeated");
-                    done(run);
-                    return;
-                }
-                DungeonDef.Elite e = room.def().elite();
-                if (e != null && e.addInterval() > 0 && run.adds < e.maxAdds()) {
-                    if (++run.addTimer >= e.addInterval()) {
-                        run.addTimer = 0;
-                        List<Location> spots = room.all(Kind.MOB);
-                        if (!spots.isEmpty()) {
-                            run.adds++;
-                            spawn(
-                                    run,
-                                    MobType.GUARDIAN,
-                                    spots.get(run.random.nextInt(spots.size())),
-                                    false);
-                            mgr.broadcast(run, "dungeon.elite.adds");
-                        }
-                    }
-                }
-            }
+            case GUARDIANS, ELITE -> mobs.second(run, room);
             default -> {
                 // explore, rings: fast()
             }
@@ -172,7 +114,11 @@ final class DungeonRooms {
 
     /** Every 5 ticks: goal and ring checks, ring guide particles, moving on to the next room. */
     void fast(DungeonRun run) {
-        List<Player> players = run.players();
+        List<Player> players =
+                run.players().stream().filter(p -> DungeonAccess.participating(run, p)).toList();
+        if (players.isEmpty()) {
+            return;
+        }
         if (run.roomCleared) {
             if (!run.lastRoom() && run.rooms.size() > run.room + 1) {
                 PlacedRoom next = run.rooms.get(run.room + 1);
@@ -266,14 +212,13 @@ final class DungeonRooms {
         if (seq == null) {
             return;
         }
-        seq.reset();
         setAllGlyphs(run, false);
         run.showing = true;
         int token = ++run.showToken;
         int reveal = b().glyphRevealTicks();
         int step = reveal + b().glyphGapTicks();
         mgr.broadcast(run, "dungeon.glyphs.watch");
-        List<Integer> order = seq.order();
+        List<Integer> order = seq.order().subList(seq.progress(), seq.order().size());
         for (int i = 0; i < order.size(); i++) {
             int glyph = order.get(i);
             long at = 20L + (long) i * step;
@@ -298,6 +243,9 @@ final class DungeonRooms {
                 () -> {
                     if (run.showToken == token) {
                         run.showing = false;
+                        for (int lit : seq.order().subList(0, seq.progress())) {
+                            setGlyph(run, lit, true);
+                        }
                         mgr.broadcast(run, "dungeon.glyphs.your_turn");
                     }
                 });
@@ -327,7 +275,7 @@ final class DungeonRooms {
                     mgr.later(
                             4L,
                             () -> {
-                                if (run.glyphs == seq && seq.lit(glyph)) {
+                                if (run.glyphs == seq && !run.showing && seq.lit(glyph)) {
                                     setGlyph(run, glyph, true);
                                 }
                             });
@@ -352,7 +300,7 @@ final class DungeonRooms {
                         run,
                         "dungeon.glyphs.wrong",
                         Placeholder.unparsed("player", player.getName()));
-                run.retryIn = b().glyphRetrySeconds();
+                run.retryIn = Math.max(1, b().glyphRetrySeconds());
             }
             case REPEAT -> {
                 // already lit
@@ -398,121 +346,32 @@ final class DungeonRooms {
 
     // ------------------------------------------------------------------ Mobs
 
-    private void spawnWave(DungeonRun run, PlacedRoom room) {
-        for (PlacedMarker m : room.markers()) {
-            if (m.marker().kind() == Kind.MOB) {
-                spawn(run, DungeonVariations.waveMob(run, m.marker().mobType()), m.at(), false);
-            }
-        }
-    }
-
-    private void startElite(DungeonRun run, PlacedRoom room) {
-        Optional<PlacedMarker> marker = room.first(Kind.ELITE);
-        Location at =
-                marker.map(PlacedMarker::at)
-                        .orElse(
-                                room.origin()
-                                        .clone()
-                                        .add(
-                                                room.size().getBlockX() / 2.0,
-                                                room.size().getBlockY() / 2.0,
-                                                room.size().getBlockZ() / 2.0));
-        MobType type = marker.map(m -> m.marker().mobType()).orElse(MobType.ELDER_GUARDIAN);
-        LivingEntity elite = spawn(run, type, at, true);
-        run.elite = elite.getUniqueId();
-        spawnWave(run, room);
-        mgr.bossbar(run, elite);
-    }
-
-    /** Spawns a dungeon mob (tagged with the run, health scaled by party size). */
-    LivingEntity spawn(DungeonRun run, MobType type, Location block, boolean elite) {
-        Location at = center(block);
-        Class<? extends LivingEntity> cls =
-                switch (type) {
-                    case GUARDIAN -> Guardian.class;
-                    case ELDER_GUARDIAN -> ElderGuardian.class;
-                    case DROWNED -> Drowned.class;
-                    case PUFFERFISH -> PufferFish.class;
-                };
-        int extra = Math.max(0, run.members.size() - 1);
-        DungeonDef.Elite e = run.current().def().elite();
-        LivingEntity mob =
-                run.world.spawn(
-                        at,
-                        cls,
-                        m -> {
-                            m.getPersistentDataContainer()
-                                    .set(
-                                            DungeonManager.RUN_KEY,
-                                            PersistentDataType.STRING,
-                                            run.id.toString());
-                            m.setPersistent(true);
-                            m.customName(
-                                    mgr.messages()
-                                            .get(
-                                                    elite
-                                                            ? "dungeon.mob.elite"
-                                                            : "dungeon.mob." + type.key()));
-                            m.setCustomNameVisible(elite);
-                            AttributeInstance hp = m.getAttribute(Attribute.MAX_HEALTH);
-                            if (hp != null) {
-                                double base = elite && e != null ? e.hp() : hp.getBaseValue();
-                                double per =
-                                        elite && e != null ? e.perPlayer() : b().mobHpPerPlayer();
-                                double scale =
-                                        (run.affix("armored") ? 1.4 : 1)
-                                                * (elite ? run.eliteScale : 1);
-                                hp.setBaseValue(Math.min(2048, base * (1 + per * extra) * scale));
-                                m.setHealth(hp.getValue());
-                            }
-                            if (m instanceof Drowned d && d.getEquipment() != null) {
-                                d.getEquipment().clear();
-                            }
-                        });
-        run.mobs.add(mob.getUniqueId());
-        run.mobHome.put(mob.getUniqueId(), at.clone());
-        List<Player> players = run.players();
-        if (mob instanceof Mob ai && !players.isEmpty()) {
-            ai.setTarget(players.get(run.random.nextInt(players.size())));
-        }
-        return mob;
-    }
-
-    private static boolean alive(DungeonRun run, UUID uuid) {
-        Entity e = run.world.getEntity(uuid);
-        return e != null && e.isValid() && !e.isDead();
-    }
-
     void clearMobs(DungeonRun run) {
-        for (UUID u : run.mobs) {
-            Entity e = run.world.getEntity(u);
-            if (e != null) {
-                e.remove();
-            }
-        }
-        run.mobs.clear();
+        mobs.clearMobs(run);
     }
 
     // ------------------------------------------------------------------ Clear
 
     /** The active room's objective is done: open the gate, or place the treasure chest. */
     void done(DungeonRun run) {
-        if (run.roomCleared) {
+        if (run.roomCleared || run.state != DungeonRun.State.RUNNING) {
             return;
         }
+        run.cancelGlyphs();
+        mgr.hideElite(run);
         run.roomCleared = true;
         run.roomsCleared++;
         PlacedRoom room = run.current();
         if (run.lastRoom()) {
-            placeChest(run, room);
-            run.chestBonus = 0;
+            run.chest = placeChest(run, room);
             mgr.broadcast(run, "dungeon.room.treasure");
             return;
         }
         if (room.def().objective().endsWithChest()) {
             // Bonus room in the middle: its chest adds to the clear reward (DungeonPaths)
-            placeChest(run, room);
-            run.chestBonus = room.def().bonus();
+            Location chest = placeChest(run, room);
+            run.chest = chest;
+            run.bonusChests.put(chest, room.def().bonus());
             mgr.broadcast(run, "dungeon.room.bonus_chest");
         }
         if (mgr.paths.afterClear(run)) {
@@ -531,11 +390,11 @@ final class DungeonRooms {
                         .clone()
                         .add(room.size().getBlockX() - 1, 3, room.size().getBlockZ() / 2.0);
         run.world.playSound(door, Sound.BLOCK_IRON_DOOR_OPEN, SoundCategory.BLOCKS, 2f, 0.6f);
-        run.world.spawnParticle(Particle.BUBBLE_COLUMN_UP, door, 40, 0.6, 1.5, 1.2, 0.1);
+        run.world.spawnParticle(Particle.BUBBLE_COLUMN_UP, door, 40, 0.6, 1.5, 1.2, 0.1, 1.0f);
         mgr.broadcast(run, "dungeon.room.cleared", Placeholder.parsed("room", room.def().name()));
     }
 
-    void placeChest(DungeonRun run, PlacedRoom room) {
+    private Location placeChest(DungeonRun run, PlacedRoom room) {
         Optional<PlacedMarker> marker = room.first(Kind.CHEST);
         Location at =
                 marker.map(PlacedMarker::at)
@@ -559,9 +418,9 @@ final class DungeonRooms {
         }
         data.setWaterlogged(true);
         at.getBlock().setBlockData(data, false);
-        run.chest = at.getBlock().getLocation();
         run.world.spawnParticle(Particle.GLOW, center(at), 30, 0.6, 0.6, 0.6, 0);
         run.world.playSound(at, Sound.BLOCK_CONDUIT_ACTIVATE, SoundCategory.BLOCKS, 2f, 1f);
+        return at.getBlock().getLocation();
     }
 
     // ------------------------------------------------------------------ Helpers

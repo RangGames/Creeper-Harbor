@@ -190,7 +190,8 @@ final class PatternTelegraphs {
         var random = e.random;
         List<Member> present = new ArrayList<>();
         for (Member m : e.members.values()) {
-            if (m.present() && Bukkit.getPlayer(m.uuid) != null) {
+            Player p = Bukkit.getPlayer(m.uuid);
+            if (m.canAct(now) && p != null && e.inArena(BossItems.loc(p))) {
                 present.add(m);
             }
         }
@@ -374,7 +375,7 @@ final class PatternTelegraphs {
                     e.fx.cancelled(t);
                 } else {
                     resolve(t, now);
-                    e.fx.resolved(t);
+                    if (!t.feint && !e.finished()) e.fx.resolved(t);
                 }
                 t.remove();
                 if (e.finished()) {
@@ -409,7 +410,7 @@ final class PatternTelegraphs {
         double core = e.bb.tuning().downCore();
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p == null || !m.present() || m.fallen(now)) {
+            if (p == null || !m.canAct(now) || !e.inArena(BossItems.loc(p))) {
                 continue;
             }
             Location loc = BossItems.loc(p);

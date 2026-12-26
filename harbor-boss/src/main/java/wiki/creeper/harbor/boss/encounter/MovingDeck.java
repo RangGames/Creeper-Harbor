@@ -10,15 +10,11 @@ import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Shulker;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -41,17 +37,12 @@ final class MovingDeck {
     /** A deck block: its corner relative to the pivot and its look. */
     private record Piece(BlockDisplay display, double x, double y, double z) {}
 
-    /** A 2×2 floor collider: the carrier's local spot (surface center) and the shulker. */
-    private record Floor(ItemDisplay carrier, Shulker shulker, double x, double y, double z) {}
-
     /** An entity carried along (local spot). */
     private record Rider(Entity entity, double x, double y, double z) {}
 
-    private static final double FLOOR_SIZE = 2.0;
-
     private final Encounter e;
     private final List<Piece> pieces = new ArrayList<>();
-    private final List<Floor> floors = new ArrayList<>();
+    private final DeckFloor floors = new DeckFloor();
     private final List<Rider> riders = new ArrayList<>();
     private final List<Map.Entry<Block, BlockData>> built = new ArrayList<>();
 
@@ -159,7 +150,14 @@ final class MovingDeck {
             for (long tile : tiles) {
                 double lx = (int) (tile >> 32) + 1 - 0.5;
                 double lz = (int) tile + 1 - 0.5;
-                spawnFloor(p, lx, surface, lz, update);
+                try {
+                    if (floors.add(p, lx, lz, update)) continue;
+                } catch (RuntimeException ex) {
+                    e.mgr.log().warn("갑판 충돌체 생성 실패", ex);
+                }
+                // The real deck has not yet been removed.
+                stopMotion(p);
+                return;
             }
         }
         // The water comes back under the display blocks
@@ -183,6 +181,7 @@ final class MovingDeck {
                                 ? new DeckMotion.Rules(0, 0, rules.periodTicks(), rules.tiltRate())
                                 : rules);
         apply(e.mgr.now(), true);
+        if (motion == null) return;
         if (raft) for (Player player : e.onlinePlayers()) showRaft(player);
         e.mgr.log()
                 .info(
@@ -197,35 +196,16 @@ final class MovingDeck {
         for (Piece piece : pieces) player.showEntity(e.mgr.plugin(), piece.display());
     }
 
-    private void spawnFloor(Location p, double lx, double ly, double lz, int update) {
-        ItemDisplay carrier =
-                e.world.spawn(
-                        p.clone().add(lx, ly - FLOOR_SIZE, lz),
-                        ItemDisplay.class,
-                        d -> {
-                            d.setPersistent(false);
-                            d.setTeleportDuration(update);
-                        });
-        Shulker shulker =
-                e.world.spawn(
-                        carrier.getLocation(),
-                        Shulker.class,
-                        s -> {
-                            s.setPersistent(false);
-                            s.setAI(false);
-                            s.setInvisible(true);
-                            s.setSilent(true);
-                            s.setInvulnerable(true);
-                            s.setGravity(false);
-                            s.setCollidable(true);
-                            s.setPeek(0);
-                            AttributeInstance scale = s.getAttribute(Attribute.SCALE);
-                            if (scale != null) {
-                                scale.setBaseValue(FLOOR_SIZE);
-                            }
-                        });
-        carrier.addPassenger(shulker);
-        floors.add(new Floor(carrier, shulker, lx, ly, lz));
+    /** Revert immediately to the built ship if its physical floor cannot follow its displays. */
+    private void stopMotion(Location p) {
+        e.mgr.log().warn("보스 {}: 이동 갑판 충돌체를 고정할 수 없어 고정 갑판으로 전환합니다", e.def.id());
+        for (Rider r : riders) {
+            if (!r.entity().isValid()) continue;
+            Location at = p.clone().add(r.x(), r.y(), r.z());
+            at.setYaw(r.entity().getLocation().getYaw());
+            var _ = r.entity().teleport(at);
+        }
+        remove();
     }
 
     /** A block whose six neighbours are all deck blocks is never seen. */
@@ -307,7 +287,7 @@ final class MovingDeck {
         if (now % e.bb.tuning().deckUpdateTicks() == 0) {
             apply(now, false);
         }
-        if (!e.catfish.enabled() && now % 2 == 0) {
+        if (motion != null && !e.catfish.enabled() && now % 2 == 0) {
             slideAndKeep(m);
         }
     }
@@ -321,27 +301,35 @@ final class MovingDeck {
         DeckMotion.Pose old = pose;
         DeckMotion.Pose next = e.catfish.enabled() ? m.raftPose(now) : m.at(now);
         if (!first && e.catfish.enabled() && old.equals(next)) return;
+        if (!e.catfish.enabled()) {
+            try {
+                if (!floors.move(next, p)) {
+                    stopMotion(p);
+                    return;
+                }
+            } catch (RuntimeException ex) {
+                e.mgr.log().warn("갑판 충돌체 이동 실패", ex);
+                stopMotion(p);
+                return;
+            }
+        }
         pose = next;
         float[] q = next.quaternion();
         Quaternionf rot = new Quaternionf(q[0], q[1], q[2], q[3]);
         for (Piece piece : pieces) {
-            double[] w = next.toWorld(piece.x(), piece.y(), piece.z());
             BlockDisplay d = piece.display();
             if (!d.isValid()) {
                 continue;
             }
+            // Every block shares the pose. Apply its quaternion directly without repeating
+            // three trigonometric rotations and allocating three arrays per block.
+            Vector3f position =
+                    rot.transform(
+                            new Vector3f((float) piece.x(), (float) piece.y(), (float) piece.z()));
+            position.y += (float) next.heave();
             d.setInterpolationDelay(0);
             d.setTransformation(
-                    new Transformation(
-                            new Vector3f((float) w[0], (float) w[1], (float) w[2]),
-                            rot,
-                            new Vector3f(1, 1, 1),
-                            new Quaternionf()));
-        }
-        for (Floor f : floors) {
-            double[] w = next.toWorld(f.x(), f.y(), f.z());
-            Location at = p.clone().add(w[0], w[1] - FLOOR_SIZE, w[2]);
-            f.carrier().teleport(at);
+                    new Transformation(position, rot, new Vector3f(1, 1, 1), new Quaternionf()));
         }
         for (Rider r : riders) {
             if (!r.entity().isValid()) {
@@ -350,7 +338,11 @@ final class MovingDeck {
             double[] w = next.toWorld(r.x(), r.y(), r.z());
             Location at = p.clone().add(w[0], w[1], w[2]);
             at.setYaw(r.entity().getLocation().getYaw());
-            r.entity().teleport(at);
+            if (!r.entity().teleport(at) && !e.catfish.enabled()) {
+                pose = old;
+                stopMotion(p);
+                return;
+            }
         }
         if (!first && !e.catfish.enabled()) {
             carryPlayers(old, next, p);
@@ -361,7 +353,7 @@ final class MovingDeck {
     private void carryPlayers(DeckMotion.Pose old, DeckMotion.Pose next, Location p) {
         double dyaw = next.yaw() - old.yaw();
         for (Player pl : e.onlinePlayers()) {
-            if (pl.getSpectatorTarget() != null) {
+            if (!e.world.equals(pl.getWorld()) || pl.isDead() || pl.getSpectatorTarget() != null) {
                 continue;
             }
             Location at = BossItems.loc(pl);
@@ -398,7 +390,7 @@ final class MovingDeck {
         double slide = e.bb.tuning().deckSlide() * Math.abs(roll);
         double[] low = pose.toWorld(Math.signum(roll), 0, 0);
         for (Player pl : e.onlinePlayers()) {
-            if (pl.getSpectatorTarget() != null) {
+            if (!e.world.equals(pl.getWorld()) || pl.isDead() || pl.getSpectatorTarget() != null) {
                 continue;
             }
             Location at = BossItems.loc(pl);
@@ -455,6 +447,14 @@ final class MovingDeck {
         Location at = BossItems.loc(pl);
         return onDeck(
                 pose.toLocal(at.getX() - p.getX(), at.getY() - p.getY(), at.getZ() - p.getZ()));
+    }
+
+    /** Unrotated block coordinates from the original ship, before the blocks became displays. */
+    boolean openColumn(int x, int z) {
+        Location p = pivot;
+        if (p == null) return false;
+        long col = column(x - p.getBlockX(), z - p.getBlockZ());
+        return footprint.contains(col) && !blocked.contains(col);
     }
 
     boolean inFootprint(double lx, double lz) {
@@ -540,43 +540,32 @@ final class MovingDeck {
      */
     void remove() {
         Location p = pivot;
+        floors.clear();
         if (p != null && motion != null) {
-            for (Player pl : e.onlinePlayers()) {
-                if (e.catfish.enabled() || !standing(pl)) {
-                    continue;
-                }
-                Location at = BossItems.loc(pl);
-                double[] local =
-                        pose.toLocal(
-                                at.getX() - p.getX(), at.getY() - p.getY(), at.getZ() - p.getZ());
-                Location to = p.clone().add(local[0], surface + 0.05, local[2]);
-                to.setYaw(at.getYaw());
-                to.setPitch(at.getPitch());
-                BossItems.teleport(pl, to);
-            }
+            // Restore the blocks before unmounting the crew. A later async teleport could
+            // otherwise race the instance return and leave a player behind.
             for (var b : built) {
-                if ((e.catfish.enabled() && b.getKey().getType() == Material.BARRIER)
-                        || b.getKey().getType() == Material.WATER
-                        || b.getKey().getType().isAir()) {
-                    b.getKey().setBlockData(b.getValue(), false);
-                }
+                b.getKey().setBlockData(b.getValue(), false);
+            }
+            for (Player pl : e.onlinePlayers()) {
+                if (e.catfish.enabled() || pl.isDead() || !standing(pl)) continue;
+                Location at = BossItems.loc(pl);
+                Location to = level(at);
+                to.setY(p.getY() + surface + 0.05);
+                var _ = pl.teleport(to);
             }
         }
         for (Piece piece : pieces) {
             piece.display().remove();
         }
-        for (Floor f : floors) {
-            f.shulker().remove();
-            f.carrier().remove();
-        }
         pieces.clear();
-        floors.clear();
         riders.clear();
         built.clear();
         footprint.clear();
         blocked.clear();
         motion = null;
         pivot = null;
+        pose = DeckMotion.Pose.REST;
     }
 
     int entityCount() {

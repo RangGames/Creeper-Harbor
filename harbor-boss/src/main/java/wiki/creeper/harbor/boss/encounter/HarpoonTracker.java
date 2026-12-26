@@ -25,13 +25,15 @@ final class HarpoonTracker {
 
     /** A tracked harpoon. */
     private static final class Harpoon {
+        final UUID encounter;
         final UUID thrower;
         final ItemDef def;
         final ItemStack stack;
         Location prev;
         int age;
 
-        Harpoon(UUID thrower, ItemDef def, ItemStack stack, Location prev) {
+        Harpoon(UUID encounter, UUID thrower, ItemDef def, ItemStack stack, Location prev) {
+            this.encounter = encounter;
             this.thrower = thrower;
             this.def = def;
             this.stack = stack;
@@ -65,6 +67,7 @@ final class HarpoonTracker {
         harpoons.put(
                 trident.getUniqueId(),
                 new Harpoon(
+                        e.id,
                         player.getUniqueId(),
                         harpoon.get(),
                         trident.getItemStack().clone(),
@@ -112,8 +115,13 @@ final class HarpoonTracker {
             if (e == null) {
                 e = worldEncounterAt(now);
             }
-            if (e == null || !now.getWorld().equals(e.world)) {
+            if (e == null
+                    || !e.id.equals(h.encounter)
+                    || !now.getWorld().equals(e.world)
+                    || !h.prev.getWorld().equals(e.world)
+                    || !e.inArena(BossItems.loc(thrower))) {
                 it.remove();
+                recoverMiss(h, trident, thrower);
                 continue;
             }
             double bestT = Double.MAX_VALUE;
@@ -143,7 +151,8 @@ final class HarpoonTracker {
                 }
             }
             // Hook phase snags on the water (proposed): a nearer snag takes the harpoon
-            HookAssist.SnagHit snag = e.assist.snagHit(h.prev, now);
+            Location from = h.prev;
+            HookAssist.SnagHit snag = e.assist.snagHit(from, now);
             h.prev = now;
             if (snag != null && snag.t() < bestT) {
                 it.remove();
@@ -155,7 +164,7 @@ final class HarpoonTracker {
                 continue;
             }
             // Signature mechanic (proposed): a harpoon into the hole the boss hides in
-            if (bestBone == null && e.mechanic.harpoonAt(thrower, now)) {
+            if (bestBone == null && e.mechanic.harpoonAt(thrower, from, now)) {
                 it.remove();
                 trident.remove();
                 if (recoverable(h)) {

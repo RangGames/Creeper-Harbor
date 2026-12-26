@@ -32,7 +32,12 @@ import wiki.creeper.harbor.core.api.PartyService;
 public final class PartyManager implements PartyService {
 
     /** One invite. */
-    private record Invite(UUID party, UUID from, long expiresAt) {}
+    public record Invite(UUID party, UUID from, long expiresAt) {
+        /** Bind a recruitment button to the original invitation, even after a re-invite. */
+        public String token() {
+            return party + "_" + expiresAt;
+        }
+    }
 
     /** One member of a shared party, in join order (role = BossRole key, null if unset). */
     public record SharedMember(UUID player, @Nullable String role, @Nullable String name) {}
@@ -109,6 +114,16 @@ public final class PartyManager implements PartyService {
         this.busy = busy;
     }
 
+    /** Includes pending dungeon entries, so they cannot overlap a raid transfer. */
+    public boolean busy(UUID player) {
+        return busy.test(player);
+    }
+
+    /** A member can be in a fight even when the party leader is not. */
+    private boolean locked(Group group) {
+        return group.members.keySet().stream().anyMatch(busy);
+    }
+
     /** Turns on network sharing (called once at startup by {@link PartySync}). */
     public void replicate(String serverId, Replicator replicator) {
         this.serverId = serverId;
@@ -160,6 +175,7 @@ public final class PartyManager implements PartyService {
         if (!g.leader.equals(leader)) {
             return Result.NOT_LEADER;
         }
+        if (locked(g)) return Result.BUSY;
         if (g.members.size() >= MAX_MEMBERS) {
             return Result.FULL;
         }
@@ -181,7 +197,7 @@ public final class PartyManager implements PartyService {
         if (invite == null) return Result.NO_INVITE;
         Group g = byId.get(invite.party());
         if (g == null || !g.leader.equals(invite.from())) return Result.NO_INVITE;
-        if (busy.test(player) || busy.test(g.leader)) {
+        if (busy.test(player) || locked(g)) {
             return Result.BUSY;
         }
         if (g.members.size() >= MAX_MEMBERS) {
@@ -190,12 +206,17 @@ public final class PartyManager implements PartyService {
         invites.remove(player);
         g.members.put(player, null);
         byPlayer.put(player, g);
+        if (g.members.size() == MAX_MEMBERS) clearInvites(g.id);
         touch(g);
         return Result.OK;
     }
 
     /** Who sent the invite (for display). */
     public Optional<UUID> inviter(UUID player, long now) {
+        return invitation(player, now).map(Invite::from);
+    }
+
+    public Optional<Invite> invitation(UUID player, long now) {
         Invite invite = invites.get(player);
         if (invite == null) return Optional.empty();
         Group g = byId.get(invite.party());
@@ -206,7 +227,7 @@ public final class PartyManager implements PartyService {
             invites.remove(player);
             return Optional.empty();
         }
-        return Optional.of(invite.from());
+        return Optional.of(invite);
     }
 
     @Override
@@ -215,7 +236,7 @@ public final class PartyManager implements PartyService {
         if (g == null) {
             return Result.NOT_IN_PARTY;
         }
-        if (busy.test(player)) {
+        if (locked(g)) {
             return Result.BUSY;
         }
         remove(g, player, true);
@@ -237,7 +258,7 @@ public final class PartyManager implements PartyService {
         if (!g.members.containsKey(target)) {
             return Result.NOT_IN_PARTY;
         }
-        if (busy.test(target)) {
+        if (locked(g)) {
             return Result.BUSY;
         }
         remove(g, target, true);
@@ -253,7 +274,7 @@ public final class PartyManager implements PartyService {
         if (!g.leader.equals(leader)) {
             return Result.NOT_LEADER;
         }
-        if (busy.test(leader)) {
+        if (locked(g)) {
             return Result.BUSY;
         }
         dissolve(g, true);
@@ -269,6 +290,7 @@ public final class PartyManager implements PartyService {
         if (!actor.equals(target) && !g.leader.equals(actor)) {
             return Result.NOT_LEADER;
         }
+        if (locked(g)) return Result.BUSY;
         g.members.put(target, role);
         touch(g);
         return Result.OK;
@@ -286,7 +308,7 @@ public final class PartyManager implements PartyService {
             return Result.NOT_LEADER;
         }
         if (leader.equals(target)) return Result.SELF;
-        if (busy.test(leader) || busy.test(target)) return Result.BUSY;
+        if (locked(g)) return Result.BUSY;
         clearInvites(g.id);
         g.leader = target;
         touch(g);
@@ -407,6 +429,7 @@ public final class PartyManager implements PartyService {
         if (!g.members.containsKey(g.leader)) {
             g.leader = g.members.keySet().iterator().next();
         }
+        if (g.members.size() >= MAX_MEMBERS) clearInvites(g.id);
         g.version = s.version();
         g.writer = s.writer();
         byId.put(g.id, g);
@@ -439,7 +462,7 @@ public final class PartyManager implements PartyService {
     public void applyInvite(UUID target, UUID party, UUID from, long expiresAt) {
         if (tombs.containsKey(party) || byPlayer.containsKey(target)) return;
         Group g = byId.get(party);
-        if (g != null && !g.leader.equals(from)) return;
+        if (g != null && (!g.leader.equals(from) || g.members.size() >= MAX_MEMBERS)) return;
         Invite existing = invites.get(target);
         if (existing == null || existing.expiresAt() < System.currentTimeMillis())
             invites.put(target, new Invite(party, from, expiresAt));

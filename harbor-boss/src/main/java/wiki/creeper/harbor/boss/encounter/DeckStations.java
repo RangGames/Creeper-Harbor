@@ -25,12 +25,10 @@ final class DeckStations {
 
     /** One damaged spot. */
     static final class RepairPoint {
-        final Location at;
         final Interaction entity;
         boolean damaged;
 
-        RepairPoint(Location at, Interaction entity) {
-            this.at = at;
+        RepairPoint(Interaction entity) {
             this.entity = entity;
         }
     }
@@ -68,7 +66,7 @@ final class DeckStations {
         for (int i = 0; i < deck.repair().size(); i++) {
             Location at = e.deck(deck.repair().get(i));
             Interaction en = spawnInteraction(at, 0.9f, 0.9f);
-            repairPoints.add(new RepairPoint(at, en));
+            repairPoints.add(new RepairPoint(en));
             e.mgr.bindClick(en, e, Encounter.ClickKind.REPAIR, i);
         }
     }
@@ -120,13 +118,14 @@ final class DeckStations {
     /** Smoke at damaged spots. */
     void smoke() {
         for (RepairPoint rp : repairPoints) {
-            if (rp.damaged) {
+            if (rp.damaged && rp.entity.isValid()) {
+                Location at = BossItems.loc(rp.entity);
                 for (Player p : e.viewers()) {
                     p.spawnParticle(
                             Particle.CAMPFIRE_COSY_SMOKE,
-                            rp.at.getX(),
-                            rp.at.getY() + 0.5,
-                            rp.at.getZ(),
+                            at.getX(),
+                            at.getY() + 0.5,
+                            at.getZ(),
                             1,
                             0.1,
                             0.1,
@@ -156,14 +155,14 @@ final class DeckStations {
     /** Right-click on the helm or a damaged spot. */
     void click(Player p, Encounter.ClickKind kind, int index) {
         Member m = e.members.get(p.getUniqueId());
-        if (m == null || !m.present()) {
+        if (m == null || !m.canAct(e.mgr.now()) || !e.inArena(BossItems.loc(p))) {
             return;
         }
         switch (kind) {
             case WHEEL -> {
                 boolean captainPresent =
                         e.members.values().stream()
-                                .anyMatch(o -> o.present() && o.role == BossRole.CAPTAIN);
+                                .anyMatch(o -> o.canAct(e.mgr.now()) && o.role == BossRole.CAPTAIN);
                 if (m.role != BossRole.CAPTAIN && captainPresent) {
                     e.send(m.uuid, "boss.wheel.captain_only");
                     return;
@@ -184,7 +183,7 @@ final class DeckStations {
      */
     void repair(Player p, Member m, int index) {
         var fight = e.fight;
-        if (!fight.state().fighting()) {
+        if (!fight.state().fighting() || !m.canAct(e.mgr.now()) || !e.inArena(BossItems.loc(p))) {
             return;
         }
         if (!e.mgr.items().isRepairKit(p.getInventory().getItemInMainHand())) {
@@ -225,7 +224,11 @@ final class DeckStations {
     /** Quartermaster ate buff food: adds nearby party members × supply_seconds to repair. */
     void supply(Player p) {
         Member m = e.members.get(p.getUniqueId());
-        if (m == null || m.role != BossRole.QUARTERMASTER || !e.fight.state().fighting()) {
+        if (m == null
+                || m.role != BossRole.QUARTERMASTER
+                || !e.fight.state().fighting()
+                || !m.canAct(e.mgr.now())
+                || !e.inArena(BossItems.loc(p))) {
             return;
         }
         Location at = BossItems.loc(p);

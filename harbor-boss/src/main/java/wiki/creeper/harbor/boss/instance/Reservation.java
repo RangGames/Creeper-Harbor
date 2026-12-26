@@ -15,6 +15,8 @@ final class Reservation {
     final UUID leader;
     final String origin;
     final Set<UUID> arrived = new LinkedHashSet<>();
+    final Set<UUID> arriving = new LinkedHashSet<>();
+    boolean failed;
     long deadline;
     boolean confirmed;
 

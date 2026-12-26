@@ -149,7 +149,8 @@ final class RoleActions {
             double range = e.bb.tuning().gunRange();
             if (p == null
                     || m == null
-                    || m.fallen(now)
+                    || !m.canAct(now)
+                    || !p.getWorld().equals(g.box.getWorld())
                     || BossItems.loc(p).distanceSquared(BossItems.loc(g.box)) > range * range) {
                 g.loader = null;
                 g.loadUntil = -1;
@@ -301,7 +302,10 @@ final class RoleActions {
     boolean throwLure(Player p) {
         Member m = e.members.get(p.getUniqueId());
         long now = e.mgr.now();
-        if (m == null || e.fight.state() != EncounterState.COUNTER || m.fallen(now)) {
+        if (m == null
+                || e.fight.state() != EncounterState.COUNTER
+                || !m.canAct(now)
+                || !e.inArena(BossItems.loc(p))) {
             return false;
         }
         boolean qmHere =

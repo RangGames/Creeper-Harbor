@@ -195,7 +195,11 @@ final class SignatureMechanic {
 
     /** Right-click on mud (or with a repair kit near broken ice). True if consumed. */
     boolean click(Player p, @Nullable Block block, @Nullable ItemStack hand) {
-        return floor.click(p, block, hand);
+        Member member = e.members.get(p.getUniqueId());
+        return member != null
+                && member.canAct(e.mgr.now())
+                && e.inArena(BossItems.loc(p))
+                && floor.click(p, block, hand);
     }
 
     // ------------------------------------------------------------------ Steering (TILT)
@@ -262,7 +266,8 @@ final class SignatureMechanic {
                 e.world.spawnParticle(
                         Particle.BUBBLE_POP, at, i == hole ? 10 : 3, 0.4, 0.1, 0.4, 0.02);
                 if (i == hole) {
-                    e.world.spawnParticle(Particle.BUBBLE_COLUMN_UP, at, 6, 0.3, 0.2, 0.3, 0.05);
+                    e.world.spawnParticle(
+                            Particle.BUBBLE_COLUMN_UP, at, 6, 0.3, 0.2, 0.3, 0.05, 1.0f);
                 }
             }
         }
@@ -280,12 +285,19 @@ final class SignatureMechanic {
             e.fight.hullDamage((int) Math.round(power(15)), tr);
             for (Player p : e.onlinePlayers()) {
                 Member m = e.members.get(p.getUniqueId());
-                if (m != null && BossItems.loc(p).distanceSquared(out) <= 16) {
+                if (m != null
+                        && m.canAct(now)
+                        && p.getWorld().equals(out.getWorld())
+                        && BossItems.loc(p).distanceSquared(out) <= 16) {
                     e.downs.knockDown(m, p);
                 }
             }
             e.handle(tr);
         }
+    }
+
+    void surfaceForTug(long now) {
+        if (hole >= 0) endHide(now);
     }
 
     private void endHide(long now) {
@@ -296,19 +308,34 @@ final class SignatureMechanic {
     }
 
     /** A harpoon flying past this spot: into the right hole drags the boss out. */
-    boolean harpoonAt(Player thrower, Location at) {
-        if (hole < 0 || kind() != BossMechanic.Kind.HIDE) {
-            return false;
-        }
+    boolean harpoonAt(Player thrower, Location from, Location at) {
+        if (hole < 0 || kind() != BossMechanic.Kind.HIDE) return false;
+        long now = e.mgr.now();
+        Member m = e.members.get(thrower.getUniqueId());
+        if (m == null || !m.canAct(now)) return false;
         List<Location> holes = points();
+        int first = -1;
+        double best = Double.POSITIVE_INFINITY;
         for (int i = 0; i < holes.size(); i++) {
             Location h = holes.get(i);
-            if (!h.getWorld().equals(at.getWorld()) || h.distanceSquared(at) > 2.6) {
-                continue;
+            if (!h.getWorld().equals(at.getWorld())) continue;
+            double t =
+                    wiki.creeper.harbor.boss.logic.Geometry.sphereHit(
+                            from.getX() - h.getX(),
+                            from.getY() - h.getY(),
+                            from.getZ() - h.getZ(),
+                            at.getX() - h.getX(),
+                            at.getY() - h.getY(),
+                            at.getZ() - h.getZ(),
+                            2.6);
+            if (t >= 0 && t < best) {
+                first = i;
+                best = t;
             }
-            long now = e.mgr.now();
-            Member m = e.members.get(thrower.getUniqueId());
-            if (i == hole) {
+        }
+        if (first >= 0) {
+            Location h = holes.get(first);
+            if (first == hole) {
                 endHide(now);
                 e.fx.feedback.bigImpact(h, 0.8);
                 BossMechanic d = def();
@@ -335,7 +362,10 @@ final class SignatureMechanic {
         Location boss = e.bossRig.location();
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p == null || !m.present() || m.fallen(now) || e.camera.watching(m.uuid)) {
+            if (p == null
+                    || !m.canAct(now)
+                    || e.camera.watching(m.uuid)
+                    || !p.getWorld().equals(boss.getWorld())) {
                 continue;
             }
             Location at = BossItems.loc(p);
@@ -379,7 +409,10 @@ final class SignatureMechanic {
         }
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p != null && BossItems.loc(p).distanceSquared(at) <= 64) {
+            if (p != null
+                    && m.present()
+                    && p.getWorld().equals(at.getWorld())
+                    && BossItems.loc(p).distanceSquared(at) <= 64) {
                 heat.computeIfPresent(
                         m.uuid, (k, v) -> Math.max(0, v - e.bb.tuning().heatFoodCool()));
             }
@@ -398,7 +431,15 @@ final class SignatureMechanic {
             if (now < nextZone) {
                 return;
             }
-            List<Player> on = e.onlinePlayers();
+            List<Player> on =
+                    e.onlinePlayers().stream()
+                            .filter(p -> e.inArena(BossItems.loc(p)))
+                            .filter(
+                                    p ->
+                                            e.member(p.getUniqueId())
+                                                    .filter(m -> m.canAct(now))
+                                                    .isPresent())
+                            .toList();
             if (on.isEmpty()) {
                 return;
             }
@@ -489,6 +530,7 @@ final class SignatureMechanic {
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p != null
+                    && m.canAct(now)
                     && p.getWorld().equals(at.getWorld())
                     && BossItems.loc(p).distanceSquared(at) <= 6.25) {
                 guard = m;

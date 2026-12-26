@@ -78,9 +78,11 @@ public final class DungeonRepository {
         }
     }
 
+    /** Async room writes may arrive out of order, including after the run ends. */
     public static void updateRoom(Connection c, UUID run, int room) throws SQLException {
         try (PreparedStatement ps =
-                c.prepareStatement("UPDATE dungeon_run SET room = ? WHERE run_id = ?")) {
+                c.prepareStatement(
+                        "UPDATE dungeon_run SET room = GREATEST(room, ?) WHERE run_id = ?")) {
             ps.setInt(1, room);
             ps.setString(2, run.toString());
             ps.executeUpdate();
@@ -101,8 +103,24 @@ public final class DungeonRepository {
             ps.setString(1, state);
             ps.setLong(2, durationMs);
             ps.setString(3, run.toString());
-            return ps.executeUpdate() == 1;
+            if (ps.executeUpdate() != 1) {
+                return false;
+            }
         }
+        // Win the state transition first. A rollback also rolls back every restored entry.
+        if ("ABORTED".equals(state)) {
+            try (PreparedStatement ps =
+                    c.prepareStatement(
+                            "UPDATE weekly_counter w JOIN dungeon_member m"
+                                    + " ON w.uuid = m.uuid AND w.season = m.season"
+                                    + " AND w.week = m.entry_week AND w.`key` = m.entry_key"
+                                    + " SET w.count = w.count - 1 WHERE m.run_id = ?"
+                                    + " AND m.entry_key <> '' AND m.rewarded = FALSE AND w.count > 0")) {
+                ps.setString(1, run.toString());
+                ps.executeUpdate();
+            }
+        }
+        return true;
     }
 
     /**
@@ -112,8 +130,9 @@ public final class DungeonRepository {
     public static boolean markRewarded(Connection c, UUID run, UUID player) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "UPDATE dungeon_member SET rewarded = TRUE WHERE run_id = ? AND uuid = ?"
-                                + " AND rewarded = FALSE")) {
+                        "UPDATE dungeon_member m JOIN dungeon_run r ON r.run_id = m.run_id"
+                                + " SET m.rewarded = TRUE WHERE m.run_id = ? AND m.uuid = ?"
+                                + " AND m.rewarded = FALSE AND r.state = 'CLEARED'")) {
             ps.setString(1, run.toString());
             ps.setString(2, player.toString());
             return ps.executeUpdate() == 1;
@@ -207,8 +226,9 @@ public final class DungeonRepository {
         }
         List<Aborted> out = new ArrayList<>();
         for (UUID run : runs) {
-            out.add(new Aborted(run, members(c, run)));
-            endRun(c, run, "ABORTED", 0);
+            if (endRun(c, run, "ABORTED", 0)) {
+                out.add(new Aborted(run, members(c, run)));
+            }
         }
         return out;
     }

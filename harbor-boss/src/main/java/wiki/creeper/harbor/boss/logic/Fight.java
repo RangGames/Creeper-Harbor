@@ -150,8 +150,14 @@ public final class Fight {
 
     /** All party members are ready. */
     public List<Transition> allReady() {
+        return allReady(tick);
+    }
+
+    /** The runtime pauses the fight clock during role selection and the asynchronous save. */
+    public List<Transition> allReady(long now) {
         List<Transition> out = new ArrayList<>();
         if (phase instanceof Preparing) {
+            tick = now;
             startIntro(out, "ready");
         }
         return out;
@@ -331,23 +337,29 @@ public final class Fight {
         }
         int s = successes + (success ? 1 : 0);
         int f = failures + (success ? 0 : 1);
-        if (s >= rules.qteWin()) {
+        if (s >= rules.qteWin() || f >= rules.qteLose()) {
+            return tugResult(s >= rules.qteWin());
+        }
+        phase = new FinalTug(round + 1, s, f);
+        return out;
+    }
+
+    /** A continuous rope game decides the entire tug, regardless of legacy QTE round counts. */
+    public List<Transition> tugResult(boolean caught) {
+        if (!(phase instanceof FinalTug)) return List.of();
+        List<Transition> out = new ArrayList<>();
+        if (caught) {
             end(out, EncounterState.CLEARED, "tug");
-        } else if (f >= rules.qteLose()) {
-            if (!recovered) {
-                recovered = true;
-                hp = Math.min(maxHp, hp + maxHp * rules.recoverRatio());
-                move(out, new Counter(), "tug_failed");
-            } else {
-                // Recovery happens at most once. After that the tug-of-war restarts from the
-                // beginning within the time limit (proposed)
-                phase = new FinalTug(1, 0, 0);
-                out.add(
-                        new Transition(
-                                EncounterState.FINAL_TUG, EncounterState.FINAL_TUG, "tug_retry"));
-            }
+        } else if (!recovered) {
+            recovered = true;
+            hp = Math.min(maxHp, hp + maxHp * rules.recoverRatio());
+            move(out, new Counter(), "tug_failed");
         } else {
-            phase = new FinalTug(round + 1, s, f);
+            // Emit exactly one retry. The next game owns the next result.
+            phase = new FinalTug(1, 0, 0);
+            out.add(
+                    new Transition(
+                            EncounterState.FINAL_TUG, EncounterState.FINAL_TUG, "tug_retry"));
         }
         return out;
     }

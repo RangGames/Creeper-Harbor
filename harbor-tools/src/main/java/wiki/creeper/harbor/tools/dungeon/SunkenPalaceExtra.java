@@ -122,7 +122,8 @@ final class SunkenPalaceExtra {
         RuinParts.pillar(cv, 3, 3, 21, 0);
         RuinParts.pillar(cv, 21, 13, 21, 15);
         RuinParts.kelpBed(cv, 6, 6, 18, 10, 9, 0, 12, 7, 0, 10, 8, 0, 11, 6, 0, 9, 13);
-        RuinParts.bell(cv, 12, c);
+        // Offset the breathing bell so the highest ring cannot block the ascent.
+        RuinParts.bell(cv, 12, c + 3);
         spawn(cv);
         return cv;
     }

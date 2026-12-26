@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -26,8 +25,8 @@ import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.encounter.BossItems;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
-import wiki.creeper.harbor.boss.logic.UuidV7;
 import wiki.creeper.harbor.boss.party.PartyManager;
+import wiki.creeper.harbor.boss.party.PartyReady;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.BossId;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -35,7 +34,6 @@ import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.common.rig.Vec3;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
-import wiki.creeper.harbor.season.api.SeasonServices;
 
 /**
  * Raid instance assignment and lifecycle (docs 20 10.4 raid instance transfer, harbor:instance
@@ -47,17 +45,16 @@ import wiki.creeper.harbor.season.api.SeasonServices;
  *   <li>An instance server with a free cell reserves it under the distributed lock
  *       harbor:lock:instance:&lt;server&gt; and sends SlotOffer. With no response, "no room" after
  *       10 seconds
- *   <li>The requesting server sends SlotConfirm for the first response (other servers release their
- *       reservations), saves party members' previous locations to BossProfile, then calls
- *       ProxyBridge.requestInstance(party, server, requestId)
- *   <li>The instance server starts when all reserved party members arrive or 60 seconds pass, and
+ *   <li>The origin saves the return points, confirms one offer, and waits for SlotReady from the
+ *       chosen host before asking the proxy to move anyone.
+ *   <li>The instance server starts when all reserved party members arrive before the deadline, and
  *       sends them back to their original servers when done
  * </ol>
  *
  * Rejoin: quitting during an instance encounter sets harbor:boss:rejoin:&lt;uuid&gt; = server ID
- * (expires after 120 seconds). The Proxy reads it and sends the player to the same instance. Arenas
- * use cells of the same arena prebuilt in the same world 1,000 blocks apart (if the definition has
- * only one slot, cells are offset by spacing along the X axis).
+ * (expires with the held place). The Proxy reads it and sends the player to the same instance.
+ * Arenas use cells of the same arena prebuilt in the same world 1,000 blocks apart (if the
+ * definition has only one slot, cells are offset by spacing along the X axis).
  */
 public final class InstanceManager implements Listener, EncounterManager.InstanceHooks {
 
@@ -80,6 +77,12 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
      */
     public record SlotConfirm(String requestId, String server) {}
 
+    public record SlotReady(String requestId, int slot) {}
+
+    public record SlotCancel(String requestId) {}
+
+    static final Channel<SlotReady> READY = new Channel<>(CHANNEL_NAME, SlotReady.class);
+    static final Channel<SlotCancel> CANCEL = new Channel<>(CHANNEL_NAME, SlotCancel.class);
     static final Channel<SlotRequest> REQUEST = new Channel<>(CHANNEL_NAME, SlotRequest.class);
     static final Channel<SlotOffer> OFFER = new Channel<>(CHANNEL_NAME, SlotOffer.class);
     static final Channel<SlotConfirm> CONFIRM = new Channel<>(CHANNEL_NAME, SlotConfirm.class);
@@ -87,6 +90,9 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
     /** Result. */
     public enum EnterResult {
         REQUESTED,
+        AWAY,
+        NEED_ROD,
+        DENIED,
         UNKNOWN_BOSS,
         NOT_LEADER,
         PARTY_SIZE,
@@ -95,17 +101,18 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
         BUSY
     }
 
-    /** Pending request on the requesting server. */
-    private record Outgoing(BossDef def, List<UUID> party, long deadline) {}
-
+    private final RaidAdmissions admissions;
+    private final RaidLandings landings;
+    private final RaidScenery scenery;
     private final HarborApi api;
     private final Tasks tasks;
     private final Logger log;
     private final EncounterManager encounters;
-    private final PartyManager parties;
+
     private final BossItems items;
+    private final RaidExit exit;
     private final RaidTransfer transfer;
-    private final Map<String, Outgoing> outgoing = new HashMap<>();
+
     private final Map<String, Reservation> reservations = new HashMap<>();
     private long tick;
 
@@ -114,27 +121,94 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
             Tasks tasks,
             Logger log,
             EncounterManager encounters,
-            PartyManager parties) {
+            PartyManager parties,
+            PartyReady votes) {
+
         this.api = api;
         this.tasks = tasks;
         this.log = log;
         this.encounters = encounters;
-        this.parties = parties;
+
         this.items = new BossItems(api);
-        transfer = new RaidTransfer(api, tasks, log, items);
+        transfer = new RaidTransfer(api, tasks, log, items, encounters);
+        admissions = new RaidAdmissions(api, encounters, parties, votes, transfer, () -> tick);
+        landings = new RaidLandings(tasks, encounters);
+        scenery = new RaidScenery(tasks, log);
+        exit = new RaidExit(api, tasks, encounters, landings, transfer, log);
+    }
+
+    public Listener guard() {
+        return landings;
+    }
+
+    @Override
+    public boolean transferring(UUID player) {
+        return exit.pending(player)
+                || transfer.pending(player)
+                || reservations.values().stream()
+                        .anyMatch(r -> r.confirmed && r.party.contains(player));
     }
 
     public void start() {
-        api.bus().subscribe(OFFER, env -> tasks.sync(() -> onOffer(env.payload())));
+        api.bus()
+                .subscribe(
+                        READY,
+                        env ->
+                                tasks.sync(
+                                        () ->
+                                                transfer.receipts.accept(
+                                                        env.server(), env.payload())));
+        api.bus()
+                .subscribe(
+                        OFFER,
+                        env -> {
+                            if (env.server().equals(env.payload().server())) {
+                                var _ = tasks.sync(() -> admissions.onOffer(env.payload()));
+                            }
+                        });
         if (hostsInstances()) {
             // The raid worlds live on the server that hosts the instances
             for (BossDef def : encounters.definitions()) {
                 if (def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
-                    InstanceWorld.ensure(def.arena().world(), log);
+                    World world = InstanceWorld.ensure(def.arena().world(), log);
+                    if (world != null && RaidScenery.dedicated(def)) {
+                        List<Location> centers = new ArrayList<>();
+                        for (int i = 0; i < capacity(); i++)
+                            slotCenter(def, i).ifPresent(centers::add);
+                        scenery.prepare(centers);
+                    }
                 }
             }
-            api.bus().subscribe(REQUEST, env -> tasks.sync(() -> onRequest(env.payload())));
-            api.bus().subscribe(CONFIRM, env -> tasks.sync(() -> onConfirm(env.payload())));
+            api.bus()
+                    .subscribe(
+                            REQUEST,
+                            env -> {
+                                if (env.server().equals(env.payload().origin())) {
+                                    var _ = tasks.sync(() -> onRequest(env.payload(), 0));
+                                }
+                            });
+            api.bus()
+                    .subscribe(
+                            CONFIRM,
+                            env -> tasks.sync(() -> onConfirm(env.payload(), env.server())));
+            api.bus()
+                    .subscribe(
+                            CANCEL,
+                            env ->
+                                    tasks.sync(
+                                            () -> {
+                                                Reservation r =
+                                                        reservations.get(env.payload().requestId());
+                                                if (r == null || !r.origin.equals(env.server()))
+                                                    return;
+                                                if (r.confirmed) {
+                                                    r.failed = true;
+                                                    begin(r);
+                                                } else {
+                                                    reservations.remove(r.requestId);
+                                                    publishSlots();
+                                                }
+                                            }));
         }
         var _ = tasks.timer(20, 20, this::second);
     }
@@ -152,107 +226,19 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                 || (api.infra().role() == ServerRole.MAIN && bb().instanceLocal());
     }
 
-    private boolean local(String server) {
-        return server.equals(api.infra().serverId());
-    }
-
     private BossBalance bb() {
         return encounters.balance();
     }
 
     // ------------------------------------------------------------- Requesting server (main server)
 
-    private EnterResult check(BossDef def, Collection<UUID> members) {
-        if (!RaidGate.fits(def.party(), members)) return EnterResult.PARTY_SIZE;
-        var clock = SeasonServices.clock();
-        var gate =
-                RaidGate.from(
-                        bb().balance(),
-                        clock.current().value(),
-                        clock.week(),
-                        api.time().gameDay());
-        for (UUID u : members) {
-            var hp = api.players().get(u);
-            if (hp.isEmpty() || api.players().frozen(u) || encounters.inEncounter(u)) {
-                return EnterResult.BUSY;
-            }
-            if (def.id().id().path().equals("boss/trench_lord_raid")
-                    && !gate.eligible(
-                            hp.get().level(),
-                            api.flags().hasPlayer(u, RaidGate.CHAPTER),
-                            api.flags().hasPlayer(u, RaidGate.FINAL_QUEST))) {
-                return EnterResult.LOCKED;
-            }
-        }
-        return EnterResult.REQUESTED;
-    }
-
-    private void deny(Collection<UUID> members, EnterResult reason) {
-        for (UUID u : members) send(u, "boss.instance." + reason.name().toLowerCase(Locale.ROOT));
-    }
-
-    /** Party leader requests raid entry (/boss enter, NPC dialog action boss:enter). */
-    public EnterResult requestEntry(Player leader, BossId bossId) {
-        if (isInstanceServer()) return EnterResult.BUSY;
-        Optional<BossDef> def =
-                encounters
-                        .definition(bossId)
-                        .filter(d -> d.arena().mode() == BossDef.ArenaMode.INSTANCE);
-        if (def.isEmpty()) {
-            return EnterResult.UNKNOWN_BOSS;
-        }
-        UUID uuid = leader.getUniqueId();
-        if (!parties.isLeader(uuid)) {
-            return EnterResult.NOT_LEADER;
-        }
-        List<UUID> party = new ArrayList<>();
-        for (UUID u : parties.ordered(uuid)) {
-            if (Bukkit.getPlayer(u) != null) {
-                party.add(u);
-            }
-        }
-        EnterResult result = check(def.get(), party);
-        if (result != EnterResult.REQUESTED) return result;
-        for (Outgoing o : outgoing.values()) {
-            if (!java.util.Collections.disjoint(o.party, party)) return EnterResult.PENDING;
-        }
-        String requestId = UuidV7.next().toString();
-        outgoing.put(
-                requestId,
-                new Outgoing(def.get(), List.copyOf(party), tick + bb().instanceReplyTicks() / 20));
-        api.bus()
-                .publish(
-                        REQUEST,
-                        new SlotRequest(
-                                requestId,
-                                bossId.toString(),
-                                List.copyOf(party),
-                                uuid,
-                                api.infra().serverId()));
-        for (UUID u : party) {
-            send(u, "boss.instance.searching");
-        }
-        return EnterResult.REQUESTED;
-    }
-
-    private void onOffer(SlotOffer offer) {
-        Outgoing o = outgoing.remove(offer.requestId());
-        if (o == null) return;
-        UUID leader = o.party.getFirst();
-        var current =
-                parties.ordered(leader).stream().filter(u -> Bukkit.getPlayer(u) != null).toList();
-        var result = check(o.def, current);
-        if (result != EnterResult.REQUESTED || !current.equals(o.party)) {
-            deny(o.party, result == EnterResult.REQUESTED ? EnterResult.PARTY_SIZE : result);
-            return;
-        }
-        api.bus().publish(CONFIRM, new SlotConfirm(offer.requestId(), offer.server()));
-        transfer.move(o.party, offer);
+    public EnterResult requestEntry(Player leader, BossId id) {
+        return admissions.requestEntry(leader, id);
     }
 
     // ------------------------------------------------------------------ Instance server
 
-    private void onRequest(SlotRequest req) {
+    private void onRequest(SlotRequest req, int attempt) {
         Optional<BossDef> def;
         try {
             def = encounters.definition(new BossId(HarborId.parse(req.boss())));
@@ -262,8 +248,8 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
         if (def.isEmpty() || def.get().arena().mode() != BossDef.ArenaMode.INSTANCE) {
             return;
         }
-        if (!RaidGate.fits(def.get().party(), req.party()) || !req.party().contains(req.leader()))
-            return;
+        if (!RaidGate.fits(def.get().party(), req.party())
+                || !req.party().getFirst().equals(req.leader())) return;
         if (items.world(def.get().arena().world()).isEmpty()) {
             return;
         }
@@ -278,16 +264,29 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                         .thenAcceptAsync(
                                 handle -> {
                                     if (handle.isEmpty()) {
+                                        // Concurrent requests can contend for this host even with
+                                        // free cells.
+                                        if (attempt < 8) {
+                                            var _ =
+                                                    tasks.later(
+                                                            2, () -> onRequest(req, attempt + 1));
+                                        }
                                         return;
                                     }
                                     try {
+                                        if (req.party().stream()
+                                                .anyMatch(
+                                                        id ->
+                                                                exit.pending(id)
+                                                                        || encounters.inEncounter(
+                                                                                id))) return;
                                         if (reservations.values().stream()
                                                 .anyMatch(
                                                         r ->
                                                                 !java.util.Collections.disjoint(
                                                                         r.party, req.party())))
                                             return;
-                                        int slot = freeSlot();
+                                        int slot = freeSlot(def.get());
                                         if (slot < 0) {
                                             return;
                                         }
@@ -314,21 +313,28 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                                 tasks.main());
     }
 
-    private int freeSlot() {
-        int cap = Math.min(bb().instanceSlots(), bb().maxInstanceEncounters());
+    private int capacity() {
+        return Math.min(bb().instanceSlots(), bb().maxInstanceEncounters());
+    }
+
+    private int freeSlot(BossDef def) {
+        int cap = capacity();
         Set<Integer> used = new java.util.HashSet<>();
         reservations.values().forEach(r -> used.add(r.slot));
         for (int i = 0; i < cap; i++) {
             if (!used.contains(i) && !encounters.instanceSlotBusy(i)) {
-                return i;
+                var center = slotCenter(def, i);
+                if (center.isPresent()
+                        && !landings.occupied(center.get())
+                        && scenery.ready(def, i, center.get())) return i;
             }
         }
         return -1;
     }
 
-    private void onConfirm(SlotConfirm confirm) {
+    private void onConfirm(SlotConfirm confirm, String origin) {
         Reservation r = reservations.get(confirm.requestId());
-        if (r == null) {
+        if (r == null || !r.origin.equals(origin)) {
             return;
         }
         if (!confirm.server().equals(api.infra().serverId())) {
@@ -336,8 +342,10 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
             publishSlots();
             return;
         }
+        if (r.confirmed || r.deadline <= tick) return;
         r.confirmed = true;
         r.deadline = tick + bb().instanceArriveTicks() / 20;
+        api.bus().publish(READY, new SlotReady(r.requestId, r.slot));
         for (UUID u : r.party) {
             Player p = Bukkit.getPlayer(u);
             if (p != null) {
@@ -362,7 +370,7 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                 return;
             }
         }
-        if (isInstanceServer()) {
+        if (isInstanceServer() && !exit.pending(p.getUniqueId())) {
             // A proxy handoff can finish after the reservation timed out.
             var _ =
                     tasks.later(
@@ -371,6 +379,7 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                                 UUID id = p.getUniqueId();
                                 if (p.isOnline()
                                         && !encounters.inEncounter(id)
+                                        && !exit.pending(id)
                                         && reservations.values().stream()
                                                 .noneMatch(r -> r.party.contains(id))) {
                                     transfer.returnLate(p);
@@ -386,9 +395,29 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
             if (isInstanceServer()) transfer.returnLate(p);
             return;
         }
-        Vec3 spawn = r.def.arena().deck().spawn();
-        BossItems.teleport(p, center.get().clone().add(spawn.x(), spawn.y(), spawn.z()));
-        r.arrived.add(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        if (r.arrived.contains(id) || !r.arriving.add(id)) return;
+        var _ =
+                landings.arrive(r, p, center.get())
+                        .whenCompleteAsync(
+                                (ok, err) -> {
+                                    if (reservations.get(r.requestId) != r || !p.isOnline()) return;
+                                    r.arriving.remove(id);
+                                    if (err != null
+                                            || !Boolean.TRUE.equals(ok)
+                                            || !landings.present(r, p)) {
+                                        log.warn("레이드 {}번 승선 실패 · {}", r.slot, String.valueOf(err));
+                                        r.failed = true;
+                                        begin(r);
+                                        return;
+                                    }
+                                    arrived(r, p);
+                                },
+                                tasks.main());
+    }
+
+    private void arrived(Reservation r, Player p) {
+        if (!r.arrived.add(p.getUniqueId())) return;
         send(
                 p.getUniqueId(),
                 "boss.instance.arrived",
@@ -398,6 +427,14 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
             // Players who just switched servers are still on the loading screen, which drops the
             // role selection Dialog: start once the world is shown
             var _ = tasks.later(START_DELAY_TICKS, () -> begin(r));
+        }
+    }
+
+    @EventHandler
+    public void departing(org.bukkit.event.player.PlayerQuitEvent event) {
+        UUID u = event.getPlayer().getUniqueId();
+        for (Reservation r : reservations.values()) {
+            if (r.arriving.remove(u) || r.arrived.remove(u)) landings.release(u);
         }
     }
 
@@ -430,56 +467,51 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
         UUID leader = r.leader;
         for (UUID u : r.party) {
             Player p = Bukkit.getPlayer(u);
-            if (p != null && r.arrived.contains(u)) {
+            if (p != null && p.isOnline() && r.arrived.contains(u) && landings.present(r, p)) {
                 players.add(p);
                 origins.put(u, r.origin);
-            } else if (p != null && isInstanceServer()) {
-                // The join event fired, but its delayed arrival callback missed this deadline.
-                transfer.returnLate(p);
+            } else if (p != null && p.isOnline()) {
+                landings.release(u);
+                if (isInstanceServer()) transfer.returnLate(p);
+                else encounters.returnFromRaid(p);
             }
         }
         if (players.isEmpty()) {
             publishSlots();
             return;
         }
-        if (!origins.containsKey(leader)) {
-            leader = players.getFirst().getUniqueId();
-        }
-        Optional<Location> center = slotCenter(r.def, r.slot);
-        var admission = check(r.def, origins.keySet());
-        if (admission != EnterResult.REQUESTED || center.isEmpty()) {
-            deny(origins.keySet(), center.isEmpty() ? EnterResult.UNKNOWN_BOSS : admission);
+        if (r.failed || players.size() != r.party.size() || !origins.containsKey(leader)) {
+            admissions.deny(origins.keySet(), EnterResult.AWAY);
             ended(new UUID(0, 0), origins, origins.keySet());
             publishSlots();
             return;
         }
-        // Party leader first
-        UUID first = leader;
-        players.sort(
-                (a, b) ->
-                        a.getUniqueId().equals(first) ? -1 : b.getUniqueId().equals(first) ? 1 : 0);
-        var result =
-                encounters.startInstance(r.def, r.slot, center.get(), leader, players, origins);
-        if (result != wiki.creeper.harbor.boss.api.BossService.StartResult.STARTED) {
-            log.warn("인스턴스 레이드 시작 실패 {}: {}", r.requestId, result);
+        Optional<Location> center = slotCenter(r.def, r.slot);
+        var admission = admissions.check(r.def, origins.keySet());
+        if (admission != EnterResult.REQUESTED || center.isEmpty()) {
+            admissions.deny(
+                    origins.keySet(), center.isEmpty() ? EnterResult.UNKNOWN_BOSS : admission);
             ended(new UUID(0, 0), origins, origins.keySet());
+            publishSlots();
+            return;
         }
-        publishSlots();
+        // The original ordered roster has the leader first.
+        try {
+            var result =
+                    encounters.startInstance(r.def, r.slot, center.get(), leader, players, origins);
+            if (result == wiki.creeper.harbor.boss.api.BossService.StartResult.STARTED) return;
+            log.warn("인스턴스 레이드 시작 실패 {}: {}", r.requestId, result);
+        } catch (RuntimeException ex) {
+            log.error("인스턴스 레이드 시작 오류 {}", r.requestId, ex);
+        } finally {
+            publishSlots();
+        }
+        ended(new UUID(0, 0), origins, origins.keySet());
     }
 
     private void second() {
         tick++;
-        outgoing.entrySet()
-                .removeIf(
-                        e -> {
-                            if (e.getValue().deadline <= tick) {
-                                for (UUID u : e.getValue().party) {
-                                    send(u, "boss.instance.no_slot");
-                                }
-                                return true;
-                            }
-                            return false;
-                        });
+        admissions.second(tick);
         Iterator<Reservation> it = reservations.values().iterator();
         List<Reservation> start = new ArrayList<>();
         while (it.hasNext()) {
@@ -520,49 +552,18 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
     // EncounterManager.InstanceHooks
 
     @Override
+    public void clearRejoins(Collection<UUID> players) {
+        exit.clearRejoins(players);
+    }
+
+    @Override
     public void ended(UUID encounter, Map<UUID, String> origins, Collection<UUID> members) {
-        List<String> keys = new ArrayList<>();
-        for (UUID u : members) {
-            keys.add(REJOIN_PREFIX + u);
-        }
-        if (!keys.isEmpty()) {
-            var _ = tasks.async(() -> api.redis().sync().del(keys.toArray(String[]::new)));
-        }
-        for (UUID u : members) {
-            send(u, "boss.instance.returning");
-        }
-        var _ =
-                tasks.later(
-                        200,
-                        () -> {
-                            for (UUID u : members) {
-                                String origin = origins.get(u);
-                                Player p = Bukkit.getPlayer(u);
-                                if (origin == null || p == null) {
-                                    continue;
-                                }
-                                if (local(origin)) {
-                                    transfer.returnLocal(p);
-                                    continue;
-                                }
-                                var _ = api.proxy().requestMove(u, origin, "boss_return");
-                            }
-                        });
+        exit.ended(encounter, origins, members);
     }
 
     @Override
     public void quit(UUID player, UUID encounter) {
-        String server = api.infra().serverId();
-        long ttl = bb().rejoinTtlSeconds();
-        var _ =
-                tasks.async(
-                        () ->
-                                api.redis()
-                                        .sync()
-                                        .set(
-                                                REJOIN_PREFIX + player,
-                                                server,
-                                                io.lettuce.core.SetArgs.Builder.ex(ttl)));
+        exit.quit(player);
     }
 
     private void send(

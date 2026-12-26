@@ -36,7 +36,6 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.rig.Vec3;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.StatKey;
-import wiki.creeper.harbor.fishing.api.TensionSession;
 
 /**
  * One running encounter (docs 20 10.4 encounter flow). Uses the definition snapshot from its start
@@ -93,6 +92,7 @@ public final class Encounter {
     final BossRig bossRig = new BossRig(this);
     final DeckStations stations = new DeckStations(this);
     final AnchorLines anchors = new AnchorLines(this);
+    final AnchorDuty duty = new AnchorDuty(this);
     final HarpoonCombat combat = new HarpoonCombat(this);
     final PatternTelegraphs patterns = new PatternTelegraphs(this);
     final BossStagger stagger = new BossStagger(this);
@@ -238,7 +238,10 @@ public final class Encounter {
      */
     private void launch() {
         launching = true;
-        if (!catfish.enabled()) roster.fillAnchors();
+        if (!duty.prepare()) {
+            mgr.finishEarly(this, "boss.start.need_rod");
+            return;
+        }
         ReworkHooks.launch(this);
         if (summonItem != null) {
             Player summoner = Bukkit.getPlayer(leader);
@@ -281,9 +284,15 @@ public final class Encounter {
                                                         "boss_encounter 기록 실패 {}: {}",
                                                         id,
                                                         String.valueOf(err.getMessage()));
+                                        if (def.arena().mode() == BossDef.ArenaMode.INSTANCE
+                                                || def.arena().mode()
+                                                        == BossDef.ArenaMode.DUNGEON) {
+                                            mgr.finishEarly(this, "boss.start.cancelled");
+                                            return;
+                                        }
                                     }
                                     launched = true;
-                                    handle(fight.allReady());
+                                    handle(fight.allReady(mgr.now()));
                                 },
                                 mgr.tasks().main());
     }
@@ -309,46 +318,13 @@ public final class Encounter {
         }
         if (now % 10 == 0) {
             roster.updatePresence(now);
+            if (finished) return;
         }
+        bossRig.alignContacts();
         fx.tick(now);
-        int active = 0;
-        int safe = 0;
-        for (Member m : members.values()) {
-            TensionSession s = m.session;
-            // A lowered rod does not hold the line: the hook gauge decays when nobody holds it
-            if (s != null && s.isActive() && !s.paused()) {
-                active++;
-                if (anchors.inSafe(s)) {
-                    safe++;
-                    m.tensionTicks++;
-                    m.activity(now);
-                    worldBoss.activity(m.uuid, now);
-                }
-            }
-            if (!m.dropped && now - m.lastActivity <= bb.activeWindowTicks()) {
-                m.activeTicks++;
-            }
-            if (def.isWorld() && m.fallenUntil >= 0 && now >= m.fallenUntil) {
-                m.fallenUntil = -1;
-                Player p = Bukkit.getPlayer(m.uuid);
-                if (p != null && m.present()) {
-                    // A world boss is fought from the player's own boat: leave them aboard
-                    if (!def.isWorld()) {
-                        BossItems.teleport(p, deckSpawn());
-                    } else if (!p.isInsideVehicle()) {
-                        var _ = p.teleportAsync(p.getLocation());
-                    }
-                    send(m.uuid, "boss.fall.back");
-                }
-            }
-            if (m.reopenAt >= 0 && now >= m.reopenAt) {
-                m.reopenAt = -1;
-                anchors.open(m);
-            }
-        }
-        boolean grace = anchorGraceUntil >= 0 && now < anchorGraceUntil;
-        boolean allAbsent = !def.isWorld() && members.values().stream().noneMatch(Member::present);
-        handle(fight.tick(now, new Fight.Inputs(safe, active, grace, allAbsent)));
+        Fight.Inputs inputs = anchors.inputs(now);
+        int safe = inputs.anchorsInSafe();
+        handle(fight.tick(now, inputs));
         if (finished) {
             return;
         }
@@ -362,6 +338,7 @@ public final class Encounter {
             return;
         }
         assist.tick(now);
+        if (finished) return;
         switch (fight.phase()) {
             case Fight.Hook _ -> {
                 patterns.run(now, BossDef.PhaseKind.HOOK);
@@ -371,6 +348,7 @@ public final class Encounter {
                 patterns.checkStages(now);
                 patterns.run(now, BossDef.PhaseKind.COUNTER);
                 patterns.update(now);
+                if (finished) return;
                 combat.tickWeak(now, safe);
                 if (safe > 0) {
                     List<Fight.Transition> out = new ArrayList<>();
@@ -390,10 +368,11 @@ public final class Encounter {
                 // Preparation, intro, end
             }
         }
+        if (finished) return;
         if (def.isWorld()) {
             worldBoss.tick(now);
         }
-        if (now % 5 == 0) {
+        if (!finished && now % 5 == 0) {
             hud.update(now);
         }
     }
@@ -446,7 +425,9 @@ public final class Encounter {
         long now = mgr.now();
         var pressed = state.newlyPressed(m.input);
         m.input = state;
-        if (pressed.isEmpty()) {
+        if (!m.canAct(now)
+                || pressed.isEmpty()
+                || (!camera.watching(m.uuid) && !inArena(BossItems.loc(p)))) {
             return;
         }
         if (catfish.enabled()) return;
@@ -476,8 +457,18 @@ public final class Encounter {
         roster.fall(m, p);
     }
 
+    /**
+     * Voluntary departure releases a dungeon slot immediately, independently of the reconnect
+     * grace.
+     */
+    public void leaveDungeon(UUID player) {
+        if (!finished() && def.arena().mode() == BossDef.ArenaMode.DUNGEON)
+            member(player).ifPresent(roster::drop);
+    }
+
     public boolean isMember(UUID player) {
-        return members.containsKey(player);
+        Member m = members.get(player);
+        return m != null && !m.dropped;
     }
 
     Optional<Member> member(UUID player) {
@@ -521,15 +512,7 @@ public final class Encounter {
         fx.close();
         bossRig.remove();
         stations.remove();
-        for (Member m : members.values()) {
-            anchors.close(m);
-            m.track = null;
-            Player p = Bukkit.getPlayer(m.uuid);
-            if (p != null) {
-                roster.leaveVisuals(p, m);
-                hud.clearWaypoint(p);
-            }
-        }
+        roster.closeMembers();
         mgr.chunkHold(this, false);
         mgr.decks().release(this);
     }

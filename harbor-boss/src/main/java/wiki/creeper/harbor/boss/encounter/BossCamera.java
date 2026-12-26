@@ -18,6 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.api.EncounterState;
+import wiki.creeper.harbor.common.rig.Vec3;
 
 /**
  * Third-person shots (proposed): for a few seconds at the big moments (the boss rising, the hook, a
@@ -49,10 +50,16 @@ final class BossCamera {
         final @Nullable Mannequin standIn;
         final Location origin;
         final GameMode mode;
-        long until;
+        final CameraFlight flight;
         boolean releasing;
 
-        View(ItemDisplay camera, @Nullable Mannequin standIn, Location origin, GameMode mode) {
+        View(
+                ItemDisplay camera,
+                @Nullable Mannequin standIn,
+                Location origin,
+                GameMode mode,
+                CameraFlight flight) {
+            this.flight = flight;
             this.camera = camera;
             this.standIn = standIn;
             this.origin = origin;
@@ -132,16 +139,12 @@ final class BossCamera {
         }
         look(from, boss);
         look(to, boss);
-        long until = e.mgr.now() + ticks;
         for (Player p : e.onlinePlayers()) {
             Member m = e.members.get(p.getUniqueId());
             if (m == null || !m.present() || m.fallen(e.mgr.now()) || m.session != null) {
                 continue;
             }
-            View v = begin(p, from, to, ticks);
-            if (v != null) {
-                v.until = until;
-            }
+            begin(p, from, to, ticks);
         }
     }
 
@@ -172,11 +175,7 @@ final class BossCamera {
             if (m == null || !m.present()) {
                 continue;
             }
-            View v = begin(p, at, at, 0);
-            if (v != null) {
-                v.until = Long.MAX_VALUE;
-                any = true;
-            }
+            if (begin(p, at, at, 0) != null) any = true;
         }
         if (!any) {
             holding = null;
@@ -192,13 +191,15 @@ final class BossCamera {
         if (p.getGameMode() == GameMode.SPECTATOR || p.isInsideVehicle()) {
             return null;
         }
+        @Nullable ItemDisplay camera = null;
+        @Nullable Mannequin standIn = null;
         try {
             // On a moving deck the spot is kept in deck terms, so they land where the deck is then
             Location here = BossItems.loc(p);
             Location origin = e.ship.active() ? e.ship.level(here) : here;
             GameMode mode = p.getGameMode();
             World w = from.getWorld();
-            ItemDisplay camera =
+            camera =
                     w.spawn(
                             from,
                             ItemDisplay.class,
@@ -208,7 +209,7 @@ final class BossCamera {
                                 d.setTeleportDuration(0);
                             });
             p.showEntity(e.mgr.plugin(), camera);
-            Mannequin standIn =
+            standIn =
                     w.spawn(
                             here,
                             Mannequin.class,
@@ -228,54 +229,82 @@ final class BossCamera {
             if (e.ship.active()) {
                 e.ship.carry(standIn, origin);
             }
-            View v = new View(camera, standIn, origin, mode);
+            var flight = new CameraFlight(pose(from), pose(to), e.mgr.now(), ticks);
+            View v = new View(camera, standIn, origin, mode, flight);
             views.put(id, v);
             p.setGameMode(GameMode.SPECTATOR);
-            p.teleport(from);
-            p.setSpectatorTarget(camera);
-            if (ticks > 0 && !from.equals(to)) {
-                Bukkit.getScheduler()
-                        .runTaskLater(
-                                e.mgr.plugin(),
-                                () -> {
-                                    if (camera.isValid()) {
-                                        camera.setTeleportDuration(Math.clamp(ticks - 2, 1, 59));
-                                        camera.teleport(to);
-                                    }
-                                },
-                                2L);
+            if (views.get(id) != v) return null;
+            if (p.getGameMode() != GameMode.SPECTATOR || !p.teleport(from)) {
+                release(id);
+                return null;
             }
-            return v;
+            if (views.get(id) != v) return null;
+            p.setSpectatorTarget(camera);
+            return views.get(id) == v ? v : null;
         } catch (RuntimeException ex) {
             e.mgr.log().warn("보스 카메라 실패 ({}): {}", p.getName(), String.valueOf(ex.getMessage()));
-            release(id);
+            if (views.containsKey(id)) {
+                release(id);
+            } else {
+                // A spawn or profile lookup can fail before the view was registered.
+                if (camera != null) camera.remove();
+                if (standIn != null) standIn.remove();
+            }
             return null;
         }
     }
 
+    private static CameraFlight.Pose pose(Location at) {
+        return new CameraFlight.Pose(
+                new Vec3(at.getX(), at.getY(), at.getZ()), at.getYaw(), at.getPitch());
+    }
+
     void tick(long now) {
-        if (views.isEmpty()) {
+        if (views.isEmpty()) return;
+        if (!e.bb.tuning().cameraEnabled()) {
+            releaseAll();
             return;
         }
         for (UUID id : List.copyOf(views.keySet())) {
             View v = views.get(id);
+            if (v == null) continue;
             Player p = Bukkit.getPlayer(id);
-            if (v == null) {
-                continue;
-            }
-            if (p == null || now >= v.until) {
+            if (p == null
+                    || v.flight.expired(now)
+                    || !v.camera.isValid()
+                    || p.getGameMode() != GameMode.SPECTATOR
+                    || e.mgr.api().flags().hasPlayer(id, OFF_FLAG)) {
                 release(id);
                 continue;
             }
-            Entity target = p.getSpectatorTarget();
-            if ((target == null || !target.getUniqueId().equals(v.camera.getUniqueId()))
-                    && v.camera.isValid()) {
-                p.setSpectatorTarget(v.camera);
+            try {
+                Entity target = p.getSpectatorTarget();
+                if (target == null || !target.getUniqueId().equals(v.camera.getUniqueId())) {
+                    p.setSpectatorTarget(v.camera);
+                }
+                // Spectator callbacks can synchronously release or replace this view.
+                if (views.get(id) != v) continue;
+                var segment = v.flight.advance(now);
+                if (segment == null) continue;
+                var at = segment.target();
+                Vec3 pos = at.position();
+                Location next =
+                        new Location(
+                                v.camera.getWorld(),
+                                pos.x(),
+                                pos.y(),
+                                pos.z(),
+                                at.yaw(),
+                                at.pitch());
+                v.camera.setTeleportDuration(segment.ticks());
+                if (!v.camera.teleport(next) && views.get(id) == v) release(id);
+            } catch (RuntimeException ex) {
+                e.mgr.log()
+                        .warn("보스 카메라 실패 ({}): {}", p.getName(), String.valueOf(ex.getMessage()));
+                if (views.get(id) == v) release(id);
             }
         }
-        if (holding == Shot.TUG && views.isEmpty()) {
-            holding = null;
-        }
+        if (holding == Shot.TUG && views.isEmpty()) holding = null;
     }
 
     /** Whether shots must not start now (a fight state where a shot would only get in the way). */
@@ -289,16 +318,19 @@ final class BossCamera {
             return;
         }
         v.releasing = true;
+        v.flight.cancel();
         Player p = Bukkit.getPlayer(id);
-        if (p != null) {
-            Location back = e.ship.active() ? e.ship.carried(v.origin) : v.origin;
-            back.add(0, 0.05, 0);
-            restore(p, back, v.mode);
-        }
-        v.camera.remove();
-        Entity s = v.standIn;
-        if (s != null) {
-            s.remove();
+        try {
+            if (p != null) {
+                Location back = e.ship.active() ? e.ship.carried(v.origin) : v.origin.clone();
+                restore(p, back.add(0, 0.05, 0), v.mode);
+            }
+        } catch (RuntimeException ex) {
+            // Leave the persistent marker intact so the next join can retry the return.
+            e.mgr.log().warn("보스 카메라 실패 ({}): {}", id, String.valueOf(ex.getMessage()));
+        } finally {
+            v.camera.remove();
+            if (v.standIn != null) v.standIn.remove();
         }
     }
 
@@ -327,10 +359,11 @@ final class BossCamera {
     // ------------------------------------------------------------------ Restore
 
     private static void restore(Player p, Location origin, GameMode mode) {
-        p.setSpectatorTarget(null);
+        if (p.getGameMode() == GameMode.SPECTATOR) p.setSpectatorTarget(null);
         p.setGameMode(mode);
-        p.teleport(origin);
-        p.getPersistentDataContainer().remove(RESTORE);
+        if (p.getGameMode() == mode && p.teleport(origin)) {
+            p.getPersistentDataContainer().remove(RESTORE);
+        }
     }
 
     /** Join after a crash mid-shot: back to where the shot found them. */

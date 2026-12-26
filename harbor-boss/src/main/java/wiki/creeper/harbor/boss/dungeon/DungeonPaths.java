@@ -1,8 +1,9 @@
 package wiki.creeper.harbor.boss.dungeon;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Random;
+import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -41,6 +42,7 @@ final class DungeonPaths {
     private static final int JELLYFISH_MAX = 4;
 
     private final DungeonManager mgr;
+    private final Map<UUID, Menu> choices = new HashMap<>();
 
     DungeonPaths(DungeonManager mgr) {
         this.mgr = mgr;
@@ -136,10 +138,17 @@ final class DungeonPaths {
                     MenuIcons.of(
                             icon(room), MiniMessage.miniMessage().deserialize(room.name()), lore),
                     canChoose
-                            ? e -> {
-                                player.closeInventory();
-                                choose(run, index, player.getName());
-                            }
+                            ? e ->
+                                    menu.afterClick(
+                                            player,
+                                            () -> {
+                                                if (player.equals(chooser(run))
+                                                        && branch.equals(nextBranch(run))) {
+                                                    choose(run, index, player.getName());
+                                                } else {
+                                                    closeChoice(run, player);
+                                                }
+                                            })
                             : null);
         }
         menu.button(
@@ -149,7 +158,26 @@ final class DungeonPaths {
                         msg.get("dungeon.branch.info"),
                         List.of(msg.get("dungeon.branch.info_tip"))),
                 null);
+        choices.put(player.getUniqueId(), menu);
         menu.open(player);
+    }
+
+    void closeChoice(DungeonRun run, Player player) {
+        if (!run.members.containsKey(player.getUniqueId())) {
+            return;
+        }
+        Menu menu = choices.remove(player.getUniqueId());
+        if (menu != null && menu.showing(player)) {
+            player.closeInventory();
+        }
+    }
+
+    void closeChoices(DungeonRun run) {
+        run.choosing = false;
+        for (Player player : run.players()) {
+            closeChoice(run, player);
+        }
+        run.members.keySet().forEach(choices::remove);
     }
 
     private static Material icon(DungeonDef.Room room) {
@@ -174,7 +202,7 @@ final class DungeonPaths {
         if (!run.choosing || branch == null || run.state != DungeonRun.State.RUNNING) {
             return;
         }
-        run.choosing = false;
+        closeChoices(run);
         DungeonDef.Room chosen = branch.options().get(index);
         List<DungeonDef.Room> place = new ArrayList<>();
         place.add(chosen);
@@ -184,45 +212,52 @@ final class DungeonPaths {
             }
             place.add(f.room());
         }
-        try {
-            run.rooms.addAll(
-                    mgr.world.place(
-                            place,
-                            run.world,
-                            mgr.balance(),
-                            run.cell,
-                            DungeonWorld.nextX(run.rooms),
-                            new Random(run.seed ^ (31L * (run.room + 1)))));
-        } catch (RuntimeException e) {
-            mgr.log.error(
-                    "던전 갈림길 방 배치 실패 {}: {}", chosen.structure(), String.valueOf(e.getMessage()));
-            mgr.end(
-                    run,
-                    wiki.creeper.harbor.boss.api.event.DungeonEndEvent.Result.ABORTED,
-                    "dungeon.end.error",
-                    false);
-            return;
-        }
-        mgr.broadcast(
-                run,
-                "dungeon.branch.chosen",
-                Placeholder.unparsed("player", by),
-                Placeholder.parsed("room", chosen.name()));
-        mgr.rooms.openGate(run, run.current());
+        run.buildingBranch = true;
+        var _ =
+                mgr.world
+                        .assembler
+                        .place(
+                                place,
+                                run.world,
+                                mgr.layout(),
+                                run.cell,
+                                DungeonWorld.nextX(run.rooms),
+                                () -> run.state == DungeonRun.State.RUNNING && run.buildingBranch)
+                        .whenCompleteAsync(
+                                (rooms, err) -> {
+                                    run.buildingBranch = false;
+                                    if (run.state != DungeonRun.State.RUNNING) {
+                                        if (rooms != null) mgr.world.assembler.release(rooms);
+                                        return;
+                                    }
+                                    if (err != null || rooms == null) {
+                                        mgr.log.error(
+                                                "던전 갈림길 방 배치 실패 {}: {}",
+                                                chosen.structure(),
+                                                String.valueOf(err));
+                                        mgr.abortRoom(run);
+                                        return;
+                                    }
+                                    run.rooms.addAll(rooms);
+                                    mgr.world.clearEntities(rooms);
+                                    mgr.broadcast(
+                                            run,
+                                            "dungeon.branch.chosen",
+                                            Placeholder.unparsed("player", by),
+                                            Placeholder.parsed("room", chosen.name()));
+                                    mgr.rooms.openGate(run, run.current());
+                                },
+                                mgr.tasks.main());
     }
 
     // ------------------------------------------------------------------ bonus chests
 
     /** A bonus chest in the middle of the run: adds the room's bonus once, then disappears. */
-    void bonusChest(DungeonRun run, Player opener) {
-        Location chest = run.chest;
-        if (chest == null) {
+    void bonusChest(DungeonRun run, Player opener, Location chest) {
+        Double bonus = run.claimBonus(chest);
+        if (bonus == null) {
             return;
         }
-        run.chest = null;
-        double bonus = run.chestBonus;
-        run.chestBonus = 0;
-        run.bonus += bonus;
         chest.getBlock().setType(Material.WATER, false);
         run.world.spawnParticle(Particle.GLOW, DungeonRooms.center(chest), 40, 0.6, 0.6, 0.6, 0);
         run.world.playSound(chest, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.BLOCKS, 1.5f, 1.3f);
@@ -311,7 +346,10 @@ final class DungeonPaths {
                     "dungeon.branch.countdown",
                     Placeholder.unparsed("seconds", String.valueOf(run.chooseLeft)));
         }
-        if (run.affix("darkness") && run.state == DungeonRun.State.RUNNING) {
+        if (run.state != DungeonRun.State.RUNNING) {
+            return;
+        }
+        if (run.affix("darkness")) {
             for (Player p : run.players()) {
                 p.addPotionEffect(
                         new PotionEffect(PotionEffectType.DARKNESS, 60, 0, true, false, false));

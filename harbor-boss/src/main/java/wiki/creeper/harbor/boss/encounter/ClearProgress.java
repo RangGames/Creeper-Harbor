@@ -31,7 +31,7 @@ final class ClearProgress {
         boolean first = !api.flags().hasPlayer(player, flag);
         var written = api.flags().setPlayer(player, FlagService.Scope.SEASON, flag);
         api.players().holdSession(player, written);
-        if (first) {
+        if (first && Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")) {
             api.service(ReputationService.class)
                     .ifPresent(
                             rep -> {

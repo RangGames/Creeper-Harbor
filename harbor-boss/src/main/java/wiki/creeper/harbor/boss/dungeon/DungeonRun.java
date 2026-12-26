@@ -46,6 +46,10 @@ final class DungeonRun {
             this.entryKey = entryKey;
             this.entryWeek = entryWeek;
         }
+
+        boolean expired(long now) {
+            return !online && now >= offlineUntil;
+        }
     }
 
     final UUID id;
@@ -65,11 +69,13 @@ final class DungeonRun {
     /** Sum of the bonus of opened bonus chests (reward multiplier). */
     double bonus;
 
-    /** Bonus of the bonus chest waiting in the run (0 = none or the last room's chest). */
-    double chestBonus;
+    /** Bonus chests stay claimable until the final chest is opened. */
+    final Map<Location, Double> bonusChests = new HashMap<>();
 
     /** Branch choice open (the cleared room's gate stays shut until a room is chosen). */
     boolean choosing;
+
+    boolean buildingBranch;
 
     int chooseLeft;
 
@@ -78,6 +84,25 @@ final class DungeonRun {
 
     /** Seconds until the room's boss (re)starts after a wipe or a failed start (0 = none). */
     int bossRetry;
+
+    private long rodDeadlineMs;
+
+    boolean waitingForRod() {
+        return rodDeadlineMs != 0;
+    }
+
+    /** Retrying the boss must not renew the window on every check. Use the same clock as rejoin. */
+    int rodWaitSeconds(long now, int graceSeconds) {
+        if (!waitingForRod()) {
+            rodDeadlineMs = now + 1000L * graceSeconds;
+        }
+        return (int) Math.ceilDiv(Math.max(0L, rodDeadlineMs - now), 1000L);
+    }
+
+    void resetBossWait() {
+        rodDeadlineMs = 0;
+        bossRetry = 0;
+    }
 
     /** Affix hazards (jellyfish) of the run, outside the room's own mobs. */
     final Set<UUID> hazards = new HashSet<>();
@@ -129,7 +154,6 @@ final class DungeonRun {
 
     @Nullable UUID elite;
     int addTimer;
-    int adds;
     @Nullable Location chest;
 
     DungeonRun(
@@ -190,13 +214,47 @@ final class DungeonRun {
         return System.currentTimeMillis() - startedAt;
     }
 
-    /** Clears the per-room objective state (new room). */
-    void resetObjective() {
+    /** Soldiers that are alive now, not how many have spawned over the entire fight. */
+    int livingAdds() {
+        UUID boss = elite;
+        return mobs.size() - (boss != null && mobs.contains(boss) ? 1 : 0);
+    }
+
+    /** A single shared claim, even when somebody stayed behind in a previous room. */
+    @Nullable Double claimBonus(Location at) {
+        Double amount = bonusChests.remove(at);
+        if (amount != null) {
+            bonus += amount;
+            if (at.equals(chest)) {
+                chest = null;
+            }
+        }
+        return amount;
+    }
+
+    /** Invalidate delayed flashes before the cell can be reused. */
+    void cancelGlyphs() {
         glyphs = null;
         glyphAt.clear();
         showing = false;
         showToken++;
         retryIn = 0;
+    }
+
+    /** Nobody saw the rest of the pattern. Replay only the unpressed suffix on return. */
+    void replayGlyphs() {
+        if (glyphs != null && !roomCleared) {
+            showToken++;
+            showing = false;
+            retryIn = 2;
+        }
+    }
+
+    /** Clears the per-room objective state (new room). */
+    void resetObjective() {
+        cancelGlyphs();
+        chest = null;
+        resetBossWait();
         ringNext = 0;
         ringTimer = 0;
         ringOrder = List.of();
@@ -209,6 +267,5 @@ final class DungeonRun {
         mobHome.clear();
         elite = null;
         addTimer = 0;
-        adds = 0;
     }
 }

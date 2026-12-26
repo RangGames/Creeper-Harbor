@@ -12,9 +12,9 @@ import wiki.creeper.harbor.boss.logic.DungeonMarker.Kind;
 import wiki.creeper.harbor.tools.dungeon.RoomCanvas.Block;
 
 /**
- * The five rooms of dungeon/sunken_palace ('5. Server story' chapter 6: the undersea ruins are the
- * old royal palace that sank on the night of the green explosion). Every room is designed by hand
- * in code (no random placement): a ruined colonnade, the glyph chamber with the royal mural, the
+ * The rooms of dungeon/sunken_palace ('5. Server story' chapter 6: the undersea ruins are the old
+ * royal palace that sank on the night of the green explosion). Every room is designed by hand in
+ * code (no random placement): a ruined colonnade, the glyph chamber with the royal mural, the
  * current corridor with floating rings, the guardian courtyard around a dry fountain, and the
  * throne hall where the sunken crown waits.
  */
@@ -39,6 +39,7 @@ public final class SunkenPalace {
         rooms.put("warden_cistern", SunkenPalaceBosses.wardenCistern());
         rooms.put("throne_hall", SunkenPalaceBosses.throneHall());
         rooms.put("throne_room", throneRoom());
+        rooms.forEach(PalaceArt::decorate);
         return rooms;
     }
 

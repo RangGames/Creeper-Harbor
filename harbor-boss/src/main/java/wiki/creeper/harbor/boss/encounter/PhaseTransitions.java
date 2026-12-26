@@ -73,10 +73,15 @@ final class PhaseTransitions {
                     e.catfish.net();
                     return;
                 }
+                e.mechanic.surfaceForTug(e.mgr.now());
                 if ("tug_retry".equals(t.cause())) {
                     e.broadcast("boss.qte.retry");
                 } else {
-                    e.hud.titleAll("boss.phase.tug.title", "boss.phase.tug.subtitle");
+                    // The live tug supplies its own role-specific title. Keep the key sequence
+                    // instruction only for servers using the original QTE.
+                    if (!e.bb.tuning().tugMinigame()) {
+                        e.hud.titleAll("boss.phase.tug.title", "boss.phase.tug.subtitle");
+                    }
                     e.bossRig.roar();
                     e.fx.stageSurge(e.patterns.stages.theme().secondary(), e.bb.stageSurgeTicks());
                 }

@@ -3173,6 +3173,7 @@ boss:
       mechanic: "파손 지점에 선박 수리 키트를 써서 배를 고칩니다."
       quartermaster: "버프 요리를 나눠 먹이고 전리품 운을 높입니다."
   start:
+    need_rod: "<yellow>파티에 낚싯대가 한 자루 필요해요. 한 명이 낚싯대를 챙긴 뒤 다시 시작해 주세요."
     unknown_boss: "<red>없는 보스입니다."
     party_size: "<red>파티 인원이 맞지 않습니다."
     out_of_range: "<red>파티원 모두가 소환 지점 근처에 있어야 합니다."
@@ -3286,10 +3287,13 @@ boss:
     tug: "<boss> <gold>· 줄다리기 <gray>· <time>"
     hud: ""                          # 셰이더 HUD를 보는 사람: 막대는 셰이더가 그리고 보스바 제목은 비운다 (이름이 HUD 틀을 가려서. 보이게 하려면 "<boss>")
   anchor:
+    reassigned: "<yellow>낚싯대를 든 동료가 줄을 맡았어요. 이번 전투에서는 <role> 역할을 맡아 주세요."
+    missing: "<yellow>갑판에 낚싯대가 없어요. <seconds>초 안에 낚싯대를 챙겨 돌아와 주세요."
+    missing_end: "<red>낚싯대를 가진 동료가 없어 보스를 놓쳤어요."
     hooked_on: "<aqua>보스에게 줄을 걸었습니다! 당신이 앵커(닻)입니다."
-    guide: "<gray>· 앵커는 낚싯대로 보스를 붙잡아 둡니다. 아래 텐션 게이지가 <green>초록 구간</green>에 있으면 보스가 묶이고(걸기 단계 진행) 피해가 들어갑니다.<newline>· <white>Shift 누르기</white> = 당기기(텐션 ↑), <white>떼기</white> = 풀기(텐션 ↓). 꾹 누르고만 있으면 끝까지 차서 줄이 끊어집니다. 짧게 끊어 누르세요.<newline>· 화살표 ◀◀/▶▶가 나오면 A/D를 같은 쪽으로. 다른 아이템을 들면 줄을 잠시 놓고 움직일 수 있습니다 (그동안은 묶이지 않음)."
+    guide: "<gray>· 앵커는 낚싯대로 보스를 붙잡아 둡니다. 아래 텐션 게이지가 <green>초록 구간</green>에 있으면 보스가 묶이고(걸기 단계 진행) 피해가 들어갑니다.<newline>· <white>웅크리기</white>로 줄을 당기고, 일어서서 풀어 주세요. 너무 오래 당기면 줄이 끊어집니다.<newline>· 화살표 ◀◀/▶▶가 나오면 A/D를 같은 쪽으로. 다른 아이템을 들면 줄을 잠시 놓고 움직일 수 있습니다 (그동안은 묶이지 않음)."
     rehooked: "<aqua>줄을 다시 걸었습니다 <gray>· 초록 구간 유지"
-    line_broke: "<red><player>의 줄이 끊어졌습니다 <gray>(너무 세게 당김: 빨간 쪽이면 Shift를 떼세요) · <seconds>초 뒤 다시 겁니다"
+    line_broke: "<red><player>의 줄이 끊어졌습니다 <gray>(빨간 구간에서는 웅크리기를 풀어 주세요) · <seconds>초 뒤 다시 겁니다"
     line_lost: "<red><player>의 줄이 풀렸습니다 <gray>(자리를 비움) · <seconds>초 뒤 다시 겁니다"
     handover: "<yellow><player>님이 앵커를 이어받습니다. (5초 유예)"
     none: "<red>앵커가 없습니다! 걸기 게이지가 줄어듭니다."
@@ -3305,7 +3309,7 @@ boss:
       weak: "<gold><damage>!"
       armor: "<gray><damage>"
     not_hooked: "<gray>아직 보스가 걸리지 않았습니다."
-    tug: "<gray>줄다리기 중에는 작살이 통하지 않습니다. 화면의 키를 누르세요!"
+    tug: "<gray>줄다리기 중에는 작살을 던질 수 없어요. 화면의 안내를 따라 주세요."
   pattern:
     warn: "<red>⚠ <pattern>"
     warn_counter: "<red>⚠ <pattern> <dark_gray>· <hint>"   # 반격할 수 있는 패턴 (추가 제안)
@@ -3394,8 +3398,8 @@ boss:
   # ---- 보스전 개선 (Desktop\기획안_보스전_개선.md, 2026-12-15) ----
   down:
     title: "<red>쓰러졌다!"
-    subtitle: "<gray>동료가 옆에서 Shift를 누르고 있으면 일어납니다"
-    ally: "<red><player></red><gray>님이 쓰러졌습니다! 옆에서 <yellow>Shift</yellow>를 누르고 있으면 일으킵니다."
+    subtitle: "<gray>동료가 옆에서 웅크리면 일어납니다"
+    ally: "<red><player></red><gray>님이 쓰러졌습니다! 옆에서 <yellow>웅크리기</yellow>로 일으켜 주세요."
     rescuing: "<yellow><player></yellow><gray>님 일으키는 중 <green><bar>"
     being_rescued: "<yellow><player></yellow><gray>님이 일으켜 주는 중 <green><bar>"
     rescued: "<green><rescuer></green><gray>님이 <green><player></green><gray>님을 일으켰습니다!"
@@ -3448,29 +3452,29 @@ boss:
   tug:
     title: "<gold>줄다리기!"
     subtitle: "<gray>보스가 쉴 때 감고, 당길 때는 늦추세요"
-    start: "<gold>줄다리기 시작! <gray>앵커 Shift 감기 · 선장 A/D 버티기 · 작살수 스페이스 찌르기 · 정비사 Shift 묶기 · 보급관 스페이스 응원"
+    start: "<gold>줄다리기 시작! <gray>앵커 웅크려 감기 · 선장 좌우로 버티기 · 작살수 점프로 찌르기 · 정비사 웅크려 묶기 · 보급관 점프로 응원"
     tell_pull: "<red>곧 당긴다! <side>"
     tell_rest: "<green>곧 쉰다! 감을 준비"
     snap: "<red>줄이 너무 팽팽해 튕겼다! <gray>(당길 때 감지 마세요)"
-    fray: "<yellow>줄이 풀린다! 정비사 Shift!"
+    fray: "<yellow>줄이 풀린다! 정비사는 웅크리세요!"
     fray_fixed: "<green>줄을 다시 묶었다!"
     fray_missed: "<red>줄이 미끄러졌다…"
-    thrash: "<gold>몸부림! 작살수 스페이스!"
+    thrash: "<gold>몸부림! 점프로 찌르세요!"
     thrash_hit: "<gold>찔렀다! 줄이 당겨진다!"
     cheer: "<aqua>보급관의 응원! <gray>잠시 감는 힘 +25%"
     leap: "<gold>뛰어오른다! 지금 찔러!"
     leap_missed: "<red>놓쳤다! 다시 당겨라!"
     caught: "<gold>잡았다!"
     hint:
-      anchor_reel: "<green>감아라! <gray>Shift 누르기  <white><bar>"
-      anchor_ease: "<red>늦춰라! <gray>Shift 떼기  <white><bar>"
+      anchor_reel: "<green>감아라! <gray>웅크리기  <white><bar>"
+      anchor_ease: "<red>늦춰라! <gray>웅크리기 해제  <white><bar>"
       captain_pull: "<yellow><side> 버티기 <gray>(A/D)  <white><bar>"
       captain_rest: "<gray>잠깐 쉬기  <white><bar>"
-      harpooner_now: "<gold>지금! 스페이스로 찌르기  <white><bar>"
+      harpooner_now: "<gold>지금! 점프로 찌르기  <white><bar>"
       harpooner_wait: "<gray>몸부림을 기다리세요  <white><bar>"
-      mechanic_now: "<yellow>지금! Shift로 줄 묶기  <white><bar>"
+      mechanic_now: "<yellow>지금! 웅크려 줄 묶기  <white><bar>"
       mechanic_wait: "<gray>줄을 지켜보세요  <white><bar>"
-      quartermaster_ready: "<aqua>스페이스로 응원  <white><bar>"
+      quartermaster_ready: "<aqua>점프로 응원  <white><bar>"
       quartermaster_wait: "<gray>응원 준비 중  <white><bar>"
   rank:
     title:
@@ -3537,13 +3541,14 @@ boss:
     same_ip: "<red>같은 접속지의 다른 계정이 이미 보상을 받았습니다."
     inventory_full: "<receipt_gray>가방이 가득 차서 남은 보상을 보관했습니다. (/보스 보상)"
     nothing: "<gray>받을 보상이 없습니다."
+    unavailable: "<yellow>일부 보상은 아직 지급할 수 없어 보관 중입니다. 운영진에게 문의해 주세요."
     bait_refund: "<yellow>중단된 보스전의 소환 미끼를 돌려드렸습니다."
   record:
     party_name: "<leader> 외 <others>명"
     new_best: "<gold>★ 이번 시즌 최단 기록! <white><time>"
     ranked: "<yellow>시즌 기록 <rank>위 <white><time>"
   announce:
-    cleared: "<gold>[보스]</gold> <white><leader></white> 파티(<count>명)가 <boss>을(를) <time>만에 쓰러뜨렸습니다!"
+    cleared: "<gold>[보스]</gold> <white><leader></white> 파티 <count>명 <gray>·</gray> <boss> 클리어 <gray>·</gray> <time>"
     world_cleared: "<green>[등대]</green> <boss>이(가) 진정되어 바다로 돌아갔습니다. 초록 등대에 불이 켜집니다! <gray>(<count>명 참여)"
   world:
     started: "<green>[등대]</green> 크리퍼 항구 앞바다에 <boss>이(가) 나타났습니다! 모두 앞바다로!"
@@ -3556,6 +3561,8 @@ boss:
       "2": "<green>[등대]</green> <boss>이(가) 진정되기 시작합니다 — 50%! <gray>(<participants>명)"
       "3": "<green>[등대]</green> 하늘이 맑아진다… <boss> 25%! <gray>(<participants>명)"
   instance:
+    denied: "<yellow>레이드에 입장할 권한이 없는 파티원이 있어요."
+    need_rod: "<yellow>파티원 중 한 명 이상이 낚싯대를 챙겨야 출발할 수 있어요."
     searching: "<gray>레이드 경기장을 찾는 중…"
     no_slot: "<red>지금은 빈 레이드 경기장이 없습니다. 잠시 후 다시 시도하세요."
     move_failed: "<red>일부 파티원을 경기장으로 옮기지 못했습니다."
@@ -3564,6 +3571,9 @@ boss:
     unknown_boss: "<red>인스턴스 레이드 보스가 아닙니다."
     not_leader: "<red>파티장만 입장을 요청할 수 있습니다."
     party_size: "<red>반복 레이드는 같은 서버에 모인 6~10명이 필요합니다."
+    away: "<yellow>다른 서버에 있거나 접속하지 않은 파티원이 있어요. 모두 항구에 모인 뒤 다시 시도하세요."
+    dungeon_boss: "<aqua>왕궁에서 만나는 보스예요. <white>/던전</white>에서 가라앉은 왕궁 입장 방법을 확인하세요."
+    not_raid: "<yellow>이 보스는 레이드 입장 대상이 아니에요. /보스 입장에서 군주의 분노를 확인하세요."
     locked: "<yellow>군주의 분노는 4주차부터 입장할 수 있습니다. 파티원 모두 레벨 50 이상이어야 하며 6장을 완료해야 합니다."
     pending: "<yellow>이미 입장을 요청했습니다."
     busy: "<red>이미 보스전 중인 파티원이 있습니다."
@@ -4393,6 +4403,31 @@ web:
 
 # 해저 유적 던전 (Harbor-Boss dungeon/, 추가 제안)
 dungeon:
+  guide:
+    title: "<#79e7df><bold>가라앉은 왕궁"
+    summary: "<white><min>~<max>명  <gray>·</gray>  <rooms>개 방  <gray>·</gray>  <minutes>분  <gray>·</gray>  남은 입장 <aqua><left>/<limit>"
+    gear: "<gray>각자 잠수 헬멧  <dark_gray>·</dark_gray>  <white>파티 내 낚싯대 1명 이상</white><newline>입구  <white>지호 또는 해구 제단"
+    palace: "<#79e7df><bold>왕궁 입장"
+    palace_tip: "<gray>잿빛 해구 X -3150, Z 450에서 수평 48칸 이내에 파티장이 신청하세요.<newline>항구에서는 지호에게 말을 걸어 입장할 수 있어요."
+    route: "<white>지호 길찾기"
+    route_tip: "<gray>항구의 심해 연구원 지호를 향한 길을 3분간 표시해요."
+    raid: "<white>군주의 분노"
+    raid_tip: "<gray>6~10명이 도전하는 레이드의 준비 조건을 확인해요."
+    crew: "<white>동행 구하기"
+    crew_tip: "<gray>왕궁과 레이드에 함께 갈 선원을 모집하거나 참가를 신청해요."
+    lookup_failed: "<yellow>남은 입장 횟수를 조회하지 못했어요. 잠시 후 /던전으로 다시 확인해 주세요."
+    unavailable: "<yellow>항구로 이동한 뒤 G키에서 던전 · 레이드를 열어 주세요."
+    denied: "<yellow>이 기능을 사용할 권한이 없어요."
+    directions: "<aqua>항구 지호 <gray>(<x>, <y>, <z>)에게 왕궁 입장을 요청하거나 잿빛 해구 제단 <white>X -3150, Z 450</white>에서 수평 48칸 이내에 /던전 입장을 입력하세요."
+    equipment: "<gray>준비물  <white>각자 잠수 헬멧 · 파티 내 낚싯대 1명 이상</white><newline>메인 5장을 마치면 소이의 낚시용품점에서 잠수 헬멧을 살 수 있어요."
+    navigating: "<aqua>지호 길찾기 <gray>· <white>X <x>, Y <y>, Z <z></white>  방향 표시줄에 3분간 청록색 표식이 떠요."
+    arrived: "<aqua>지호에게 도착했어요. <white>지호를 우클릭하고 ‘가라앉은 왕궁으로 잠수한다’를 선택하세요."
+    expired: "<gray>지호 길찾기를 마쳤어요. /던전에서 다시 안내받을 수 있어요."
+    raid_title: "<#79e7df><bold>군주의 분노"
+    raid_party: "<white><min>~<max>명  <gray>·</gray>  <week>주차부터  <gray>·</gray>  레벨 <level> 이상"
+    raid_requirements: "<gray>메인 6장 완료  <dark_gray>·</dark_gray>  <white>파티 내 낚싯대 1명 이상</white><newline>모두 항구에 모인 뒤 파티장이 신청하세요."
+    raid_start: "<#79e7df><bold>레이드 입장"
+    raid_back: "<white>돌아가기"
   objective:
     explore: "<gray>방 끝의 빛나는 곳까지 헤엄쳐 가세요."
     glyphs: "<gray>벽화가 보여 주는 순서대로 문양 기둥을 누르세요."
@@ -4403,19 +4438,20 @@ dungeon:
     boss: "<gray>갑판에 올라 역할을 고르고, 이 방의 주인을 쓰러뜨리세요."
   enter:
     started: "<aqua>던전 입장을 준비합니다."
-    preparing: "<aqua><dungeon></aqua><gray>(으)로 잠수할 준비를 합니다..."
-    unknown: "<red>없는 던전입니다."
+    preparing: "<aqua><dungeon></aqua><gray> 입장을 준비합니다."
+    unknown: "<yellow>던전을 찾지 못했어요. /던전에서 확인하거나 /던전 정보 가라앉은 왕궁을 입력하세요."
     not_leader: "<red>파티장만 던전에 들어갈 수 있습니다."
-    party_size: "<red>파티 인원이 맞지 않습니다. /던전 정보로 인원을 확인하세요."
+    party_size: "<red>왕궁은 1~4명이 함께 입장할 수 있어요. /던전 정보로 인원을 확인하세요."
+    away: "<yellow>다른 서버에 있거나 접속하지 않은 파티원이 있어요. 모두 항구에 모인 뒤 다시 시도하세요."
     busy: "<red>보스전이나 다른 던전에 있는 파티원이 있습니다."
     pending: "<yellow>이미 입장을 준비하고 있습니다."
-    too_far: "<red>던전 입구(잿빛 해구 유적 제단) 근처에서만 들어갈 수 있습니다. 심해 연구원 지호에게 부탁해도 됩니다."
+    too_far: "<yellow>잿빛 해구 제단 X -3150, Z 450에서 수평 48칸 이내에 입장하세요. 항구에서는 /던전 → 지호 길찾기로 찾아가 대화하면 돼요."
     no_world: "<red>지금은 던전을 열 수 없습니다. 운영진에게 알려 주세요."
     not_ready: "<red>준비가 덜 된 파티원이 있습니다."
     full: "<yellow>지금은 빈 던전이 없습니다. 잠시 뒤 다시 시도하세요."
     failed: "<red>던전 입장을 처리하지 못했습니다. 입장 횟수는 차감되지 않았습니다."
     daily: "<red>오늘 입장 횟수(<limit>번)를 다 쓴 파티원이 있습니다: <white><players></white>"
-    missing_item: "<red><white><player></white>님에게 <item><red>이(가) 없습니다."
+    missing_item: "<red><white><player></white>님의 준비물을 확인해 주세요. <item>"
     missing_flag: "<red><white><player></white>님은 아직 이 던전에 들어갈 수 없습니다."
   start:
     arrived: "<aqua><dungeon></aqua><gray>에 도착했습니다. 목숨 <white><lives></white> · 제한 시간 <white><time></white>. 산소를 조심하세요."
@@ -4430,7 +4466,7 @@ dungeon:
   life:
     lost: "<red><player></red><gray>님이 쓰러졌습니다. 남은 목숨 <white><lives></white>"
   room:
-    cleared: "<green><room></green><gray>을(를) 통과했습니다. 다음 방의 문이 열렸습니다."
+    cleared: "<green><room></green><gray> 통과! 다음 방의 문이 열렸습니다."
     treasure: "<gold>왕좌 앞에 보물 상자가 떠올랐습니다! 상자를 여세요."
     bonus_chest: "<yellow>보너스 상자가 나타났습니다! 열면 클리어 보상이 늘어납니다."
     bonus_opened: "<gold><player></gold><gray>님이 보너스 상자를 열었습니다: 보상 <gold>+<percent>%</gold> <dark_gray>(지금까지 +<total>%)"
@@ -4460,16 +4496,18 @@ dungeon:
     cleared_by: "<gold><player></gold><gray>님이 보물 상자를 열었습니다."
     timeout: "<red>제한 시간이 끝났습니다. 잠시 뒤 원래 자리로 돌아갑니다."
     no_lives: "<red>목숨을 모두 잃었습니다. 잠시 뒤 원래 자리로 돌아갑니다."
+    no_rod: "<red>낚싯대를 준비하지 못해 던전 공략을 종료합니다. 잠시 후 입장 전 위치로 돌아갑니다."
     empty: "<red>던전에 남은 사람이 없어 탐사가 끝났습니다."
     admin: "<yellow>운영진이 던전을 종료했습니다. 입장 횟수는 돌려받습니다."
     shutdown: "<yellow>서버가 꺼져 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
-    error: "<red>방을 짓지 못해 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+    error: "<red>던전을 계속할 수 없어 탐사를 종료합니다. 입장 횟수는 돌려받습니다."
   boss:
-    start: "<red>⚔</red> <boss><gray>이(가) 깨어났습니다! 물 위로 올라와 갑판에서 싸우세요."
-    defeated: "<gold>☠</gold> <boss><gray>을(를) 쓰러뜨렸습니다!"
+    start: "<red>⚔</red> <boss><gray> 등장! 수면 위 갑판에서 싸우세요."
+    defeated: "<gold>☠</gold> <boss><gray> 처치 완료!"
     wipe: "<red>전멸했습니다.</red> <gray>목숨 <white><lives></white> 남음 · <white><seconds></white>초 뒤 보스가 다시 시작합니다."
     retry: "<yellow>보스전을 열지 못해 잠시 뒤 다시 시도합니다."
     reset_in: "<yellow>보스 재도전까지 <seconds>초"
+    rod_wait: "<yellow>파티에 낚싯대가 필요해요. <white><seconds>초</white> 안에 한 명 이상 낚싯대를 준비해 주세요."
   tracker:
     title: "<white>방 <n>/<total></white> <room> <dark_gray>|</dark_gray> <goal> <dark_gray>|</dark_gray> <gray>⏱ <time> · ❤ <lives>"
     goal:
@@ -4487,6 +4525,7 @@ dungeon:
       boss: "<red>보스 체력 <white><hp>%</white> <gray>· 선체 <white><hull>/<hull_max>"
       boss_ready: "<yellow>보스전 준비: 갑판에서 역할을 고르세요"
       boss_reset: "<yellow>보스가 <seconds>초 뒤 다시 깨어납니다"
+      rod_wait: "<yellow>낚싯대 준비 · <seconds>초"
   branch:
     open: "<aqua>갈림길!</aqua> <gray><first></gray> <dark_gray>또는</dark_gray> <gray><second></gray><gray>. 파티장이 <white><seconds></white>초 안에 고릅니다 <dark_gray>(/던전 갈림길)"
     title: "갈림길 · <seconds>초 안에 고르세요"
@@ -4495,7 +4534,7 @@ dungeon:
     wait: "<gray>파티장이 고르는 중입니다"
     info: "<white>어느 길로 갈까요?"
     info_tip: "<gray>고른 방이 그 자리에 지어지고 문이 열립니다"
-    chosen: "<aqua><player></aqua><gray>님이 <room></gray><gray>(으)로 가는 길을 골랐습니다. 문이 열립니다."
+    chosen: "<aqua><player></aqua><gray>님이 선택한 길은 <room><gray>입니다. 문이 열립니다."
     none: "<gray>지금은 고를 갈림길이 없습니다."
     random: "물살"
     countdown: "<yellow>갈림길: <seconds>초 남음 <gray>(/던전 갈림길)"
@@ -4510,7 +4549,7 @@ dungeon:
     not_in: "<red>던전 안에 있지 않습니다."
   rejoin: "<aqua>던전으로 돌아왔습니다. 방 입구에서 다시 시작합니다."
   cmd:
-    unknown: "<red>없는 던전입니다."
+    unknown: "<yellow>던전을 찾지 못했어요. /던전에서 확인하거나 /던전 정보 가라앉은 왕궁을 입력하세요."
     info: "<aqua><dungeon></aqua><gray> · 방 <white><rooms></white>개 · 인원 <white><min></white>~<white><max></white>명 · 제한 시간 <white><time></white> · 목숨 <white><lives></white> · 하루 <white><daily></white>번"
     daily: "<gray>오늘 남은 입장 <white><left></white>/<limit>"
     records: "<aqua><dungeon></aqua><gray> 이번 시즌 최고 기록"
@@ -6568,6 +6607,19 @@ fleet:
   progress: "<arg0>  <arg1>/<arg2>  ·  <arg3>회 남음"
   complete: "<arg0>  <arg1>/<arg2>  ·  목표 달성"
   trip_line: "목적지 <arg0> · 모집자 <arg1> · 약 <arg2>분 남음"
+
+embark:
+  title: "<gold>파티 준비 확인"
+  dungeon: "<name> <dark_gray>·</dark_gray> <gray>전원 동의 후 입장 1회 차감"
+  raid: "<name> <dark_gray>·</dark_gray> <gray>전원 동의 후 레이드로 이동"
+  timeout: "<gray><seconds>초 안에 선택해 주세요."
+  yes: "<aqua>준비 완료"
+  no: "<red>거절"
+  progress: "<aqua>출발 준비 <white><count>/<total></white> <dark_gray>·</dark_gray> <gray>다른 파티원을 기다리고 있어요."
+  expired: "<yellow>준비 확인 시간이 지나 출발을 취소했어요."
+  declined: "<yellow>준비되지 않은 파티원이 있어 출발을 취소했어요."
+  cancelled: "<yellow>파티 구성이 바뀌어 출발을 취소했어요."
+  arch: "<aqua>가라앉은 왕궁<newline><yellow>/던전 입장"
 
 # 주민 수첩과 선물, 관계 이야기
 resident:

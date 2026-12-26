@@ -12,13 +12,14 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import wiki.creeper.harbor.boss.api.event.DungeonEndEvent;
+import wiki.creeper.harbor.boss.command.EntryNames;
 import wiki.creeper.harbor.boss.content.DungeonDef;
 import wiki.creeper.harbor.boss.encounter.BossItems;
 import wiki.creeper.harbor.season.api.SeasonServices;
@@ -36,19 +37,31 @@ import wiki.creeper.harbor.season.api.WeeklyLimitService;
 public final class DungeonCommands {
 
     private final DungeonManager mgr;
+    private final DungeonGuide guide;
 
     public DungeonCommands(DungeonManager mgr) {
         this.mgr = mgr;
+        this.guide = new DungeonGuide(mgr);
+    }
+
+    public Listener guideListener() {
+        return guide;
     }
 
     public void registerPlayerCommands(Commands commands) {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("던전")
                         .requires(src -> src.getSender().hasPermission("harbor.dungeon"))
+                        .executes(
+                                ctx ->
+                                        ctx.getSource().getExecutor() instanceof Player p
+                                                ? guide.open(p)
+                                                : info(ctx))
                         .then(
                                 Commands.literal("입장")
                                         .requires(DungeonCommands::isPlayer)
-                                        .then(dungeonArg().executes(this::enter)))
+                                        .executes(this::enter)
+                                        .then(playerArg().executes(this::enter)))
                         .then(
                                 Commands.literal("나가기")
                                         .requires(DungeonCommands::isPlayer)
@@ -57,13 +70,32 @@ public final class DungeonCommands {
                                 Commands.literal("갈림길")
                                         .requires(DungeonCommands::isPlayer)
                                         .executes(this::branch))
-                        .then(Commands.literal("정보").then(dungeonArg().executes(this::info)))
-                        .then(Commands.literal("기록").then(dungeonArg().executes(this::records)));
+                        .then(
+                                Commands.literal("정보")
+                                        .executes(this::info)
+                                        .then(playerArg().executes(this::info)))
+                        .then(
+                                Commands.literal("기록")
+                                        .executes(this::records)
+                                        .then(playerArg().executes(this::records)));
         commands.register(root.build(), "해저 유적 던전 입장·정보·기록", List.of());
     }
 
     private static boolean isPlayer(CommandSourceStack src) {
         return src.getExecutor() instanceof Player;
+    }
+
+    /** Player commands can accept an unquoted display name including spaces. */
+    private RequiredArgumentBuilder<CommandSourceStack, String> playerArg() {
+        return Commands.argument("dungeon", StringArgumentType.greedyString())
+                .suggests(
+                        (ctx, b) -> {
+                            for (DungeonDef def : mgr.definitions()) {
+                                b.suggest(EntryNames.plain(def.name()));
+                                b.suggest(def.id().name());
+                            }
+                            return b.buildFuture();
+                        });
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> dungeonArg() {
@@ -78,7 +110,13 @@ public final class DungeonCommands {
     }
 
     private Optional<DungeonDef> dungeon(CommandContext<CommandSourceStack> ctx) {
-        return mgr.definition(StringArgumentType.getString(ctx, "dungeon"));
+        if (ctx.getNodes().stream().noneMatch(n -> n.getNode().getName().equals("dungeon"))) {
+            return mgr.definition(DungeonGuide.PALACE);
+        }
+        String input = StringArgumentType.getString(ctx, "dungeon");
+        return mgr.definitions().stream()
+                .filter(d -> EntryNames.matches(input, d.id(), d.name()))
+                .findFirst();
     }
 
     private int enter(CommandContext<CommandSourceStack> ctx) {
@@ -117,7 +155,7 @@ public final class DungeonCommands {
 
     /** /던전 갈림길: reopens the branch choice (the chooser picks, others can look). */
     private int branch(CommandContext<CommandSourceStack> ctx) {
-        Player p = (Player) ctx.getSource().getSender();
+        if (!(ctx.getSource().getExecutor() instanceof Player p)) return 0;
         Optional<DungeonRun> run = mgr.runOf(p.getUniqueId());
         if (run.isEmpty()) {
             mgr.messages().send(p, "dungeon.leave.not_in");
@@ -152,6 +190,7 @@ public final class DungeonCommands {
                         Placeholder.unparsed("lives", String.valueOf(d.lives())),
                         Placeholder.unparsed("daily", String.valueOf(d.daily())));
         mgr.paths.affixLine(sender, d);
+        if (d.id().name().equals(DungeonGuide.PALACE)) guide.directions(sender);
         if (sender instanceof Player p) {
             String key = WeeklyLimitService.requireKey(d.dayKey(mgr.api.time().gameDay()));
             var _ =
@@ -362,33 +401,58 @@ public final class DungeonCommands {
             return 0;
         }
         World world = mgr.world.ensure(def.get().world());
-        List<String> missing = mgr.world.missing(def.get());
-        if (world == null || !missing.isEmpty()) {
-            mgr.messages()
-                    .send(
-                            sender,
-                            "dungeon.cmd.build_missing",
-                            Placeholder.unparsed("files", String.join(", ", missing)));
+        if (world == null) {
+            mgr.messages().send(sender, "dungeon.enter.no_world");
             return 0;
         }
-        mgr.world.reload();
-        var rooms =
-                mgr.world.build(
-                        def.get(), world, mgr.balance(), mgr.balance().cells(), new Random());
-        int markers = 0;
-        for (var r : rooms) {
-            markers += r.markers().size();
-        }
-        mgr.messages()
-                .send(
-                        sender,
-                        "dungeon.cmd.built",
-                        Placeholder.unparsed("rooms", String.valueOf(rooms.size())),
-                        Placeholder.unparsed("markers", String.valueOf(markers)));
-        if (ctx.getSource().getExecutor() instanceof Player p) {
-            BossItems.teleport(p, rooms.getFirst().spawn());
-        }
-        mgr.api.adminLog().record(actor(sender), "dungeon.build", null, def.get().id().name());
+        var _ =
+                mgr.world
+                        .preview(def.get(), world, mgr.layout())
+                        .whenCompleteAsync(
+                                (rooms, err) -> {
+                                    if (err != null) {
+                                        mgr.log.error("던전 구조물 미리보기 실패", err);
+                                        mgr.messages()
+                                                .send(
+                                                        sender,
+                                                        "dungeon.cmd.build_missing",
+                                                        Placeholder.unparsed(
+                                                                "files", def.get().id().name()));
+                                        return;
+                                    }
+                                    int markers =
+                                            rooms.stream().mapToInt(r -> r.markers().size()).sum();
+                                    for (var r : rooms) {
+                                        mgr.log.info(
+                                                "던전 방 {} 배치 · 블록 {}개 · 표식 {}개",
+                                                r.def().id(),
+                                                r.size().getBlockX()
+                                                        * r.size().getBlockY()
+                                                        * r.size().getBlockZ(),
+                                                r.markers().size());
+                                    }
+                                    mgr.messages()
+                                            .send(
+                                                    sender,
+                                                    "dungeon.cmd.built",
+                                                    Placeholder.unparsed(
+                                                            "rooms", String.valueOf(rooms.size())),
+                                                    Placeholder.unparsed(
+                                                            "markers", String.valueOf(markers)));
+                                    if (ctx.getSource().getExecutor() instanceof Player p
+                                            && p.isOnline()
+                                            && !mgr.parties.busy(p.getUniqueId())) {
+                                        BossItems.teleport(p, rooms.getFirst().spawn());
+                                    }
+                                    mgr.api
+                                            .adminLog()
+                                            .record(
+                                                    actor(sender),
+                                                    "dungeon.build",
+                                                    null,
+                                                    def.get().id().name());
+                                },
+                                mgr.tasks.main());
         return Command.SINGLE_SUCCESS;
     }
 

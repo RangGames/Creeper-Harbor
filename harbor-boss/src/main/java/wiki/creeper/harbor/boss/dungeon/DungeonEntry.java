@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.boss.dungeon;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -9,7 +11,6 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -21,9 +22,9 @@ import wiki.creeper.harbor.boss.content.DungeonDef;
 import wiki.creeper.harbor.boss.data.DungeonRepository;
 import wiki.creeper.harbor.boss.encounter.BossItems;
 import wiki.creeper.harbor.boss.logic.UuidV7;
+import wiki.creeper.harbor.boss.party.PartyReady;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
-import wiki.creeper.harbor.season.api.LimitResult;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
 
@@ -39,6 +40,9 @@ public final class DungeonEntry {
     /** Entry result (message key dungeon.enter.&lt;name&gt;). */
     public enum Result {
         STARTED,
+        NEED_ROD,
+        DENIED,
+        AWAY,
         UNKNOWN,
         NOT_LEADER,
         PARTY_SIZE,
@@ -50,7 +54,10 @@ public final class DungeonEntry {
         FULL;
 
         public String key() {
-            return "dungeon.enter." + name().toLowerCase(Locale.ROOT);
+            if (this == DENIED) return "dungeon.guide.denied";
+            return this == NEED_ROD
+                    ? "boss.start.need_rod"
+                    : "dungeon.enter." + name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -65,10 +72,12 @@ public final class DungeonEntry {
     }
 
     private final DungeonManager mgr;
+    private final PartyReady votes;
     private final Set<UUID> pending = new HashSet<>();
     private final Set<Integer> reservedCells = new HashSet<>();
 
-    DungeonEntry(DungeonManager mgr) {
+    DungeonEntry(DungeonManager mgr, PartyReady votes) {
+        this.votes = votes;
         this.mgr = mgr;
     }
 
@@ -83,18 +92,30 @@ public final class DungeonEntry {
      * @param source command (entry location checked), NPC dialog or admin start
      */
     public Result request(Player leader, DungeonDef def, Source source) {
+        return request(leader, def, source, List.of());
+    }
+
+    private Result request(Player leader, DungeonDef def, Source source, List<UUID> approved) {
         boolean admin = source == Source.ADMIN;
+        if (!admin && mgr.api.infra().role() != wiki.creeper.harbor.common.config.ServerRole.MAIN)
+            return Result.AWAY;
         UUID uuid = leader.getUniqueId();
         var parties = mgr.parties;
         if (!parties.isLeader(uuid)) {
             return Result.NOT_LEADER;
         }
         List<Player> party = new ArrayList<>();
-        for (UUID u : parties.ordered(uuid)) {
+        List<UUID> roster = List.copyOf(parties.ordered(uuid));
+        if (!approved.isEmpty() && !approved.equals(roster)) return Result.AWAY;
+        for (UUID u : roster) {
             Player p = Bukkit.getPlayer(u);
-            if (p != null) {
-                party.add(p);
-            }
+            if (p == null || !p.isOnline()) return Result.AWAY;
+            if (mgr.api.players().frozen(u)
+                    || p.isDead()
+                    || votes.pending(u)
+                    || mgr.encounters.transferring(u)) return Result.BUSY;
+            if (!admin && !p.hasPermission("harbor.dungeon")) return Result.DENIED;
+            party.add(p);
         }
         if (party.size() < def.partyMin() || party.size() > def.partyMax()) {
             return Result.PARTY_SIZE;
@@ -114,177 +135,31 @@ public final class DungeonEntry {
             // requirements() already told who is missing what
             return Result.NOT_READY;
         }
+        if (!admin && !hasTackle(def, party)) return Result.NEED_ROD;
+        if (!admin && approved.isEmpty()) {
+            preflight(leader, def, source, party, roster);
+            return Result.STARTED;
+        }
         World world = mgr.world.ensure(def.world());
         if (world == null) {
-            return Result.NO_WORLD;
-        }
-        List<String> missing = mgr.world.missing(def);
-        if (!missing.isEmpty()) {
-            mgr.log.warn("던전 {} 구조물이 없습니다: {}", def.id(), missing);
             return Result.NO_WORLD;
         }
         int cell = mgr.freeCell(world.getName(), reservedCells);
         if (cell < 0) {
             return Result.FULL;
         }
-        reservedCells.add(cell);
+        WeeklyLimitService limits = SeasonServices.limits();
+        int week = limits.currentWeek();
+        String key =
+                admin ? "" : WeeklyLimitService.requireKey(def.dayKey(mgr.api.time().gameDay()));
         List<UUID> ids = party.stream().map(Player::getUniqueId).toList();
-        pending.addAll(ids);
-        String key = WeeklyLimitService.requireKey(def.dayKey(mgr.api.time().gameDay()));
-        int week = SeasonServices.limits().currentWeek();
-        CompletableFuture<List<UUID>> consumed =
-                admin
-                        ? CompletableFuture.completedFuture(List.of())
-                        : consume(ids, key, def.daily());
-        var _ =
-                consumed.thenAcceptAsync(
-                                used -> {
-                                    reservedCells.remove(cell);
-                                    ids.forEach(pending::remove);
-                                    if (!admin && used.size() < ids.size()) {
-                                        return;
-                                    }
-                                    launch(def, world, uuid, ids, key, week, admin);
-                                },
-                                mgr.tasks.main())
-                        .exceptionally(
-                                e -> {
-                                    reservedCells.remove(cell);
-                                    ids.forEach(pending::remove);
-                                    mgr.log.warn("던전 입장 처리 실패: {}", String.valueOf(e.getMessage()));
-                                    for (UUID u : ids) {
-                                        send(u, "dungeon.enter.failed");
-                                    }
-                                    return null;
-                                });
-        for (UUID u : ids) {
-            send(u, "dungeon.enter.preparing", Placeholder.parsed("dungeon", def.name()));
-        }
-        return Result.STARTED;
-    }
-
-    /**
-     * Uses one daily entry for every member. If anyone is out of entries, the ones already used are
-     * refunded and everyone is told who has none left. Completes with the members that kept a used
-     * entry (all of them on success).
-     */
-    private CompletableFuture<List<UUID>> consume(List<UUID> ids, String key, int daily) {
-        List<CompletableFuture<LimitResult>> all = new ArrayList<>();
-        for (UUID u : ids) {
-            all.add(SeasonServices.limits().tryConsume(u, key, daily));
-        }
-        return CompletableFuture.allOf(all.toArray(CompletableFuture[]::new))
-                .thenApplyAsync(
-                        v -> {
-                            List<UUID> used = new ArrayList<>();
-                            List<String> out = new ArrayList<>();
-                            for (int i = 0; i < ids.size(); i++) {
-                                LimitResult r = all.get(i).join();
-                                if (r.consumed()) {
-                                    used.add(ids.get(i));
-                                } else {
-                                    Player p = Bukkit.getPlayer(ids.get(i));
-                                    out.add(p != null ? p.getName() : ids.get(i).toString());
-                                }
-                            }
-                            if (out.isEmpty()) {
-                                return used;
-                            }
-                            for (UUID u : used) {
-                                refund(u, key, SeasonServices.limits().currentWeek());
-                            }
-                            for (UUID u : ids) {
-                                send(
-                                        u,
-                                        "dungeon.enter.daily",
-                                        Placeholder.unparsed("players", String.join(", ", out)),
-                                        Placeholder.unparsed("limit", String.valueOf(daily)));
-                            }
-                            return List.of();
-                        },
-                        mgr.tasks.main());
-    }
-
-    void refund(UUID player, String key, int week) {
-        if (key.isEmpty()) {
-            return;
-        }
-        var _ =
-                SeasonServices.limits()
-                        .refund(player, key, week)
-                        .exceptionally(
-                                e -> {
-                                    mgr.log.warn(
-                                            "던전 입장 횟수 환급 실패 {}: {}",
-                                            player,
-                                            String.valueOf(e.getMessage()));
-                                    return false;
-                                });
-    }
-
-    private void launch(
-            DungeonDef def,
-            World world,
-            UUID leader,
-            List<UUID> ids,
-            String key,
-            int week,
-            boolean admin) {
-        List<Player> online = new ArrayList<>();
-        for (UUID u : ids) {
-            Player p = Bukkit.getPlayer(u);
-            if (p != null) {
-                online.add(p);
-            } else if (!admin) {
-                refund(u, key, week);
-            }
-        }
-        // The reserved cell was released when the daily check finished; take the lowest free one
-        int free = mgr.freeCell(world.getName(), reservedCells);
-        if (online.isEmpty() || free < 0) {
-            for (Player p : online) {
-                if (!admin) {
-                    refund(p.getUniqueId(), key, week);
-                }
-                mgr.api.messages().send(p, Result.FULL.key());
-            }
-            return;
-        }
-        DungeonBalance b = mgr.balance();
         UUID id = UuidV7.next();
-        long seed = new Random().nextLong();
-        // Random plan (layout) and the day's affixes; rooms up to the first branch go in now
-        List<wiki.creeper.harbor.boss.logic.DungeonPlan.Slot> plan =
-                wiki.creeper.harbor.boss.logic.DungeonPlan.roll(def, seed);
-        List<DungeonDef.Affix> affixes =
-                wiki.creeper.harbor.boss.logic.DungeonPlan.today(def, mgr.api.time().gameDay());
-        List<DungeonDef.Room> first = new ArrayList<>();
-        for (wiki.creeper.harbor.boss.logic.DungeonPlan.Slot slot : plan) {
-            if (!(slot instanceof wiki.creeper.harbor.boss.logic.DungeonPlan.Fixed f)) {
-                break;
-            }
-            first.add(f.room());
-        }
-        List<DungeonWorld.PlacedRoom> rooms;
-        try {
-            mgr.world.clearEntities(
-                    world, mgr.world.cellBox(def, DungeonWorld.cellOrigin(world, b, free)));
-            rooms = mgr.world.place(first, world, b, free, 0, new Random(seed));
-        } catch (RuntimeException e) {
-            mgr.log.error("던전 {} 배치 실패: {}", def.id(), String.valueOf(e.getMessage()));
-            for (Player p : online) {
-                if (!admin) {
-                    refund(p.getUniqueId(), key, week);
-                }
-                mgr.api.messages().send(p, "dungeon.enter.failed");
-            }
-            return;
-        }
-        DungeonRun run = new DungeonRun(id, def, free, world, rooms, plan, affixes, seed, leader);
-        List<DungeonRepository.Member> rows = new ArrayList<>();
-        for (Player p : online) {
+        int season = mgr.season();
+        String server = mgr.api.infra().serverId();
+        var rows = new ArrayList<DungeonRepository.Member>();
+        for (Player p : party) {
             Location at = BossItems.loc(p);
-            DungeonRepository.ReturnPoint back =
+            var back =
                     new DungeonRepository.ReturnPoint(
                             mgr.items.worldId(at.getWorld()),
                             at.getX(),
@@ -292,38 +167,306 @@ public final class DungeonEntry {
                             at.getZ(),
                             at.getYaw(),
                             at.getPitch());
-            String memberKey = admin ? "" : key;
-            run.members.put(
-                    p.getUniqueId(), new DungeonRun.Member(p.getUniqueId(), back, memberKey, week));
-            rows.add(new DungeonRepository.Member(p.getUniqueId(), memberKey, week, back));
+            rows.add(new DungeonRepository.Member(p.getUniqueId(), key, week, back));
         }
-        int season = mgr.season();
-        String server = mgr.api.infra().serverId();
-        Instant started = Instant.now();
+        reservedCells.add(cell);
+        pending.addAll(ids);
+        // Reserve the cell through the last block and roster check. No daily use is recorded
+        // for invalid structures, disconnected players or a party that changed during assembly.
+        DungeonBalance b = mgr.layout();
+        long seed = new Random().nextLong();
+        var plan = wiki.creeper.harbor.boss.logic.DungeonPlan.roll(def, seed);
+        var day = mgr.api.time().gameDay();
+        var affixes = wiki.creeper.harbor.boss.logic.DungeonPlan.today(def, day);
+        List<DungeonDef.Room> first = new ArrayList<>();
+        for (var slot : plan) {
+            if (!(slot instanceof wiki.creeper.harbor.boss.logic.DungeonPlan.Fixed fixed)) break;
+            first.add(fixed.room());
+        }
+        var _ =
+                mgr.world
+                        .assembler
+                        .prepare(def)
+                        .thenComposeAsync(
+                                _ ->
+                                        mgr.world.assembler.place(
+                                                first,
+                                                world,
+                                                b,
+                                                cell,
+                                                0,
+                                                () -> party.stream().allMatch(Player::isOnline)),
+                                mgr.tasks.main())
+                        .whenCompleteAsync(
+                                (rooms, buildError) -> {
+                                    if (buildError != null || rooms == null) {
+                                        finishPending(cell, ids);
+                                        mgr.log.warn(
+                                                "던전 {} 준비 실패: {}",
+                                                def.id(),
+                                                String.valueOf(buildError));
+                                        ids.forEach(u -> send(u, "dungeon.enter.failed"));
+                                        return;
+                                    }
+                                    if (rooms.isEmpty()) {
+                                        finishPending(cell, ids);
+                                        return;
+                                    }
+                                    if (!day.equals(mgr.api.time().gameDay())
+                                            || !ready(leader, party, ids, def, source)) {
+                                        finishPending(cell, ids);
+                                        mgr.world.assembler.release(rooms);
+                                        ids.forEach(u -> send(u, "dungeon.enter.failed"));
+                                        return;
+                                    }
+                                    var _ =
+                                            mgr.api
+                                                    .database()
+                                                    .async(
+                                                            c -> {
+                                                                if (!admin) {
+                                                                    List<UUID> out =
+                                                                            consume(
+                                                                                    c,
+                                                                                    limits,
+                                                                                    ids,
+                                                                                    key,
+                                                                                    week,
+                                                                                    def.daily());
+                                                                    if (!out.isEmpty()) return out;
+                                                                }
+                                                                DungeonRepository.insertRun(
+                                                                        c,
+                                                                        id,
+                                                                        def.id().name(),
+                                                                        season,
+                                                                        server,
+                                                                        cell,
+                                                                        uuid,
+                                                                        rows,
+                                                                        Instant.now());
+                                                                return List.<UUID>of();
+                                                            })
+                                                    .whenCompleteAsync(
+                                                            (out, error) -> {
+                                                                finishPending(cell, ids);
+                                                                if (error != null || out == null) {
+                                                                    mgr.world.assembler.release(
+                                                                            rooms);
+                                                                    mgr.log.warn(
+                                                                            "던전 입장 처리 실패: {}",
+                                                                            String.valueOf(error));
+                                                                    ids.forEach(
+                                                                            u ->
+                                                                                    send(
+                                                                                            u,
+                                                                                            "dungeon.enter.failed"));
+                                                                    return;
+                                                                }
+                                                                if (!out.isEmpty()) {
+                                                                    mgr.world.assembler.release(
+                                                                            rooms);
+                                                                    dailyNotice(
+                                                                            party,
+                                                                            out,
+                                                                            def.daily());
+                                                                    return;
+                                                                }
+                                                                try {
+                                                                    if (day.equals(
+                                                                                    mgr.api
+                                                                                            .time()
+                                                                                            .gameDay())
+                                                                            && ready(
+                                                                                    leader, party,
+                                                                                    ids, def,
+                                                                                    source)) {
+                                                                        mgr.world.clearEntities(
+                                                                                rooms);
+                                                                        DungeonRun run =
+                                                                                new DungeonRun(
+                                                                                        id, def,
+                                                                                        cell, world,
+                                                                                        rooms, plan,
+                                                                                        affixes,
+                                                                                        seed, uuid);
+                                                                        for (var m : rows)
+                                                                            run.members.put(
+                                                                                    m.uuid(),
+                                                                                    new DungeonRun
+                                                                                            .Member(
+                                                                                            m
+                                                                                                    .uuid(),
+                                                                                            m
+                                                                                                    .back(),
+                                                                                            m
+                                                                                                    .entryKey(),
+                                                                                            m
+                                                                                                    .entryWeek()));
+                                                                        mgr.launch(run);
+                                                                        return;
+                                                                    }
+                                                                } catch (RuntimeException ex) {
+                                                                    mgr.log.error(
+                                                                            "던전 {} 시작 실패",
+                                                                            def.id(),
+                                                                            ex);
+                                                                    DungeonRun registered =
+                                                                            mgr.run(id)
+                                                                                    .orElse(null);
+                                                                    if (registered != null) {
+                                                                        mgr.end(
+                                                                                registered,
+                                                                                wiki.creeper.harbor
+                                                                                        .boss.api
+                                                                                        .event
+                                                                                        .DungeonEndEvent
+                                                                                        .Result
+                                                                                        .ABORTED,
+                                                                                "dungeon.end.error",
+                                                                                true);
+                                                                        return;
+                                                                    }
+                                                                }
+                                                                mgr.world.assembler.release(rooms);
+                                                                cancelPrepared(id);
+                                                                ids.forEach(
+                                                                        u ->
+                                                                                send(
+                                                                                        u,
+                                                                                        "dungeon.enter.failed"));
+                                                            },
+                                                            mgr.tasks.main());
+                                },
+                                mgr.tasks.main());
+        for (UUID u : ids) {
+            send(u, "dungeon.enter.preparing", Placeholder.parsed("dungeon", def.name()));
+        }
+        return Result.STARTED;
+    }
+
+    /**
+     * Check quotas before interrupting other players. Only consume them in the final transaction.
+     */
+    private void preflight(
+            Player leader, DungeonDef def, Source source, List<Player> party, List<UUID> roster) {
+        String key = WeeklyLimitService.requireKey(def.dayKey(mgr.api.time().gameDay()));
+        var check = DungeonLimits.exhausted(SeasonServices.limits(), roster, key, def.daily());
+        pending.addAll(roster);
+        var _ =
+                check.whenCompleteAsync(
+                        (exhausted, error) -> {
+                            roster.forEach(pending::remove);
+                            if (error != null || exhausted == null) {
+                                mgr.log.warn("던전 {} 횟수 확인 실패: {}", def.id(), String.valueOf(error));
+                                tell(party, "dungeon.enter.failed");
+                                return;
+                            }
+                            if (!exhausted.isEmpty()) {
+                                dailyNotice(party, exhausted, def.daily());
+                                return;
+                            }
+                            if (!ready(leader, party, roster, def, source)) {
+                                tell(party, Result.AWAY.key());
+                                return;
+                            }
+                            Runnable approved =
+                                    () -> {
+                                        Result result = request(leader, def, source, roster);
+                                        if (result != Result.STARTED) tell(party, result.key());
+                                    };
+                            if (roster.size() == 1) approved.run();
+                            else if (!votes.ask(roster, def.name(), true, approved))
+                                tell(party, Result.PENDING.key());
+                        },
+                        mgr.tasks.main());
+    }
+
+    /** Keep the whole party or roll back every use, including exceptions handled by Database.tx. */
+    static List<UUID> consume(
+            Connection c,
+            WeeklyLimitService limits,
+            List<UUID> ids,
+            String key,
+            int week,
+            int daily)
+            throws SQLException {
+        var start = c.setSavepoint();
+        List<UUID> out = new ArrayList<>();
+        for (UUID uuid : ids.stream().sorted().toList()) {
+            if (!limits.tryConsume(c, uuid, key, daily)) {
+                out.add(uuid);
+            }
+        }
+        if (limits.currentWeek() != week) {
+            throw new SQLException("던전 입장 처리 중 주차가 변경되었습니다");
+        }
+        if (!out.isEmpty()) {
+            c.rollback(start);
+        }
+        return out;
+    }
+
+    /** A player can leave, change party or lose a prerequisite while waiting on the database. */
+    private boolean ready(
+            Player leader, List<Player> party, List<UUID> ids, DungeonDef def, Source source) {
+        UUID uuid = leader.getUniqueId();
+        if (!mgr.parties.isLeader(uuid)
+                || !mgr.parties.ordered(uuid).equals(ids)
+                || (source == Source.COMMAND && !nearEntry(leader, def))) {
+            return false;
+        }
+        for (Player p : party) {
+            if (source != Source.ADMIN && !p.hasPermission("harbor.dungeon")) return false;
+            if (!p.isOnline()
+                    || p.isDead()
+                    || mgr.api.players().frozen(p.getUniqueId())
+                    || mgr.runOf(p.getUniqueId()).isPresent()
+                    || mgr.encounters.transferring(p.getUniqueId())
+                    || mgr.encounters.inEncounter(p.getUniqueId())) {
+                return false;
+            }
+        }
+        return source == Source.ADMIN || (requirements(party, def) && hasTackle(def, party));
+    }
+
+    private static boolean hasTackle(DungeonDef def, List<Player> party) {
+        return def.rooms().stream().noneMatch(r -> r.objective() == DungeonDef.Objective.BOSS)
+                || wiki.creeper.harbor.boss.encounter.AnchorDuty.hasRod(party);
+    }
+
+    /** Closing the run and refunding its party is one conditional transaction. */
+    private void cancelPrepared(UUID id) {
         var _ =
                 mgr.api
                         .database()
-                        .asyncVoid(
-                                c ->
-                                        DungeonRepository.insertRun(
-                                                c,
-                                                id,
-                                                def.id().name(),
-                                                season,
-                                                server,
-                                                free,
-                                                leader,
-                                                rows,
-                                                started))
+                        .async(c -> DungeonRepository.endRun(c, id, "ABORTED", 0))
                         .exceptionally(
-                                e -> {
-                                    mgr.log.warn(
-                                            "던전 시작 기록 실패 {}: {}",
+                                error -> {
+                                    mgr.log.error(
+                                            "던전 입장 취소 기록 실패 {}: {}",
                                             id,
-                                            String.valueOf(e.getMessage()));
-                                    return null;
+                                            String.valueOf(error.getMessage()));
+                                    return false;
                                 });
-        mgr.launch(run);
+    }
+
+    private void dailyNotice(List<Player> party, List<UUID> out, int limit) {
+        List<String> names =
+                party.stream()
+                        .filter(p -> out.contains(p.getUniqueId()))
+                        .map(Player::getName)
+                        .toList();
+        tell(
+                party,
+                "dungeon.enter.daily",
+                Placeholder.unparsed("players", String.join(", ", names)),
+                Placeholder.unparsed("limit", Integer.toString(limit)));
+    }
+
+    private void finishPending(int cell, List<UUID> ids) {
+        reservedCells.remove(cell);
+        ids.forEach(pending::remove);
     }
 
     // ------------------------------------------------------------------ Checks

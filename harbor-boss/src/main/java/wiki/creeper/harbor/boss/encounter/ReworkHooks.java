@@ -31,7 +31,7 @@ final class ReworkHooks {
         e.ship.tick(now);
         e.camera.tick(now);
         e.downs.tick(now);
-        if (e.catfish.enabled()) return;
+        if (e.finished() || e.catfish.enabled()) return;
         e.roles.tick(now);
         e.mechanic.tick(now);
     }

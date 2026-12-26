@@ -199,26 +199,14 @@ public final class RewardService {
                                         grantClear(e, c, limit, Map.of(), releaseOnly, key);
                                         return;
                                     }
-                                    int season = SeasonServices.clock().current().value();
-                                    var _ =
-                                            api.database()
-                                                    .async(
-                                                            con ->
-                                                                    BossRepository.pity(
-                                                                            con, uuid, season,
-                                                                            def.id()))
-                                                    .whenCompleteAsync(
-                                                            (pity, err) ->
-                                                                    grantClear(
-                                                                            e,
-                                                                            c,
-                                                                            limit,
-                                                                            pity == null
-                                                                                    ? Map.of()
-                                                                                    : pity,
-                                                                            releaseOnly,
-                                                                            key),
-                                                            mgr.tasks().main());
+                                    RewardQuota.withPity(
+                                            e,
+                                            uuid,
+                                            key,
+                                            limit,
+                                            pity ->
+                                                    grantClear(
+                                                            e, c, limit, pity, releaseOnly, key));
                                 })
                         .exceptionally(
                                 err -> {
@@ -315,13 +303,7 @@ public final class RewardService {
                         .thenAccept(
                                 ok -> {
                                     if (!ok) {
-                                        if (limit.consumed()) {
-                                            // Refund the count of the week it was consumed in (so a
-                                            // week change in between does not touch the new week)
-                                            var _ =
-                                                    SeasonServices.limits()
-                                                            .refund(uuid, limitKey, limit.week());
-                                        }
+                                        RewardQuota.refund(mgr, uuid, limitKey, limit);
                                         return;
                                     }
                                     mgr.cosmeticLoot().grant(uuid, cosmeticsWon, e.id);
@@ -449,11 +431,8 @@ public final class RewardService {
                                                     .thenAccept(
                                                             ok -> {
                                                                 if (!ok) {
-                                                                    var _ =
-                                                                            SeasonServices.limits()
-                                                                                    .refund(
-                                                                                            uuid,
-                                                                                            key);
+                                                                    RewardQuota.refund(
+                                                                            mgr, uuid, key, limit);
                                                                     return;
                                                                 }
                                                                 Player p = Bukkit.getPlayer(uuid);
@@ -476,16 +455,18 @@ public final class RewardService {
         if (title != null) {
             var _ = SeasonServices.titles().grant(uuid, new TitleId(title), ref);
         }
-        api.service(ReputationService.class)
-                .ifPresent(
-                        rep -> {
-                            var _ =
-                                    rep.add(
-                                            uuid,
-                                            rep.defaultValue(ReputationSource.WORLD_BOSS),
-                                            ReputationSource.WORLD_BOSS,
-                                            ref);
-                        });
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")) {
+            api.service(ReputationService.class)
+                    .ifPresent(
+                            rep -> {
+                                var _ =
+                                        rep.add(
+                                                uuid,
+                                                rep.defaultValue(ReputationSource.WORLD_BOSS),
+                                                ReputationSource.WORLD_BOSS,
+                                                ref);
+                            });
+        }
         rewardClear(e, c, true);
     }
 

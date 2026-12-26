@@ -12,6 +12,28 @@ public final class Geometry {
 
     private Geometry() {}
 
+    /** First hit along a harpoon segment relative to a submerged target's center. */
+    public static double sphereHit(
+            double ax,
+            double ay,
+            double az,
+            double bx,
+            double by,
+            double bz,
+            double radiusSquared) {
+        double start = ax * ax + ay * ay + az * az - radiusSquared;
+        if (start <= 0) return 0;
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        double length = dx * dx + dy * dy + dz * dz;
+        double dot = ax * dx + ay * dy + az * dz;
+        double det = dot * dot - length * start;
+        if (length < 1e-12 || dot >= 0 || det < 0) return -1;
+        double t = (-dot - Math.sqrt(det)) / length;
+        return t >= 0 && t <= 1 ? t : -1;
+    }
+
     /** Axis-aligned box. */
     public record Aabb(
             double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {

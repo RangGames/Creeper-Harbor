@@ -20,14 +20,13 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.api.BossService.StartResult;
 import wiki.creeper.harbor.boss.content.BossDef;
-import wiki.creeper.harbor.boss.data.BossProfile;
-import wiki.creeper.harbor.boss.data.BossRepository;
 import wiki.creeper.harbor.boss.logic.Qte;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -189,25 +188,67 @@ public final class EncounterListener implements Listener {
             return;
         }
         Encounter e = of(p.getUniqueId());
-        if (e == null || !e.fight.state().fighting()) {
+        if (e == null || e.finished() || !e.inArena(BossItems.loc(p))) return;
+        Member m = e.members.get(p.getUniqueId());
+        if (m == null || !m.present()) return;
+        if (m.fallen(mgr.now()) || (!e.def.isWorld() && !e.fight.state().fighting())) {
+            event.setCancelled(true);
             return;
         }
-        if (event.getFinalDamage() >= p.getHealth()) {
+        if (e.fight.state().fighting() && event.getFinalDamage() >= p.getHealth()) {
             event.setCancelled(true);
-            e.member(p.getUniqueId()).ifPresent(m -> e.fall(m, p));
+            e.fall(m, p);
         }
     }
 
     /** Items are kept even on death from other causes (during a boss fight). */
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
-        Encounter e = of(event.getPlayer().getUniqueId());
-        if (e != null && !e.finished()) {
+        Player p = event.getPlayer();
+        Encounter e = of(p.getUniqueId());
+        if (e != null && !e.finished() && e.inArena(BossItems.loc(p))) {
+            Member m = e.members.get(p.getUniqueId());
+            if (m == null || !m.present()) return;
+            if (!e.def.isWorld()) {
+                m.awaitingRespawn = true;
+                m.input = Qte.InputState.NONE;
+                e.anchors.close(m);
+                e.downs.standUp(m, null);
+            }
             event.setKeepInventory(true);
             event.getDrops().clear();
             event.setKeepLevel(true);
             event.setDroppedExp(0);
         }
+    }
+
+    /** Death commands and direct health changes can bypass EntityDamageEvent. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player p = event.getPlayer();
+        UUID id = p.getUniqueId();
+        Encounter e = of(id);
+        if (e == null || e.finished() || e.def.isWorld()) return;
+        Member m = e.members.get(id);
+        if (m == null || m.dropped || !m.awaitingRespawn) return;
+        event.setRespawnLocation(e.ground.landing(id));
+        m.awaitingRespawn = false;
+        m.absentSince = -1;
+        var _ =
+                mgr.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    if (e.finished()
+                                            || of(id) != e
+                                            || !p.isOnline()
+                                            || p.isDead()
+                                            || !m.present()
+                                            || !e.inArena(BossItems.loc(p))) return;
+                                    e.roster.enter(p, m, false);
+                                    if (e.fight.state().fighting()) e.downs.knockDown(m, p);
+                                    else if (!e.launching && !m.ready()) e.roster.askRole(p);
+                                });
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -299,7 +340,7 @@ public final class EncounterListener implements Listener {
                                     });
         } else {
             if (!mgr.returnAfterFieldFight(p)) {
-                returnFromInstance(p);
+                mgr.returnFromRaid(p);
             }
             // A boss shader hold left over from a fight this player dropped out of (crash, kick)
             mgr.api().fx().release(p, BossFx.HOLD);
@@ -313,38 +354,6 @@ public final class EncounterListener implements Listener {
                                         mgr.rewards().deliverPending(p, false);
                                     }
                                 });
-    }
-
-    /** On return from an instance, go to the location before leaving (BossProfile). */
-    private void returnFromInstance(Player p) {
-        Optional<BossProfile> profile =
-                api.players().get(p.getUniqueId()).map(h -> h.get(EncounterManager.PROFILE));
-        if (profile.isEmpty()) {
-            return;
-        }
-        BossProfile.ReturnPoint point = profile.get().returnPoint();
-        if (point == null || !point.server().equals(mgr.serverId())) {
-            return;
-        }
-        mgr.items()
-                .world(point.world())
-                .ifPresent(
-                        w -> {
-                            BossItems.teleport(
-                                    p,
-                                    new Location(
-                                            w,
-                                            point.x(),
-                                            point.y(),
-                                            point.z(),
-                                            point.yaw(),
-                                            point.pitch()));
-                        });
-        BossProfile cleared = profile.get().withReturn(null);
-        api.players().get(p.getUniqueId()).ifPresent(h -> h.set(EncounterManager.PROFILE, cleared));
-        UUID uuid = p.getUniqueId();
-        var season = api.players().get(p).season();
-        var _ = api.database().asyncVoid(c -> BossRepository.saveProfile(c, uuid, season, cleared));
     }
 
     /**

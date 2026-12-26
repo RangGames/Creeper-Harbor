@@ -50,7 +50,13 @@ public final class PartyCommands {
                         .executes(this::info)
                         .then(Commands.literal("만들기").executes(this::create))
                         .then(Commands.literal("초대").then(target().executes(this::invite)))
-                        .then(Commands.literal("수락").executes(this::join))
+                        .then(
+                                Commands.literal("수락")
+                                        .executes(ctx -> join(ctx, false))
+                                        .then(
+                                                Commands.argument(
+                                                                "invite", StringArgumentType.word())
+                                                        .executes(ctx -> join(ctx, true))))
                         .then(Commands.literal("거절").executes(this::decline))
                         .then(Commands.literal("나가기").executes(this::leave))
                         .then(Commands.literal("추방").then(target().executes(this::kick)))
@@ -234,23 +240,32 @@ public final class PartyCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int join(CommandContext<CommandSourceStack> ctx) {
+    private int join(CommandContext<CommandSourceStack> ctx, boolean fromButton) {
         Player p = self(ctx);
-        Optional<UUID> from = actions.pendingInvite(p.getUniqueId());
-        if (from.isEmpty()) return done(p, PartyService.Result.NO_INVITE, "", "");
-        UUID id = p.getUniqueId(), leader = from.get();
+        UUID id = p.getUniqueId();
+        var invite = parties.invitation(id, System.currentTimeMillis());
+        if (invite.isEmpty()
+                || (fromButton
+                        && !invite.get()
+                                .token()
+                                .equals(StringArgumentType.getString(ctx, "invite")))) {
+            return done(p, PartyService.Result.NO_INVITE, "", "");
+        }
+        UUID leader = invite.get().from();
         var _ =
                 sync.contact(id, leader)
                         .thenAccept(
                                 ok -> {
-                                    if (!p.isOnline()) return;
+                                    if (!p.isOnline() || api.players().frozen(id)) return;
+                                    // A late lookup must never accept or revoke a newer invite.
+                                    if (!parties.invitation(id, System.currentTimeMillis())
+                                            .equals(invite)) {
+                                        api.messages().send(p, "boss.party.error.no_invite");
+                                        return;
+                                    }
                                     if (!ok) {
                                         sync.decline(id, leader);
                                         api.messages().send(p, "boss.party.contact_denied");
-                                        return;
-                                    }
-                                    if (!actions.pendingInvite(id).equals(from)) {
-                                        api.messages().send(p, "boss.party.error.no_invite");
                                         return;
                                     }
                                     done(p, actions.accept(id), "boss.party.joined", name(leader));

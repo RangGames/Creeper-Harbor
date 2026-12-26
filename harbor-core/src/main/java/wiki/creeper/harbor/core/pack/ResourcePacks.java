@@ -133,7 +133,6 @@ public final class ResourcePacks implements Listener {
         }
         List<ResourcePackInfo> packs = packs();
         if (packs.isEmpty()) {
-            report(uuid, PackStatus.Status.LOADED);
             configResult.put(uuid, true);
             return;
         }
@@ -145,7 +144,6 @@ public final class ResourcePacks implements Listener {
             applied = null;
         }
         if (signature.equals(applied)) {
-            report(uuid, PackStatus.Status.LOADED);
             configResult.put(uuid, true);
             return;
         }
@@ -182,9 +180,10 @@ public final class ResourcePacks implements Listener {
         if (status == null) {
             return; // disconnected while waiting
         }
-        report(uuid, status);
         if (status == PackStatus.Status.LOADED) {
             remember(uuid, signature);
+        } else {
+            report(uuid, status);
         }
         configResult.put(uuid, status == PackStatus.Status.LOADED);
     }
@@ -218,6 +217,14 @@ public final class ResourcePacks implements Listener {
         if (preloaded != null) {
             if (!preloaded) {
                 showFailure(player);
+            } else {
+                // Queue admission (including raid rejoin) can trigger a proxy handoff immediately.
+                // Wait for the lobby session and this exact connection to finish joining first.
+                var _ =
+                        tasks.sync(
+                                () -> {
+                                    if (player.isOnline()) report(player, PackStatus.Status.LOADED);
+                                });
             }
             return;
         }

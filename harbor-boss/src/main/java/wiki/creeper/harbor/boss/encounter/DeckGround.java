@@ -1,10 +1,13 @@
 package wiki.creeper.harbor.boss.encounter;
 
+import java.util.UUID;
+import java.util.function.Predicate;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.boss.content.BossDef;
 
 /**
  * Where players actually stand on the deck of one encounter, and whether a player has really gone
@@ -111,12 +114,69 @@ final class DeckGround {
         return null;
     }
 
+    record Offset(int dx, int dz) {}
+
+    // Prefer separated spots in the middle of the ship, then fill gaps on smaller platforms.
+    private static final int[] ORDER = {0, -2, 2, -1, 1, -3, 3};
+
+    static @Nullable Offset station(int index, Predicate<Offset> clear) {
+        for (int gap : new int[] {2, 1}) {
+            for (int dz : ORDER) {
+                for (int dx : ORDER) {
+                    if ((dx % 2 == 0 && dz % 2 == 0) != (gap == 2)) continue;
+                    Offset candidate = new Offset(dx, dz);
+                    if (clear.test(candidate) && index-- == 0) return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Keep the crew in roster order even if the leader disconnects during the opening shot. */
+    Location landing(UUID player) {
+        BossDef.ArenaMode mode = e.def.arena().mode();
+        if (mode != BossDef.ArenaMode.INSTANCE && mode != BossDef.ArenaMode.DUNGEON)
+            return landing();
+        Location center = spawn();
+        if (!platform) return landing();
+        int rank = 0;
+        for (UUID member : e.members.keySet()) {
+            if (member.equals(player)) break;
+            rank++;
+        }
+        boolean moving = e.ship.active();
+        Location base = moving ? e.ship.level(center) : center;
+        int x = (int) Math.floor(base.getX() + 1e-6);
+        int y = (int) Math.floor(base.getY() + 1e-6);
+        int z = (int) Math.floor(base.getZ() + 1e-6);
+        Offset spot =
+                station(
+                        rank,
+                        c ->
+                                moving
+                                        ? e.ship.openColumn(x + c.dx(), z + c.dz())
+                                        : fits(e.world, x + c.dx(), y, z + c.dz()));
+        if (spot == null) return landing();
+        Location out = new Location(e.world, x + spot.dx() + .5, y, z + spot.dz() + .5);
+        if (moving) out = e.ship.carried(out).add(0, .25, 0);
+        var facing =
+                e.deck(e.def.arena().deck().boss()).toVector().subtract(out.toVector()).setY(0);
+        if (facing.lengthSquared() > 1e-6) out.setDirection(facing);
+        return out;
+    }
+
     /** Recheck the deck after floor changes. Center the player inside a clear cell. */
     Location landing() {
         Location point = spawn();
-        if ((e.ship.active() && !e.catfish.enabled()) || !platform) {
-            return point;
+        if (e.ship.active() && !e.catfish.enabled()) {
+            // The configured spawn is a block corner on the moving ships. Center the
+            // landing in deck space before applying the current spin and tilt.
+            Location level = e.ship.level(point);
+            level.setX(Math.floor(level.getX() + 1e-6) + .5);
+            level.setZ(Math.floor(level.getZ() + 1e-6) + .5);
+            return e.ship.carried(level).add(0, .25, 0);
         }
+        if (!platform) return point;
         int y = point.getBlockY();
         for (int radius = 0; radius <= 2; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {

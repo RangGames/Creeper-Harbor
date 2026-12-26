@@ -16,7 +16,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.api.BossRole;
-import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.logic.TugOfWar;
 
 /**
@@ -49,6 +48,8 @@ final class TugMinigame {
     /** Entering FINAL_TUG: camera up, the tug starts after the usual gap. */
     void arm(long now) {
         tug = null;
+        lastJump.clear();
+        lastSneak.clear();
         caughtAt = -1;
         escaped = false;
         startAt = now + e.bb.qteGapTicks();
@@ -87,7 +88,7 @@ final class TugMinigame {
         for (TugOfWar.Event ev : events) {
             react(t, ev, now);
         }
-        if (now % 5 == 0) {
+        if (tug == t && !t.over() && now % 5 == 0) {
             prompts(t, now);
         }
     }
@@ -101,7 +102,7 @@ final class TugMinigame {
         boolean mechanic = false;
         boolean quartermaster = false;
         for (Member m : e.members.values()) {
-            if (m.present() && !m.fallen(now)) {
+            if (m.canAct(now)) {
                 switch (m.role) {
                     case ANCHOR -> anchors++;
                     case CAPTAIN -> captain = true;
@@ -115,7 +116,7 @@ final class TugMinigame {
         boolean tie = false;
         boolean cheer = false;
         for (Member m : e.members.values()) {
-            if (!m.present() || m.fallen(now)) {
+            if (!m.canAct(now)) {
                 continue;
             }
             var in = m.input;
@@ -216,9 +217,7 @@ final class TugMinigame {
     }
 
     private void resolve(boolean caught) {
-        for (int i = 0; i < 6 && !e.finished() && e.fight.phase() instanceof Fight.FinalTug; i++) {
-            e.handle(e.fight.roundResult(caught));
-        }
+        if (!e.finished()) e.handle(e.fight.tugResult(caught));
     }
 
     /** Rope particles from the deck to the boss with the marker as a red flag. */
@@ -242,19 +241,33 @@ final class TugMinigame {
     /** What each role should do now (action bar). */
     private void prompts(TugOfWar t, long now) {
         boolean pull = t.mood() == TugOfWar.Mood.PULL;
+        boolean needStab = t.thrashing() || t.mood() == TugOfWar.Mood.LEAP;
+        boolean fallbackStab =
+                needStab
+                        && e.members.values().stream()
+                                .noneMatch(m -> m.canAct(now) && m.role == BossRole.HARPOONER);
+        boolean fallbackReel =
+                e.members.values().stream()
+                        .noneMatch(m -> m.canAct(now) && m.role == BossRole.ANCHOR);
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p == null || !m.present()) {
+            if (p == null || !m.canAct(now)) {
                 continue;
             }
+            // Guide a short-handed crew to the same fallback controls accepted by inputs().
+            BossRole duty = m.role;
+            if (fallbackStab) duty = BossRole.HARPOONER;
+            else if (fallbackReel && !pull && !(needStab && m.role == BossRole.HARPOONER)) {
+                duty = BossRole.ANCHOR;
+            }
             String key =
-                    switch (m.role) {
+                    switch (duty) {
                         case ANCHOR ->
                                 pull ? "boss.tug.hint.anchor_ease" : "boss.tug.hint.anchor_reel";
                         case CAPTAIN ->
                                 pull ? "boss.tug.hint.captain_pull" : "boss.tug.hint.captain_rest";
                         case HARPOONER ->
-                                t.thrashing() || t.mood() == TugOfWar.Mood.LEAP
+                                needStab
                                         ? "boss.tug.hint.harpooner_now"
                                         : "boss.tug.hint.harpooner_wait";
                         case MECHANIC ->

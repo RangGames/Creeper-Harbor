@@ -1,15 +1,11 @@
 package wiki.creeper.harbor.tools.dungeon;
 
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
@@ -41,13 +37,7 @@ public final class Nbt {
 
     /** Reads a gzip compressed root compound (tests and checks). */
     public static Map<String, Object> read(InputStream raw) throws IOException {
-        try (DataInputStream in = new DataInputStream(new GZIPInputStream(raw))) {
-            if (in.readByte() != COMPOUND) {
-                throw new IOException("root is not a compound");
-            }
-            in.readUTF();
-            return readCompound(in);
-        }
+        return wiki.creeper.harbor.boss.logic.StructureNbt.read(raw);
     }
 
     private static byte type(Object value) {
@@ -85,35 +75,5 @@ public final class Nbt {
             case Map<?, ?> map -> compound(out, (Map<String, Object>) map);
             default -> throw new IllegalArgumentException("unsupported NBT value " + value);
         }
-    }
-
-    private static Map<String, Object> readCompound(DataInputStream in) throws IOException {
-        Map<String, Object> map = new LinkedHashMap<>();
-        while (true) {
-            byte t = in.readByte();
-            if (t == END) {
-                return map;
-            }
-            String name = in.readUTF();
-            map.put(name, readPayload(in, t));
-        }
-    }
-
-    private static Object readPayload(DataInputStream in, byte t) throws IOException {
-        return switch (t) {
-            case INT -> in.readInt();
-            case STRING -> in.readUTF();
-            case LIST -> {
-                byte et = in.readByte();
-                int n = in.readInt();
-                List<Object> list = new ArrayList<>(n);
-                for (int i = 0; i < n; i++) {
-                    list.add(readPayload(in, et));
-                }
-                yield list;
-            }
-            case COMPOUND -> readCompound(in);
-            default -> throw new IOException("unsupported NBT tag " + t);
-        };
     }
 }

@@ -35,15 +35,23 @@ final class EncounterRoster {
 
     void askRole(Player p) {
         if (e.catfish.enabled()) {
-            UUID id = p.getUniqueId();
-            if (id.equals(e.leader)
-                    && !e.def.story()
-                    && e.mgr.api().flags().hasPlayer(id, "boss_clear/swamp_catfish")) askHard(id);
-            else e.member(id).ifPresent(member -> member.chose = true);
+            e.member(p.getUniqueId())
+                    .ifPresent(
+                            member -> {
+                                member.chose = true;
+                                askHard(member);
+                            });
             return;
         }
         List<Dialogs.Choice> choices = new ArrayList<>();
-        for (BossRole r : BossRole.values()) {
+        List<BossRole> roles =
+                List.of(
+                        BossRole.ANCHOR,
+                        BossRole.HARPOONER,
+                        BossRole.CAPTAIN,
+                        BossRole.MECHANIC,
+                        BossRole.QUARTERMASTER);
+        for (BossRole r : roles) {
             choices.add(
                     new Dialogs.Choice(
                             e.msg("boss.role." + r.key()), e.msg("boss.role.desc." + r.key())));
@@ -58,8 +66,9 @@ final class EncounterRoster {
                         choices,
                         3,
                         idx -> {
-                            chooseRole(uuid, List.of(BossRole.values()).get(Math.clamp(idx, 0, 4)));
-                            askHard(uuid);
+                            if (p.isOnline() && idx >= 0 && idx < choices.size()) {
+                                chooseRole(uuid, roles.get(idx));
+                            }
                         });
     }
 
@@ -67,9 +76,13 @@ final class EncounterRoster {
      * Hard mode (proposed): the leader of a party that already cleared this boss picks the
      * difficulty after their role.
      */
-    private void askHard(UUID uuid) {
+    private void askHard(Member member) {
+        UUID uuid = member.uuid;
         Player p = Bukkit.getPlayer(uuid);
         if (p == null
+                || member.difficultyChosen
+                || e.finished()
+                || e.launching
                 || !uuid.equals(e.leader)
                 || e.def.isWorld()
                 || e.def.story()
@@ -77,6 +90,7 @@ final class EncounterRoster {
                 || !e.mgr.api().flags().hasPlayer(uuid, "boss_clear/" + e.def.id().id().name())) {
             return;
         }
+        member.choosingDifficulty = true;
         e.mgr.api()
                 .dialogs()
                 .choose(
@@ -90,12 +104,17 @@ final class EncounterRoster {
                                         e.msg("boss.hard.hard"), e.msg("boss.hard.hard_desc"))),
                         2,
                         idx -> {
-                            if (e.fight.state() != EncounterState.PREPARING || e.launching) {
+                            if (e.finished()
+                                    || e.fight.state() != EncounterState.PREPARING
+                                    || e.launching
+                                    || !member.present()
+                                    || !member.choosingDifficulty
+                                    || !p.isOnline()) {
                                 return;
                             }
+                            member.choosingDifficulty = false;
+                            member.difficultyChosen = true;
                             e.hard = idx == 1;
-                            if (e.catfish.enabled())
-                                e.member(uuid).ifPresent(member -> member.chose = true);
                             e.broadcast(e.hard ? "boss.hard.on" : "boss.hard.off");
                         });
     }
@@ -104,7 +123,11 @@ final class EncounterRoster {
     boolean chooseRole(UUID player, BossRole role) {
         if (e.catfish.enabled()) return false;
         Member m = e.members.get(player);
-        if (m == null || e.fight.state() != EncounterState.PREPARING || e.launching) {
+        if (m == null
+                || !m.present()
+                || e.finished()
+                || e.fight.state() != EncounterState.PREPARING
+                || e.launching) {
             return false;
         }
         m.role = role;
@@ -114,43 +137,24 @@ final class EncounterRoster {
                 "boss.prepare.chose",
                 Placeholder.unparsed("player", m.name),
                 Placeholder.component("role", e.msg("boss.role." + role.key())));
+        if (!m.choosingDifficulty) askHard(m);
         return true;
     }
 
     boolean allChose() {
-        for (Member m : e.members.values()) {
-            if (m.present() && !m.chose) {
-                return false;
-            }
-        }
-        return true;
+        return ready(e.members.values());
     }
 
-    /**
-     * Players who did not pick keep their recommended role; if anchors are short, players who did
-     * not pick are switched to anchor first.
-     */
-    void fillAnchors() {
-        int need = e.def.isWorld() ? 0 : e.bb.anchorsMin(e.def.type());
-        int have = 0;
-        for (Member m : e.members.values()) {
-            if (m.role == BossRole.ANCHOR && m.present()) {
-                have++;
-            }
+    static boolean ready(Iterable<Member> members) {
+        boolean present = false;
+        for (Member m : members) {
+            // A disconnect must not silently skip the leader's difficulty dialog.
+            if (m.choosingDifficulty) return false;
+            if (!m.present()) continue;
+            present = true;
+            if (!m.ready()) return false;
         }
-        for (int pass = 0; pass < 2 && have < need; pass++) {
-            for (Member m : e.members.values()) {
-                if (have >= need) {
-                    break;
-                }
-                boolean candidate = pass == 0 ? !m.chose && !m.preset : true;
-                if (candidate && m.role != BossRole.ANCHOR && m.present()) {
-                    m.role = BossRole.ANCHOR;
-                    have++;
-                    e.send(m.uuid, "boss.prepare.assigned_anchor");
-                }
-            }
-        }
+        return present;
     }
 
     // ------------------------------------------------------------------ Entry and exit display
@@ -159,7 +163,7 @@ final class EncounterRoster {
     void enter(Player p, Member m, boolean teleport) {
         m.rememberIp(p);
         if (teleport && !e.def.isWorld()) {
-            Location landing = e.ground.landing();
+            Location landing = e.ground.landing(m.uuid);
             if (e.catfish.enabled()) {
                 // The deck has just loaded this chunk. Complete entry before the camera starts.
                 if (p.isInsideVehicle()) p.leaveVehicle();
@@ -185,6 +189,7 @@ final class EncounterRoster {
             r.addViewer(p);
         }
         e.stations.show(p);
+        e.roles.show(p);
         if (e.catfish.enabled()) {
             e.ship.showRaft(p);
             e.catfish.show(p);
@@ -217,7 +222,11 @@ final class EncounterRoster {
             Player p = Bukkit.getPlayer(m.uuid);
             // A player watching a camera shot stays where their stand-in is
             boolean watching = e.camera.watching(m.uuid);
-            boolean here = p != null && p.isOnline() && (watching || e.inArena(BossItems.loc(p)));
+            boolean here =
+                    p != null
+                            && p.isOnline()
+                            && !p.isDead()
+                            && (watching || e.inArena(BossItems.loc(p)));
             if (p != null && p.getPing() >= e.bb.latencyPingMs()) {
                 slow = true;
             }
@@ -238,40 +247,19 @@ final class EncounterRoster {
             }
             if (m.absentSince < 0) {
                 m.absentSince = now;
-                onAbsent(m, now);
+                onAbsent(m);
             } else if (now - m.absentSince >= e.bb.slotHoldTicks()) {
                 drop(m);
             }
         }
         e.latencySlow = slow;
+        e.duty.check(now);
     }
 
-    /** Player left their spot: if an anchor, hand over to the next candidate (5s grace). */
-    private void onAbsent(Member m, long now) {
+    /** Close the departing line first. AnchorDuty checks the entire crew after the scan. */
+    private void onAbsent(Member m) {
         if (e.catfish.enabled()) e.catfish.crewHud.clear();
-        if (m.role != BossRole.ANCHOR) {
-            return;
-        }
-        e.anchors.close(m);
-        if (e.def.isWorld()) {
-            return;
-        }
-        boolean otherAnchor =
-                e.members.values().stream()
-                        .anyMatch(o -> o != m && o.present() && o.role == BossRole.ANCHOR);
-        if (otherAnchor) {
-            return;
-        }
-        for (Member c : e.members.values()) {
-            if (c != m && c.present() && c.role != BossRole.ANCHOR) {
-                c.role = BossRole.ANCHOR;
-                e.anchorGraceUntil = now + e.bb.anchorGraceTicks();
-                c.reopenAt = e.anchorGraceUntil;
-                e.broadcast("boss.anchor.handover", Placeholder.unparsed("player", c.name));
-                return;
-            }
-        }
-        e.broadcast("boss.anchor.none");
+        if (m.role == BossRole.ANCHOR) e.anchors.close(m);
     }
 
     /** Releases the slot (contribution is kept). */
@@ -283,7 +271,9 @@ final class EncounterRoster {
         e.anchors.close(m);
         Player p = Bukkit.getPlayer(m.uuid);
         if (p != null) {
+            ReworkHooks.quit(e, p);
             leaveVisuals(p, m);
+            e.hud.clearWaypoint(p);
         }
         e.mgr.unbind(m.uuid, e);
     }
@@ -293,13 +283,18 @@ final class EncounterRoster {
     /** Rejoin (within the slot hold time). field encounters send the player back to the deck. */
     void rejoin(Player p) {
         Member m = e.members.get(p.getUniqueId());
-        if (m == null || m.dropped) {
+        if (m == null || m.dropped || p.isDead()) {
             return;
         }
+        m.awaitingRespawn = false;
         m.absentSince = -1;
         m.input = Qte.InputState.NONE;
         enter(p, m, true);
         e.send(m.uuid, "boss.rejoin");
+        if (!e.launching && e.fight.state() == EncounterState.PREPARING) {
+            if (!m.chose) askRole(p);
+            else if (m.choosingDifficulty) askHard(m);
+        }
         if (m.role == BossRole.ANCHOR) {
             m.reopenAt = e.mgr.now() + 20;
         }
@@ -312,7 +307,7 @@ final class EncounterRoster {
         }
         if (m.absentSince < 0) {
             m.absentSince = e.mgr.now();
-            onAbsent(m, e.mgr.now());
+            onAbsent(m);
         }
     }
 
@@ -327,7 +322,7 @@ final class EncounterRoster {
         }
         if (!e.def.isWorld()) {
             // Party arenas (proposed): back on the deck at once, lying down until picked up
-            BossItems.teleport(p, e.ground.landing());
+            BossItems.teleport(p, e.ground.landing(m.uuid));
             p.setFallDistance(0);
             e.downs.knockDown(m, p);
             Qte.Track track = m.track;
@@ -410,5 +405,23 @@ final class EncounterRoster {
             }
         }
         return out;
+    }
+
+    /** A single stale dialog or waypoint must not strand the other participants. */
+    void closeMembers() {
+        for (Member m : e.members.values()) {
+            if (m.dropped) continue;
+            try {
+                e.anchors.close(m);
+                m.track = null;
+                Player player = Bukkit.getPlayer(m.uuid);
+                if (player != null) {
+                    leaveVisuals(player, m);
+                    e.hud.clearWaypoint(player);
+                }
+            } catch (RuntimeException ex) {
+                e.mgr.log().warn("보스전 참가자 정리 실패 {}", m.uuid, ex);
+            }
+        }
     }
 }

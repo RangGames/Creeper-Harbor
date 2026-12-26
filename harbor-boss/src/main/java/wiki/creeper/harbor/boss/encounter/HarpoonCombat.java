@@ -111,7 +111,8 @@ final class HarpoonCombat {
         int lines = 0;
         int pulling = 0;
         for (Member m : e.members.values()) {
-            if (m.session != null && m.present()) {
+            var session = m.session;
+            if (session != null && session.isActive() && !session.paused() && m.present()) {
                 lines++;
                 if (m.input.sneak()) {
                     pulling++;
@@ -167,7 +168,7 @@ final class HarpoonCombat {
         }
         for (BossDef.Part part : e.def.parts()) {
             if (part.weakpoint()) {
-                r.setPartGlow(part.bone(), on);
+                r.setPartGlow(e.bossRig.visibleBone(part.bone()), on);
             }
         }
     }
@@ -179,6 +180,7 @@ final class HarpoonCombat {
      * world boss.
      */
     void onRigHit(RigHit hit) {
+        if (e.bossRig.hidden()) return;
         Player p = hit.player();
         if (e.catfish.enabled()) {
             if (!hit.attack()) e.catfish.interact(p, null);
@@ -237,7 +239,7 @@ final class HarpoonCombat {
         if (e.catfish.enabled()) return;
         var bb = e.bb;
         var mgr = e.mgr;
-        if (!m.present() || m.fallen(mgr.now())) {
+        if (!m.canAct(mgr.now()) || !e.inArena(BossItems.loc(p))) {
             return;
         }
         var t = bb.tuning();

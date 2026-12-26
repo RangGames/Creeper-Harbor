@@ -105,6 +105,10 @@ public final class PartyActions implements PartyService {
         return parties.inviter(player, System.currentTimeMillis());
     }
 
+    Optional<PartyManager.Invite> invitation(UUID player) {
+        return parties.invitation(player, System.currentTimeMillis());
+    }
+
     /** Player name for notices (short UUID if unknown). */
     public static String name(UUID uuid) {
         return PartySync.name(uuid);

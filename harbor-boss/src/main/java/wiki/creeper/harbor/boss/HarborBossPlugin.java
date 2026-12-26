@@ -20,6 +20,7 @@ import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.party.PartyActions;
 import wiki.creeper.harbor.boss.party.PartyManager;
+import wiki.creeper.harbor.boss.party.PartyReady;
 import wiki.creeper.harbor.boss.party.PartySync;
 import wiki.creeper.harbor.boss.party.PartyWaypoints;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
@@ -63,11 +64,14 @@ public final class HarborBossPlugin extends HarborModule {
                         getServer().getServicesManager().load(FishingService.class),
                         "Harbor-Fishing이 켜져 있어야 합니다");
         EncounterManager[] holder = new EncounterManager[1];
+        PartyReady votes = new PartyReady(api, ctx.tasks());
+        ctx.listen(votes);
         PartyManager parties =
                 new PartyManager(
                         uuid ->
                                 holder[0] != null
-                                        && (holder[0].inEncounter(uuid)
+                                        && (votes.pending(uuid)
+                                                || holder[0].inEncounter(uuid)
                                                 || (dungeons != null && dungeons.inDungeon(uuid))));
         EncounterManager mgr =
                 new EncounterManager(api, this, ctx.tasks(), getSLF4JLogger(), parties, fishing);
@@ -76,11 +80,12 @@ public final class HarborBossPlugin extends HarborModule {
         WorldBossManager worldBoss = new WorldBossManager(api, ctx.tasks(), getSLF4JLogger(), mgr);
         world = worldBoss;
         InstanceManager instances =
-                new InstanceManager(api, ctx.tasks(), getSLF4JLogger(), mgr, parties);
+                new InstanceManager(api, ctx.tasks(), getSLF4JLogger(), mgr, parties, votes);
         mgr.setWorldHooks(worldBoss);
         mgr.setInstanceHooks(instances);
         ctx.listen(mgr.listener());
         ctx.listen(instances);
+        ctx.listen(instances.guard());
         ctx.listen(worldBoss);
         ctx.listen(new wiki.creeper.harbor.boss.encounter.SupportItems(api, mgr));
         ctx.listen(new wiki.creeper.harbor.boss.encounter.WorldBossSky(mgr));
@@ -94,7 +99,7 @@ public final class HarborBossPlugin extends HarborModule {
         instances.start();
         // Undersea ruins dungeon (proposed runtime, see docs/boss.md)
         DungeonManager dungeon =
-                new DungeonManager(api, this, ctx.tasks(), getSLF4JLogger(), mgr, parties);
+                new DungeonManager(api, this, ctx.tasks(), getSLF4JLogger(), mgr, parties, votes);
         dungeons = dungeon;
         ctx.listen(new DungeonListener(dungeon));
         ctx.listen(dungeon.bossListener());
@@ -136,6 +141,7 @@ public final class HarborBossPlugin extends HarborModule {
             ctx.listen(departures);
         ctx.adminCommand(commands.adminCommand());
         DungeonCommands dungeonCommands = new DungeonCommands(dungeon);
+        ctx.listen(dungeonCommands.guideListener());
         ctx.adminCommand(dungeonCommands.adminCommand());
         getLifecycleManager()
                 .registerEventHandler(

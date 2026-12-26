@@ -21,6 +21,15 @@ final class Member {
     /** Whether the role was picked explicitly (preparation stage). */
     boolean chose;
 
+    /** The leader may have a second prompt after choosing a role. */
+    boolean choosingDifficulty;
+
+    boolean difficultyChosen;
+
+    boolean ready() {
+        return chose && !choosingDifficulty;
+    }
+
     /** Whether they took part from the start (fastest record candidate condition). */
     final boolean fromStart;
 
@@ -54,6 +63,9 @@ final class Member {
 
     /** Released the slot and left the encounter (contribution is kept). */
     boolean dropped;
+
+    /** A real death bypassed lethal damage interception. Restore only this encounter's deaths. */
+    boolean awaitingRespawn;
 
     /**
      * Tick a knocked-down player gets up by themselves (−1 if standing; proposed: telegraph cores
@@ -107,11 +119,15 @@ final class Member {
     }
 
     boolean present() {
-        return absentSince < 0 && !dropped;
+        return absentSince < 0 && !dropped && !awaitingRespawn;
     }
 
     boolean fallen(long now) {
         return fallenUntil >= 0 && now < fallenUntil;
+    }
+
+    boolean canAct(long now) {
+        return present() && !fallen(now);
     }
 
     void activity(long now) {

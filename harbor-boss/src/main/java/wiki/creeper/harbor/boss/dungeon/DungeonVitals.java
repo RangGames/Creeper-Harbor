@@ -38,7 +38,7 @@ final class DungeonVitals {
         Optional<ItemId> helmetItem = helmetItem(b);
         for (DungeonRun.Member m : run.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p == null || !m.online || !p.getWorld().equals(run.world)) {
+            if (p == null || !DungeonAccess.participating(run, p)) {
                 continue;
             }
             // Vanilla air never runs out in the dungeon: the run's oxygen gauge replaces it
@@ -78,6 +78,9 @@ final class DungeonVitals {
             }
             if (m.oxygen <= 0) {
                 p.damage(b.oxygenDamage());
+                if (run.state != DungeonRun.State.RUNNING) {
+                    return;
+                }
             }
         }
     }

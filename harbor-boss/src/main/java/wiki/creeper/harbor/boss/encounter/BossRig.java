@@ -20,6 +20,21 @@ final class BossRig {
 
     private final Encounter e;
     private @Nullable RigInstance rig;
+    private final RigContacts contacts = new RigContacts();
+
+    void alignContacts() {
+        RigInstance current = rig;
+        if (current != null && !hidden) contacts.update(current);
+    }
+
+    boolean hidden() {
+        return hidden;
+    }
+
+    String visibleBone(String bone) {
+        RigContacts.Target target = RigContacts.target(e.def.rig().id().path(), bone);
+        return target == null ? bone : target.display();
+    }
 
     /** Rig hitbox bone names (Interaction order). */
     private final List<String> hitboxBones = new ArrayList<>();
@@ -53,6 +68,7 @@ final class BossRig {
             RigDef rigDef = e.mgr.api().rigs().definition(def.rig()).orElse(null);
             hitboxBones.clear();
             if (rigDef != null) {
+                contacts.bind(rigDef, r);
                 radius = Math.max(0.5, rigDef.length() * def.rigScale() / 2);
                 for (RigDef.Bone bone : rigDef.bones()) {
                     if (bone.hitbox() != null) {
@@ -86,6 +102,7 @@ final class BossRig {
         RigInstance r = rig;
         var bb = e.bb;
         if (r == null
+                || hidden
                 || !r.isValid()
                 || bb.moveSpeed() <= 0
                 || now % MOVE_PERIOD != 0
@@ -226,7 +243,13 @@ final class BossRig {
                                             .withHitboxes(e.combat::onRigHit));
             r.onRemove(reason -> rigRemoved());
             rig = r;
+            e.mgr.api().rigs().definition(def.rig()).ifPresent(d -> contacts.bind(d, r));
+            if (hidden) {
+                hidden = false;
+                hide(true);
+            }
             if (e.catfish.enabled()) r.setPartGlow(RigInstance.ALL_PARTS, true);
+            if (e.combat.weakExposed()) e.combat.setWeak(true);
         } catch (IllegalArgumentException ex) {
             e.mgr.log().warn("보스 리그 재생성 실패 {}", def.rig());
         }
@@ -244,7 +267,7 @@ final class BossRig {
     /** Rig hitbox Interactions and bone names (for harpoon trajectory hits). */
     List<Map.Entry<Interaction, String>> hitboxes() {
         RigInstance r = rig;
-        if (r == null) {
+        if (r == null || hidden || !r.isValid()) {
             return List.of();
         }
         List<Map.Entry<Interaction, String>> out = new ArrayList<>();

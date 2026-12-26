@@ -37,7 +37,11 @@ final class Downs {
     /** Knocks a member down. False if they are already down or the fight is not running. */
     boolean knockDown(Member m, Player p) {
         long now = e.mgr.now();
-        if (m.fallen(now) || !e.fight.state().fighting() || e.def.isWorld()) {
+        if (!m.canAct(now)
+                || p.isDead()
+                || !e.inArena(BossItems.loc(p))
+                || !e.fight.state().fighting()
+                || e.def.isWorld()) {
             return false;
         }
         var t = e.bb.tuning();
@@ -70,6 +74,8 @@ final class Downs {
 
     /** Every tick: rescue progress, ship damage while down, getting up. */
     void tick(long now) {
+        // World-boss recoveries use the boat timer in Encounter.tick and never drain raid hull.
+        if (e.def.isWorld()) return;
         var t = e.bb.tuning();
         for (Member m : e.members.values()) {
             if (m.fallenUntil < 0) {
@@ -124,6 +130,7 @@ final class Downs {
                                 0.3,
                                 0.01);
                 if (!e.catfish.enabled()) hullDrain(t.downHullPerSecond());
+                if (e.finished()) return;
             }
             if (now >= m.fallenUntil) {
                 recover(p, false);

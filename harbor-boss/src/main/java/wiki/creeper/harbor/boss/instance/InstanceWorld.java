@@ -40,6 +40,8 @@ public final class InstanceWorld {
         World world =
                 new WorldCreator(name)
                         .environment(World.Environment.NORMAL)
+                        // Purpur 26.4 needs a flat delegate to run the custom noise generator.
+                        .type(org.bukkit.WorldType.FLAT)
                         .generateStructures(false)
                         .generator(new Sea())
                         .biomeProvider(new DeepOcean())

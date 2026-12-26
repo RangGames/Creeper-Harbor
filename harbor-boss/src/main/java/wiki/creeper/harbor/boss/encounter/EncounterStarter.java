@@ -124,7 +124,7 @@ final class EncounterStarter {
             party = party.subList(0, def.party().max());
         }
         for (Player p : party) {
-            if (mgr.inEncounter(p.getUniqueId())) {
+            if (parties.busy(p.getUniqueId()) || mgr.transferring(p.getUniqueId())) {
                 return StartResult.BUSY;
             }
         }
@@ -271,6 +271,11 @@ final class EncounterStarter {
             @Nullable ItemId bait,
             boolean forced,
             boolean returnAfterFight) {
+        // Check the final roster before reserving a slot, teleporting or starting a cooldown.
+        if (AnchorDuty.requiresRod(def) && !AnchorDuty.hasRod(party)) {
+            for (Player p : party) mgr.api().messages().send(p, "boss.start.need_rod");
+            return StartResult.CANCELLED;
+        }
         Map<UUID, BossRole> preset = new HashMap<>();
         for (Player p : party) {
             Optional<BossRole> role = parties.roleOf(p.getUniqueId());
@@ -295,24 +300,44 @@ final class EncounterStarter {
             return StartResult.CANCELLED;
         }
         // Start listeners may themselves start a fight before this event returns.
-        if (e.catfish.enabled()) {
-            if (slotBusy(def.id(), slot)) return StartResult.NO_SLOT;
-            for (Player p : party) if (mgr.inEncounter(p.getUniqueId())) return StartResult.BUSY;
-        }
+        if (e.catfish.enabled() && slotBusy(def.id(), slot)) return StartResult.NO_SLOT;
+        if (def.arena().mode() == BossDef.ArenaMode.INSTANCE && mgr.instanceSlotBusy(slot))
+            return StartResult.NO_SLOT;
+        for (Player p : party)
+            if (!p.isOnline() || p.isDead() || mgr.inEncounter(p.getUniqueId()))
+                return StartResult.BUSY;
         mgr.register(e);
-        for (Player p : party) {
-            mgr.bind(p.getUniqueId(), e);
-            if (e.catfish.enabled()) RaftSea.remember(p);
-            else if (returnAfterFight) {
-                mgr.rememberStart(p);
+        try {
+            for (Player p : party) {
+                mgr.bind(p.getUniqueId(), e);
+                if (e.catfish.enabled()) RaftSea.remember(p);
+                else if (returnAfterFight) {
+                    mgr.rememberStart(p);
+                }
             }
+            e.begin(true);
+        } catch (RuntimeException ex) {
+            mgr.log().error("보스 조우 준비 중 오류 {}", id, ex);
+            mgr.finishEarly(e, "boss.start.cancelled");
+            return StartResult.CANCELLED;
         }
-        e.begin(true);
         if (e.catfish.enabled() && party.stream().anyMatch(p -> !e.inArena(BossItems.loc(p)))) {
             mgr.finishEarly(e, "boss.start.cancelled");
             return StartResult.CANCELLED;
         }
         return StartResult.STARTED;
+    }
+
+    StartResult forceStart(BossId bossId, Player leader) {
+        Optional<BossDef> def = mgr.definition(bossId);
+        if (def.isEmpty()) {
+            return StartResult.UNKNOWN_BOSS;
+        }
+        if (def.get().isWorld()) {
+            return StartResult.WRONG_SERVER;
+        }
+        List<Player> party = partyPlayers(leader);
+        return startField(def.get(), leader, party, null, FieldStart.ADMIN);
     }
 
     private boolean slotBusy(BossId boss, int slot) {
