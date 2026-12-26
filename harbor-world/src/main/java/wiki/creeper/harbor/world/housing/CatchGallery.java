@@ -130,7 +130,10 @@ public final class CatchGallery {
         finish(
                 p,
                 kit.api().database().async(c -> GalleryRecords.publish(c, id, exhibit)),
-                ok -> kit.send(p, ok ? "fish_show.saved" : "fish_show.no_plot"));
+                ok -> {
+                    kit.send(p, ok ? "fish_show.saved" : "fish_show.no_plot");
+                    if (ok) kit.journey(p, "gallery");
+                });
     }
 
     private void withdraw(Player p) {
@@ -149,6 +152,7 @@ public final class CatchGallery {
                 kit.api().database().async(c -> GalleryRecords.tour(c, id, start, mine)),
                 entries -> {
                     var snapshot = kit.api().content().snapshot();
+                    kit.journey(p, "gallery");
                     var stops =
                             entries.stream()
                                     .filter(

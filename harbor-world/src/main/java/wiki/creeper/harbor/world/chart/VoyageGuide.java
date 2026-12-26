@@ -292,7 +292,10 @@ public final class VoyageGuide implements Listener {
             return;
         }
         var bits = charts.bits(p.getUniqueId(), t.region);
-        if (t.survey && bits.has(t.target.cell()) && !advance(t, bits, at)) return;
+        if (t.survey && bits.has(t.target.cell())) {
+            kit.journey(p, "survey");
+            if (!advance(t, bits, at)) return;
+        }
         double distance = t.target.distance(at.getX(), at.getZ());
         if (!t.survey
                 && inRegion(p, t.region)

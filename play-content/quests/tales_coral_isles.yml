@@ -203,15 +203,15 @@
   type: region
   description:
     - "산호 군도 · 수리공의 휴일 2/10"
-    - "태오가 망치를 손에서 놔야 쉴 거 아냐. 줄은 네가"
-    - "감아 줘."
+    - "태오 대신 내가 줄은 감아 둘게. 넌 산호 카본 낚싯대에 들어가는 재료를 봐 줘."
+    - "/여정 제작을 읽고 감은 줄을 태오에게 전해 줘."
     - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
   requires: {quests: [quest/region/tale_coral_isles_011]}
   start_npc: npc/coral_smith
   end_npc: npc/coral_smith
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: flag, target: journey/carbon, count: 1, text: '/여정 제작에서 산호 카본 낚싯대 재료와 비용 비교하기'}
     - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 망치 내려놓자고 하기, waypoint: npc/coral_artisan}
   rewards: {gold: 298, exp: 20, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
   repeat: none

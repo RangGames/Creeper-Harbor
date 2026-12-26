@@ -122,6 +122,7 @@ final class IslandFishing implements Listener {
         if (islands.give(p, key, 1).isEmpty()) return;
         if (!data.has(a, Logbook.FISHED)) data = data.claim(a, Logbook.FISHED);
         islands.save(p, data.add(key, 1));
+        islands.kit.journey(p, "sample");
         if (data.count(key) == 0
                 && Arrays.stream(IsletTheme.values())
                         .allMatch(t -> islands.book(p).count(t.catchId) > 0))

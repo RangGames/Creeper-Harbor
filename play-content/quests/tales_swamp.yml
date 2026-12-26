@@ -1190,14 +1190,14 @@
   type: region
   description:
     - "이끼 강·버섯 늪지 · 빚진 우산 8/10"
-    - "우산을 활짝 폈더니 이음새가 벌어지네. 틈을 감고"
-    - "온유한테 물을 부어 달라고 해."
+    - "우산 이음새를 꿰매 뒀어. 섬에서 쓰는 장비는 뭘로 만드나 궁금하네."
+    - "/무인도에서 탐험 장비 제작을 보고 온유한테 물을 부어 달라고 해."
   requires: {quests: [quest/region/tale_swamp_067]}
   start_npc: npc/moss_tackle
   end_npc: npc/moss_tackle
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: flag, target: journey/workshop, count: 1, text: '/무인도 → 탐험 장비 제작에서 섬 재료의 사용처 확인하기'}
     - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 이음새에 물 부어 보기, waypoint: npc/moss_trade}
   rewards: {gold: 279, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
   repeat: none

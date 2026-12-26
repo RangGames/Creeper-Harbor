@@ -306,6 +306,17 @@ final class ForgeMenu {
             reject();
             return;
         }
+        if (training) {
+            if (!forge.api.flags().hasPlayer(p.getUniqueId(), "journey/quench")) {
+                var _ =
+                        forge.api
+                                .flags()
+                                .setPlayer(
+                                        p.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/quench");
+            }
+        }
         animate(
                 ForgeScene.quench(ICON[level], keep),
                 () -> {

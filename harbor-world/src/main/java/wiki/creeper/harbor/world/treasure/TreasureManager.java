@@ -152,6 +152,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
                 .ifPresent(
                         map -> {
                             kit.give(player, map);
+                            kit.journey(player, "map");
                             kit.send(player, "world.treasure.found");
                         });
     }

@@ -283,5 +283,15 @@ final class WantedBoard {
                         e -> cancel(p));
         }
         menu.open(p);
+        if (menu.equals(p.getOpenInventory().getTopInventory().getHolder())) {
+            if (!api.flags().hasPlayer(p.getUniqueId(), "journey/orders")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        p.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/orders");
+            }
+        }
     }
 }

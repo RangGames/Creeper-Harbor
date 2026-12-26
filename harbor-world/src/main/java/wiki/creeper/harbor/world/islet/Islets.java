@@ -108,7 +108,17 @@ public final class Islets implements IsletService, Listener {
 
     @Override
     public void open(Player p) {
-        if (ready(p)) notebook.show(p, null);
+        if (!ready(p)) return;
+        var history = book(p);
+        for (var theme : wiki.creeper.harbor.world.api.IsletTheme.values()) {
+            if (history.count(theme.first) > 0
+                    || history.count(theme.second) > 0
+                    || history.count(theme.catchId) > 0) {
+                kit.journey(p, "sample");
+                break;
+            }
+        }
+        notebook.show(p, null);
     }
 
     int setting(String name, int fallback) {
@@ -367,6 +377,7 @@ public final class Islets implements IsletService, Listener {
         if (bonus) data = data.claim(a, Logbook.FIRST);
         StarterTools.wear(kit.api(), p, GatheringDrops.RAKE);
         save(p, data.claim(a, s.index).add(key, count));
+        kit.journey(p, "sample");
         return stack;
     }
 

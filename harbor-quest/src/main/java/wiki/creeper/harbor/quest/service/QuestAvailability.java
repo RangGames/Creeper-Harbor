@@ -86,7 +86,12 @@ final class QuestAvailability {
         if (abandonCooldown(hp.uuid(), def).isPresent()) {
             return new QuestEngine.Avail(QuestState.LOCKED, 0);
         }
-        Requirements.Outcome outcome = Requirements.evaluate(def.requires(), facts(hp));
+        Requirements.Outcome outcome =
+                Requirements.evaluate(
+                        def.requires(),
+                        facts(
+                                hp,
+                                def.type() == wiki.creeper.harbor.quest.content.QuestType.REGION));
         if (outcome.lockedWeek() > 0
                 && (def.main() || def.type() == wiki.creeper.harbor.quest.content.QuestType.JOB)
                 && engine.season() == 1
@@ -113,13 +118,21 @@ final class QuestAvailability {
     }
 
     Requirements.Facts facts(HarborPlayer hp) {
+        return facts(hp, false);
+    }
+
+    private Requirements.Facts facts(HarborPlayer hp, boolean local) {
         UUID uuid = hp.uuid();
         QuestData data = hp.get(QuestEngine.COMPONENT);
         return new Requirements.Facts() {
             @Override
             public boolean completed(QuestId quest) {
                 QuestEntry e = data.entries().get(quest);
-                return e != null && e.state() == QuestState.COMPLETED;
+                if (e != null && e.state() == QuestState.COMPLETED) return true;
+                // Only local errands inherit evidence of progress beyond an inserted chapter.
+                return local
+                        && quest.id().path().startsWith("quest/main/")
+                        && engine.def(quest).filter(data::pastInsertion).isPresent();
             }
 
             @Override

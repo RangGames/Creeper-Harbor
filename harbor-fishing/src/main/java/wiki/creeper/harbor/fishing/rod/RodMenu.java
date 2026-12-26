@@ -222,6 +222,14 @@ public final class RodMenu {
             Optional<ItemId> previous = rods.partId(rod, def.type());
             rods.setPart(rod, def.type(), def.id());
             inv.setItemInMainHand(rod);
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/fitting")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/fitting");
+            }
             previous.ifPresent(id -> giveBack(player, id));
             api.messages()
                     .send(

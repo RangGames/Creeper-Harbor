@@ -546,6 +546,7 @@ public final class RideManager implements RideService, Listener {
                 kit.send(p, "world.airship.cancelled");
                 continue;
             }
+            kit.journey(p, "flight");
             kit.send(
                     p,
                     "world.airship.departed",

@@ -190,6 +190,15 @@ final class TrapPlacement {
                                             player,
                                             "fishing.trap.placed",
                                             Placeholder.unparsed("name", def.name()));
+                            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/placed")) {
+                                var _ =
+                                        api.flags()
+                                                .setPlayer(
+                                                        player.getUniqueId(),
+                                                        wiki.creeper.harbor.core.api.FlagService
+                                                                .Scope.SEASON,
+                                                        "journey/placed");
+                            }
                             return TrapAction.of(TrapAction.Outcome.OK, id);
                         },
                         tasks.main());

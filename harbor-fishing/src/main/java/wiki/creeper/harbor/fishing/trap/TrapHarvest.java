@@ -269,6 +269,15 @@ final class TrapHarvest {
                             if (menu) {
                                 reopen(player, row.id());
                             }
+                            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/baited")) {
+                                var _ =
+                                        api.flags()
+                                                .setPlayer(
+                                                        player.getUniqueId(),
+                                                        wiki.creeper.harbor.core.api.FlagService
+                                                                .Scope.SEASON,
+                                                        "journey/baited");
+                            }
                             return new TrapAction(TrapAction.Outcome.OK, row.id(), amount);
                         },
                         tasks.main());

@@ -1,0 +1,581 @@
+# 항구 여정은 선택 의뢰다. 수락 전의 이번 시즌 실습도 인정한다.
+- id: quest/region/journey_skills
+  name: 물비늘 한 장의 값
+  type: region
+  description:
+  - 던질 때 힘을 쓰는 친구가 있고, 낚아 올릴 때 힘을 쓰는 친구도 있어.
+  - /스킬 추천으로 두 갈래를 읽어 봐. 오늘은 물비늘 한 장도 쓸 필요 없어.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/skills
+    count: 1
+    text: /스킬 추천으로 캐스팅 숙련과 손맛 감각 비교하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_breath
+  name: 찌를 지켜보는 숨
+  type: region
+  description:
+  - 입질이 올 때까지 숨을 한 번 고르는 거야. /기술 공통을 써 봐.
+  - 기술을 쓴 다음 낚싯대로 한 마리 올려 봐. 숙련 기록은 /직업 숙련에 남아.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: jobs/technique/common
+    count: 1
+    text: /기술 공통으로 숨 고르기 사용하기
+  - key: step2
+    type: flag
+    target: journey/breath
+    count: 1
+    text: 공통 기술을 배운 뒤 낚싯대로 한 마리 낚기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_forge
+  name: 물에 식힌 연습돌
+  type: region
+  description:
+  - 실제 장비는 가방에 그대로 둬. /제련에서 무료 연습을 골라.
+  - 모루에서 연습돌을 두드리고 담금질해 봐. 실제 재료의 분해와 장비 강화는 나중에 결정해.
+  requires:
+    quests:
+    - quest/main/ch1_harbor_rebuild
+  start_npc: npc/bay_smith
+  end_npc: npc/bay_smith
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/quench
+    count: 1
+    text: /제련 무료 연습에서 담금질 마치기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_chart
+  name: 해도 가장자리 한 칸
+  type: region
+  description:
+  - 배를 타고 /항해 탐사를 켜. 바다 위 빈칸까지 길이 이어질 거야.
+  - 한 칸만 채워 봐. 이미 한 해역을 25% 이상 채웠다면 /여정에서 탐사 기록을 읽어도 돼.
+  requires:
+    quests:
+    - quest/main/ch1_claw_marks
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/survey
+    count: 1
+    text: /항해 탐사로 한 칸 밝히거나 해도 25% 이상 기록 확인
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_yard
+  name: 선수와 선미 사이
+  type: region
+  description:
+  - 네 배가 어디까지 갈 수 있는지부터 보자. /조선소에서 다음 배와 나란히 놓아 봐.
+  - 배를 사거나 수리할 필요는 없어. /여정 선박에서 지금 남은 내구도도 확인해 봐.
+  requires:
+    quests:
+    - quest/main/ch1_claw_marks
+  start_npc: npc/shipwright
+  end_npc: npc/shipwright
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/yard
+    count: 1
+    text: /조선소에서 선박 목록 살펴보기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_school
+  name: 은빛으로 뒤집히는 수면
+  type: region
+  description:
+  - /어장으로 물고기가 모인 자리를 확인해. 바다는 가만히 있어 주질 않더라.
+  - 어장 안에 찌가 떨어지게 던져. 무리가 떠났다면 지금 뜨는 다른 어장도 괜찮아.
+  requires:
+    quests:
+    - quest/main/ch1_claw_marks
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/school
+    count: 1
+    text: 이동 어장 안에 낚싯대의 찌를 띄우기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_calendar
+  name: 초롱의 달력 한 장
+  type: region
+  description:
+  - 날짜가 맞아야 만날 수 있는 녀석들도 있어. /달력에서 다음 행사를 찾아보자.
+  - 해상 소식과 대회 시간을 읽어 둬. 오늘 출전할 필요는 없어.
+  requires:
+    quests:
+    - quest/main/ch1_harbor_rebuild
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/calendar
+    count: 1
+    text: /달력에서 항구의 일정을 확인하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_crew
+  name: 빈자리 하나
+  type: region
+  description:
+  - 혼자 출항할 날도 있고, 선원이 필요한 날도 있을 거야. /동행이나 /선단 목록을 봐.
+  - 이미 선단이 있다면 /선단 깃발도 좋아. 모집하거나 가입하지 않아도 돼.
+  requires:
+    quests:
+    - quest/main/ch1_harbor_rebuild
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/crew
+    count: 1
+    text: 동행 게시판, 선단 공개 목록, 소속 선단 깃발 중 하나 보기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_marsh
+  name: 두 갈래로 갈라진 물빛
+  type: region
+  description:
+  - 강물과 버섯 그늘에서는 서로 다른 녀석이 줄을 물지. 순서는 네가 정해.
+  - 강은 X 970 Z -720, 늪은 X 1200 Z -1100 근처야. 찌가 물에 닿는 자리를 바꿔 봐.
+  requires:
+    quests:
+    - quest/main/ch1_dark_lighthouse
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/moss_river
+    count: 1
+    text: 이끼 강 수면에 찌 띄우기 · X 970 Z -720
+    waypoint: harbor_main,970,29,-720
+  - key: step2
+    type: flag
+    target: journey/mushroom_bog
+    count: 1
+    text: 버섯 늪 수면에 찌 띄우기 · X 1200 Z -1100
+    waypoint: harbor_main,1200,29,-1100
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_parts
+  name: 손에 맞게 고친 낚싯대
+  type: region
+  description:
+  - 낚싯대를 주 손에 들고 /낚싯대를 열어 봐. 부품과 내구도부터 살펴봐.
+  - 보유한 부품 하나를 끼워 봐. 예전 조합이 마음에 들면 돌려받은 부품을 다시 끼워도 돼.
+  requires:
+    quests:
+    - quest/main/ch2_swamp_path
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/fitting
+    count: 1
+    text: /낚싯대에서 부품 한 개 장착하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_islet
+  name: 조수에 지워지는 섬
+  type: region
+  description:
+  - /무인도에 소문이 올라왔어. 남은 시간을 보고 갈퀴와 낚싯대를 챙겨.
+  - 섬에서 한 번 채집하거나 표본 하나를 낚아 와. 섬이 사라지면 다음 섬에서 이어 가면 돼.
+  requires:
+    quests:
+    - quest/main/ch2_swamp_path
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/sample
+    count: 1
+    text: 무인도 채집 또는 낚시 표본 획득 · 기존 기록은 /무인도에서 확인
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_flight
+  name: 하늘에서 본 물길
+  type: region
+  description:
+  - 돌아가는 길엔 바다를 위에서 한 번 내려다봐. /비행선에서 열린 노선을 확인해.
+  - 다음에 돌아올 때 타도 돼. 출발지와 도착지, 요금부터 살피고 탑승해.
+  requires:
+    quests:
+    - quest/main/ch2_drowned_notes
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/flight
+    count: 1
+    text: 이용 가능한 노선의 비행선에 탑승해 출발하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_trap
+  name: 빈 바구니에 미끼부터
+  type: region
+  description:
+  - 통발은 부표 근처 물속에 놓고 미끼를 넣어 줘. 물고기를 기다리는 동안 돌아와도 돼.
+  - 다음에 /여정 통발에서 수확할 게 있는지 봐. 통발을 거두지 말고 수확 버튼을 눌러.
+  requires:
+    quests:
+    - quest/main/ch2_the_thing
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/placed
+    count: 1
+    text: 허용된 부표 근처에 통발 한 개 설치하기
+  - key: step2
+    type: flag
+    target: journey/baited
+    count: 1
+    text: 설치한 통발에 미끼 넣기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_trade
+  name: 돌아와야 끝나는 항로
+  type: region
+  description:
+  - 네 나룻배를 직접 몰고 /항해 무역에서 가까운 행선지를 골라 봐.
+  - 항구에서 짐을 싣고 교환한 다음 같은 배로 돌아와 정산해. 화물칸을 따로 살 필요 없어.
+  requires:
+    quests:
+    - quest/main/ch2_hermit_riddle
+  start_npc: npc/shipwright
+  end_npc: npc/shipwright
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/trade
+    count: 1
+    text: 위탁품 적재 → 현지 교환 → 같은 배로 귀항해 정산
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_treasure
+  name: 지도에 남은 접힌 자국
+  type: region
+  description:
+  - 바다에서 낚은 보물 지도 한 장을 들고 표시된 곳을 찾아가.
+  - 물에 떠 있는 통은 따로 챙겨도 좋아. 여기엔 지도를 펴서 직접 발굴한 기록만 적어 줘.
+  requires:
+    quests:
+    - quest/main/ch2_swamp_path
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/dig
+    count: 1
+    text: 보물 지도 한 장을 따라가 발굴 보상 받기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_outer
+  name: 산호 너머 푸른 물
+  type: region
+  description:
+  - 산호 사이에만 찌를 띄우지 마. 섬 바깥쪽으로 나가면 먼 바다에서 온 녀석들이 보여.
+  - X 0 Z 1450 근처 외해에 찌를 내려 봐. 도감에서 황금 만새기와 군도의 청새치도 찾아보고.
+  requires:
+    quests:
+    - quest/main/ch2_hermit_riddle
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/open_sea
+    count: 1
+    text: 산호 군도 외해에서 찌 띄우기 · X 0 Z 1450
+    waypoint: harbor_main,0,29,1450
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_orders
+  name: 사는 값과 파는 값
+  type: region
+  description:
+  - /경매에서 재료 하나를 골라 가격을 보고 /경매 주문에서 사려는 사람도 찾아봐.
+  - 목록이 비어 있어도 괜찮아. 수수료를 내거나 실제로 거래할 필요는 없어.
+  requires:
+    quests:
+    - quest/main/ch3_coral_invite
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/auction
+    count: 1
+    text: 경매 매물 목록 열어 보기
+  - key: step2
+    type: flag
+    target: journey/orders
+    count: 1
+    text: /경매 주문에서 구매 주문 열어 보기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_wreck
+  name: 난파선 앞의 작전 회의
+  type: region
+  description:
+  - 난파선에 가까이 가려면 먼저 난파선 수호 곰치가 버티는 자리를 알아야 해.
+  - /여정 난파선에서 전장과 소환 미끼, 동행 인원을 살펴봐. 오늘은 출전하지 않아도 돼.
+  requires:
+    quests:
+    - quest/main/ch3_reverse_chart
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/wreck
+    count: 1
+    text: /여정 난파선에서 출항 준비 확인 또는 기존 토벌 기록 확인
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_specialty
+  name: 새 직함에 맞는 손놀림
+  type: region
+  description:
+  - 새로 택한 길에 맞는 기술이 생겼어. /직업 숙련에서 다음 목표를 읽어 봐.
+  - /기술 전용을 눌러 네 계열의 기술을 써 봐. 물비늘을 쓰는 투자와는 따로 배워.
+  requires:
+    quests:
+    - quest/main/ch3_kept_promise
+    job_tier: 2
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: jobs/technique/specialty
+    count: 1
+    text: 2차 전직 후 /기술 전용 한 번 사용하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_basalt
+  name: 검은 돌 끝의 물살
+  type: region
+  description:
+  - 창고 잔해 북쪽에 시커먼 돌이 보일 거야. 미끄러지지 않게 장비부터 챙겨.
+  - X 2382 Z -5 부근 물에 찌를 띄워. 화약고 메기를 노리던 자리와 조금 달라.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_tackle
+  end_npc: npc/lava_tackle
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/basalt_shore
+    count: 1
+    text: 현무암 해안 수면에 찌 띄우기 · X 2382 Z -5
+    waypoint: harbor_main,2382,29,-5
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_plot
+  name: 다시 항구로 오는 길
+  type: region
+  description:
+  - /부두 이동으로 네 부두에 가거나 /부두 둘러보기에서 열린 부두에 들러 봐.
+  - 장식과 전시를 살펴본 뒤 /부두 나가기로 돌아와. 건축물이나 가구를 사지 않아도 돼.
+  requires:
+    quests:
+    - quest/main/ch4_into_the_nether
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/plot
+    count: 1
+    text: 본인 또는 이웃의 부두 구역에 들어간 뒤 항구로 복귀하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_flame
+  name: 잉어를 부르는 불씨
+  type: region
+  description:
+  - 불꽃왕 잉어가 나타나는 자리와 필요한 인원을 미리 확인해 둬.
+  - /여정 불꽃에서 미끼와 전장을 살펴봐. 혼자 온 거면 오늘은 여기까지만 해도 돼.
+  requires:
+    quests:
+    - quest/main/ch4_powder_depot
+  start_npc: npc/lava_signal
+  end_npc: npc/lava_signal
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/flame
+    count: 1
+    text: /여정 불꽃에서 출항 준비 확인 또는 기존 토벌 기록 확인
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_title
+  name: 깃 아래 새 이름
+  type: region
+  description:
+  - 연대기를 읽어 봤니? 네가 도와준 사람들 이야기도 있단다.
+  - /칭호에서 하나만 달아 보렴. 이미 달고 있다면 그걸로 충분해.
+  requires:
+    quests:
+    - quest/main/ch1_harbor_rebuild
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/title
+    count: 1
+    text: 보유한 칭호 하나를 /칭호에서 장착하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_neighbors
+  name: 답장 대신 건넨 것
+  type: region
+  description:
+  - 먼저 /우편함을 열어 봐. 답장을 쓰는 대신 직접 찾아가 보는 건 어때?
+  - 주민 한 명에게 선물을 건네거나 소라에서 오늘의 운세를 확인해 봐.
+  requires:
+    quests:
+    - quest/main/ch1_claw_marks
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/neighbors
+    count: 1
+    text: 주민에게 선물 한 번 건네기 또는 오늘의 운세 결과 확인하기
+  rewards:
+    exp: 30
+  repeat: none
+
+- id: quest/region/journey_gallery
+  name: 명패 너머의 이야기
+  type: region
+  description:
+  - /어획전시에서 남들이 어떤 물고기를 골랐는지 살펴봐.
+  - 네 이름을 남기고 싶으면 직접 낚은 물고기를 들고 /어획전시 등록 뒤에 사연을 적어. 공개는 네 선택이야.
+  requires:
+    quests:
+    - quest/main/ch3_first_fish_rite
+  start_npc: npc/aquarium_keeper
+  end_npc: npc/aquarium_keeper
+  objectives_mode: all
+  objectives:
+  - key: step1
+    type: flag
+    target: journey/gallery
+    count: 1
+    text: /어획전시에서 공개 전시나 내 기록 확인하기
+  rewards:
+    exp: 30
+  repeat: none

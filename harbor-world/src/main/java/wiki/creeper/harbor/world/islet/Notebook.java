@@ -273,5 +273,7 @@ final class Notebook {
         }
         back(m, p);
         m.open(p);
+        if (m.equals(p.getOpenInventory().getTopInventory().getHolder()))
+            kit.journey(p, "workshop");
     }
 }

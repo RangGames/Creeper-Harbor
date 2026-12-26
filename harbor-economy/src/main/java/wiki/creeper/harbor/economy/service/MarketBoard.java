@@ -209,6 +209,16 @@ final class MarketBoard {
                     e -> show(player, trend, order, shown + 1));
         }
         menu.open(player);
+        if (menu.equals(player.getOpenInventory().getTopInventory().getHolder())) {
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/prices")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/prices");
+            }
+        }
     }
 
     private ItemStack icon(

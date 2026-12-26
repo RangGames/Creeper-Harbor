@@ -134,6 +134,8 @@ final class ShipyardMenu {
                     });
         }
         menu.open(player);
+        if (menu.equals(player.getOpenInventory().getTopInventory().getHolder()))
+            kit.journey(player, "yard");
     }
 
     /** The player's ship of this type, if they have one. */

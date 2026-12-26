@@ -631,6 +631,16 @@ public final class Fleet implements Listener {
                     p, m, a.rules(), setting("found_level", 15), setting("found_gold", 20000));
             return;
         }
+        if (cmd.equals("목록") || (m != null && (cmd.equals("깃발") || cmd.equals("문양")))) {
+            if (!api.flags().hasPlayer(p.getUniqueId(), "journey/crew")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        p.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/crew");
+            }
+        }
         if (m != null && (cmd.equals("문양") || cmd.equals("깃발"))) {
             FleetBadge badge = new FleetBadge(m);
             boolean edit = cmd.equals("문양");

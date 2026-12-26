@@ -122,6 +122,7 @@ final class ShipCargo {
             }
         }
         player.openInventory(inv);
+        if (player.getOpenInventory().getTopInventory().equals(inv)) kit.journey(player, "cargo");
     }
 
     void onClose(InventoryCloseEvent event) {

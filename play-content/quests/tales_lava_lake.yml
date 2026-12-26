@@ -1132,15 +1132,15 @@
   type: region
   description:
     - "용암 호수 · 미끼 가게 소동 4/10"
-    - "송어가 잡아챌 때 툭 끊어져. 남은 줄을 감아 어디가"
-    - "약한지 보자."
+    - "송어가 잡아챌 때 툭 끊어져. 줄은 내가 감아 둘게."
+    - "미끼를 바꿔 보자. 길드 작업대에서 화약 떡밥을 한 번 빚어 와."
   requires: {quests: [quest/region/tale_lava_lake_063]}
   start_npc: npc/trapper
   end_npc: npc/trapper
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/warped_trout, count: 1, text: 용암 호수 · 뒤틀린 숲 송어 1마리 낚기}
-    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: craft, target: item/bait/gunpowder_paste, count: 1, text: '길드 작업대에서 화약 떡밥 한 번 만들기 · 밀가루 떡밥 5개, 화약 2개, 50G', waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: home, type: talk, target: npc/trapper, count: 1, text: 강재에게 돌아가 이야기 나누기, waypoint: npc/trapper}
   rewards: {gold: 324, exp: 27, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
   repeat: none

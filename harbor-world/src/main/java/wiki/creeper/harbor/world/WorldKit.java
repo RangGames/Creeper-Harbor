@@ -53,6 +53,20 @@ public final class WorldKit {
         return api;
     }
 
+    /** First successful interaction per season. FlagService also notifies active quests. */
+    public void journey(Player player, String key) {
+        var id = player.getUniqueId();
+        String flag = "journey/" + key;
+        if (!api.flags().hasPlayer(id, flag)) {
+            var _ =
+                    api.flags()
+                            .setPlayer(
+                                    id,
+                                    wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                    flag);
+        }
+    }
+
     public Tasks tasks() {
         return tasks;
     }

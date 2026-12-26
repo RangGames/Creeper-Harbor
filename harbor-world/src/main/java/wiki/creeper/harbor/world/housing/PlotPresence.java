@@ -311,7 +311,19 @@ final class PlotPresence implements Listener {
 
     private void enter(Player player, PlotState state) {
         // Movement can still be cancelled. Check the actual position on the next tick.
-        var _ = kit.tasks().later(1, () -> onEntry.accept(player));
+        var _ =
+                kit.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    if (player.isOnline()
+                                            && store.stateAt(WorldKit.loc(player))
+                                                    .filter(state::equals)
+                                                    .isPresent()) {
+                                        kit.journey(player, "plot");
+                                    }
+                                    onEntry.accept(player);
+                                });
         IslandStyle.prepare(player.getWorld(), state.info, kit.balance().housingFloorY());
         applyAmbience(player, state.profile);
         long now = System.currentTimeMillis();

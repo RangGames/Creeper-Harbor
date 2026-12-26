@@ -300,6 +300,8 @@ public final class EventCalendarMenu {
                         e -> menu.afterClick(player, () -> day(date, 0)));
             }
             menu.open(player);
+            if (menu.equals(player.getOpenInventory().getTopInventory().getHolder()))
+                kit.journey(player, "calendar");
         }
 
         List<Entry> events(LocalDate date) {

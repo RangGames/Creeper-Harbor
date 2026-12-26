@@ -325,6 +325,7 @@ final class CastHandler {
                 new FishingCastEvent(
                         player, at, region, bait, roll.fish(), waitTicks, key.get().school());
         Bukkit.getPluginManager().callEvent(castEvent);
+        recordWater(player, key.get());
         ShadowDriver driver = castEvent.shadow();
 
         s.shadow =
@@ -338,6 +339,41 @@ final class CastHandler {
                         waitTicks,
                         driver,
                         random);
+    }
+
+    // Record the resolved bobber after a valid roll, never the angler's feet or a failed cast.
+    private void recordWater(Player player, RegionKeyResolver.RegionKey water) {
+        if (water.school()) {
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/school")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/school");
+            }
+        }
+
+        for (String area : water.areas()) {
+            boolean valid =
+                    switch (water.region().id().path()) {
+                        case "region/swamp" ->
+                                area.equals("moss_river") || area.equals("mushroom_bog");
+                        case "region/coral_isles" -> area.equals("open_sea");
+                        case "region/lava_lake" -> area.equals("basalt_shore");
+                        default -> false;
+                    };
+            if (!valid) continue;
+            String flag = "journey/" + area;
+            if (!api.flags().hasPlayer(player.getUniqueId(), flag)) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        flag);
+            }
+        }
     }
 
     void bite(Player player, FishingSession s) {

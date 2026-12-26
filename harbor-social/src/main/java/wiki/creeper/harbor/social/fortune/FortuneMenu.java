@@ -307,6 +307,17 @@ final class FortuneMenu {
                 Icons.of(Material.BARRIER, msg().get("social.fortune.btn_close"), List.of()),
                 e -> player.closeInventory());
         menu.open(player);
+        if (menu.equals(player.getOpenInventory().getTopInventory().getHolder())) {
+            var api = fortunes.social().api();
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/neighbors")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/neighbors");
+            }
+        }
     }
 
     private void updateClock(Menu menu, Player player, Fortune f) {

@@ -128,11 +128,17 @@ public final class HarborQuestPlugin extends HarborModule {
                         new wiki.creeper.harbor.quest.editor.EditorStore(
                                 api.content(), ctx.tasks()));
         ctx.adminCommand(commands.adminCommand());
+        boolean routes =
+                api.infra().role() == ServerRole.MAIN
+                        && getServer().getPluginManager().isPluginEnabled("Harbor-World");
+        var journey = routes ? new wiki.creeper.harbor.quest.service.Journey(engine) : null;
+        if (journey != null) ctx.listen(journey);
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> {
                             guide.register(event.registrar());
+                            if (journey != null) journey.register(event.registrar());
                             if (lobby) {
                                 commands.registerLobbyCommands(event.registrar());
                             } else {

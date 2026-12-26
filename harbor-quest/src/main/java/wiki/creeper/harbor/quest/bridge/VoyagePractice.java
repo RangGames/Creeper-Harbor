@@ -9,6 +9,21 @@ import wiki.creeper.harbor.world.api.event.TreasureClaimedEvent;
 
 /** Only linked on a gameplay server providing Harbor-World. */
 public record VoyagePractice(QuestEngine engine) implements Listener {
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void school(wiki.creeper.harbor.fishing.api.event.FishingCastEvent event) {
+        if (!event.school()) return;
+        var p = event.getPlayer();
+        var service =
+                org.bukkit.Bukkit.getServicesManager()
+                        .load(wiki.creeper.harbor.world.api.FishingSpotService.class);
+        if (service != null
+                && service.spotNear(
+                                p, event.hook(), engine.balance().number("world.spot.radius", 6))
+                        .filter(wiki.creeper.harbor.world.api.FishingSpot::hidden)
+                        .isPresent())
+            wiki.creeper.harbor.quest.service.Journey.record(engine, p, "hidden");
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void launch(ShipSummonEvent event) {
         engine.progress(
@@ -17,6 +32,8 @@ public record VoyagePractice(QuestEngine engine) implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void treasure(TreasureClaimedEvent event) {
+        if ("floating".equals(event.tier()) || "floating_barrel".equals(event.siteId())) return;
+        wiki.creeper.harbor.quest.service.Journey.record(engine, event.getPlayer(), "dig");
         engine.progress(
                 event.getPlayer(), "practice", o -> o.target().raw().equals("treasure"), 1, false);
     }

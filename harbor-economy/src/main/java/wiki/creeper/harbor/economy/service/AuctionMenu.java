@@ -281,6 +281,16 @@ final class AuctionMenu {
                     e -> open(player, view.with(view.page() + 1)));
         }
         menu.open(player);
+        if (menu.equals(player.getOpenInventory().getTopInventory().getHolder())) {
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/auction")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/auction");
+            }
+        }
     }
 
     private void askSearch(Player player, View view) {

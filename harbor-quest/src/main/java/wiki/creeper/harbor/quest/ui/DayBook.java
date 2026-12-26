@@ -175,6 +175,23 @@ final class DayBook {
                 "이번 주 기증 명판 · 갯벌 표본첩",
                 () -> HarborExhibit.show(api, q, p, m));
         reward(p, m, boss, "전투 보상 · 수량 확인 중");
+        if (!lobby
+                && api.messages().has("journey.title")
+                && api.infra().role() == wiki.creeper.harbor.common.config.ServerRole.MAIN) {
+            m.button(
+                    8,
+                    MenuIcons.of(
+                            Material.COMPASS,
+                            api.messages().get("journey.title"),
+                            List.of(api.messages().get("journey.journal"))),
+                    e ->
+                            m.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        p.performCommand("여정");
+                                    }));
+        }
         m.open(p);
         counts(p, m, id, boss);
     }

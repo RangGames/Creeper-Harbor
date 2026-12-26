@@ -251,6 +251,16 @@ public final class Departures implements Listener {
                 MenuIcons.of(Material.CLOCK, Component.text("새로 고침"), List.of()),
                 e -> m.afterClick(p, () -> show(p, page)));
         m.open(p);
+        if (m.equals(p.getOpenInventory().getTopInventory().getHolder())) {
+            if (!api.flags().hasPlayer(p.getUniqueId(), "journey/crew")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        p.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/crew");
+            }
+        }
     }
 
     private void check(UUID id, Post post, boolean approve) {

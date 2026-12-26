@@ -469,14 +469,14 @@
   type: region
   description:
     - "잔잔한 만 · 망가진 경매 7/10"
-    - "실패에 테이프를 감아 낚싯줄 수선통을 만들었어요. 이"
-    - "정도면 경매에 내도 될까요?"
+    - "실패에 테이프를 감아 낚싯줄 수선통을 만들었어요."
+    - "경매에 내기 전에 /시세부터 살펴봐 주실래요?"
   requires: {quests: [quest/region/tale_harbor_026]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: flag, target: journey/prices, count: 1, text: '/시세에서 어시장 가격을 살펴보고 명진에게 문의하기'}
     - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 수선통 출품 문의하기, waypoint: npc/auctioneer}
   rewards: {gold: 260, exp: 10, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none

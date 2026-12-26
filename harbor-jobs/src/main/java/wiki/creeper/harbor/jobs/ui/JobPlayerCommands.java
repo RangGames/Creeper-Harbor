@@ -76,6 +76,7 @@ record JobPlayerCommands(
                         .then(action("보유", this::learned))
                         .then(action("기술", guide::show))
                         .then(action("포인트", this::points))
+                        .then(action("추천", this::recommend))
                         .then(skillCommand("검색", false))
                         .then(skillCommand("투자", true))
                         .build(),
@@ -346,6 +347,30 @@ record JobPlayerCommands(
                                 Placeholder.unparsed("max", String.valueOf(node.maxRank())),
                                 Placeholder.unparsed("cost", String.valueOf(node.cost())))
                         .clickEvent(ClickEvent.runCommand("/스킬 검색 " + node.name())));
+    }
+
+    private void recommend(Player player) {
+        points(player);
+        int compared = 0;
+        for (String path : List.of("skill/common/casting", "skill/common/feel")) {
+            var choice =
+                    jobs.nodes().values().stream()
+                            .filter(node -> node.id().id().path().equals(path))
+                            .findFirst();
+            if (choice.isEmpty()) continue;
+            search(player, choice.get().name(), false);
+            compared++;
+        }
+        if (compared == 2) {
+            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/skills")) {
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
+                                        "journey/skills");
+            }
+        }
     }
 
     private void search(Player player, String query, boolean invest) {
