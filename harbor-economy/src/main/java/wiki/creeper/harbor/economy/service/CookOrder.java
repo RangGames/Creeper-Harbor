@@ -7,9 +7,7 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.common.model.Quality;
 
 record CookOrder(String recipe, String chef, int batch, int stars, String main, String effect) {
@@ -91,9 +89,8 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
         }
     }
 
-    void finish(ItemStack stack) {
-        var key = Objects.requireNonNull(NamespacedKey.fromString("harbor:meal_stars"));
-        stack.editPersistentDataContainer(p -> p.set(key, PersistentDataType.INTEGER, stars));
+    void finish(ItemStack stack, UUID chefId) {
+        MealIdentity.mark(stack, chefId, stars);
         var lore = new ArrayList<Component>();
         ItemLore prev = stack.getData(DataComponentTypes.LORE);
         if (prev != null) lore.addAll(prev.lines());
@@ -108,7 +105,7 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
                 };
         lore.add(Component.text(Quality.of(stars).display() + "  " + label, NamedTextColor.GOLD));
         lore.add(Component.text("주재료  " + main, NamedTextColor.WHITE));
-        lore.add(Component.text("요리사  " + chef, NamedTextColor.YELLOW));
+        lore.add(Component.text(MealIdentity.CHEF_LABEL + chef, NamedTextColor.YELLOW));
         lore.add(Component.text(effect, NamedTextColor.AQUA));
         if (!effect.equals("허기 회복"))
             lore.add(

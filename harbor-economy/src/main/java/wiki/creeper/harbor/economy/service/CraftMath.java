@@ -161,12 +161,11 @@ public final class CraftMath {
     public static boolean usable(HarborItem.Fish fish, Function<FishId, Optional<FishDef>> lookup) {
         return fish.uid() == null
                 && !fish.quality().isMax()
-                && lookup.apply(fish.species())
-                        .filter(
-                                def ->
-                                        !def.releaseOnly()
-                                                && !def.grade().isAtLeast(Grade.LEGENDARY))
-                        .isPresent();
+                && lookup.apply(fish.species()).filter(CraftMath::ingredientSpecies).isPresent();
+    }
+
+    static boolean ingredientSpecies(FishDef def) {
+        return !def.releaseOnly() && !def.grade().isAtLeast(Grade.LEGENDARY);
     }
 
     /** Automatic workbench recipes use lower quality fish first. Kitchen selection stays manual. */

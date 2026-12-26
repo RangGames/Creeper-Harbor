@@ -108,7 +108,7 @@ public final class Kitchen implements Listener {
     void learn(Player p, RecipeDef recipe, int page) {
         UUID id = p.getUniqueId();
         if (stove(p).isEmpty()) {
-            note(p, "화로 근처에서 배워요. 항구 (3, 52, 3) · 늪지 (973, 48, -898)");
+            StoveGuide.show(api, p);
             return;
         }
         if (active.containsKey(id)
@@ -228,7 +228,7 @@ public final class Kitchen implements Listener {
     private void startChecked(Player player, Selection selection, boolean quick) {
         Location at = stove(player).orElse(null);
         if (at == null) {
-            note(player, "항구 또는 늪지 요리 화로 가까이에서 시작해 주세요.");
+            StoveGuide.show(api, player);
             return;
         }
         if (!selection.valid(player, api) || active.containsKey(player.getUniqueId())) {
@@ -402,10 +402,12 @@ public final class Kitchen implements Listener {
     }
 
     public void stop() {
-        active.values().forEach(Session::clear);
-        active.clear();
         if (timer != null) timer.cancel();
         timer = null;
+        // Avoid linking a method reference to an unused session class at shutdown.
+        for (var session : active.values()) session.clear();
+        active.clear();
+        loading.clear();
     }
 
     // Only 21 cursor positions and a fixed set of target bands. Main thread only.

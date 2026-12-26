@@ -548,7 +548,7 @@ public final class CraftManager implements CraftService {
                                 ItemStack one = api.items().create(result, 1);
                                 int n = Math.min(left, one.getMaxStackSize());
                                 ItemStack output = api.items().create(result, n);
-                                if (order != null) order.finish(output);
+                                if (order != null) order.finish(output, uuid);
                                 results.add(output);
                                 left -= n;
                             }

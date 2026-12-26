@@ -60,7 +60,7 @@ public final class EconomyCommands {
             SellMenu sellMenu) {
         this.api = api;
         this.sellMenu = sellMenu;
-        meals = new MealOrders(api, sell, mail);
+        meals = new MealOrders(api, sell, mail, craft);
         this.board = new MarketBoard(api, market, stations);
         this.history =
                 new LedgerHistoryMenu(api, org.slf4j.LoggerFactory.getLogger("Harbor-Economy"));

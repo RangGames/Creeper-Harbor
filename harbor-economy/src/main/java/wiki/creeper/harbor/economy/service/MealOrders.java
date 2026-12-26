@@ -6,7 +6,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.common.content.type.*;
 import wiki.creeper.harbor.common.ledger.*;
 import wiki.creeper.harbor.common.model.Currency;
@@ -21,12 +20,12 @@ final class MealOrders {
     private final HarborApi api;
     private final SellService sell;
     private final MailManager mail;
-    private static final org.bukkit.NamespacedKey STARS =
-            Objects.requireNonNull(org.bukkit.NamespacedKey.fromString("harbor:meal_stars"));
+    private final CraftManager craft;
 
     private record Offer(ItemDef food, long price, int limit, String key) {}
 
-    MealOrders(HarborApi api, SellService sell, MailManager mail) {
+    MealOrders(HarborApi api, SellService sell, MailManager mail, CraftManager craft) {
+        this.craft = craft;
         this.api = api;
         this.sell = sell;
         this.mail = mail;
@@ -40,6 +39,7 @@ final class MealOrders {
             if (line instanceof RecipeDef.FishMatch m) {
                 int min =
                         all.all(FishDef.TYPE).values().stream()
+                                .filter(CraftMath::ingredientSpecies)
                                 .filter(
                                         f ->
                                                 (m.gradeMin() == null
@@ -69,7 +69,7 @@ final class MealOrders {
         return harvested ? Math.max(1, value / Math.max(1, recipe.amount())) : 0;
     }
 
-    private List<Offer> offers(LocalDate day) {
+    private List<Offer> offers(LocalDate day, Player player) {
         var snap = api.content().snapshot();
         var recipes =
                 new ArrayList<>(
@@ -78,14 +78,18 @@ final class MealOrders {
                                 .sorted(Comparator.comparing(RecipeDef::id))
                                 .toList());
         Collections.shuffle(recipes, new Random(day.toEpochDay()));
+        // Keep the same three daily quotas for every player, even after a mid-day unlock.
+        recipes.sort(Comparator.comparing(r -> !RecipeDef.Unlock.NONE.equals(r.unlock())));
         List<Offer> offers = new ArrayList<>();
         for (var recipe : recipes) {
+            boolean gated = !RecipeDef.Unlock.NONE.equals(recipe.unlock());
+            if (gated && craft.lockReason(player, recipe) != null) continue;
             var item = snap.get(ItemDef.TYPE, recipe.result().id());
             if (item.isEmpty() || !item.get().tradeable() || item.get().buyPrice().isPresent())
                 continue;
             long value = basis(recipe);
             if (value <= 0) continue;
-            int i = offers.size();
+            int i = gated ? Math.max(3, offers.size()) : offers.size();
             int limit =
                     switch (i) {
                         case 0 -> 10;
@@ -136,7 +140,7 @@ final class MealOrders {
                                         return;
                                     }
                                     Menu menu = new Menu(msg("title"), 6);
-                                    List<Offer> list = offers(day);
+                                    List<Offer> list = offers(day, p);
                                     for (int i = 0; i < Math.min(list.size(), 54); i++) {
                                         var offer = list.get(i);
                                         int count = counts.getOrDefault(offer.key(), 0);
@@ -161,11 +165,13 @@ final class MealOrders {
                                                         Component.text(offer.food().name()),
                                                         List.of(
                                                                 msg(
-                                                                        i == 2
-                                                                                ? "special"
-                                                                                : i < 2
-                                                                                        ? "order"
-                                                                                        : "regular"),
+                                                                        offer.key()
+                                                                                        .equals(
+                                                                                                "inn:regular")
+                                                                                ? "regular"
+                                                                                : i == 2
+                                                                                        ? "special"
+                                                                                        : "order"),
                                                                 price,
                                                                 msg("tip"))),
                                                 e -> {
@@ -247,8 +253,9 @@ final class MealOrders {
             var stack = content[i];
             if (stack == null
                     || ItemLock.locked(stack)
-                    || !stack.getPersistentDataContainer().has(STARS, PersistentDataType.INTEGER))
-                continue;
+                    || stack.isEmpty()
+                    || MealIdentity.stars(stack) == 0
+                    || !MealIdentity.cookedBy(stack, p)) continue;
             if (!(api.items().read(stack).orElse(null) instanceof HarborItem.Plain plain)
                     || !plain.id().equals(offer.food().id())) continue;
             for (int n = reserve.getOrDefault(i, 0);
@@ -261,7 +268,9 @@ final class MealOrders {
     private void deliver(Player p, LocalDate day, Offer offer, int n, int bonus) {
         var uuid = p.getUniqueId();
         var slots = available(p, offer);
-        if (!api.time().gameDay().equals(day) || !offers(day).contains(offer) || slots.size() < n) {
+        if (!api.time().gameDay().equals(day)
+                || !offers(day, p).contains(offer)
+                || slots.size() < n) {
             p.sendMessage(msg("none"));
             return;
         }

@@ -2,9 +2,7 @@ package wiki.creeper.harbor.economy.service;
 
 import java.time.LocalDate;
 import java.util.*;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.ledger.LedgerEntry;
 import wiki.creeper.harbor.common.ledger.LedgerError;
@@ -29,20 +27,30 @@ record InnOrder(LocalDate day, RecipeDef recipe, int gold) {
     }
 
     void deliver(Player p, Kitchen kitchen) {
-        if (!day.equals(kitchen.api.time().gameDay()) || kitchen.stove(p).isEmpty()) {
-            Kitchen.note(p, "여관 앞 화로에서 오늘의 주문을 다시 확인해 주세요.");
+        if (!day.equals(kitchen.api.time().gameDay())) {
+            kitchen.api.messages().send(p, "economy.inn.expired");
+            return;
+        }
+        if (kitchen.stove(p).isEmpty()) {
+            StoveGuide.show(kitchen.api, p);
             return;
         }
         var hand = p.getInventory().getItemInMainHand();
-        var key = Objects.requireNonNull(NamespacedKey.fromString("harbor:meal_stars"));
         if (hand.isEmpty()
                 || ItemLock.locked(hand)
                 || !(kitchen.api.items().read(hand).orElse(null) instanceof HarborItem.Plain item)
                 || !item.id().equals(recipe.result())
-                || hand.getPersistentDataContainer()
-                                .getOrDefault(key, PersistentDataType.INTEGER, 0)
-                        < 3) {
-            Kitchen.note(p, "주문과 일치하는 ★3 이상 요리를 주로 쓰는 손에 들어 주세요.");
+                || MealIdentity.stars(hand) < 3) {
+            kitchen.api.messages().send(p, "economy.inn.required");
+            return;
+        }
+        if (!MealIdentity.cookedBy(hand, p)) {
+            kitchen.api.messages().send(p, "economy.inn.own");
+            return;
+        }
+        int held = p.getInventory().getHeldItemSlot();
+        if (hand.getAmount() <= Kitchen.reserved(kitchen.api, p).getOrDefault(held, 0)) {
+            kitchen.api.messages().send(p, "economy.inn.reserved");
             return;
         }
         UUID uuid = p.getUniqueId();

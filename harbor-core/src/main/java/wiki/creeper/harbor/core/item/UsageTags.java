@@ -86,6 +86,7 @@ public final class UsageTags {
 
     static boolean apply(ItemStack stack, ItemId id) {
         var key = id.id();
+        if (key.hasPrefix("item/food/")) return MealLore.refresh(stack, key.name());
         if (!key.hasPrefix("item/material/")) return false;
         var label = label("harbor:material/" + key.name());
         return label != null && replace(stack, label);

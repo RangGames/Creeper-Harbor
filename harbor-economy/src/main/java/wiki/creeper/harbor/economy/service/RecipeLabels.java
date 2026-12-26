@@ -50,7 +50,8 @@ public final class RecipeLabels implements Listener {
                         default -> "제작";
                     };
             for (var ingredient : recipe.ingredients()) {
-                if (ingredient instanceof RecipeDef.Item part) {
+                if (ingredient instanceof RecipeDef.Item part
+                        && !recipe.unlock().flags().contains("gather/clam_soup")) {
                     snapshot.get(ItemDef.TYPE, recipe.result().id())
                             .ifPresent(
                                     result ->

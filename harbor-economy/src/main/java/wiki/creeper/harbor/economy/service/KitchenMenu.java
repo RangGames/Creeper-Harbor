@@ -186,14 +186,21 @@ final class KitchenMenu {
                 button(
                         Material.WRITABLE_BOOK,
                         book.rank() + "  Lv." + book.level(),
-                        book.level() == 50 ? "최고 숙련도" : "다음 단계까지 " + book.untilNext() + "접시",
-                        "완성 " + book.count() + "접시  ·  배운 레시피 " + book.history().size() + "종",
-                        "Lv.10부터 3회 만든 요리는 빠른 조리 가능",
-                        "① 화로 우클릭 → 요리 선택 → 레시피 배우기",
-                        "② 재료 준비 → 요리 선택 → 조리 시작",
-                        "③ 안내에 맞춰 웅크리기 키를 사용하세요.",
-                        "항구 (3, 52, 3) · 늪지 (973, 48, -898)",
-                        shelf.label("heading")),
+                        StoveGuide.hints(
+                                kitchen.api,
+                                book.level() == 50
+                                        ? "최고 숙련도"
+                                        : "다음 단계까지 " + book.untilNext() + "접시",
+                                "완성 "
+                                        + book.count()
+                                        + "접시  ·  배운 레시피 "
+                                        + book.history().size()
+                                        + "종",
+                                "Lv.10부터 3회 만든 요리는 빠른 조리 가능",
+                                "① 화로 우클릭 → 요리 선택 → 레시피 배우기",
+                                "② 재료 준비 → 요리 선택 → 조리 시작",
+                                "③ 안내에 맞춰 웅크리기 키를 사용하세요.",
+                                shelf.label("heading"))),
                 e -> menu.afterClick(p, () -> shelf.notebook(() -> book(page))));
         menu.button(
                 47,
@@ -226,7 +233,7 @@ final class KitchenMenu {
                                             Material.PAPER,
                                             "여관 주문  ·  " + name,
                                             "★3 이상 한 접시  ·  " + order.gold() + "G  ·  하루 한 번",
-                                            "요리를 주로 쓰는 손에 들고 화로 근처에서",
+                                            StoveGuide.label(kitchen.api, "hand"),
                                             "우클릭하면 한 접시를 바로 납품합니다."),
                                     e -> {
                                         if (e.isRightClick())
@@ -270,10 +277,11 @@ final class KitchenMenu {
                 button(
                         Material.CAMPFIRE,
                         "요리 화로",
-                        "여관 앞 광장  ·  X 3  Y 52  Z 3",
-                        "물병은 유리병에 물을 담아 준비해 주세요.",
-                        "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다.",
-                        shelf.label("reserved")),
+                        StoveGuide.hints(
+                                kitchen.api,
+                                "물병은 유리병에 물을 담아 준비해 주세요.",
+                                "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다.",
+                                shelf.label("reserved"))),
                 null);
         menu.open(p);
     }
@@ -295,9 +303,10 @@ final class KitchenMenu {
                     button(
                             available ? Material.WRITABLE_BOOK : Material.BARRIER,
                             available ? "레시피 배우기" : "아직 배울 수 없어요",
-                            "필요 숙련 Lv." + kitchen.dish(r).required(),
-                            "항구나 늪지 화로에서 한 번만 무료로 배우세요.",
-                            "항구 (3, 52, 3) · 늪지 (973, 48, -898)"),
+                            StoveGuide.hints(
+                                    kitchen.api,
+                                    "필요 숙련 Lv." + kitchen.dish(r).required(),
+                                    StoveGuide.label(kitchen.api, "learn_stove"))),
                     e -> {
                         if (available && e.isLeftClick())
                             lesson.afterClick(p, () -> kitchen.learn(p, r, page));
