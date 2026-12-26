@@ -21,7 +21,32 @@ final class RaidScenery {
 
     private record Region(int x, int z) {}
 
-    private record Voxel(int x, int y, int z, Material type) {}
+    private record Voxel(int x, int y, int z, Material type) {
+        void addTo(Map<Region, List<Voxel>> groups) {
+            groups.computeIfAbsent(new Region(x >> 4, z >> 4), _ -> new ArrayList<>()).add(this);
+        }
+
+        void check(Material old) {
+            if (old == type) return;
+            // Air and water here are read-only clearance requirements, never replacement blocks.
+            boolean ok =
+                    type == Material.AIR
+                            ? old.isAir()
+                            : type != Material.WATER && (old.isAir() || old == Material.WATER);
+            if (!ok)
+                throw new IllegalStateException(
+                        "Raid terrain conflict at "
+                                + x
+                                + ", "
+                                + y
+                                + ", "
+                                + z
+                                + ": expected "
+                                + type
+                                + ", found "
+                                + old);
+        }
+    }
 
     private final Tasks tasks;
     private final Logger log;
@@ -76,38 +101,70 @@ final class RaidScenery {
         for (var e : blocks.entrySet()) {
             RaidLayout.Cell c = e.getKey();
             int x = at.getBlockX() + c.x(), z = at.getBlockZ() + c.z();
-            pieces.computeIfAbsent(new Region(x >> 4, z >> 4), _ -> new ArrayList<>())
-                    .add(new Voxel(x, at.getBlockY() + c.y(), z, Material.valueOf(e.getValue())));
+            new Voxel(x, at.getBlockY() + c.y(), z, Material.valueOf(e.getValue())).addTo(pieces);
         }
         Builder b = new Builder(world);
-        CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
-        for (var p : pieces.entrySet()) {
-            chain = chain.thenComposeAsync(_ -> b.write(p.getKey(), p.getValue()), tasks.main());
+        // A legacy dimension may still generate hills. Check all chunks before the first write.
+        return b.visit(clearance(at), false)
+                .thenComposeAsync(_ -> b.visit(pieces, false), tasks.main())
+                .thenComposeAsync(_ -> b.visit(pieces, true), tasks.main())
+                .thenRunAsync(
+                        () -> {
+                            ready.put(slot, at.clone());
+                            log.info(
+                                    "레이드 {}번 공간 준비 완료 · 구조물 {}칸 · 설치 {}칸 · 승선 위치 10곳",
+                                    slot,
+                                    blocks.size(),
+                                    b.changed);
+                        },
+                        tasks.main());
+    }
+
+    /** Check the sea, the moving deck envelope and headroom at all ten berths. */
+    private static Map<Region, List<Voxel>> clearance(Location center) {
+        Map<Region, List<Voxel>> checks = new LinkedHashMap<>();
+        int x0 = center.getBlockX(), z0 = center.getBlockZ();
+        for (int x = -34; x <= 34; x++) {
+            for (int z = -34; z <= 34; z++) {
+                if (x * x + z * z > 34 * 34) continue;
+                for (int y = InstanceWorld.SURFACE - 1; y <= InstanceWorld.SURFACE + 6; y++) {
+                    new Voxel(
+                                    x0 + x,
+                                    y,
+                                    z0 + z,
+                                    y <= InstanceWorld.SURFACE ? Material.WATER : Material.AIR)
+                            .addTo(checks);
+                }
+            }
         }
-        return chain.thenRunAsync(
-                () -> {
-                    if (b.blocked > 0)
-                        throw new IllegalStateException("Occupied scenery: " + b.blocked);
-                    ready.put(slot, at.clone());
-                    log.info(
-                            "레이드 {}번 공간 준비 완료 · 구조물 {}칸 · 설치 {}칸 · 승선 위치 10곳",
-                            slot,
-                            blocks.size(),
-                            b.changed);
-                },
-                tasks.main());
+        for (int i = 0; i < 10; i++) {
+            var c = RaidLayout.berth(i);
+            for (int dy = 0; dy < 3; dy++)
+                new Voxel(x0 + c.x(), center.getBlockY() + c.y() + dy, z0 + c.z(), Material.AIR)
+                        .addTo(checks);
+        }
+        return checks;
     }
 
     private final class Builder {
         final World world;
         int changed;
-        int blocked;
 
         Builder(World world) {
             this.world = world;
         }
 
-        CompletableFuture<Void> write(Region key, List<Voxel> blocks) {
+        CompletableFuture<Void> visit(Map<Region, List<Voxel>> groups, boolean install) {
+            CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
+            for (var p : groups.entrySet()) {
+                chain =
+                        chain.thenComposeAsync(
+                                _ -> load(p.getKey(), p.getValue(), install), tasks.main());
+            }
+            return chain;
+        }
+
+        CompletableFuture<Void> load(Region key, List<Voxel> blocks, boolean install) {
             return world.getChunkAtAsync(key.x, key.z, true)
                     .orTimeout(30, TimeUnit.SECONDS)
                     .thenComposeAsync(
@@ -115,13 +172,13 @@ final class RaidScenery {
                                 if (chunk == null)
                                     throw new IllegalStateException("Missing scenery chunk");
                                 CompletableFuture<Void> result = new CompletableFuture<>();
-                                batch(blocks, 0, result);
+                                batch(blocks, 0, result, install);
                                 return result;
                             },
                             tasks.main());
         }
 
-        void batch(List<Voxel> blocks, int start, CompletableFuture<Void> result) {
+        void batch(List<Voxel> blocks, int start, CompletableFuture<Void> result, boolean install) {
             try {
                 int next = start;
                 long now = System.nanoTime();
@@ -130,10 +187,8 @@ final class RaidScenery {
                     var block = world.getBlockAt(v.x, v.y, v.z);
                     Material old = block.getType();
                     if (old == v.type) continue;
-                    if (!old.isAir() && old != Material.WATER) {
-                        blocked++;
-                        continue;
-                    }
+                    v.check(old);
+                    if (!install) continue;
                     block.setType(v.type, false);
                     changed++;
                 } while (next < blocks.size()
@@ -146,7 +201,7 @@ final class RaidScenery {
                                 1,
                                 () -> {
                                     if (resume == blocks.size()) result.complete(null);
-                                    else batch(blocks, resume, result);
+                                    else batch(blocks, resume, result, install);
                                 });
             } catch (RuntimeException ex) {
                 result.completeExceptionally(ex);

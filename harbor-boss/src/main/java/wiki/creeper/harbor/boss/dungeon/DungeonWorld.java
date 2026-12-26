@@ -128,6 +128,8 @@ final class DungeonWorld {
         world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
         world.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
         world.setGameRule(GameRules.SPAWN_MOBS, false);
+        // Kelp is decorative. Keep the boundaries of air pockets and the puzzle lanes stable.
+        world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0);
         world.setGameRule(GameRules.ADVANCE_TIME, false);
         world.setGameRule(GameRules.ADVANCE_WEATHER, false);
         world.setGameRule(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);

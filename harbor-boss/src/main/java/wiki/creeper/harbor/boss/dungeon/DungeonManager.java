@@ -71,6 +71,7 @@ public final class DungeonManager {
     private final DungeonTransfers transfers;
     private final Map<UUID, BossBar> bars = new HashMap<>();
     private boolean stopping;
+    private boolean warmupQueued;
     private @org.jspecify.annotations.Nullable DungeonBalance layout;
 
     public DungeonManager(
@@ -101,6 +102,19 @@ public final class DungeonManager {
 
     void warmup() {
         if (api.infra().role() != wiki.creeper.harbor.common.config.ServerRole.MAIN) return;
+        // Each module can publish a reload during the same startup tick. Decode only the last pool.
+        if (warmupQueued || stopping) return;
+        warmupQueued = true;
+        var _ =
+                tasks.later(
+                        1,
+                        () -> {
+                            warmupQueued = false;
+                            if (!stopping) prepareRooms();
+                        });
+    }
+
+    private void prepareRooms() {
         for (DungeonDef def : definitions()) {
             var _ =
                     world.assembler
