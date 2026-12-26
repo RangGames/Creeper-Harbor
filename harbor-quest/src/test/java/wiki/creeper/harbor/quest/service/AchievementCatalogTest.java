@@ -90,7 +90,7 @@ class AchievementCatalogTest {
 
     @Test
     void everyNativeEntryHasValidJsonAndAnEarlierParentOnTheSameTab() {
-        var json = new AdvancementJson(LoggerFactory.getLogger("test"));
+        var json = new AdvancementJson(LoggerFactory.getLogger("test"), model -> true);
         Set<String> loaded = new HashSet<>();
         for (var tab : index.def.tabs()) {
             var display =
@@ -122,6 +122,27 @@ class AchievementCatalogTest {
             assertEquals(!AdvancementJson.quiet(a), display.get("show_toast").getAsBoolean());
             assertEquals(a.icon(), display.getAsJsonObject("icon").get("id").getAsString());
         }
+    }
+
+    @Test
+    void absentPackModelFallsBackToTheBaseIconWithoutChangingTheAchievement() {
+        var a = index.byId.get("make_glow_bait");
+        assertNotNull(a);
+        assertNotNull(a.model());
+        var served = new HashSet<String>();
+        var json = new AdvancementJson(LoggerFactory.getLogger("test"), served::contains);
+        String parent = index.parent(a);
+        var fallback = JsonParser.parseString(json.child(a, parent)).getAsJsonObject();
+        var icon = fallback.getAsJsonObject("display").getAsJsonObject("icon");
+        assertEquals(a.icon(), icon.get("id").getAsString());
+        assertFalse(icon.has("components"));
+
+        served.add(a.model());
+        var available = JsonParser.parseString(json.child(a, parent)).getAsJsonObject();
+        var custom = available.getAsJsonObject("display").getAsJsonObject("icon");
+        var components = custom.remove("components").getAsJsonObject();
+        assertEquals(a.model(), components.get("minecraft:item_model").getAsString());
+        assertEquals(fallback, available);
     }
 
     @Test

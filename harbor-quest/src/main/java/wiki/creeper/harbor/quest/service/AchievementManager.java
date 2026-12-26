@@ -27,6 +27,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.jobs.api.event.SkillAllocatedEvent;
 import wiki.creeper.harbor.quest.api.event.QuestCompletedEvent;
@@ -60,7 +61,9 @@ public final class AchievementManager implements Listener {
 
     public AchievementManager(QuestEngine engine) {
         this.engine = engine;
-        this.json = new AdvancementJson(engine.log);
+        this.json =
+                new AdvancementJson(
+                        engine.log, model -> ItemModels.available(engine.snapshot(), model));
     }
 
     private @Nullable ContentSnapshot indexed;

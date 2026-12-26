@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -28,9 +29,11 @@ final class AdvancementJson {
     static final String CRITERION = "done";
 
     private final Logger log;
+    private final Predicate<String> modelAvailable;
 
-    AdvancementJson(Logger log) {
+    AdvancementJson(Logger log, Predicate<String> modelAvailable) {
         this.log = log;
+        this.modelAvailable = modelAvailable;
     }
 
     static String rootPath(String tab) {
@@ -131,10 +134,11 @@ final class AdvancementJson {
         return root;
     }
 
-    private static JsonObject icon(String item, @Nullable String model) {
+    private JsonObject icon(String item, @Nullable String model) {
         JsonObject icon = new JsonObject();
         icon.addProperty("id", item);
-        if (model != null) {
+        // A model listed in item content can be absent from the pack served to the player.
+        if (model != null && modelAvailable.test(model)) {
             JsonObject components = new JsonObject();
             components.addProperty("minecraft:item_model", model);
             icon.add("components", components);
