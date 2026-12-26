@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 #include <minecraft:globals.glsl>
 layout(location = 0) out vec4 fragColor;
+layout(location = 0) flat in int boardValid;
 uniform sampler2D RdSampler;
 uniform sampler2D PrevSampler;
 int rb(int i){return int(texelFetch(RdSampler,ivec2(i,0),0).r*255.+.5);}
@@ -13,10 +14,15 @@ vec4 packedTime(float t){
 }
 void main(){
     int x=int(gl_FragCoord.x);
-    int sum=0;
-    for(int i=0;i<338;i++)sum+=rb(i);
-    bool ok=rb(0)==74 && (sum&65535)==rb(338)+256*rb(339);
-    if(x<340){fragColor=ok?texelFetch(RdSampler,ivec2(x,0),0):previous(x);return;}
+    bool ok=boardValid!=0 && rb(0)==74;
+    if(x<340){
+        if(!ok){fragColor=previous(x);return;}
+        // Preserve the raw byte in red. Adjacent bytes share one RGBA fetch for notes,
+        // beats, hit bursts and counters. The last two clock cells stay independent.
+        vec4 bytes=vec4(rb(x),rb(min(x+1,339)),rb(min(x+2,339)),rb(min(x+3,339)));
+        fragColor=bytes/255.;
+        return;
+    }
     // Both timestamps are in the persistent target, independent of input and packet cadence.
     float now=GameTime*1200.;
     if(x==340){fragColor=packedTime(now);return;}

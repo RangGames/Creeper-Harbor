@@ -150,8 +150,10 @@ public final class FxPage {
     /** Sets slots slot..slot+2 to a world position. */
     public void setPos(int slot, double x, double y, double z) {
         checkBlock(slot, 3);
-        double[] p = {x, y, z};
-        positions.put(slot, p);
+        double[] p = positions.computeIfAbsent(slot, ignored -> new double[3]);
+        p[0] = x;
+        p[1] = y;
+        p[2] = z;
         encodePos(slot, p);
     }
 

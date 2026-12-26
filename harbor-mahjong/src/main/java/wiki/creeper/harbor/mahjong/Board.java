@@ -162,11 +162,12 @@ final class Board {
         }
         int x0 = slot * SPACING;
         for (int i = 0; i < next.length; i++) {
-            if (shown != null && shown[i] == next[i]) {
-                continue;
-            }
             int b = next[i] & 255;
+            int changed = shown == null ? 255 : (shown[i] ^ b) & 255;
+            if (changed == 0) continue;
             for (int d = 0; d < 3; d++) {
+                // One byte spans three concrete blocks. Only rewrite changed octal digits.
+                if ((changed & (7 << (3 * d))) == 0) continue;
                 int cell = 3 * i + d;
                 int digit = (b >> (3 * d)) & 7;
                 int x = x0 + cell % WIDTH;

@@ -25,7 +25,12 @@ layout(location = 9) out vec4 fxMidH;
 // View-projection taking positions relative to the page origin (for projecting effect centers)
 layout(location = 10) flat out mat4 fxVP;
 
+// Bit i identifies row i. The same masks apply to every pixel of this triangle.
+// x = world, y = refraction, z = impact, w = story candidates.
+layout(location = 14) flat out ivec4 fxMasks;
+
 void main() {
+    fxMasks = ivec4(0);
     vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
     gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
     texCoord = uv;
@@ -54,4 +59,17 @@ void main() {
     fxNearH = inv * vec4(ndc, 1.0, 1.0);
     fxMidH = inv * vec4(ndc, 0.5, 1.0);
     fxVP = vp * mat4(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -camRel.x, -camRel.y, -camRel.z, 1.0);
+    for (int i = 0; i < SH_FX_MAX; ++i) {
+        int b = SH_FX_BASE + i * SH_FX_STRIDE;
+        int k = shU(BusSampler, b + SH_FX_KIND) & 255;
+        if (k == 0) continue;
+        int bit = 1 << i;
+        if (k >= SH_K_STORY_FIRST && k <= SH_K_STORY_LAST) fxMasks.w |= bit;
+        if (k == SH_K_IMPACT) {
+            fxMasks.z |= bit;
+        } else {
+            fxMasks.x |= bit;
+            if (k == SH_K_RIPPLE || k == SH_K_SHOCK || k == SH_K_CAST_SKIN) fxMasks.y |= bit;
+        }
+    }
 }

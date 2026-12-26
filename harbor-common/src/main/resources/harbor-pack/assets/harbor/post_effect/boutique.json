@@ -1,8 +1,8 @@
 {
   "targets": {
     "mtile": {
-      "width": 512,
-      "height": 64
+      "width": 128,
+      "height": 128
     },
     "mbox": {
       "width": 8,
@@ -25,8 +25,7 @@
       "width": 341,
       "height": 1
     },
-    "swap": {},
-    "sig": {}
+    "swap": {}
   },
   "passes": [
     {
@@ -48,6 +47,11 @@
         {
           "sampler_name": "Tile",
           "target": "mtile"
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
         }
       ],
       "output": "mbox"
@@ -112,7 +116,7 @@
       }
     },
     {
-      "vertex_shader": "minecraft:core/screentriangle",
+      "vertex_shader": "harbor:post/board_check",
       "fragment_shader": "mahjong:post/mj_keep",
       "inputs": [
         {
@@ -174,7 +178,7 @@
           "target": "swap"
         }
       ],
-      "output": "sig",
+      "output": "minecraft:main",
       "uniforms": {
         "SigConfig": [
           {
@@ -183,31 +187,6 @@
             "value": [
               13.0,
               0.0
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/blit",
-      "inputs": [
-        {
-          "sampler_name": "In",
-          "target": "sig"
-        }
-      ],
-      "output": "minecraft:main",
-      "uniforms": {
-        "BlitConfig": [
-          {
-            "name": "ColorModulate",
-            "type": "vec4",
-            "value": [
-              1.0,
-              1.0,
-              1.0,
-              1.0
             ]
           }
         ]

@@ -26,51 +26,45 @@ const int PR_W_LINE_PULLED = 15;
 const int PR_W_PRESS = 16;
 const int PR_WORD_CODES[115] = int[115](21, 32, 21, 24, 22, 33, 38, 29, 29, 21, 18, 31, 24, 22, 35, 20, 32, 38, 31, 37, 22, 35, 40, 22, 18, 28, -1, 33, 32, 26, 31, 37, 37, 25, 35, 32, 40, -1, 31, 32, 40, 30, 38, 21, -1, 32, 31, -1, 29, 26, 31, 22, 25, 32, 29, 21, -1, 32, 31, 36, 31, 18, 33, 17, 36, 33, 29, 18, 36, 25, 17, 19, 18, 20, 28, -1, 26, 31, 35, 22, 39, 22, 35, 36, 22, 40, 18, 26, 37, 36, 33, 18, 20, 22, 36, 25, 26, 23, 37, 29, 26, 31, 22, -1, 33, 38, 29, 29, 22, 21, 33, 35, 22, 36, 36);
 const int PR_WORD_AT[18] = int[18](0, 5, 9, 15, 22, 32, 41, 52, 59, 64, 71, 78, 85, 89, 94, 99, 110, 115);
+// Right edge in font texels, reset at each word. Checked against UI_ADV by FxPackTest.
+const int PR_WORD_ENDS[115] = int[115](38, 79, 117, 157, 189, 34, 72, 101, 130, 38, 76, 115, 155, 187, 221, 39, 80, 118, 157, 191, 223, 257, 54, 86, 124, 159, 171, 205, 246, 259, 298, 332, 34, 73, 107, 148, 202, 214, 253, 294, 348, 48, 86, 124, 136, 177, 216, 228, 257, 270, 309, 341, 39, 80, 109, 147, 159, 200, 239, 34, 73, 111, 145, 160, 34, 68, 97, 135, 169, 208, 223, 34, 72, 111, 146, 158, 171, 210, 34, 66, 104, 136, 170, 204, 236, 54, 92, 105, 139, 34, 68, 106, 145, 177, 34, 73, 86, 116, 150, 29, 42, 81, 113, 125, 159, 197, 226, 255, 287, 325, 34, 68, 100, 134, 168);
 
 const vec3 PR_MUD = vec3(200.0, 135.0, 58.0) / 255.0;
 const vec3 PR_AQUA = vec3(0.45, 0.85, 1.0);
 const vec3 PR_PURPLE = vec3(0.85, 0.5, 1.0);
 
-int prWordLen(int w) {
-    return PR_WORD_AT[w + 1] - PR_WORD_AT[w];
-}
-
-int prWordChar(int w, int i) {
-    return PR_WORD_CODES[PR_WORD_AT[w] + i];
-}
-
 int prWordWidth(int w) {
-    int n = prWordLen(w);
-    int x = 0;
-    for (int i = 0; i < 12; i++) {
-        if (i >= n) break;
-        x += uiAdv(prWordChar(w, i));
-    }
-    return (x + UI_HI_R - 1) / UI_HI_R;
+    int width = PR_WORD_ENDS[PR_WORD_AT[w + 1] - 1];
+    return (width + UI_HI_R - 1) / UI_HI_R;
 }
 
-/** Coverage of a word (q from its top left, m = pixel size). */
+/** Find the first glyph whose right edge is beyond the sample, in at most four steps. */
 float prWordAt(ivec2 q, int w, int m) {
     if (!uiHiRows(q, m) || q.x < -m) return 0.0;
     vec2 t = uiHiPos(q, m);
-    int n = prWordLen(w);
-    int k = 0;
-    float s = 0.0;
-    for (int i = 0; i < 12; i++) {
-        if (i >= n) break;
-        float a = float(uiAdv(prWordChar(w, i)));
-        if (t.x < s + a) break;
-        s += a;
-        k++;
+    int first = PR_WORD_AT[w];
+    int last = PR_WORD_AT[w + 1];
+    int lo = first;
+    int hi = last;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        if (t.x < float(PR_WORD_ENDS[mid])) hi = mid;
+        else lo = mid + 1;
     }
-    int g = k < n ? prWordChar(w, k) : -2;
-    return uiHiShape(uiRunCov(g, t.x, s, uiHiDens(m), t.y), m);
+    if (lo >= last) return 0.0;
+    if (lo > first) t.x -= float(PR_WORD_ENDS[lo - 1]);
+    return uiHiShape(uiHiCov(PR_WORD_CODES[lo], t, uiHiDens(m)), m);
 }
 
 /** Word centered on c.x with its top at c.y, with the vanilla style shadow. */
 void prWord(inout vec3 color, ivec2 g, ivec2 c, int w, int m, vec3 col, float a) {
     ivec2 q = g - ivec2(c.x - prWordWidth(w) * m / 2, c.y);
-    uiInk(color, prWordAt(q, w, m), prWordAt(q - ivec2(m), w, m), col, a);
+    if (q.x < -m || q.y < -m || q.y >= (UI_GLYPH_H + 2) * m) return;
+    vec2 coverage = vec2(0.0);
+    for (int i = 0; i < 2; ++i) {
+        coverage[i] = prWordAt(q - ivec2(i * m), w, m);
+    }
+    uiInk(color, coverage.x, coverage.y, col, a);
 }
 
 /** Cap width of a QTE key code (1 W, 2 S, 3 A, 4 D, 5 space, 6 shift). */

@@ -41,6 +41,14 @@ vec3 hbSmoothstep(vec3 a, vec3 b, vec3 x) {
 
 #define smoothstep(a, b, x) hbSmoothstep(a, b, x)
 
+// The two-argument pow is undefined for negative bases, even for exponent 2.
+float hbSquare(float x) { return x * x; }
+
+// Adjacent depth samples can coincide at strip boundaries or on a flat depth clear.
+vec3 hbNormal(vec3 v) {
+    return dot(v, v) > 0.0 ? normalize(v) : vec3(0.0);
+}
+
 const float PI = 3.14159265;
 const float TAU = 6.28318531;
 

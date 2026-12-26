@@ -222,7 +222,7 @@ float bsVolumeTop(int style) {
 vec4 bsVolumeShade(int style, vec3 p, vec3 n, vec3 rd, float fy, float prog, float now) {
     vec3 L = normalize(vec3(0.35, 0.9, 0.25));
     float diff = max(dot(n, L), 0.0);
-    float fres = pow(1.0 - abs(dot(n, -rd)), 3.0);
+    float fres = pow(max(1.0 - abs(dot(n, -rd)), 0.0), 3.0);
     float spec = pow(max(dot(reflect(rd, n), L), 0.0), 40.0);
     if (style == I_ERUPT) {
         float top = clamp((p.y - fy) / 7.0, 0.0, 1.0);
@@ -375,7 +375,7 @@ vec3 bsLowHp(vec3 ro, vec3 rd, float tScene, vec3 bossP, float bossR, vec3 auraC
     vec2 rp = rayPoint(ro, rd, bossP);
     if (rp.y > 0.0) {
         float occl = rp.y > tScene + bossR ? exp(-(rp.y - tScene - bossR) * 0.6) : 1.0;
-        acc += auraCol * exp(-pow(rp.x / (bossR * 1.4), 2.0)) * beat * 0.18 * danger * occl;
+        acc += auraCol * exp(-hbSquare(rp.x / (bossR * 1.4))) * beat * 0.18 * danger * occl;
     }
     int count = lite ? 5 : 10;
     for (int k = 0; k < 10; k++) {

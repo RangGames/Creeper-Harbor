@@ -149,7 +149,7 @@ float fiRings(float d, float now, float period, float maxR, int count, float px)
         float ph = fract(now / period + float(k) / float(count));
         float R = ph * maxR;
         float w = mix(0.04, 0.15, ph) + px;
-        acc += exp(-pow((d - R) / w, 2.0)) * (1.0 - ph) * (1.0 - ph) * smoothstep(0.0, 0.08, ph);
+        acc += exp(-hbSquare((d - R) / w)) * (1.0 - ph) * (1.0 - ph) * smoothstep(0.0, 0.08, ph);
     }
     return acc;
 }
@@ -207,7 +207,7 @@ void fishingRefract(sampler2D bus, Scene s, inout vec2 refr) {
         vec2 d = s.uv - c;
         float r = length(d);
         float front = f.age / 26.0 * 1.4;
-        float ring = exp(-pow((r - front) / 0.08, 2.0)) * (1.0 - f.age / 26.0);
+        float ring = exp(-hbSquare((r - front) / 0.08)) * (1.0 - f.age / 26.0);
         refr += normalize(d + 1e-5) * sin((r - front) * 70.0) * ring * 0.006 * cam;
     }
     if (s.sky || !s.surface || abs(s.wp.y - f.bob.y) > 1.0) return;
@@ -341,7 +341,7 @@ vec3 fiLine(Scene s, FishSt f, float T) {
     float th = 0.0016 * bestT + 0.002;
     vec3 col = mix(vec3(0.85, 0.95, 1.0), vec3(1.0, 0.16, 0.08), smoothstep(0.6, 0.95, T));
     float flick = T > 0.9 ? 0.75 + 0.25 * sin(s.now * 3.7) : 1.0;
-    float core = exp(-pow(best / th, 2.0));
+    float core = exp(-hbSquare(best / th));
     float glow = exp(-best / (th * 5.0)) * 0.22;
     // Reeling: light beads running along the line toward the player
     float beads = f.reeling ? pow(0.5 + 0.5 * sin(bestU * 40.0 + s.now * 1.4), 10.0) * 0.8 : 0.0;
@@ -388,7 +388,7 @@ void fishingWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
     }
     vec2 wave = fiWave(f);
     if (wave.y > 0.0) {
-        float crest = exp(-pow((db - wave.x) / (0.5 + wave.x * 0.02), 2.0));
+        float crest = exp(-hbSquare((db - wave.x) / (0.5 + wave.x * 0.02)));
         add += mix(f.col, vec3(1.0), 0.4) * crest * wave.y * 0.35;
         // Behind the front the water stays dark and glassy
         color *= 1.0 - smoothstep(wave.x, wave.x * 0.6, db) * wave.y * 0.15;
@@ -407,7 +407,7 @@ vec3 fiSplash(ShFx f, Scene s, inout vec3 color) {
         float e = 1.0 - pow(1.0 - f.prog, 3.0);
         float R = f.size * (0.35 + 1.3 * e);
         if (d < R + 1.0) {
-            float ring = exp(-pow((d - R) / (0.1 + 0.12 * e + s.px), 2.0)) * (1.0 - f.prog);
+            float ring = exp(-hbSquare((d - R) / (0.1 + 0.12 * e + s.px))) * (1.0 - f.prog);
             float n = noiseTex(s.wp.xz * 0.35 + f.p.xz * 0.1).r;
             float disk = smoothstep(R, R * 0.25, d) * smoothstep(0.38, 0.62, n) * (1.0 - smoothstep(0.0, 0.8, f.prog));
             float foam = max(ring * 0.9, disk * 0.85);
@@ -439,7 +439,7 @@ vec3 fiSplash(ShFx f, Scene s, inout vec3 color) {
         vec2 hit = fiSegment(s, p - v * 1.5, p);
         if (hit.y > s.tScene) continue;
         float r = 0.022 + 0.018 * f.size;
-        c += water * (exp(-pow(hit.x / r, 2.0)) * 1.3 + exp(-hit.x / (r * 3.0)) * 0.12);
+        c += water * (exp(-hbSquare(hit.x / r)) * 1.3 + exp(-hit.x / (r * 3.0)) * 0.12);
     }
     // Center jet (bite, catch, jump)
     if (f.style != FS_SPLASH_LAND) {
@@ -448,7 +448,7 @@ vec3 fiSplash(ShFx f, Scene s, inout vec3 color) {
         float y = s.ro.y + s.rd.y * hv.x - f.p.y;
         if (hv.x < s.tScene && y > 0.0 && y < jh) {
             float r = f.size * 0.16 * (1.0 - y / max(jh, 0.01) * 0.6);
-            c += water * exp(-pow(hv.y / max(r, 0.02), 2.0)) * 0.9 * (0.7 + 0.3 * vnoise2(vec2(y * 6.0, s.now * 0.5)));
+            c += water * exp(-hbSquare(hv.y / max(r, 0.02))) * 0.9 * (0.7 + 0.3 * vnoise2(vec2(y * 6.0, s.now * 0.5)));
         }
     }
     return c * out1;
@@ -495,7 +495,7 @@ vec3 fiHalo(ShFx f, Scene s) {
         float t = rayPlaneY(s, ry);
         if (t <= 0.0 || t > s.tScene) continue;
         float d = length((s.ro + s.rd * t).xz - f.p.xz);
-        float ring = exp(-pow((d - R * (1.0 - 0.25 * ph)) / 0.06, 2.0)) * (1.0 - ph);
+        float ring = exp(-hbSquare((d - R * (1.0 - 0.25 * ph)) / 0.06)) * (1.0 - ph);
         vec3 hue = rainbow ? fiHue(ph + s.now * 0.01) : mix(f.col, vec3(1.0), 0.5);
         c += hue * ring * 1.1;
     }
@@ -504,8 +504,8 @@ vec3 fiHalo(ShFx f, Scene s) {
         vec2 q = s.wp.xz - f.p.xz;
         float d = length(q);
         float a = atan(q.x, q.y) + s.now * 0.02;
-        float outer = exp(-pow((d - R) / (0.05 + s.px), 2.0));
-        float inner = exp(-pow((d - R * 0.72) / (0.035 + s.px), 2.0)) * 0.7;
+        float outer = exp(-hbSquare((d - R) / (0.05 + s.px)));
+        float inner = exp(-hbSquare((d - R * 0.72) / (0.035 + s.px))) * 0.7;
         float ticks = step(0.75, fract(a / TAU * 36.0)) * step(R * 0.76, d) * step(d, R * 0.95);
         vec3 hue = rainbow ? fiHue(a / TAU) : f.col;
         c += hue * (outer + inner + ticks * 0.6) * 0.8;
@@ -530,17 +530,17 @@ vec3 fiMeasure(ShFx f, Scene s) {
     float grow = 1.0 - pow(1.0 - min(f.prog * 1.7, 1.0), 3.0);
     float w = 0.0012 * t + 0.003;
     float drawn = step(0.0, x) * step(x, grow);
-    float bar = exp(-pow(y / w, 2.0)) * drawn;
+    float bar = exp(-hbSquare(y / w)) * drawn;
     float majD = abs(fract(x * 10.0 + 0.5) - 0.5) / 10.0 * L;
     float minD = abs(fract(x * 50.0 + 0.5) - 0.5) / 50.0 * L;
-    float major = exp(-pow(majD / w, 2.0)) * step(0.0, y) * step(y, 0.08) * drawn;
-    float minor = exp(-pow(minD / w, 2.0)) * step(0.0, y) * step(y, 0.035) * drawn * 0.6;
+    float major = exp(-hbSquare(majD / w)) * step(0.0, y) * step(y, 0.08) * drawn;
+    float minor = exp(-hbSquare(minD / w)) * step(0.0, y) * step(y, 0.035) * drawn * 0.6;
     float headD = length(vec2((x - grow) * L, y));
     float head = exp(-headD / 0.035) * (1.0 - step(1.0, grow));
     // Done: end brackets flare and the bar pulses once
     float doneAge = f.age - f.ticks / 1.7;
     float done = doneAge > 0.0 ? exp(-doneAge / 5.0) : 0.0;
-    float ends = (exp(-pow(x * L / w, 2.0)) + exp(-pow((x - 1.0) * L / w, 2.0))) * step(abs(y), 0.12) * step(1.0, grow);
+    float ends = (exp(-hbSquare(x * L / w)) + exp(-hbSquare((x - 1.0) * L / w))) * step(abs(y), 0.12) * step(1.0, grow);
     vec3 hot = mix(f.col, vec3(1.0), 0.6);
     vec3 c = hot * (bar * 1.4 + major * 0.9 + minor) + vec3(1.0) * head * 1.3;
     c += hot * ends * (0.8 + done);

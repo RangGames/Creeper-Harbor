@@ -20,8 +20,13 @@ const vec3 deep = vec3(0.025,0.090,0.166);
 int readByte(int i) {
     return int(texelFetch(MdsSampler,ivec2(i,0),0).r*255.0+0.5);
 }
+ivec4 groupAt(int i) {
+    return ivec4(texelFetch(MdsSampler,ivec2(i,0),0)*255.0+0.5);
+}
+int stamp(ivec4 v){return v.x+256*v.y;}
 int counter(int i) {
-    return readByte(i) + readByte(i+1)*256 + readByte(i+2)*65536 + readByte(i+3)*16777216;
+    ivec4 v=groupAt(i);
+    return stamp(v)+v.z*65536+v.w*16777216;
 }
 float box(vec2 p, vec2 b, float radius) {
     vec2 d=abs(p)-b+radius;
@@ -67,6 +72,17 @@ void numberAt(vec2 p,int n,float size,vec3 color) {
 }
 void night(vec2 p) {
     float t=seconds;
+    vec2 l=p-vec2(545,78);
+    if(p.y>225.0) {
+        float y=p.y-225.0;
+        float wave=sin(p.x*0.021+t+y*0.076)+0.6*sin(p.x*0.035-t*1.4+y*0.055);
+        float row=y+wave*(1.0+0.022*y);
+        float light=noiseAt(floor(vec2((p.x+wave*8.0)/41.0,row/5.0)));
+        ink=mix(vec3(0.055,0.40,0.51),deep,smoothstep(0.0,276.0,y));
+        ink+=vec3(0.19,0.52,0.55)*smoothstep(0.7,1.0,light)*0.55;
+        ink+=sun*exp(-abs(l.x+wave*20.0)/(18.0+0.24*y))*light*0.95;
+        return;
+    }
     float h=smoothstep(-490.0,225.0,p.y);
     ink=mix(vec3(0.033,0.064,0.16),vec3(0.11,0.49,0.59),h*h);
     vec2 moon=p-vec2(468,-348);
@@ -79,7 +95,6 @@ void night(vec2 p) {
     float ridge=185.0+17.0*sin(p.x*0.024)+25.0*cos(p.x*0.011)+6.0*sin(p.x*0.073);
     paint(ridge-p.y,vec3(0.065,0.265,0.36));
     // The turning light, balcony, striped tower and lantern.
-    vec2 l=p-vec2(545,78);
     if(l.x>0.0)ink+=sun*0.32*(1.0-smoothstep(0.0,16.0+0.18*l.x,abs(l.y+l.x*(0.32+0.22*sin(t)))));
     paint(box(l-vec2(0,81),vec2(17.0+0.07*max(0.0,l.y),63),2.0),mod(l.y,52.0)>26.0?ivory:vec3(0.94,0.31,0.24));
     paint(box(l,vec2(19,18),2.0),deep);
@@ -88,15 +103,6 @@ void night(vec2 p) {
     paint(max(abs(l.x)*0.69-l.y-34.0,l.y+16.0),deep);
     ink+=sun*exp(-length(l)*0.056);
     paint(224.0-57.0*exp(-abs(l.x)*0.009)+6.0*cos(p.x*0.08)-p.y,deep);
-    if(p.y>225.0) {
-        float y=p.y-225.0;
-        float wave=sin(p.x*0.021+t+y*0.076)+0.6*sin(p.x*0.035-t*1.4+y*0.055);
-        float row=y+wave*(1.0+0.022*y);
-        float light=noiseAt(floor(vec2((p.x+wave*8.0)/41.0,row/5.0)));
-        ink=mix(vec3(0.055,0.40,0.51),deep,smoothstep(0.0,276.0,y));
-        ink+=vec3(0.19,0.52,0.55)*smoothstep(0.7,1.0,light)*0.55;
-        ink+=sun*exp(-abs(l.x+wave*20.0)/(18.0+0.24*y))*light*0.95;
-    }
 }
 
 const int letters[144]=int[144](29,18,13,14,11,14,10,29,22,24,24,23,21,18,29,-1,25,18,14,27,1,2,0,-1,11,25,22,28,-1,-1,-1,3,2,28,28,12,24,27,14,12,24,22,11,24,25,14,27,15,14,12,29,16,24,24,13,22,18,28,28,28,17,18,15,29,-1,-1,14,33,18,29,27,14,10,13,34,4,-1,20,14,34,-1,-1,-1,23,24,27,22,10,21,28,25,10,12,14,-1,-1,28,29,10,27,29,27,14,28,30,21,29,25,14,27,15,14,12,29,16,24,24,13,22,18,28,28,11,14,28,29,-1,12,24,22,11,24,28,25,10,12,14,-1,-1,27,14,29,27,34);
@@ -120,11 +126,11 @@ void arrow(vec2 p,int lane,bool outline){
     paint(d+0.1,c);
     paint(tip(q/.67),ivory);
 }
-int pairAt(int at){return readByte(at)+256*readByte(at+1);}
+int pairAt(int at){return stamp(groupAt(at));}
 void sprite(vec2 p,vec2 pos,vec2 src,vec2 size){
     vec2 q=p-pos;
     if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,size)))return;
-    vec4 v=texture(MenuSampler,(src+clamp(q,vec2(.5),size-.5))/vec2(1600,2048));
+    vec4 v=textureLod(MenuSampler,(src+clamp(q,vec2(.5),size-.5))/vec2(1600,2048),0.);
     ink=mix(ink,v.rgb,v.a);
 }
 void selectSong(vec2 p,int track,int level){
@@ -141,11 +147,13 @@ void selectSong(vec2 p,int track,int level){
 // Play one short burst per successful hit, using the same continuous clock as notes.
 void strike(vec2 q,vec3 tint,int lane,float time){
     int a=176+3*lane;
-    int kind=readByte(a+2);
+    if(abs(q.y)>105.)return;
+    ivec4 hit=groupAt(a);
+    int kind=hit.z;
     if(kind==0)return;
-    float t=max(0.,time-.01*float(pairAt(a)));
+    float t=max(0.,time-.01*float(stamp(hit)));
     float u=t/(kind==1?.46:.32);
-    if(u>=1.||abs(q.y)>105.)return;
+    if(u>=1.)return;
     float fade=(1.-u)*(1.-u),r=length(q);
     vec3 light=mix(tint,ivory,.36);
     float radius=16.+34.*(1.-fade);
@@ -167,11 +175,16 @@ void main(){
     vec2 local=(gl_FragCoord.xy-.5*OutSize)*vec2(1,-1)/unit;
     aa=.69/(unit*.648);
     seconds=GameTime*1200.;
-    night(local/.648);
-    if(readByte(0)!=74){fragColor=vec4(ink+.025*texture(MainSampler,gl_FragCoord.xy/OutSize).rgb,1);return;}
-    aa=.69/unit;
     vec2 p=local+vec2(576,324);
-    int state=readByte(2),track=readByte(26),level=readByte(27);
+    int state=readByte(2);
+    bool valid=readByte(0)==74;
+    // The interior of an opaque lane hides the background, including during a flash.
+    float laneX=414.+108.*clamp(floor((p.x-360.)/108.),0.,3.);
+    bool covered=valid && state!=0 && abs(p.x-laneX)<52.-.69/unit && abs(p.y-292.5)<242.-.69/unit;
+    if(!covered)night(local/.648);else ink=deep;
+    if(!valid){fragColor=vec4(ink+.025*texture(MainSampler,gl_FragCoord.xy/OutSize).rgb,1);return;}
+    aa=.69/unit;
+    int track=readByte(26),level=readByte(27);
     if(state==0){selectSong(p,track,level);fragColor=vec4(ink,1);return;}
     float total=float(pairAt(24))*.01;
     vec3 clockRGB=texelFetch(MdsSampler,ivec2(341,0),0).rgb;
@@ -193,8 +206,8 @@ void main(){
         paint(box(p-vec2(171,430),vec2(11,1),0.),aqua);
     }else if(p.x>811.){
         label(p-vec2(970,150),3.0,aqua,34,5);
-        int score=counter(4);
         if(p.y>=183.&&p.y<225.&&p.x>=865.&&p.x<1081.){
+            int score=counter(4);
             int col=int((p.x-865.)/36.);
             for(int i=col;i<5;i++)score/=10;
             glyph(vec2(mod((p.x-865.)/6.,6.),(p.y-183.)/6.),score%10,ivory);
@@ -236,8 +249,9 @@ void main(){
                 int idx=int(floor(pos*10.));
                 for(int j=-2;j<=2;j++){
                     int a=32+3*((idx+j+48)%48);
-                    if(readByte(a+2)==lane+1)
-                        arrow(vec2(p.x-x,(float(pairAt(a))*.01-pos)*speed),lane,false);
+                    ivec4 note=groupAt(a);
+                    if(note.z==lane+1)
+                        arrow(vec2(p.x-x,(float(stamp(note))*.01-pos)*speed),lane,false);
                 }
             }
             if(abs(p.x-x)<53.)strike(p-vec2(x,491),c,lane,t);

@@ -1,6 +1,5 @@
 package wiki.creeper.harbor.core.fx;
 
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
@@ -27,9 +26,6 @@ import wiki.creeper.harbor.common.fx.FxShared;
  */
 final class FxDisplays {
 
-    static final Key FONT = Key.key("harbor", "fx");
-    static final String GLYPH = "\uE000";
-
     /** Boss page opacity and its camera export slots (Harbor-Boss FxBus, pack text.vsh). */
     static final int EXPORT_OPACITY = 0x2B;
 
@@ -47,6 +43,7 @@ final class FxDisplays {
     private @Nullable TextDisplay globals;
     private @Nullable TextDisplay effects;
     private @Nullable TextDisplay export;
+    private final FxGlyphs glyphs = new FxGlyphs();
     private int sentGlobals = -1;
     private int sentEffects = -1;
 
@@ -54,20 +51,20 @@ final class FxDisplays {
     void push(Plugin plugin, Player p, Location eye, FxPage page) {
         globals = place(plugin, p, globals, eye, FxShared.OPACITY);
         effects = place(plugin, p, effects, eye, FxShared.OPACITY);
-        boolean newExport = export == null || !export.isValid();
+        TextDisplay previousExport = export;
         export = place(plugin, p, export, eye, EXPORT_OPACITY);
         TextDisplay g = globals;
         if (g != null && sentGlobals != page.globalsVersion()) {
-            g.text(text(page.globals(), FxPage.GLOBAL_SLOTS));
+            g.text(glyphs.globals(page));
             sentGlobals = page.globalsVersion();
         }
         TextDisplay fx = effects;
         if (fx != null && sentEffects != page.effectsVersion()) {
-            fx.text(text(page.effects(), null));
+            fx.text(glyphs.effects(page.effects()));
             sentEffects = page.effectsVersion();
         }
         TextDisplay x = export;
-        if (x != null && newExport) {
+        if (x != null && !x.equals(previousExport)) {
             x.text(exportText());
         }
     }
@@ -89,7 +86,10 @@ final class FxDisplays {
     private TextDisplay place(
             Plugin plugin, Player p, @Nullable TextDisplay d, Location eye, int opacity) {
         if (d != null && d.isValid() && d.getWorld().equals(eye.getWorld())) {
-            d.teleport(eye);
+            // Billboard.CENTER ignores camera rotation. Avoid teleport work while stationary.
+            if (d.getX() != eye.getX() || d.getY() != eye.getY() || d.getZ() != eye.getZ()) {
+                d.teleport(eye);
+            }
             return d;
         }
         if (d != null) {
@@ -130,22 +130,12 @@ final class FxDisplays {
         return made;
     }
 
-    /** Glyphs of values; slots[i] is the slot of values[i] (null = from FX_BASE on). */
-    private static Component text(int[] values, int @Nullable [] slots) {
-        TextComponent.Builder b = Component.text().font(FONT);
-        for (int i = 0; i < values.length; i++) {
-            int slot = slots == null ? FxShared.FX_BASE + i : slots[i];
-            b.append(Component.text(GLYPH, TextColor.color(FxShared.glyph(slot, values[i]))));
-        }
-        return b.build();
-    }
-
     private static Component exportText() {
         Component c = exportText;
         if (c == null) {
-            TextComponent.Builder b = Component.text().font(FONT);
+            TextComponent.Builder b = Component.text().font(FxGlyphs.FONT);
             for (int s = EXPORT_BASE; s < EXPORT_END; s++) {
-                b.append(Component.text(GLYPH, TextColor.color(FxShared.glyph(s, 0))));
+                b.append(Component.text(FxGlyphs.GLYPH, TextColor.color(FxShared.glyph(s, 0))));
             }
             c = b.build();
             exportText = c;

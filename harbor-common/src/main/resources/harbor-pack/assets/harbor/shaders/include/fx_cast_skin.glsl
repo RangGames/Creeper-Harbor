@@ -113,7 +113,7 @@ vec3 ctHeart(vec2 q, float R, float w, float prog) {
     for (int k = 0; k < 2; k++) {
         float ph = clamp(prog * 1.4 - float(k) * 0.3, 0.0, 1.0);
         if (ph <= 0.0) continue;
-        float rr = R * (0.4 + 0.6 * (1.0 - pow(1.0 - ph, 2.0)));
+        float rr = R * (0.4 + 0.6 * (1.0 - hbSquare(1.0 - ph)));
         vec2 p = vec2(q.x, -q.y) / rr * 1.1 + vec2(0.0, 0.55);
         float h = skHeart(p) * rr / 1.1;
         vec3 hue = k == 0 ? vec3(1.0, 0.3, 0.5) : vec3(1.0, 0.65, 0.8);
@@ -164,7 +164,7 @@ float ctWaveT(float prog, int k) {
 
 /** Radius of a wave at progress t: from the figure's edge out to the reach. */
 float ctWaveR(float R, float t) {
-    return R * (0.7 + (CT_WAVE_REACH - 0.7) * (1.0 - pow(1.0 - t, 2.0)));
+    return R * (0.7 + (CT_WAVE_REACH - 0.7) * (1.0 - hbSquare(1.0 - t)));
 }
 
 /** Distance from q to wave k of the skin's shape (the ring line is where it is 0). */

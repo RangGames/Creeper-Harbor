@@ -22,8 +22,11 @@ uniform sampler2D BusSampler;
 layout(location = 0) in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
 
-mat4 invVP;
-vec3 camRel;
+layout(location = 1) flat in mat4 invVP;
+layout(location = 5) flat in vec3 camRel;
+layout(location = 9) flat in vec3 bossPosition;
+layout(location = 7) flat in ivec3 bossState;
+layout(location = 8) flat in float bossFade;
 float now;
 int flags;
 
@@ -292,7 +295,7 @@ vec4 marchVolume(Fx f, vec3 ro, vec3 rd, float tScene, vec3 primary, inout float
                 volumeSd(f, p + e.xyy, prog) - volumeSd(f, p - e.xyy, prog),
                 volumeSd(f, p + e.yxy, prog) - volumeSd(f, p - e.yxy, prog),
                 volumeSd(f, p + e.yyx, prog) - volumeSd(f, p - e.yyx, prog)));
-            float fres = pow(1.0 - abs(dot(n, -rd)), 3.0);
+            float fres = pow(max(1.0 - abs(dot(n, -rd)), 0.0), 3.0);
             vec3 L = normalize(vec3(0.35, 0.9, 0.25));
             float diff = max(dot(n, L), 0.0);
             float spec = pow(max(dot(reflect(rd, n), L), 0.0), 40.0);
@@ -412,7 +415,7 @@ vec4 mudShot(Fx f, vec3 ro, vec3 rd, float tScene, vec3 mouth, vec3 primary, ino
             vec3 n = normalize(hp - p + (vnoise3(hp * 6.0 + now * 0.2) - 0.5) * 0.35);
             vec3 L = normalize(vec3(0.35, 0.9, 0.25));
             float diff = max(dot(n, L), 0.0);
-            float rim = pow(1.0 - abs(dot(n, -rd)), 2.5);
+            float rim = pow(max(1.0 - abs(dot(n, -rd)), 0.0), 2.5);
             vec3 c = vec3(0.26, 0.16, 0.06) * (0.4 + 0.6 * diff) + primary * rim * 0.35 + vec3(0.9) * pow(max(dot(reflect(rd, n), L), 0.0), 30.0) * 0.3;
             outc = vec4(c, 1.0);
             tHit = t;
@@ -461,22 +464,13 @@ void main() {
     if (strip) {
         color = texelFetch(InSampler, ivec2(int(gl_FragCoord.x), size.y - 3), 0).rgb;
     }
-    if (!busLive(BusSampler)) {
+    float fade = bossFade;
+    if (fade <= 0.0) {
         fragColor = vec4(color, 1.0);
         return;
     }
-    float stale = texelFetch(BusSampler, ivec2(SL_STALE, 0), 0).r * 255.0;
-    float fade = 1.0 - smoothstep(20.0, 60.0, stale);
-    mat4 vp = busVP(BusSampler);
-    if (fade <= 0.0 || abs(determinant(vp)) < 1e-12) {
-        fragColor = vec4(color, 1.0);
-        return;
-    }
-    invVP = inverse(vp);
-    ivec3 origin = busOrigin(BusSampler);
-    camRel = vec3(busCamBlock(BusSampler) - origin) - busCamOffset(BusSampler);
     now = GameTime * 24000.0;
-    flags = busU(BusSampler, SL_FLAGS);
+    flags = bossState.x;
 
     vec2 ndc = texCoord * 2.0 - 1.0;
     float depth = texture(DepthSampler, texCoord).r;
@@ -486,13 +480,13 @@ void main() {
     vec3 ro = camRel + near;
     vec3 wp = sky ? ro + rd * 4096.0 : unproject(ndc, depth) + camRel;
     float tScene = sky ? 1.0e9 : length(wp - ro);
-    vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
+    vec3 n = hbNormal(cross(dFdx(wp), dFdy(wp)));
     if (dot(n, rd) > 0.0) n = -n;
     float px = clamp(length(fwidth(wp.xz)), 0.0, 1.0);
 
     vec3 primary = rgb565(busU(BusSampler, SL_COLOR_A));
     vec3 secondary = rgb565(busU(BusSampler, SL_COLOR_B));
-    vec3 bossP = vec3(busPos(BusSampler, SL_BOSS_X), busPos(BusSampler, SL_BOSS_Y), busPos(BusSampler, SL_BOSS_Z));
+    vec3 bossP = bossPosition;
     float bossR = max(busLen(BusSampler, SL_BOSS_SIZE), 0.5);
     float yawA = float(busU(BusSampler, SL_BOSS_YAW)) / 65536.0 * TAU;
     vec2 fwd = vec2(sin(yawA), cos(yawA));
@@ -507,19 +501,17 @@ void main() {
     // Presentation 1 draws fewer themed particles
     bool lite = ((flags >> F_INTENSITY_SHIFT) & 3) < 2;
 
-    Fx fx[FX_MAX];
-    for (int i = 0; i < FX_MAX; i++) fx[i] = readFx(i);
-
     // Graphics options of the viewer (/설정, on the shared page)
-    int opts = shOptions(BusSampler);
+    int opts = bossState.y;
     bool distortion = (opts & SH_O_DISTORTION) != 0;
 
     // ------------------------------------------------ Refraction: water decals and shock rings bend the view
     vec2 refr = vec2(0.0);
     if (!sky && !strip && distortion) {
-        for (int i = 0; i < FX_MAX; i++) {
-            Fx f = fx[i];
-            if (f.kind == 0 || abs(wp.y - f.fy) > 2.5) continue;
+        for (int i = 0; (bossState.z >> i) != 0; i++) {
+            if ((bossState.z & (1 << i)) == 0) continue;
+            Fx f = readFx(i);
+            if (abs(wp.y - f.fy) > 2.5) continue;
             vec2 q = wp.xz - f.c;
             float t;
             float d = shapeSd(f.shape, q, f.size, f.aux, f.dir, t);
@@ -572,9 +564,9 @@ void main() {
 
     // ------------------------------------------------ Telegraphs and impacts on the ground
     if (!sky) {
-        for (int i = 0; i < FX_MAX; i++) {
-            Fx f = fx[i];
-            if (f.kind == 0) continue;
+        for (int i = 0; (bossState.z >> i) != 0; i++) {
+            if ((bossState.z & (1 << i)) == 0) continue;
+            Fx f = readFx(i);
             if (abs(wp.y - f.fy) > 2.5) continue;
             vec2 q = wp.xz - f.c;
             if (f.kind == K_IMPACT) {
@@ -628,7 +620,7 @@ void main() {
         if (tb > 0.0) {
             float dmin = length(ro + rd * tb - bossP);
             float occl = tb > tScene + bossR ? exp(-(tb - tScene - bossR) * 0.6) : 1.0;
-            float core = exp(-pow(dmin / (bossR * 1.15), 2.0));
+            float core = exp(-hbSquare(dmin / (bossR * 1.15)));
             float wide = exp(-dmin / (bossR * 2.5));
             add += auraCol * (core * 0.07 + wide * 0.02) * pulse * occl;
             add += vec3(1.0) * core * hitPulse * 0.12 * occl;
@@ -639,9 +631,10 @@ void main() {
             }
         }
         // Charging mouth glow while a mud shot is being prepared
-        for (int i = 0; i < FX_MAX; i++) {
-            Fx f = fx[i];
-            if (f.kind == 0 || f.kind == K_IMPACT || f.style != T_MUD) continue;
+        for (int i = 0; (bossState.z >> i) != 0; i++) {
+            if ((bossState.z & (1 << i)) == 0) continue;
+            Fx f = readFx(i);
+            if (f.kind == K_IMPACT || f.style != T_MUD) continue;
             float prog = clamp(f.age / f.ticks, 0.0, 1.0);
             if (prog > 0.5) continue;
             vec2 rp = rayPoint(ro, rd, mouth);
@@ -681,9 +674,9 @@ void main() {
     vec3 vol = vec3(0.0);
     float volA = 0.0;
     vec3 glow = vec3(0.0);
-    for (int i = 0; i < FX_MAX; i++) {
-        Fx f = fx[i];
-        if (f.kind == 0) continue;
+    for (int i = 0; (bossState.z >> i) != 0; i++) {
+        if ((bossState.z & (1 << i)) == 0) continue;
+        Fx f = readFx(i);
         if (f.kind == K_IMPACT) {
             vec4 v = marchVolume(f, ro, rd, tScene, primary, tHit, nHit);
             if (v.a > 0.0) {

@@ -20,8 +20,19 @@ public final class Balance {
 
     private final Map<String, Object> values;
 
+    // One immutable numeric index per content snapshot. No parsing on tick or per viewer.
+    private final Map<String, Double> numbers;
+
     private Balance(Map<String, Object> values) {
         this.values = Map.copyOf(values);
+        Map<String, Double> parsed = new LinkedHashMap<>();
+        this.values.forEach(
+                (path, value) -> {
+                    if (value instanceof String raw) {
+                        parseDouble(raw).ifPresent(n -> parsed.put(path, n));
+                    }
+                });
+        numbers = Map.copyOf(parsed);
     }
 
     public static Balance of(Map<String, Object> flatValues) {
@@ -34,7 +45,8 @@ public final class Balance {
     }
 
     public double number(String path, double fallback) {
-        return string(path).flatMap(Balance::parseDouble).orElse(fallback);
+        Double value = numbers.get(path);
+        return value != null ? value : fallback;
     }
 
     public int integer(String path, int fallback) {

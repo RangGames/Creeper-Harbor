@@ -47,6 +47,8 @@ final class Rhythm implements Listener {
         int delay = 3;
         int lag;
         long origin;
+        final byte[] first = new byte[RhythmGame.FRAME_SIZE];
+        final byte[] second = new byte[RhythmGame.FRAME_SIZE];
         byte @Nullable [] shown;
 
         View(int slot, List<RhythmTrack> tracks) {
@@ -156,7 +158,8 @@ final class Rhythm implements Listener {
     private void render(View v) {
         int ms = v.elapsed();
         v.game.advance(ms == v.game.track.length() ? ms : Math.max(0, ms - v.lag));
-        byte[] data = v.game.frame(ms, !v.started, ++v.serial);
+        byte[] data = (v.serial & 1) == 0 ? v.first : v.second;
+        v.game.frame(ms, !v.started, ++v.serial, data);
         board.write(v.slot, v.shown, data);
         v.shown = data;
     }
@@ -209,6 +212,7 @@ final class Rhythm implements Listener {
                 HarborSounds.play(p, v.game.track.sound(), AUDIO);
             }
         } else {
+            if ((edges & 15) == 0) return;
             int ms = v.elapsed();
             v.game.press(edges, Math.max(0, ms - v.lag), ms);
         }
@@ -259,6 +263,7 @@ final class Rhythm implements Listener {
 
     void tick() {
         now++;
+        if (views.isEmpty()) return;
         for (var id : List.copyOf(views.keySet())) {
             Player p = Bukkit.getPlayer(id);
             View v = views.get(id);

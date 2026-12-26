@@ -106,7 +106,7 @@ vec2 seaBolt(Scene s, vec3 top, vec3 bot, float seed, float width, bool fork) {
         vec2 h = seaSeg(s, prev, p);
         if (h.x < s.tScene + 0.5) {
             float w = max(width, h.x * 0.0018);
-            core = max(core, exp(-pow(h.y / w, 2.0)));
+            core = max(core, exp(-hbSquare(h.y / w)));
             halo = max(halo, exp(-h.y / (w * 10.0)));
         }
         if (i == 4) branchAt = p;
@@ -120,7 +120,7 @@ vec2 seaBolt(Scene s, vec3 top, vec3 bot, float seed, float width, bool fork) {
             vec2 h = i == 0 ? seaSeg(s, branchAt, mid) : seaSeg(s, mid, end);
             if (h.x > s.tScene + 0.5) continue;
             float w = max(width * 0.6, h.x * 0.0012);
-            core = max(core, exp(-pow(h.y / w, 2.0)) * 0.7);
+            core = max(core, exp(-hbSquare(h.y / w)) * 0.7);
             halo = max(halo, exp(-h.y / (w * 8.0)) * 0.6);
         }
     }
@@ -132,7 +132,7 @@ float seaOrb(Scene s, vec3 p, float r) {
     vec2 h = rayToPoint(s, p);
     if (h.x > s.tScene) return 0.0;
     float w = r + h.x * 0.002;
-    return exp(-pow(h.y / w, 2.0)) * 1.2 + exp(-h.y / (w * 5.0)) * 0.2;
+    return exp(-hbSquare(h.y / w)) * 1.2 + exp(-h.y / (w * 5.0)) * 0.2;
 }
 
 // ------------------------------------------------------------------ Storm
@@ -150,7 +150,7 @@ void seaSpout(Scene s, vec3 H, float m, inout vec3 color, inout vec3 add) {
     float body = smoothstep(r, r * 0.3, hit.y);
     float spiral = noiseTex(vec2(hit.y / r * 0.35 + y * 0.025 - s.now * 0.012, y * 0.015)).r;
     float dens = body * mix(0.5, 1.0, spiral) * smoothstep(-1.0, 3.0, y);
-    float skirt = exp(-pow(y / 4.0, 2.0)) * smoothstep(r * 4.0, r, hit.y);
+    float skirt = exp(-hbSquare(y / 4.0)) * smoothstep(r * 4.0, r, hit.y);
     color = mix(color, vec3(0.09, 0.11, 0.14), clamp(dens * 0.85, 0.0, 1.0) * m);
     add += vec3(0.55, 0.62, 0.7) * skirt * m * 0.35;
 }
@@ -162,7 +162,7 @@ void seaSpout(Scene s, vec3 H, float m, inout vec3 color, inout vec3 add) {
 void seaStormFar(Scene s, SeaBlk b, vec2 dirC, float D, float m, bool spout, inout vec3 color, inout vec3 add) {
     float width = clamp(atan(140.0 / D), 0.3, 1.0);
     float az = seaAz(s, dirC);
-    float sec = exp(-pow(az / width, 2.0));
+    float sec = exp(-hbSquare(az / width));
     float far = s.sky ? 1.0 : smoothstep(50.0, 150.0, s.tScene);
     float el = s.rd.y;
     float seed = b.dirAng * 3.7 + 0.5;
@@ -175,7 +175,7 @@ void seaStormFar(Scene s, SeaBlk b, vec2 dirC, float D, float m, bool spout, ino
         float mass = smoothstep(top + 0.02, top - 0.07, el) * smoothstep(-0.08, 0.0, el) * sec;
         float curtain = noiseTex(vec2(az * 6.0, el * 0.25 + s.now * 0.003)).b;
         mass *= mix(0.7, 1.0, curtain);
-        float lit = on * exp(-pow((az - boltAz) / 0.15, 2.0)) * exp(-pow((el - top * 0.7) / 0.08, 2.0));
+        float lit = on * exp(-hbSquare((az - boltAz) / 0.15)) * exp(-hbSquare((el - top * 0.7) / 0.08));
         color = mix(color, vec3(0.06, 0.075, 0.1), mass * m * far * 0.9);
         add += vec3(0.55, 0.65, 0.95) * (lit * 0.9 + n.b * 0.05) * mass * m * far;
     }
@@ -246,7 +246,7 @@ void seaStorm(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
         vec2 ci = floor(cp);
         float ph = fract(s.now * 0.06 + hash12(ci) * 7.0);
         float r = length(fract(cp) - 0.5 - (hash22(ci + 3.0) - 0.5) * 0.5);
-        float ring = exp(-pow((r - ph * 0.45) / 0.04, 2.0)) * (1.0 - ph) * step(hash12(ci + 9.0), 0.6);
+        float ring = exp(-hbSquare((r - ph * 0.45) / 0.04)) * (1.0 - ph) * step(hash12(ci + 9.0), 0.6);
         add += vec3(0.7, 0.78, 0.85) * ring * 0.4 * st * (1.0 - smoothstep(8.0, 30.0, s.tScene));
     }
 
@@ -334,10 +334,10 @@ void seaShip(Scene s, vec3 S, vec2 fwd, vec3 col, float k, inout vec3 color, ino
         vec3 p = ro + rd * t;
         if (t > 0.0 && t < s.tScene && p.y > -0.3 && p.y < 2.8) {
             vec3 n = normalize((p - vec3(0.0, 0.6, 0.0)) / (er * er));
-            float fres = pow(1.0 - abs(dot(n, rd)), 2.5);
+            float fres = pow(max(1.0 - abs(dot(n, rd)), 0.0), 2.5);
             alpha = 0.8;
             glow += col * (fres * 1.1 + smoothstep(0.9, 1.0, sin(p.y * 6.0)) * 0.08);
-            glow += col * exp(-pow((p.y - 2.8) / 0.12, 2.0)) * 0.6;
+            glow += col * exp(-hbSquare((p.y - 2.8) / 0.12)) * 0.6;
         }
     }
     for (int i = 0; i < 3; i++) {
@@ -347,7 +347,7 @@ void seaShip(Scene s, vec3 S, vec2 fwd, vec3 col, float k, inout vec3 color, ino
         vec2 h = seaSegRay(ro, rd, vec3(mx, 2.0, 0.0), vec3(mx, 2.0 + mh, 0.0));
         if (h.x < s.tScene) {
             float w = 0.18 + h.x * 0.0015;
-            alpha = max(alpha, exp(-pow(h.y / w, 2.0)) * 0.85);
+            alpha = max(alpha, exp(-hbSquare(h.y / w)) * 0.85);
             glow += col * exp(-h.y / (w * 6.0)) * 0.12;
         }
         if (abs(rd.x) < 1e-4) continue;
@@ -372,7 +372,7 @@ void seaShip(Scene s, vec3 S, vec2 fwd, vec3 col, float k, inout vec3 color, ino
         float d = length(ro + rd * t - L);
         float w = 0.2 + t * 0.002;
         float fl = 0.75 + 0.25 * sin(s.now * 0.7 + fi * 2.3) * sin(s.now * 0.23 + fi);
-        glow += mix(col, vec3(1.0), 0.5) * (exp(-pow(d / w, 2.0)) * 1.5 + exp(-d / (w * 6.0)) * 0.3) * fl;
+        glow += mix(col, vec3(1.0), 0.5) * (exp(-hbSquare(d / w)) * 1.5 + exp(-d / (w * 6.0)) * 0.3) * fl;
     }
     float ghostly = (0.65 + 0.2 * sin(s.now * 0.045)) * k;
     color = mix(color, vec3(0.015, 0.045, 0.04), alpha * ghostly);

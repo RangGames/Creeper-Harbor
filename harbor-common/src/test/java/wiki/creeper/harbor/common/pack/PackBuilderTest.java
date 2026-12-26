@@ -67,6 +67,17 @@ class PackBuilderTest {
     }
 
     @Test
+    void obsoletePlayerPipelineStaysOutOfModernPacks() {
+        String base = "assets/minecraft/shaders/";
+        assertFalse(PackBuilder.include(base + "core/rendertype_entity_translucent.vsh"));
+        assertFalse(PackBuilder.include(base + "core/rendertype_entity_translucent.fsh"));
+        assertFalse(PackBuilder.include(base + "include/player_shader.glsl"));
+        assertTrue(PackBuilder.include(base + "core/entity.vsh"));
+        assertTrue(PackBuilder.include(base + "core/entity.fsh"));
+        assertTrue(PackBuilder.include("assets/other/shaders/include/player_shader.glsl"));
+    }
+
+    @Test
     void reportsProgressAfterEachFile(@TempDir Path dir) throws IOException {
         Path src = sample(dir);
         List<int[]> calls = new ArrayList<>();

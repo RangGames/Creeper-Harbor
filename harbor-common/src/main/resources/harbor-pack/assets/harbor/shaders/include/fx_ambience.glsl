@@ -88,7 +88,7 @@ Amb ambRead(sampler2D b, Scene s) {
     a.moon = -a.sun;
     float h = a.sun.y;
     a.dayL = smoothstep(-0.10, 0.25, h);
-    a.dusk = exp(-pow((h - 0.03) / 0.17, 2.0));
+    a.dusk = exp(-hbSquare((h - 0.03) / 0.17));
     a.night = 1.0 - smoothstep(-0.22, 0.04, h);
     a.skyless = clamp(ambW(a, AMB_S_LAVA) + ambW(a, AMB_S_VOID) + ambW(a, AMB_S_TRENCH) * 0.7, 0.0, 1.0);
     vec3 sunC = mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.52, 0.24), a.dusk) * smoothstep(-0.06, 0.06, h);
@@ -155,7 +155,7 @@ vec3 ambAurora(vec3 rd, float now, vec3 lowCol, vec3 highCol) {
     for (int k = 0; k < 3; k++) {
         float fk = float(k);
         float u = p.y + 0.6 * sin(p.x * 0.7 + now * 0.003 + fk * 2.1) + 0.3 * sin(p.x * 1.9 - now * 0.005 + fk);
-        float ribbon = exp(-pow(u - (fk - 1.0) * 1.3, 2.0) / 0.06);
+        float ribbon = exp(-hbSquare(u - (fk - 1.0) * 1.3) / 0.06);
         float streak = noiseTex(vec2(p.x * 0.45 + now * 0.0004 + fk * 0.31, fk * 0.17)).r;
         acc += ribbon * smoothstep(0.30, 0.75, streak);
     }

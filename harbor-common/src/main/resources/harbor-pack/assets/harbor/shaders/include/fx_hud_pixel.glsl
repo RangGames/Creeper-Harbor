@@ -254,42 +254,26 @@ float uiGlyphAt(ivec2 q, int g, int m) {
 }
 
 int uiLabelWidth(int label) {
-    int n = hudLabelLen(label);
-    int w = 0;
-    for (int i = 0; i < 16; i++) {
-        if (i >= n) break;
-        w += uiAdv(hudLabelChar(label, i));
-    }
-    return (w + UI_HI_R - 1) / UI_HI_R;
+    int width = HUD_LABEL_ENDS[HUD_LABEL_AT[label + 1] - 1];
+    return (width + UI_HI_R - 1) / UI_HI_R;
 }
 
-/**
- * Coverage of a run of glyphs at strip x: only the glyph k under x (starting at strip x s), so each
- * run samples the atlas once. Callers find k and s in a loop that only adds advances; sampling
- * every glyph inside those loops made the HUD shader too large for the players' drivers (the
- * whole post effect failed to load).
- */
-float uiRunCov(int g, float x, float s, float dens, float y) {
-    return uiHiCov(g, vec2(x - s, y), dens);
-}
-
-/** Coverage of a label (q from its top left, m = pixel size). */
+/** Find the first glyph whose right edge is beyond the sample, in at most four steps. */
 float uiLabelAt(ivec2 q, int label, int m) {
     if (!uiHiRows(q, m) || q.x < -m) return 0.0;
     vec2 t = uiHiPos(q, m);
-    int n = hudLabelLen(label);
-    // Glyph k under t.x (n past the end), starting at s
-    int k = 0;
-    float s = 0.0;
-    for (int i = 0; i < 16; i++) {
-        if (i >= n) break;
-        float a = float(uiAdv(hudLabelChar(label, i)));
-        if (t.x < s + a) break;
-        s += a;
-        k++;
+    int first = HUD_LABEL_AT[label];
+    int last = HUD_LABEL_AT[label + 1];
+    int lo = first;
+    int hi = last;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        if (t.x < float(HUD_LABEL_ENDS[mid])) hi = mid;
+        else lo = mid + 1;
     }
-    int g = k < n ? hudLabelChar(label, k) : -2;
-    return uiHiShape(uiRunCov(g, t.x, s, uiHiDens(m), t.y), m);
+    if (lo >= last) return 0.0;
+    if (lo > first) t.x -= float(HUD_LABEL_ENDS[lo - 1]);
+    return uiHiShape(uiHiCov(HUD_LABEL_CODES[lo], t, uiHiDens(m)), m);
 }
 
 /** Width of a number (fixed digit pitch). */
@@ -316,16 +300,32 @@ void uiInk(inout vec3 color, float cov, float shadow, vec3 c, float a) {
     hudOver(color, c, cov * a);
 }
 
+// Keep the ink and the shadow in one sampling loop. Reject rows outside both.
 void uiLabel(inout vec3 color, ivec2 q, int label, int m, vec3 c, float a) {
-    uiInk(color, uiLabelAt(q, label, m), uiLabelAt(q - ivec2(m), label, m), c, a);
+    if (q.x < -m || q.y < -m || q.y >= (UI_GLYPH_H + 2) * m) return;
+    vec2 coverage = vec2(0.0);
+    for (int i = 0; i < 2; ++i) {
+        coverage[i] = uiLabelAt(q - ivec2(i * m), label, m);
+    }
+    uiInk(color, coverage.x, coverage.y, c, a);
 }
 
 void uiNumber(inout vec3 color, ivec2 q, int value, int minDigits, int m, vec3 c, float a) {
-    uiInk(color, uiNumberAt(q, value, minDigits, m), uiNumberAt(q - ivec2(m), value, minDigits, m), c, a);
+    if (q.x < -m || q.y < -m || q.y >= (UI_GLYPH_H + 2) * m) return;
+    vec2 coverage = vec2(0.0);
+    for (int i = 0; i < 2; ++i) {
+        coverage[i] = uiNumberAt(q - ivec2(i * m), value, minDigits, m);
+    }
+    uiInk(color, coverage.x, coverage.y, c, a);
 }
 
 void uiChar(inout vec3 color, ivec2 q, int g, int m, vec3 c, float a) {
-    uiInk(color, uiGlyphAt(q, g, m), uiGlyphAt(q - ivec2(m), g, m), c, a);
+    if (q.x < -m || q.y < -m || q.y >= (UI_GLYPH_H + 2) * m) return;
+    vec2 coverage = vec2(0.0);
+    for (int i = 0; i < 2; ++i) {
+        coverage[i] = uiGlyphAt(q - ivec2(i * m), g, m);
+    }
+    uiInk(color, coverage.x, coverage.y, c, a);
 }
 
 // ------------------------------------------------------------------ Frames and bars

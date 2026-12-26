@@ -209,7 +209,8 @@ int busI24(sampler2D b, int slot) {
 }
 
 bool busLive(sampler2D b) {
-    return busRaw(b, SL_MAGIC) == MAGIC_VALUE;
+    // A cached boss page must release bloom and camera effects at the end of its fade.
+    return busRaw(b, SL_MAGIC) == MAGIC_VALUE && texelFetch(b, ivec2(SL_STALE, 0), 0).r * 255.0 < 60.0;
 }
 
 mat4 busVP(sampler2D b) {

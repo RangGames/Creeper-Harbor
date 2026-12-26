@@ -18,7 +18,6 @@
 // around the projected point, the anime "impact frame") and the HUD on top of everything.
 uniform sampler2D InSampler;
 uniform sampler2D BloomSampler;
-uniform sampler2D DepthSampler;
 uniform sampler2D BusSampler;
 
 layout(location = 0) in vec2 texCoord;
@@ -48,7 +47,7 @@ vec3 impactFrame(ShFx f, Scene s, float aspect, vec3 color) {
 void main() {
     vec3 color = texture(InSampler, texCoord).rgb;
     Scene s;
-    if (!sceneSetup(BusSampler, DepthSampler, texCoord, GameTime, s)) {
+    if (!sceneCamera(texCoord, GameTime, s)) {
         fragColor = vec4(color, 1.0);
         return;
     }
@@ -64,7 +63,8 @@ void main() {
     fishingScreen(BusSampler, s, aspect, color);
     storyScreen(BusSampler, s, aspect, color);
     if (s.intensity >= 2.0 && sceneOpt(s, SH_O_IMPACT)) {
-        for (int i = 0; i < SH_FX_MAX; i++) {
+        for (int i = 0; (fxMasks.z >> i) != 0; i++) {
+            if ((fxMasks.z & (1 << i)) == 0) continue;
             ShFx f = readShFx(BusSampler, i, s.now);
             if (f.kind == SH_K_IMPACT) color = impactFrame(f, s, aspect, color);
         }

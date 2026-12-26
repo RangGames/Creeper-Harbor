@@ -10,9 +10,7 @@
       "persistent": true
     },
     "scene": {},
-    "final": {},
     "layers": {},
-    "final2": {},
     "bloom_black": {
       "width": 1,
       "height": 1
@@ -60,7 +58,7 @@
       }
     },
     {
-      "vertex_shader": "minecraft:core/screentriangle",
+      "vertex_shader": "harbor:post/fx_boss",
       "fragment_shader": "harbor:post/fx_world",
       "inputs": [
         {
@@ -132,7 +130,7 @@
       }
     },
     {
-      "vertex_shader": "minecraft:core/screentriangle",
+      "vertex_shader": "harbor:post/fx_boss",
       "fragment_shader": "harbor:post/fx_screen",
       "inputs": [
         {
@@ -150,7 +148,7 @@
           "target": "bus"
         }
       ],
-      "output": "final"
+      "output": "scene"
     },
     {
       "vertex_shader": "harbor:post/fx_scene",
@@ -158,17 +156,12 @@
       "inputs": [
         {
           "sampler_name": "In",
-          "target": "final"
+          "target": "scene"
         },
         {
           "sampler_name": "Bloom",
           "target": "bloom_black",
           "bilinear": true
-        },
-        {
-          "sampler_name": "Depth",
-          "target": "minecraft:main",
-          "use_depth_buffer": true
         },
         {
           "sampler_name": "Bus",
@@ -196,32 +189,7 @@
           "bilinear": true
         }
       ],
-      "output": "final2"
-    },
-    {
-      "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/blit",
-      "inputs": [
-        {
-          "sampler_name": "In",
-          "target": "final2"
-        }
-      ],
-      "output": "minecraft:main",
-      "uniforms": {
-        "BlitConfig": [
-          {
-            "name": "ColorModulate",
-            "type": "vec4",
-            "value": [
-              1.0,
-              1.0,
-              1.0,
-              1.0
-            ]
-          }
-        ]
-      }
+      "output": "minecraft:main"
     }
   ]
 }

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.mahjong;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** Independent hit clock and visual clock. Proposed windows include client input sampling. */
@@ -85,8 +86,10 @@ final class RhythmGame {
         b[i + 1] = (byte) (v >>> 8);
     }
 
-    byte[] frame(int ms, boolean ready, int serial) {
-        byte[] b = new byte[340];
+    static final int FRAME_SIZE = 340;
+
+    void frame(int ms, boolean ready, int serial, byte[] b) {
+        Arrays.fill(b, (byte) 0);
         b[0] = 74;
         b[1] = (byte) serial;
         b[2] = (byte) (ready ? 0 : finished ? 2 : 1);
@@ -127,6 +130,5 @@ final class RhythmGame {
         int sum = 0;
         for (int i = 0; i < 338; i++) sum += b[i] & 255;
         put(b, 338, sum);
-        return b;
     }
 }

@@ -57,12 +57,13 @@ layout(location = 7) flat in vec4 fxEye;
 layout(location = 8) in vec4 fxNearH;
 layout(location = 9) in vec4 fxMidH;
 layout(location = 10) flat in mat4 fxVP;
+layout(location = 14) flat in ivec4 fxMasks;
 
 /**
  * Builds the scene for this pixel. False when the shared page is not live or too stale, or the
  * camera export is missing (then the layers draw nothing).
  */
-bool sceneSetup(sampler2D bus, sampler2D depthTex, vec2 texCoord, float gameTime, out Scene s) {
+bool sceneCamera(vec2 texCoord, float gameTime, out Scene s) {
     s.uv = texCoord;
     s.ndc = texCoord * 2.0 - 1.0;
     if (fxCam.w < 0.5) return false;
@@ -77,15 +78,21 @@ bool sceneSetup(sampler2D bus, sampler2D depthTex, vec2 texCoord, float gameTime
     s.invVP = fxInvVP;
     s.vp = fxVP;
     vec3 camRel = fxCam.xyz;
-    float depth = texture(depthTex, texCoord).r;
-    s.sky = depth <= 0.0;
     vec3 near = fxNearH.xyz / fxNearH.w;
     vec3 mid = fxMidH.xyz / fxMidH.w;
     s.rd = normalize(mid - near);
     s.ro = camRel + near;
+    return true;
+}
+
+bool sceneSetup(sampler2D depthTex, vec2 texCoord, float gameTime, out Scene s) {
+    if (!sceneCamera(texCoord, gameTime, s)) return false;
+    vec3 camRel = fxCam.xyz;
+    float depth = texture(depthTex, texCoord).r;
+    s.sky = depth <= 0.0;
     s.wp = s.sky ? s.ro + s.rd * 4096.0 : sceneUnproject(s.invVP, s.ndc, depth) + camRel;
     s.tScene = s.sky ? 1.0e9 : length(s.wp - s.ro);
-    vec3 n = normalize(cross(dFdx(s.wp), dFdy(s.wp)));
+    vec3 n = hbNormal(cross(dFdx(s.wp), dFdy(s.wp)));
     if (dot(n, s.rd) > 0.0) n = -n;
     s.n = n;
     s.surface = !s.sky && n.y > 0.45;

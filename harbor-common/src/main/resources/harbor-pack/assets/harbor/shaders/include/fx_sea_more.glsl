@@ -67,8 +67,8 @@ vec3 seaRingWall(Scene s, vec3 c, float R, float h, vec3 col, float sweepPhase) 
         float y = p.y - c.y;
         if (y < 0.0 || y > h + 0.3) continue;
         float f = clamp(y / h, 0.0, 1.0);
-        float grad = pow(1.0 - f, 2.0) * 0.35;
-        float topLine = exp(-pow((y - h) / (0.08 + t * 0.001), 2.0)) * 0.9;
+        float grad = hbSquare(1.0 - f) * 0.35;
+        float topLine = exp(-hbSquare((y - h) / (0.08 + t * 0.001))) * 0.9;
         float scan = smoothstep(0.85, 1.0, sin(y * 9.0 - s.now * 0.25)) * 0.25 * (1.0 - f);
         vec2 q = p.xz - c.xz;
         float sweep = pow(max(cos(atan(q.x, q.y) - sweepPhase), 0.0), 24.0) * 0.8 * (1.0 - f);
@@ -87,7 +87,7 @@ void seaTournament(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add)
     if (!s.sky && abs(s.wp.y - s.waterY) < 1.6) {
         vec2 q = s.wp.xz - b.c.xz;
         float d = length(q);
-        float band = exp(-pow((d - R) / (0.35 + s.px * 1.5), 2.0));
+        float band = exp(-hbSquare((d - R) / (0.35 + s.px * 1.5)));
         float dashes = max(floor(TAU * R / 4.0), 4.0);
         float fr = fract(atan(q.x, q.y) / TAU * dashes - s.now * 0.02);
         float dash = smoothstep(0.1, 0.2, fr) * smoothstep(0.65, 0.55, fr);
@@ -110,14 +110,14 @@ void seaSpecial(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
         float tw = 0.5 + 0.5 * sin(s.now * 0.3 + hash12(floor(s.wp.xz * 2.0)) * 30.0);
         add += mix(col, vec3(1.0), 0.5) * sp * tw * 0.7 * st;
         float d = length(s.wp.xz - b.c.xz);
-        add += col * exp(-pow(d / max(b.radius, 4.0), 2.0)) * 0.2 * k;
+        add += col * exp(-hbSquare(d / max(b.radius, 4.0))) * 0.2 * k;
     }
     vec2 h = rayToVertical(s, b.c.xz);
     if (h.x < s.tScene) {
         float y = s.ro.y + s.rd.y * h.x - s.waterY;
         if (y > 0.0 && y < 60.0) {
             float w = 1.5 + h.x * 0.002;
-            float beam = exp(-pow(h.y / w, 2.0)) * 0.5 + exp(-h.y / (w * 5.0)) * 0.15;
+            float beam = exp(-hbSquare(h.y / w)) * 0.5 + exp(-h.y / (w * 5.0)) * 0.15;
             add += col * beam * (1.0 - y / 60.0) * smoothstep(0.0, 4.0, y) * k * (0.8 + 0.2 * sin(s.now * 0.05));
         }
     }
@@ -144,7 +144,7 @@ vec3 seaBokeh(Scene s, SeaBlk b, float aspect) {
         vec2 c = vec2(h3.x * aspect, fract(h3.y + s.now * 0.0006 * (0.5 + h3.z)));
         float r = 0.03 + h3.z * 0.05;
         float d = length(uv - c);
-        float disk = smoothstep(r, r * 0.85, d) * 0.05 + exp(-pow((d - r) / 0.004, 2.0)) * 0.03;
+        float disk = smoothstep(r, r * 0.85, d) * 0.05 + exp(-hbSquare((d - r) / 0.004)) * 0.03;
         acc += b.col * disk * (0.5 + 0.5 * sin(s.now * 0.03 + fi * 2.0));
     }
     return acc;
@@ -170,7 +170,7 @@ void seaWarn(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
         float cell = floor(s.now / 8.0);
         float on = step(0.5, hash12(vec2(cell, 5.3))) * seaFlicker((s.now - cell * 8.0) * 1.2);
         float bAz = (hash12(vec2(cell, 9.1)) - 0.5) * 0.6;
-        add += col * on * exp(-pow((az - bAz) / 0.2, 2.0)) * exp(-pow(s.rd.y / 0.1, 2.0)) * far * m * 0.6;
+        add += col * on * exp(-hbSquare((az - bAz) / 0.2)) * exp(-hbSquare(s.rd.y / 0.1)) * far * m * 0.6;
         if (on > 0.2) {
             vec2 bd = rot2(bAz) * dirC;
             vec3 bot = vec3(s.ro.x + bd.x * D, s.waterY, s.ro.z + bd.y * D);
@@ -185,7 +185,7 @@ void seaWarn(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
             add += col * seaOrb(s, P, 0.8) * pulse * m;
         }
     } else if (b.type == SEA_T_MIGRATION) {
-        float band = exp(-pow(az / 0.5, 2.0)) * exp(-pow(s.rd.y / 0.025, 2.0)) * far;
+        float band = exp(-hbSquare(az / 0.5)) * exp(-hbSquare(s.rd.y / 0.025)) * far;
         float glitter = step(0.9, hash12(floor(vec2(az * 900.0, s.rd.y * 900.0)) + floor(s.now * 0.4)));
         add += (vec3(0.85, 0.95, 1.0) * glitter * 0.9 + col * 0.08) * band * m;
         for (int i = 0; i < 3; i++) {
@@ -209,7 +209,7 @@ void seaWarn(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
             vec2 h = seaSeg(s, base, base + d * 160.0);
             if (h.x > s.tScene) continue;
             float w = 1.5 + h.x * 0.004;
-            add += col * (exp(-pow(h.y / w, 2.0)) * 0.7 + exp(-h.y / (w * 4.0)) * 0.15) * m;
+            add += col * (exp(-hbSquare(h.y / w)) * 0.7 + exp(-h.y / (w * 4.0)) * 0.15) * m;
         }
     } else {
         vec2 h = rayToVertical(s, H.xz);
@@ -218,7 +218,7 @@ void seaWarn(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
             float w = 4.0 + h.x * 0.003;
             if (y > 0.0 && y < 120.0) add += col * exp(-h.y / w) * (1.0 - y / 120.0) * 0.5 * m;
         }
-        add += col * exp(-pow(az / 0.6, 2.0)) * exp(-pow(s.rd.y / 0.06, 2.0)) * far * 0.15 * m;
+        add += col * exp(-hbSquare(az / 0.6)) * exp(-hbSquare(s.rd.y / 0.06)) * far * 0.15 * m;
     }
 }
 
@@ -233,7 +233,7 @@ vec3 seaBurst(ShFx f, Scene s) {
     if (!s.sky && abs(s.wp.y - f.p.y) < 1.6) {
         float d = length(s.wp.xz - f.p.xz);
         float Rr = f.size * (1.0 + 0.12 * e);
-        c += hot * exp(-pow((d - Rr) / (0.5 + s.px), 2.0)) * (1.0 - f.prog) * 1.4;
+        c += hot * exp(-hbSquare((d - Rr) / (0.5 + s.px))) * (1.0 - f.prog) * 1.4;
     }
     if (h > 0.2) c += seaRingWall(s, f.p, f.size, h, f.col, f.prog * TAU) * 1.6;
     return c * (1.0 - smoothstep(0.55, 1.0, f.prog));

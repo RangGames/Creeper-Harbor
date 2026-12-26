@@ -32,21 +32,27 @@ void main() {
         uv.y = (float(size.y) - 4.5) / float(size.y);
     }
     vec3 color = texture(InSampler, uv).rgb;
-    Scene s;
-    if (!sceneSetup(BusSampler, DepthSampler, uv, GameTime, s)) {
+    // A HUD by itself has no world layer. A fishing HUD can still distort the view.
+    int flags = int(fxMisc.z + 0.5);
+    if (fxMasks.x == 0 && (flags & (SH_F_AMBIENCE | SH_F_SEA | SH_F_FISHING | SH_F_STORY)) == 0
+            && ((flags & SH_F_HUD) == 0 || (shU(BusSampler, SH_HUD_BASE + SH_H_WIDGETS) & SH_W_FISHING) == 0)) {
         fragColor = vec4(color, 1.0);
         return;
     }
-
-    ShFx fx[SH_FX_MAX];
-    for (int i = 0; i < SH_FX_MAX; i++) fx[i] = readShFx(BusSampler, i, s.now);
+    Scene s;
+    if (!sceneSetup(DepthSampler, uv, GameTime, s)) {
+        fragColor = vec4(color, 1.0);
+        return;
+    }
 
     // ------------------------------------------------ Refraction first: it moves what we sample
     // (all of it is the distortion option: heat haze, underwater wobble, shock rings, strain)
     if (sceneOpt(s, SH_O_DISTORTION)) {
         vec2 refr = vec2(0.0);
-        for (int i = 0; i < SH_FX_MAX; i++) {
-            if (fx[i].kind != 0) refr += genericRefract(fx[i], s);
+        for (int i = 0; (fxMasks.y >> i) != 0; i++) {
+            if ((fxMasks.y & (1 << i)) == 0) continue;
+            ShFx f = readShFx(BusSampler, i, s.now);
+            if (f.kind != 0) refr += genericRefract(f, s);
         }
         ambienceRefract(BusSampler, s, refr);
         seaRefract(BusSampler, s, refr);
@@ -68,8 +74,10 @@ void main() {
     float wakeCover = 0.0;
     vec3 wakeCol = vec3(1.0);
     bool wakeOn = sceneOpt(s, SH_O_WATER);
-    for (int i = 0; i < SH_FX_MAX; i++) {
-        ShFx f = fx[i];
+    // Decode only occupied rows. Avoid a per-fragment array of sixteen effect structs.
+    for (int i = 0; (fxMasks.x >> i) != 0; i++) {
+        if ((fxMasks.x & (1 << i)) == 0) continue;
+        ShFx f = readShFx(BusSampler, i, s.now);
         if (f.kind == 0) continue;
         if (f.kind == SH_K_WAKE) {
             float c = wakeOn ? drawWake(f, s) : 0.0;

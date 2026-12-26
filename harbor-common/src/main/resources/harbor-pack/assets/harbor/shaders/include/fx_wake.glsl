@@ -60,12 +60,12 @@ float drawWake(ShFx f, Scene s) {
         float r = beam * 0.85 + WAKE_KELVIN * speed * a;
         float w = 0.09 + 0.014 * a + s.px;
         // Kelvin arms: a crisp outer line with a softer inner skirt, broken up as they age
-        float arm = exp(-pow((av - r) / w, 2.0));
-        float skirt = exp(-pow((av - r + w * 1.8) / (w * 2.6), 2.0)) * 0.35;
+        float arm = exp(-hbSquare((av - r) / w));
+        float skirt = exp(-hbSquare((av - r + w * 1.8) / (w * 2.6))) * 0.35;
         float broken = smoothstep(0.2, 0.7, n + 0.45 - 0.5 * a / water);
         c += (arm + skirt) * broken * life;
         // Prop wash: churned foam cells along the centre line, settling within a second
-        float wash = exp(-pow(av / (beam * 0.7 + 0.045 * a), 2.0)) * exp(-a / 20.0);
+        float wash = exp(-hbSquare(av / (beam * 0.7 + 0.045 * a))) * exp(-a / 20.0);
         vec2 cell = worley(s.wp.xz * 2.4 + vec2(s.now * 0.012, -s.now * 0.007));
         float churn = 1.0 - smoothstep(0.08, 0.42, cell.x);
         c += wash * (0.3 + 0.7 * churn) * 0.85;

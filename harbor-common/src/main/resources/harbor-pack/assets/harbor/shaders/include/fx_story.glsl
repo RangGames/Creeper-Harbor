@@ -80,8 +80,8 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float dist = length(q - (L.lamp + b * u));
     float r = beamRadius(u);
     if (dist > r * 2.5) return vec3(0.0);
-    float dens = exp(-pow(dist / r, 2.0));
-    float core = exp(-pow(dist / (r * 0.3), 2.0));
+    float dens = exp(-hbSquare(dist / r));
+    float core = exp(-hbSquare(dist / (r * 0.3)));
     // Looking along the beam crosses more of it
     float path = 1.0 / max(sqrt(den), 0.15);
     // The fan spreads the same light over a wider cone: dimmer the further it reaches
@@ -114,7 +114,7 @@ vec3 beamSurface(Lighthouse L, Scene s, vec3 b) {
         // The sweep paints a wedge of light across the sea (horizontal distance to the heading)
         vec2 h = normalize(b.xz);
         float side = abs(v.x * h.y - v.z * h.x);
-        float wedge = exp(-pow(side / (r * 1.4), 2.0));
+        float wedge = exp(-hbSquare(side / (r * 1.4)));
         if (wedge < 0.01) return vec3(0.0);
         vec2 g = s.wp.xz;
         float n1 = noiseTex(g * 0.045 + vec2(s.now * 0.0011, s.now * 0.0007)).r;
@@ -124,7 +124,7 @@ vec3 beamSurface(Lighthouse L, Scene s, vec3 b) {
     }
     // Solid faces caught by the cone
     float perp = length(v - b * u);
-    float lit = exp(-pow(perp / (r * 1.1), 2.0));
+    float lit = exp(-hbSquare(perp / (r * 1.1)));
     float lambert = max(dot(s.n, -normalize(v)), 0.0);
     return L.col * lit * lambert * fall * 0.5;
 }
@@ -134,7 +134,7 @@ vec3 lampGlow(Lighthouse L, Scene s, float level, float facing) {
     vec2 hit = rayToPoint(s, L.lamp);
     if (hit.x > s.tScene + 0.5) return vec3(0.0);
     float dl = length(L.lamp - s.ro);
-    float core = exp(-pow(hit.y / (0.40 + dl * 0.0015), 2.0));
+    float core = exp(-hbSquare(hit.y / (0.40 + dl * 0.0015)));
     float halo = exp(-hit.y / (1.4 + dl * 0.005)) * 0.18;
     vec3 hot = mix(L.col, vec3(1.0), 0.4);
     return (hot * core * 0.9 + L.col * halo) * level * (1.0 + facing * 1.2);
@@ -191,18 +191,18 @@ vec3 drawIgnite(ShFx f, Scene s) {
     float on = step(0.001, q);
     vec2 hit = rayToPoint(s, f.p);
     if (hit.x < s.tScene + 0.5) {
-        c += hot * exp(-pow(hit.y / (0.3 + gather * 0.9), 2.0)) * gather * 2.5;
+        c += hot * exp(-hbSquare(hit.y / (0.3 + gather * 0.9))) * gather * 2.5;
         c += hot * exp(-hit.y / (1.0 + 6.0 * burst)) * burst * 3.0;
         // Expanding light shell (seen as a soft ring around the lamp)
         float R = f.size * eq;
-        c += f.col * exp(-pow((hit.y - R) / (0.6 + R * 0.08), 2.0)) * pow(1.0 - q, 2.0) * 1.2 * on;
+        c += f.col * exp(-hbSquare((hit.y - R) / (0.6 + R * 0.08))) * hbSquare(1.0 - q) * 1.2 * on;
     }
     // Vertical column shooting up and down from the lamp
     vec2 hv = rayToVertical(s, f.p.xz);
     if (hv.x < s.tScene) {
         float y = s.ro.y + s.rd.y * hv.x;
         float along = abs(y - f.p.y) / (f.size * 2.0 * eq + 1.0);
-        float col = exp(-pow(hv.y / (0.25 + 0.6 * (1.0 - q)), 2.0)) * (1.0 - smoothstep(0.0, 1.0, along));
+        float col = exp(-hbSquare(hv.y / (0.25 + 0.6 * (1.0 - q)))) * (1.0 - smoothstep(0.0, 1.0, along));
         c += hot * col * pow(1.0 - q, 1.5) * 2.0 * on;
     }
     // The burst lights the surroundings
@@ -210,7 +210,7 @@ vec3 drawIgnite(ShFx f, Scene s) {
         vec3 L = f.p - s.wp;
         float d = length(L);
         float lambert = max(dot(s.n, L / max(d, 1e-3)), 0.0) * 0.7 + 0.3;
-        c += f.col * exp(-pow(d / (f.size * (0.5 + eq)), 2.0)) * burst * 0.9 * lambert;
+        c += f.col * exp(-hbSquare(d / (f.size * (0.5 + eq)))) * burst * 0.9 * lambert;
     }
     return c;
 }
@@ -228,7 +228,7 @@ vec3 drawMark(ShFx f, Scene s) {
         float along = (y - f.p.y) / h;
         if (along > -0.05 && along < 1.0) {
             float r = f.size * mix(1.0, 0.4, along);
-            float core = exp(-pow(hit.y / (r * 0.3), 2.0));
+            float core = exp(-hbSquare(hit.y / (r * 0.3)));
             float halo = exp(-hit.y / r) * 0.25;
             float taper = smoothstep(-0.05, 0.1, along) * pow(1.0 - along, 1.5);
             float breathe = 0.75 + 0.25 * sin(s.now * 0.12 + f.p.x);
@@ -251,16 +251,16 @@ vec3 drawMark(ShFx f, Scene s) {
         float tw = sin(ph * PI);
         float blink = 0.6 + 0.4 * sin(s.now * 0.9 + fk * 2.3);
         float pr = 0.04 + hp.x * 0.002;
-        c += mix(f.col, vec3(1.0), 0.5) * exp(-pow(hp.y / pr, 2.0)) * tw * blink * 1.4;
+        c += mix(f.col, vec3(1.0), 0.5) * exp(-hbSquare(hp.y / pr)) * tw * blink * 1.4;
         c += f.col * exp(-hp.y / (pr * 5.0)) * tw * 0.08;
     }
     // Soft glow on the ground (a slow ripple ring for hidden spots on the water)
     if (s.surface && abs(s.wp.y - f.p.y) < 1.0) {
         float d = length(s.wp.xz - f.p.xz);
-        c += f.col * exp(-pow(d / (f.size * 2.5), 2.0)) * 0.25;
+        c += f.col * exp(-hbSquare(d / (f.size * 2.5))) * 0.25;
         if (hidden) {
             float rp = fract(s.now * 0.01 + f.p.x * 0.1);
-            c += f.col * exp(-pow((d - rp * f.size * 4.0) / (0.15 + s.px), 2.0)) * 0.3 * (1.0 - rp);
+            c += f.col * exp(-hbSquare((d - rp * f.size * 4.0) / (0.15 + s.px))) * 0.3 * (1.0 - rp);
         }
     }
     return c * fade;
@@ -334,7 +334,7 @@ vec3 storyBeat(ShFx f, Scene s, float aspect, vec3 color) {
     // Title-safe vignette: darker edges and a soft band behind the title text
     vec2 q = (s.uv - 0.5) * vec2(aspect, 1.0);
     float vig = smoothstep(0.3, 1.0, length(q));
-    float band = exp(-pow((s.uv.y - ctr.y) / 0.07, 2.0)) * exp(-pow(d.x / 0.55, 2.0));
+    float band = exp(-hbSquare((s.uv.y - ctr.y) / 0.07)) * exp(-hbSquare(d.x / 0.55));
     color *= 1.0 - env * (vig * 0.45 + band * 0.18);
     // Rays fanning out behind the title, slowly turning (fewer, finer ones for a piece)
     float n1 = f.style == 1 ? 6.0 : 9.0;
@@ -349,8 +349,8 @@ vec3 storyBeat(ShFx f, Scene s, float aspect, vec3 color) {
     // Opening ring
     float q0 = clamp(age / 14.0, 0.0, 1.0);
     float R = (1.0 - pow(1.0 - q0, 3.0)) * 0.9;
-    add += hot * exp(-pow((r - R) / (0.012 + 0.03 * q0), 2.0)) * (1.0 - q0) * 1.2;
-    add += f.col * exp(-pow(r / 0.35, 2.0)) * 0.18;
+    add += hot * exp(-hbSquare((r - R) / (0.012 + 0.03 * q0))) * (1.0 - q0) * 1.2;
+    add += f.col * exp(-hbSquare(r / 0.35)) * 0.18;
     // Sparkles drifting up (four point stars)
     for (int k = 0; k < 18; k++) {
         float fk = float(k);
@@ -390,7 +390,7 @@ vec3 storyFade(ShFx f, Scene s, float aspect, vec3 color) {
     float side = smoothstep(edge - fw, edge + fw, x);
     float cover = out_ ? 1.0 - side : side;
     float live = step(0.001, e) * step(e, 0.999);
-    float line = exp(-pow((x - edge) / 0.006, 2.0)) + exp(-pow((x - edge + 0.05) / 0.003, 2.0)) * 0.5;
+    float line = exp(-hbSquare((x - edge) / 0.006)) + exp(-hbSquare((x - edge + 0.05) / 0.003)) * 0.5;
     float glow = exp(-abs(x - edge) / 0.05);
     return mix(color, f.col, cover) + (vec3(line * 0.8) + vec3(0.6, 0.9, 1.0) * glow * 0.2) * live;
 }
@@ -406,7 +406,8 @@ void storyScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     int flashI = -1;
     float barsAge = 1.0e9;
     float fadeAge = 1.0e9;
-    for (int i = 0; i < SH_FX_MAX; i++) {
+    for (int i = 0; (fxMasks.w >> i) != 0; i++) {
+        if ((fxMasks.w & (1 << i)) == 0) continue;
         int b = SH_FX_BASE + i * SH_FX_STRIDE;
         int raw = shU(bus, b + SH_FX_KIND);
         int k = raw & 255;
@@ -466,7 +467,7 @@ void storyScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         float y = min(s.uv.y, 1.0 - s.uv.y);
         float fw = fwidth(s.uv.y);
         float m = 1.0 - smoothstep(h - fw, h + fw, y);
-        float accent = exp(-pow((y - h) / 0.0025, 2.0)) * 0.22 * bars;
+        float accent = exp(-hbSquare((y - h) / 0.0025)) * 0.22 * bars;
         color = mix(color, vec3(0.008), m) + tint * accent * (1.0 - m);
     }
 

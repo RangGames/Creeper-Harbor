@@ -57,16 +57,16 @@ float hbGlyphCoverage() {
     vec2 dx = dFdx(t);
     vec2 dy = dFdy(t);
     float dens = max(length(dx), length(dy));
-    ivec2 lo = ivec2(-1000000);
-    ivec2 hi = ivec2(1000000);
+    ivec2 lo = ivec2(0);
+    ivec2 hi = ivec2(ts) - 1;
     mat2 jc = mat2(dFdx(harborCorner), dFdy(harborCorner));
     if (abs(determinant(jc)) > 1e-12) {
         mat2 a = mat2(dx, dy) * inverse(jc);
         vec2 o = t - a * harborCorner;
         vec2 mn = min(min(o, o + a[0]), min(o + a[1], o + a[0] + a[1]));
         vec2 mx = max(max(o, o + a[0]), max(o + a[1], o + a[0] + a[1]));
-        lo = ivec2(floor(mn + 0.5));
-        hi = ivec2(floor(mx - 0.5));
+        lo = max(lo, ivec2(floor(mn + 0.5)));
+        hi = min(hi, ivec2(floor(mx - 0.5)));
     }
     if (dens < 1.5) {
         // Magnified (a name tag up close): the atlas is sampled nearest, which drew the edges as
@@ -93,8 +93,10 @@ float hbGlyphCoverage() {
     ivec2 b = ivec2(floor(a0));
     float sum = 0.0;
     float wsum = 0.0;
-    for (int j = 0; j < 5; j++) {
-        for (int i = 0; i < 5; i++) {
+    // A smaller footprint cannot reach all 25 texels. Preserve the original weights.
+    ivec2 taps = min(ivec2(ceil(a1)) - b, ivec2(5));
+    for (int j = 0; j < taps.y; j++) {
+        for (int i = 0; i < taps.x; i++) {
             ivec2 p = b + ivec2(i, j);
             vec2 ov = max(min(a1, vec2(p) + 1.0) - max(a0, vec2(p)), 0.0);
             float wt = ov.x * ov.y;

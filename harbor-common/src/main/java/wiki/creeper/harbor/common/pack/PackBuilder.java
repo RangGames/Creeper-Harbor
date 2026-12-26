@@ -501,6 +501,13 @@ public final class PackBuilder {
      * and hidden files).
      */
     static boolean include(String path) {
+        // A merged skin pack ships the old GLSL 150 pipeline. Minecraft 26.4 uses
+        // core/entity and its own fog interface. Keep the modern pair intact.
+        if (path.equals("assets/minecraft/shaders/core/rendertype_entity_translucent.vsh")
+                || path.equals("assets/minecraft/shaders/core/rendertype_entity_translucent.fsh")
+                || path.equals("assets/minecraft/shaders/include/player_shader.glsl")) {
+            return false;
+        }
         String[] parts = path.split("/", -1);
         for (String part : parts) {
             if (part.startsWith(".") || SKIP_NAMES.contains(part)) {

@@ -17,9 +17,13 @@ uniform sampler2D BusSampler;
 layout(location = 0) in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
 
+layout(location = 7) flat in ivec3 bossState;
+layout(location = 8) flat in float bossFade;
+layout(location = 6) flat in vec4 bossClip;
 float now;
 
 vec3 sampleCA(vec2 uv, vec2 dir, float amount) {
+    if (amount == 0.0) return texture(InSampler, uv).rgb;
     vec2 off = dir * amount;
     return vec3(texture(InSampler, uv + off).r, texture(InSampler, uv).g, texture(InSampler, uv - off).b);
 }
@@ -51,17 +55,16 @@ float mudMask(vec2 uv, float aspect, float age, float seed, out vec2 refr) {
 }
 
 void main() {
-    if (!busLive(BusSampler)) {
+    float fade = bossFade;
+    if (fade <= 0.0) {
         fragColor = vec4(texture(InSampler, texCoord).rgb, 1.0);
         return;
     }
-    float stale = texelFetch(BusSampler, ivec2(SL_STALE, 0), 0).r * 255.0;
-    float fade = 1.0 - smoothstep(20.0, 60.0, stale);
     now = GameTime * 24000.0;
-    int flags = busU(BusSampler, SL_FLAGS);
+    int flags = bossState.x;
     float intensity = float((flags >> F_INTENSITY_SHIFT) & 3);
     // Graphics options (/설정, on the shared page): camera effects, light shafts, bloom
-    int opts = shOptions(BusSampler);
+    int opts = bossState.y;
     bool camFx = (opts & SH_O_CAMERA) != 0;
     float camScale = camFx ? (intensity >= 2.0 ? 1.0 : 0.5) * fade : 0.0;
     ivec2 size = textureSize(InSampler, 0);
@@ -129,10 +132,7 @@ void main() {
         color += bloom * (intensity >= 2.0 ? 0.4 : 0.25);
     }
     if ((flags & F_FIGHT) != 0 && (flags & F_AURA) != 0 && (opts & SH_O_LIGHT_SHAFTS) != 0 && (opts & SH_O_BLOOM) != 0) {
-        mat4 vp = busVP(BusSampler);
-        vec3 camRel = vec3(busCamBlock(BusSampler) - busOrigin(BusSampler)) - busCamOffset(BusSampler);
-        vec3 bossP = vec3(busPos(BusSampler, SL_BOSS_X), busPos(BusSampler, SL_BOSS_Y), busPos(BusSampler, SL_BOSS_Z));
-        vec4 clip = vp * vec4(bossP - camRel, 1.0);
+        vec4 clip = bossClip;
         if (clip.w > 0.1) {
             vec2 sp = clip.xy / clip.w * 0.5 + 0.5;
             float onScreen = 1.0 - smoothstep(0.55, 1.4, length((sp - 0.5) * vec2(aspect, 1.0)));

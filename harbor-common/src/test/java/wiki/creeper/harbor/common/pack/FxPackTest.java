@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -38,6 +39,81 @@ class FxPackTest {
         byte[] b = files.get(path);
         assertTrue(b != null && b.length > 0, path);
         return new String(b, StandardCharsets.UTF_8);
+    }
+
+    private static int[] glyphTable(String source, String name) {
+        Matcher table =
+                Pattern.compile("const int " + name + "\\[\\d+\\] = int\\[\\d+\\]\\(([^)]*)\\)")
+                        .matcher(source);
+        assertTrue(table.find(), name);
+        return Arrays.stream(table.group(1).split(","))
+                .map(String::strip)
+                .mapToInt(Integer::parseInt)
+                .toArray();
+    }
+
+    @Test
+    void glyphEdgesMatchTheFontAndResetAtEachWord() {
+        Map<String, byte[]> files = FxPack.files();
+        String dir = "assets/harbor/shaders/include/";
+        String pixels = text(files, dir + "fx_hud_pixel.glsl");
+        int[] advances = glyphTable(pixels, "UI_ADV");
+        Matcher space = Pattern.compile("const int UI_SPACE_ADV = (\\d+);").matcher(pixels);
+        assertTrue(space.find());
+        int gap = Integer.parseInt(space.group(1));
+        for (String key : new String[] {"PR_WORD", "HUD_LABEL"}) {
+            String src =
+                    text(
+                            files,
+                            dir
+                                    + (key.equals("PR_WORD")
+                                            ? "fx_boss_prompt.glsl"
+                                            : "fx_hud_kit.glsl"));
+            int[] offsets = glyphTable(src, key + "_AT");
+            int[] codes = glyphTable(src, key + "_CODES");
+            int[] edges = glyphTable(src, key + "_ENDS");
+            assertEquals(0, offsets[0]);
+            assertEquals(codes.length, offsets[offsets.length - 1]);
+            assertEquals(codes.length, edges.length);
+            for (int word = 0; word + 1 < offsets.length; word++) {
+                assertTrue(offsets[word + 1] > offsets[word]);
+                int x = 0;
+                for (int i = offsets[word]; i < offsets[word + 1]; i++) {
+                    x += codes[i] == -1 ? gap : advances[codes[i]];
+                    assertEquals(x, edges[i], key + " glyph " + i);
+                }
+            }
+        }
+    }
+
+    @Test
+    void sharedChainsFinishWithoutAFullScreenCopy() {
+        Map<String, byte[]> files = FxPack.files();
+        for (String name : new String[] {"fx", "fx_lite"}) {
+            var json =
+                    JsonParser.parseString(
+                                    text(files, "assets/harbor/post_effect/" + name + ".json"))
+                            .getAsJsonObject();
+            var passes = json.getAsJsonArray("passes");
+            var overlay = passes.get(passes.size() - 1).getAsJsonObject();
+            assertEquals("harbor:post/fx_overlay", overlay.get("fragment_shader").getAsString());
+            assertEquals("minecraft:main", overlay.get("output").getAsString());
+            Set<String> ready = new TreeSet<>(Set.of("minecraft:main", "bus_prev"));
+            for (JsonElement item : passes) {
+                var pass = item.getAsJsonObject();
+                String output = pass.get("output").getAsString();
+                for (JsonElement obj : pass.getAsJsonArray("inputs")) {
+                    var input = obj.getAsJsonObject();
+                    if (!input.has("target")) continue;
+                    String target = input.get("target").getAsString();
+                    assertTrue(
+                            ready.contains(target),
+                            name + " reads " + target + " before it is ready");
+                    assertTrue(!output.equals(target), name + " overwrites an input " + target);
+                }
+                ready.add(output);
+            }
+        }
     }
 
     @Test

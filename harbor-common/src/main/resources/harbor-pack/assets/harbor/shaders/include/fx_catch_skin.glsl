@@ -49,7 +49,7 @@ vec3 skLocal(Scene s, vec3 p, vec3 r, vec3 u) {
 vec3 skFloor(ShFx f, Scene s, float R, vec3 hue, float k) {
     if (!s.surface || abs(s.wp.y - f.p.y) > 1.2) return vec3(0.0);
     float d = length(s.wp.xz - f.p.xz);
-    float ring = exp(-pow((d - R) / (0.06 + s.px), 2.0));
+    float ring = exp(-hbSquare((d - R) / (0.06 + s.px)));
     return hue * (ring * 0.7 + exp(-d * d / (R * R)) * 0.25) * k;
 }
 
@@ -74,7 +74,7 @@ vec3 skAurora(ShFx f, Scene s, float R, float H, float e) {
         float top = H * e;
         if (y < 0.0 || y > top + 1.0) continue;
         float h = clamp(y / H, 0.0, 1.0);
-        float rays = pow(vnoise2(vec2(a * 9.0, s.now * 0.02)), 2.0) * 1.4 + 0.2;
+        float rays = hbSquare(vnoise2(vec2(a * 9.0, s.now * 0.02))) * 1.4 + 0.2;
         float fold = 0.6 + 0.4 * sin(a * 5.0 - s.now * 0.08 + y * 0.4);
         float v = smoothstep(0.0, 0.6, y) * smoothstep(top + 1.0, top - 0.5, y) * pow(1.0 - h, 0.7);
         vec3 hue = mix(vec3(0.15, 1.0, 0.55), vec3(0.2, 0.75, 1.0), smoothstep(0.1, 0.5, h));
@@ -134,7 +134,7 @@ vec3 skStarfall(ShFx f, Scene s, float R, float H, float e) {
         vec2 hit = skSegment(s, tail, head);
         if (hit.y < s.tScene && a < 1.0) {
             vec3 hue = mix(vec3(1.0, 0.9, 0.6), vec3(0.6, 0.8, 1.0), h2);
-            c += hue * (exp(-pow(hit.x / 0.05, 2.0)) * 1.4 + exp(-hit.x / 0.25) * 0.15);
+            c += hue * (exp(-hbSquare(hit.x / 0.05)) * 1.4 + exp(-hit.x / 0.25) * 0.15);
         }
         if (a > 1.0) {
             float burst = exp(-(a - 1.0) * 8.0);
@@ -199,7 +199,7 @@ vec3 skFlame(ShFx f, Scene s, float R, float H, float e) {
         vec3 pos = f.p + vec3(sin(th) * Rf * (0.4 + 0.6 * h1), ph * H * 0.9, cos(th) * Rf * (0.4 + 0.6 * h1));
         vec3 q = skLocal(s, pos, r, u);
         if (q.z > s.tScene) continue;
-        c += skFireRamp(1.0 - ph) * exp(-pow(length(q.xy) / 0.045, 2.0)) * (1.0 - ph) * 1.5;
+        c += skFireRamp(1.0 - ph) * exp(-hbSquare(length(q.xy) / 0.045)) * (1.0 - ph) * 1.5;
     }
     return c + skFloor(f, s, Rf, vec3(1.0, 0.45, 0.1), 0.9);
 }
@@ -224,7 +224,7 @@ vec3 skThunder(ShFx f, Scene s, float R, float H, float e) {
             vec3 next = f.p + vec3((hash12(vec2(fk * 7.0 + fj, 2.0)) - 0.5) * jit, y, (hash12(vec2(fk * 7.0 + fj, 3.0)) - 0.5) * jit);
             vec2 hit = skSegment(s, prev, next);
             if (hit.y < s.tScene) {
-                c += (vec3(1.0) * exp(-pow(hit.x / 0.035, 2.0)) * 1.8 + hue * exp(-hit.x / 0.3) * 0.35) * flash;
+                c += (vec3(1.0) * exp(-hbSquare(hit.x / 0.035)) * 1.8 + hue * exp(-hit.x / 0.3) * 0.35) * flash;
             }
             prev = next;
         }
@@ -236,7 +236,7 @@ vec3 skThunder(ShFx f, Scene s, float R, float H, float e) {
         float d = length(q);
         float a = atan(q.x, q.y);
         float jag = (vnoise2(vec2(a * 8.0, s.now * 0.5)) - 0.5) * 0.35;
-        float ring = exp(-pow((d - R * (1.0 + jag)) / (0.05 + s.px), 2.0));
+        float ring = exp(-hbSquare((d - R * (1.0 + jag)) / (0.05 + s.px)));
         float crackle = step(0.55, vnoise2(vec2(a * 20.0, s.now * 0.9)));
         c += hue * ring * (0.5 + crackle) * e;
     }
@@ -262,7 +262,7 @@ vec3 skTide(ShFx f, Scene s, float R, float H, float e) {
                 vec2 hit = skSegment(s, prev, next);
                 if (hit.y < s.tScene) {
                     float w = 0.07 * (1.0 - 0.5 * y / max(H, 0.1));
-                    c += mix(water, vec3(0.9, 0.98, 1.0), 0.4) * exp(-pow(hit.x / w, 2.0)) * 0.9;
+                    c += mix(water, vec3(0.9, 0.98, 1.0), 0.4) * exp(-hbSquare(hit.x / w)) * 0.9;
                     c += water * exp(-hit.x / 0.25) * 0.06;
                 }
             }
@@ -282,12 +282,12 @@ vec3 skTide(ShFx f, Scene s, float R, float H, float e) {
         if (q.z > s.tScene) continue;
         float d = length(q.xy);
         float rb = 0.05 + 0.04 * h1;
-        c += vec3(0.85, 0.97, 1.0) * exp(-pow((d - rb) / 0.012, 2.0)) * 0.9 * (1.0 - ph);
+        c += vec3(0.85, 0.97, 1.0) * exp(-hbSquare((d - rb) / 0.012)) * 0.9 * (1.0 - ph);
     }
     if (s.surface && abs(s.wp.y - f.p.y) < 1.2) {
         float d = length(s.wp.xz - f.p.xz);
         float Rr = R * (0.8 + 1.4 * f.prog);
-        c += vec3(0.9, 0.97, 1.0) * exp(-pow((d - Rr) / (0.08 + s.px), 2.0)) * (1.0 - f.prog);
+        c += vec3(0.9, 0.97, 1.0) * exp(-hbSquare((d - Rr) / (0.08 + s.px))) * (1.0 - f.prog);
     }
     return c;
 }
@@ -353,7 +353,7 @@ vec3 skGalaxy(ShFx f, Scene s, float R, float H, float e) {
     vec2 hv = rayToVertical(s, f.p.xz);
     float y = s.ro.y + s.rd.y * hv.x;
     if (hv.x < s.tScene && y > f.p.y && y < gy) {
-        c += vec3(0.6, 0.5, 1.0) * exp(-pow(hv.y / 0.06, 2.0)) * 0.7 * e;
+        c += vec3(0.6, 0.5, 1.0) * exp(-hbSquare(hv.y / 0.06)) * 0.7 * e;
     }
     return c + skFloor(f, s, R * 0.8, vec3(0.6, 0.4, 1.0), 0.5);
 }

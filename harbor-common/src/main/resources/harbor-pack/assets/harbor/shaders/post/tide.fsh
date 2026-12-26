@@ -74,6 +74,17 @@ void word(vec2 p,ivec4 codes,int last,float size,vec3 c) {
 
 void night(vec2 p) {
     float t=seconds;
+    vec2 l=p-vec2(545,78);
+    if(p.y>225.0) {
+        float y=p.y-225.0;
+        float wave=sin(p.x*0.021+t+y*0.076)+0.6*sin(p.x*0.035-t*1.4+y*0.055);
+        float row=y+wave*(1.0+0.022*y);
+        float light=noiseAt(floor(vec2((p.x+wave*8.0)/41.0,row/5.0)));
+        ink=mix(vec3(0.055,0.40,0.51),deep,smoothstep(0.0,276.0,y));
+        ink+=vec3(0.19,0.52,0.55)*smoothstep(0.7,1.0,light)*0.55;
+        ink+=sun*exp(-abs(l.x+wave*20.0)/(18.0+0.24*y))*light*0.95;
+        return;
+    }
     float h=smoothstep(-490.0,225.0,p.y);
     ink=mix(vec3(0.033,0.064,0.16),vec3(0.11,0.49,0.59),h*h);
     vec2 moon=p-vec2(468,-348);
@@ -86,7 +97,6 @@ void night(vec2 p) {
     float ridge=185.0+17.0*sin(p.x*0.024)+25.0*cos(p.x*0.011)+6.0*sin(p.x*0.073);
     paint(ridge-p.y,vec3(0.065,0.265,0.36));
     // The turning light, balcony, striped tower and lantern.
-    vec2 l=p-vec2(545,78);
     if(l.x>0.0)ink+=sun*0.32*(1.0-smoothstep(0.0,16.0+0.18*l.x,abs(l.y+l.x*(0.32+0.22*sin(t)))));
     paint(box(l-vec2(0,81),vec2(17.0+0.07*max(0.0,l.y),63),2.0),mod(l.y,52.0)>26.0?ivory:vec3(0.94,0.31,0.24));
     paint(box(l,vec2(19,18),2.0),deep);
@@ -95,15 +105,6 @@ void night(vec2 p) {
     paint(max(abs(l.x)*0.69-l.y-34.0,l.y+16.0),deep);
     ink+=sun*exp(-length(l)*0.056);
     paint(224.0-57.0*exp(-abs(l.x)*0.009)+6.0*cos(p.x*0.08)-p.y,deep);
-    if(p.y>225.0) {
-        float y=p.y-225.0;
-        float wave=sin(p.x*0.021+t+y*0.076)+0.6*sin(p.x*0.035-t*1.4+y*0.055);
-        float row=y+wave*(1.0+0.022*y);
-        float light=noiseAt(floor(vec2((p.x+wave*8.0)/41.0,row/5.0)));
-        ink=mix(vec3(0.055,0.40,0.51),deep,smoothstep(0.0,276.0,y));
-        ink+=vec3(0.19,0.52,0.55)*smoothstep(0.7,1.0,light)*0.55;
-        ink+=sun*exp(-abs(l.x+wave*20.0)/(18.0+0.24*y))*light*0.95;
-    }
 }
 
 const vec3 gems[12]=vec3[12](

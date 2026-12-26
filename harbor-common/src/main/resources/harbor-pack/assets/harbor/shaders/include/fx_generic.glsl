@@ -88,7 +88,7 @@ vec3 drawRipple(ShFx f, Scene s) {
         if (t <= 0.0) continue;
         float R = t * f.size;
         float w = mix(0.08, 0.22, t) + s.px;
-        acc += exp(-pow((d - R) / w, 2.0)) * (1.0 - t) * (1.0 - t);
+        acc += exp(-hbSquare((d - R) / w)) * (1.0 - t) * (1.0 - t);
     }
     // Sparkle on the crests
     float glint = pow(vnoise2(s.wp.xz * 9.0 + s.now * 0.2), 6.0) * 2.0;
@@ -116,14 +116,14 @@ vec3 drawPillar(ShFx f, Scene s) {
         if (along > top + 0.02) return vec3(0.0);
     }
     float r = f.size * mix(1.0, 0.55, along);
-    float core = exp(-pow(hit.y / (r * 0.35), 2.0));
+    float core = exp(-hbSquare(hit.y / (r * 0.35)));
     float halo = exp(-hit.y / r) * 0.35;
     float taper = rise
         ? smoothstep(-0.05, 0.04, along) * (1.0 - smoothstep(min(top, 0.75) - 0.03, top + 0.02, along))
         : smoothstep(-0.05, 0.08, along) * (1.0 - smoothstep(0.55, 1.0, along));
     // Bright head while it climbs
     if (rise && top < 0.999) {
-        float head = exp(-pow((along - top) * h / max(r * 1.5, 0.3), 2.0));
+        float head = exp(-hbSquare((along - top) * h / max(r * 1.5, 0.3)));
         core += head * 1.5;
         halo += head * 0.6;
     }
@@ -134,7 +134,7 @@ vec3 drawPillar(ShFx f, Scene s) {
     vec3 ground = vec3(0.0);
     if (s.surface && abs(s.wp.y - f.p.y) < 1.0) {
         float d = length(s.wp.xz - f.p.xz);
-        ground = f.col * exp(-pow(d / (f.size * 2.2), 2.0)) * 0.5;
+        ground = f.col * exp(-hbSquare(d / (f.size * 2.2))) * 0.5;
     }
     return (f.col * (core * 1.4 + halo) * shimmer + f.col * motes) * taper * life + ground * life;
 }
@@ -147,10 +147,10 @@ vec3 drawGlow(ShFx f, Scene s) {
         vec3 L = f.p - s.wp;
         float d = length(L);
         float lambert = max(dot(s.n, L / max(d, 1e-3)), 0.0) * 0.8 + 0.2;
-        c += f.col * exp(-pow(d / f.size, 2.0)) * lambert * 0.55;
+        c += f.col * exp(-hbSquare(d / f.size)) * lambert * 0.55;
     }
     vec2 hit = rayToPoint(s, f.p);
-    if (hit.x < s.tScene) c += f.col * exp(-pow(hit.y / (f.size * 0.25), 2.0)) * 0.6;
+    if (hit.x < s.tScene) c += f.col * exp(-hbSquare(hit.y / (f.size * 0.25))) * 0.6;
     float flicker = 0.9 + 0.1 * sin(s.now * 0.9 + f.p.x);
     return c * life * flicker;
 }
@@ -162,7 +162,7 @@ vec3 drawShock(ShFx f, Scene s) {
     float d = length(q);
     float e = 1.0 - (1.0 - f.prog) * (1.0 - f.prog);
     float R = mix(0.2, 1.0, e) * f.size;
-    float ring = exp(-pow((d - R) / (0.25 + 0.15 * e + s.px), 2.0));
+    float ring = exp(-hbSquare((d - R) / (0.25 + 0.15 * e + s.px)));
     float inner = smoothstep(R, 0.0, d) * 0.25 * (1.0 - f.prog);
     return f.col * (ring * 1.2 + inner) * (1.0 - f.prog);
 }
@@ -181,7 +181,7 @@ vec3 drawSpark(ShFx f, Scene s) {
         if (hit.x > s.tScene) continue;
         float r = 0.06 + 0.04 * h.z;
         float twinkle = 0.6 + 0.4 * sin(s.now * 1.3 + fk * 2.1);
-        c += f.col * exp(-pow(hit.y / r, 2.0)) * twinkle * 1.6;
+        c += f.col * exp(-hbSquare(hit.y / r)) * twinkle * 1.6;
     }
     return c * life;
 }
@@ -218,8 +218,8 @@ vec3 drawArc(ShFx f, Scene s) {
     if (a > head + 0.05) return vec3(0.0);
     float behind = (head - a) / max(span, 0.1);
     float width = mix(0.18, 0.06, behind) * f.size;
-    float blade = exp(-pow((r - f.size) / max(width, 0.01), 2.0));
-    float smear = exp(-pow((r - f.size * 0.9) / (f.size * 0.25), 2.0)) * 0.35;
+    float blade = exp(-hbSquare((r - f.size) / max(width, 0.01)));
+    float smear = exp(-hbSquare((r - f.size * 0.9) / (f.size * 0.25))) * 0.35;
     float fadeTrail = exp(-behind * 4.0);
     float outF = 1.0 - smoothstep(0.45, 1.0, f.prog);
     vec3 hot = mix(f.col, vec3(1.0), 0.65);
@@ -252,7 +252,7 @@ vec3 drawStreaks(ShFx f, Scene s) {
         if (tc > s.tScene) continue;
         float dist = length(w0 + s.rd * tc - u * sc);
         float thick = 0.025 + 0.02 * (1.0 - f.prog);
-        c += mix(f.col, vec3(1.0), 0.7) * (exp(-pow(dist / thick, 2.0)) * 1.6 + exp(-dist / (thick * 6.0)) * 0.25);
+        c += mix(f.col, vec3(1.0), 0.7) * (exp(-hbSquare(dist / thick)) * 1.6 + exp(-dist / (thick * 6.0)) * 0.25);
     }
     return c * (1.0 - smoothstep(0.6, 1.0, f.prog));
 }
@@ -273,7 +273,7 @@ vec3 drawDome(ShFx f, Scene s) {
         vec3 p = s.ro + s.rd * t - f.p;
         if (p.y < -0.2) continue;
         vec3 n = normalize(p);
-        float fres = pow(1.0 - abs(dot(n, s.rd)), 3.0);
+        float fres = pow(max(1.0 - abs(dot(n, s.rd)), 0.0), 3.0);
         float lat = atan(p.x, p.z);
         float sweep = s.now * 0.12 + f.prog * 6.0;
         float arcs = 0.0;

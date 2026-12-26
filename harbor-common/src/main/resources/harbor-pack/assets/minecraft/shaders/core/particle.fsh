@@ -17,8 +17,11 @@ vec4 forgeLight() {
     vec2 texel = atlasUV * vec2(textureSize(Sampler0,0));
     mat2 localAxes = mat2(dFdx(star.xy), dFdy(star.xy));
     mat2 atlasAxes = mat2(dFdx(texel), dFdy(texel));
+    if (abs(determinant(localAxes)) < 1e-12) discard;
     vec2 center = texel - atlasAxes * (inverse(localAxes) * star.xy);
-    vec4 frame = texelFetch(Sampler0, ivec2(round(center)) - ivec2(0,1), 0);
+    ivec2 at = ivec2(round(center)) - ivec2(0,1);
+    if (any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, textureSize(Sampler0,0)))) discard;
+    vec4 frame = texelFetch(Sampler0, at, 0);
     int shade = int(round(frame.r * frame.a * 255.0));
     // Show only the first three frames, before the spell particle floats up.
     float pulse = shade == 255 ? 0.60 : (shade == 225 ? 1.0 : (shade == 230 ? 0.44 : 0.0));
