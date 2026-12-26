@@ -26,13 +26,22 @@ public record VoyagePractice(QuestEngine engine) implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void launch(ShipSummonEvent event) {
+        engine.signal(event.getPlayer(), "activity", event.ship().type().path(), 1);
         engine.progress(
                 event.getPlayer(), "practice", o -> o.target().raw().equals("ship"), 1, false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void liked(wiki.creeper.harbor.world.api.event.PlotLikedEvent event) {
+        engine.signal(event.getPlayer(), "activity", "activity/like", 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void treasure(TreasureClaimedEvent event) {
-        if ("floating".equals(event.tier()) || "floating_barrel".equals(event.siteId())) return;
+        if ("floating".equals(event.tier()) || "floating_barrel".equals(event.siteId())) {
+            engine.signal(event.getPlayer(), "activity", "activity/flotsam", 1);
+            return;
+        }
         wiki.creeper.harbor.quest.service.Journey.record(engine, event.getPlayer(), "dig");
         engine.progress(
                 event.getPlayer(), "practice", o -> o.target().raw().equals("treasure"), 1, false);

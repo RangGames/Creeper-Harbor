@@ -700,6 +700,7 @@ final class ForgeMenu {
             return;
         }
         forge.save(hp, f);
+        new wiki.creeper.harbor.fishing.api.event.EquipmentForgedEvent(p, net(), level).callEvent();
         var frames = ForgeScene.hammer(level - 1, held.getType(), copy.getType(), true);
         var message =
                 forge.api

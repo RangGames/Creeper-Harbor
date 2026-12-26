@@ -45,7 +45,15 @@ public final class FriendService {
 
     public void load(Player player) {
         UUID id = player.getUniqueId();
-        social.then(player, store.friendIds(id), ids -> online.put(id, new HashSet<>(ids)));
+        social.then(
+                player,
+                store.friendIds(id),
+                ids -> {
+                    online.put(id, new HashSet<>(ids));
+                    if (!ids.isEmpty())
+                        wiki.creeper.harbor.social.QuestActivities.signal(
+                                social.api(), player, "activity/friend");
+                });
     }
 
     public void unload(UUID player) {

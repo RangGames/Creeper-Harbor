@@ -161,6 +161,11 @@ public final class QuestContent {
         Set<String> types = Set.copyOf(known);
         return (def, check) -> {
             Map<HarborId, QuestDef> quests = check.snapshot().all(QuestDef.TYPE);
+            boolean full =
+                    quests.keySet().stream().anyMatch(k -> k.hasPrefix("quest/region/tale_"));
+            if (def.tabs().size() > 26) check.error("업적 탭은 26개까지 표시할 수 있습니다");
+            var groups = AchievementSets.groups(def);
+            boolean lobby = quests.values().stream().anyMatch(QuestDef::lobby);
             for (AchievementDef.Achievement a : def.achievements()) {
                 Objective o = a.objective();
                 if (!LifeObjective.reachable(check.snapshot(), o)) {
@@ -169,7 +174,27 @@ public final class QuestContent {
                 if (!types.contains(o.type()) && !AchievementDef.EXTRA_TYPES.contains(o.type())) {
                     check.error("업적 " + a.id() + ": 등록되지 않은 목표 유형입니다: " + o.type());
                 }
-                if (o.type().equals("quest") && o.target().kind() != Target.Kind.ANY) {
+                String prefix =
+                        switch (o.type()) {
+                            case "species" -> "fish";
+                            case "skill" -> "skill";
+                            case "title" -> "title";
+                            case "network_quest", "lobby_quest" -> "quest";
+                            case "set" -> "set";
+                            default -> "";
+                        };
+                if (!prefix.isEmpty() && !o.target().isId(prefix)) {
+                    check.error("업적 " + a.id() + "의 대상은 " + prefix + "/ 형식이어야 합니다");
+                }
+                if (o.type().equals("set")
+                        && groups.getOrDefault(a.id(), List.of()).size() != o.count()) {
+                    check.error("업적 " + a.id() + "에 속하는 항목 수가 목표와 다릅니다");
+                }
+                // Only the gameplay server loads the regional story files.
+                if ((o.type().equals("quest")
+                                || (full && o.type().equals("network_quest"))
+                                || (lobby && o.type().equals("lobby_quest")))
+                        && o.target().kind() != Target.Kind.ANY) {
                     HarborId id = o.target().id();
                     if (id == null || !quests.containsKey(id)) {
                         check.error("업적 " + a.id() + ": 없는 퀘스트입니다: " + o.target().raw());

@@ -71,9 +71,10 @@ public final class HarborQuestPlugin extends HarborModule {
                 wiki.creeper.harbor.quest.content.AchievementDef.TYPE,
                 (def, check) -> QuestContent.achievementCheck(engine.types()).check(def, check));
 
-        // Server achievements (proposed): shown in the advancement screen on every server, counted
-        // where objectives run (not in the lobby)
+        // Share native advancement IDs across servers, including the lobby tutorial.
         ctx.listen(s.achievements());
+        ctx.listen(
+                new wiki.creeper.harbor.quest.service.AchievementEvents(engine, s.achievements()));
         var _ = ctx.tasks().later(1, s.achievements()::register);
 
         QuestDialogs dialogs = new QuestDialogs(api, s);
@@ -138,6 +139,9 @@ public final class HarborQuestPlugin extends HarborModule {
                         LifecycleEvents.COMMANDS,
                         event -> {
                             guide.register(event.registrar());
+                            new wiki.creeper.harbor.quest.service.AchievementBook(
+                                            engine, s.achievements())
+                                    .register(event.registrar());
                             if (journey != null) journey.register(event.registrar());
                             if (lobby) {
                                 commands.registerLobbyCommands(event.registrar());

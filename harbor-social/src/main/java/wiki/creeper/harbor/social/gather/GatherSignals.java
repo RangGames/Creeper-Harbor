@@ -17,7 +17,13 @@ final class GatherSignals {
         if (api.items().read(stack).orElse(null)
                 instanceof wiki.creeper.harbor.core.api.HarborItem.Plain item)
             api.service(ObjectiveSignal.class)
-                    .ifPresent(s -> s.signal(player, "gather", item.id().id().path(), 1));
+                    .ifPresent(
+                            s -> {
+                                var id = item.id().id();
+                                s.signal(player, "gather", id.path(), 1);
+                                if (id.hasPrefix("item/islet/"))
+                                    s.signal(player, "activity", "islet/" + id.name(), 1);
+                            });
     }
 
     static void pair(HarborApi api, Player first, Player second) {

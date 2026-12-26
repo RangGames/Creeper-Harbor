@@ -14,10 +14,10 @@ import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.yaml.YamlNode;
 
 /**
- * Server achievements (achievements.yml, proposed). Each achievement is one quest-style objective
- * that counts permanently (never reset by a season) and is shown as a custom advancement in the
- * vanilla advancement screen, one tab per {@link Tab}. The vanilla advancements are turned off in
- * the server config (paper-global.yml advancements.disabled).
+ * Server achievements (achievements.yml). Each achievement is one quest-style objective that counts
+ * permanently (never reset by a season) and is shown as a custom advancement in the vanilla
+ * advancement screen, one tab per {@link Tab}. The vanilla advancements are turned off in the
+ * server config (paper-global.yml advancements.disabled).
  *
  * @param tabs advancement screen tabs, in order
  * @param achievements achievements, in order (a parent must come before its children)
@@ -43,9 +43,7 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
      * @param parent achievement this one hangs from in the tree (empty means the tab root)
      * @param frame task · goal · challenge (toast and border shape)
      * @param hidden hidden in the advancement screen until done
-     * @param objective what to do; the same notation as a quest objective. Extra achievement-only
-     *     types: quest (complete a quest, target quest ID or any) and board (complete board
-     *     requests)
+     * @param objective quest notation extended with the achievement-only types in EXTRA_TYPES
      */
     public record Achievement(
             String id,
@@ -60,7 +58,17 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
             Objective objective) {}
 
     /** Objective types only achievements understand (fed from quest events). */
-    public static final Set<String> EXTRA_TYPES = Set.of("quest", "board");
+    public static final Set<String> EXTRA_TYPES =
+            Set.of(
+                    "quest",
+                    "board",
+                    "network_quest",
+                    "lobby_quest",
+                    "species",
+                    "skill",
+                    "title",
+                    "activity",
+                    "set");
 
     public static final Set<String> FRAMES = Set.of("task", "goal", "challenge");
 
@@ -114,7 +122,7 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
                                     "minecraft:gui/advancements/backgrounds/adventure")));
         }
         List<Achievement> list = new ArrayList<>();
-        Set<String> ids = new HashSet<>();
+        Map<String, Achievement> indexed = new HashMap<>();
         for (YamlNode a : node.list("achievements")) {
             a.allowOnly(
                     Set.of(
@@ -140,8 +148,7 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
             if (parent != null) {
                 // a parent must be listed earlier, in the same tab (the advancement tree is
                 // per tab and is loaded in order)
-                Optional<Achievement> p =
-                        list.stream().filter(x -> x.id().equals(parent)).findFirst();
+                Optional<Achievement> p = Optional.ofNullable(indexed.get(parent));
                 if (p.isEmpty()) {
                     a.error("parent는 이 업적보다 앞에 있는 업적이어야 합니다: " + parent);
                 } else if (!p.get().tab().equals(tab)) {
@@ -157,7 +164,7 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
             if (objective == null) {
                 continue;
             }
-            if (!ids.add(id)) {
+            if (indexed.containsKey(id)) {
                 a.error("업적 id가 중복됩니다: " + id);
                 continue;
             }
@@ -173,6 +180,7 @@ public record AchievementDef(List<Tab> tabs, List<Achievement> achievements) {
                             frame,
                             a.bool("hidden", false),
                             objective));
+            indexed.put(id, list.getLast());
         }
         return new AchievementDef(tabs, list);
     }

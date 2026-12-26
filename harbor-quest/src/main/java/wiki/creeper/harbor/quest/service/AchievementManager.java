@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -22,11 +21,14 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.collection.api.CollectionScope;
+import wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent;
+import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.PlayerComponent;
+import wiki.creeper.harbor.jobs.api.event.SkillAllocatedEvent;
 import wiki.creeper.harbor.quest.api.event.QuestCompletedEvent;
 import wiki.creeper.harbor.quest.content.AchievementDef;
 import wiki.creeper.harbor.quest.content.AchievementDef.Achievement;
@@ -35,19 +37,14 @@ import wiki.creeper.harbor.quest.content.Target;
 import wiki.creeper.harbor.quest.data.AchievementData;
 import wiki.creeper.harbor.quest.data.AchievementRepository;
 import wiki.creeper.harbor.quest.logic.Matchers;
+import wiki.creeper.harbor.season.api.TitleId;
+import wiki.creeper.harbor.season.api.event.TitleGrantedEvent;
 
 /**
- * Server achievements (achievements.yml, proposed). Each achievement reuses the quest objective
- * notation and is fed from the same objective stream as quests ({@link QuestEngine#progress}), so
- * every objective type a quest understands also works here. Progress is permanent and kept in
- * quest_achievement through the player component, so it follows the player across servers.
- *
- * <p>The vanilla advancement screen shows them: the tab roots and every achievement are loaded in
- * memory once after startup ({@link AdvancementJson}), and on join the player's achieved ones are
- * awarded again before the first advancement packet, which the client applies without toasts.
- * Achieving one at runtime awards it (toast) and sends a chat line; a challenge is also announced
- * to the server. Advancements are loaded at startup only, so new achievements need a restart to
- * show in the screen (they still count and announce in chat). Main thread only.
+ * Native advancements backed by the shared quest_achievement table. Resolves only objectives
+ * affected by each action, and restores durable facts before the player's first advancement packet.
+ * The trees are registered at startup. Content reloads replace the counter index, while changing
+ * the native layout requires restarting the server. Main thread only.
  */
 public final class AchievementManager implements Listener {
 
@@ -66,38 +63,34 @@ public final class AchievementManager implements Listener {
         this.json = new AdvancementJson(engine.log);
     }
 
-    private AchievementDef def() {
+    private @Nullable ContentSnapshot indexed;
+    private @Nullable AchievementIndex catalog;
+
+    AchievementIndex index() {
         var snapshot = engine.snapshot();
-        if (!snapshot.typeNames().contains(AchievementDef.TYPE.name())) {
-            return new AchievementDef(List.of(), List.of());
+        var current = catalog;
+        if (current == null || indexed != snapshot) {
+            current = AchievementIndex.from(snapshot);
+            indexed = snapshot;
+            catalog = current;
         }
-        return snapshot.single(AchievementDef.TYPE);
+        return current;
     }
 
-    // ------------------------------------------------------------------ Advancements
-
-    /** Called once on the first tick after startup (no player is online yet). */
+    /** Called once before the initial advancement packet. */
     public void register() {
-        AchievementDef def = def();
-        int count = 0;
-        for (AchievementDef.Tab tab : def.tabs()) {
-            String path = AdvancementJson.rootPath(tab.id());
-            if (json.load(path, json.root(tab))) {
-                loaded.add(path);
-            }
-        }
-        for (Achievement a : def.achievements()) {
-            String path = AdvancementJson.path(a.id());
-            String parent =
-                    a.parent() != null
-                            ? AdvancementJson.path(a.parent())
-                            : AdvancementJson.rootPath(a.tab());
-            if (loaded.contains(parent) && json.load(path, json.child(a, parent))) {
-                loaded.add(path);
-                count++;
-            }
-        }
-        engine.log.info("업적 {}개를 도전과제 화면에 등록했습니다", count);
+        var active = index();
+        loaded.clear();
+        loaded.addAll(json.register(active));
+        long roots =
+                active.def.tabs().stream()
+                        .filter(t -> loaded.contains(AdvancementJson.rootPath(t.id())))
+                        .count();
+        engine.log.info(
+                "업적 {}개를 도전과제 화면에 등록했습니다 (탭 {}개, 공개 어종 {}종)",
+                loaded.size() - roots,
+                roots,
+                active.fish.size());
     }
 
     private @Nullable Advancement advancement(String path) {
@@ -135,31 +128,56 @@ public final class AchievementManager implements Listener {
         if (found.isEmpty()) {
             return;
         }
-        AchievementData data = found.get().get(COMPONENT);
-        AchievementDef def = def();
-        for (AchievementDef.Tab tab : def.tabs()) {
+        HarborPlayer hp = found.get();
+        UUID uuid = hp.uuid();
+        var active = index();
+        var history = new AchievementHistory(active, hp.get(COMPONENT));
+        history.restore(engine, hp, this);
+        AchievementData data = history.finish();
+        if (!data.equals(hp.get(COMPONENT))) hp.set(COMPONENT, data);
+        var earned = history.earned();
+        var counts = history.counts();
+        if (!earned.isEmpty() || !counts.isEmpty()) {
+            engine.api
+                    .writeBehind()
+                    .enqueue(
+                            queueKey(uuid, "history:join"),
+                            c -> {
+                                if (!earned.isEmpty())
+                                    AchievementRepository.saveDone(c, uuid, earned);
+                                for (var item : counts.entrySet())
+                                    AchievementRepository.saveProgress(
+                                            c, uuid, item.getKey(), item.getValue());
+                            });
+            engine.api.players().saveSoon(uuid);
+        }
+        for (AchievementDef.Tab tab : active.def.tabs())
             award(player, AdvancementJson.rootPath(tab.id()));
-        }
-        for (Achievement a : def.achievements()) {
-            if (data.isDone(a.id())) {
-                award(player, AdvancementJson.path(a.id()));
-            }
-        }
-        refreshGauges(player);
+        for (var id : data.done())
+            if (active.byId.containsKey(id)) award(player, AdvancementJson.path(id));
     }
 
     // ------------------------------------------------------------------ Progress
 
     /** Whether any achievement listens to this objective type. */
     public boolean wants(String type) {
-        return def().byType().containsKey(type);
+        return index().byType.containsKey(type);
     }
 
     /** Same call as quest objective progress (QuestEngine.progress). */
     public void progress(
             Player player, String type, Predicate<Objective> match, int amount, boolean gauge) {
-        List<Achievement> list = def().byType().get(type);
-        if (list == null || list.isEmpty()) {
+        List<Achievement> list = type.equals("quest") ? index().questTotals : index().of(type);
+        advance(player, list, match, amount, gauge);
+    }
+
+    private void advance(
+            Player player,
+            List<Achievement> list,
+            Predicate<Objective> match,
+            int amount,
+            boolean gauge) {
+        if (amount <= 0 || list.isEmpty()) {
             return;
         }
         Optional<HarborPlayer> found = engine.api.players().get(player.getUniqueId());
@@ -173,15 +191,13 @@ public final class AchievementManager implements Listener {
             if (data.isDone(a.id()) || !match.test(o)) {
                 continue;
             }
-            if (gauge) {
-                if (amount >= o.count()) {
-                    complete(player, hp, a, o.count());
-                }
-                continue;
-            }
-            int value = (int) Math.min(Integer.MAX_VALUE, (long) data.count(a.id()) + amount);
+            int value =
+                    gauge
+                            ? amount
+                            : (int) Math.min(Integer.MAX_VALUE, (long) data.count(a.id()) + amount);
+            if (value <= data.count(a.id())) continue;
             if (value >= o.count()) {
-                complete(player, hp, a, o.count());
+                complete(player, hp, a, true);
             } else {
                 hp.set(COMPONENT, data.withCount(a.id(), value));
                 UUID uuid = hp.uuid();
@@ -205,21 +221,22 @@ public final class AchievementManager implements Listener {
             return;
         }
         HarborPlayer hp = found.get();
-        for (Achievement a : def().achievements()) {
+        for (Achievement a : index().gauges) {
             if (hp.get(COMPONENT).isDone(a.id())) {
                 continue;
             }
             int value = gaugeValue(hp, a.objective());
             if (value >= 0 && value >= a.objective().count()) {
-                complete(player, hp, a, a.objective().count());
+                complete(player, hp, a, true);
             }
         }
     }
 
     /** Current value of a gauge objective (-1 if not a gauge). */
-    private int gaugeValue(HarborPlayer hp, Objective o) {
+    int gaugeValue(HarborPlayer hp, Objective o) {
         UUID uuid = hp.uuid();
         return switch (o.type()) {
+            case "title" -> engine.deps.titles().has(uuid, TitleId.of(o.target().raw())) ? 1 : 0;
             case "job_level" -> hp.level();
             case "job_tier" -> hp.jobTier().level();
             case "reputation" -> engine.deps.reputation().tier(uuid);
@@ -261,29 +278,60 @@ public final class AchievementManager implements Listener {
             return;
         }
         HarborId quest = event.quest().id();
+        record(event.player(), index().quests.get(quest));
         progress(player, "quest", o -> Matchers.matchesId(o, quest), 1, false);
         if (QuestEngine.boardKind(event.type()).isPresent()) {
             progress(player, "board", o -> true, 1, false);
         }
     }
 
-    private void complete(Player player, HarborPlayer hp, Achievement a, int value) {
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRegistered(CollectionRegisteredEvent event) {
+        if (event.scope() == CollectionScope.TOTAL)
+            record(event.player(), index().fish.get(event.fish().id()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAllocated(SkillAllocatedEvent event) {
+        if (event.rank() > 0) record(event.player(), index().skills.get(event.node().id()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTitle(TitleGrantedEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player != null)
+            progress(player, "title", o -> Matchers.matchesId(o, event.title().id()), 1, false);
+    }
+
+    private void record(UUID uuid, @Nullable Achievement achievement) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && achievement != null)
+            engine.api.players().get(uuid).ifPresent(hp -> complete(player, hp, achievement, true));
+    }
+
+    void activity(Player player, String target) {
+        advance(player, index().activities.getOrDefault(target, List.of()), o -> true, 1, false);
+    }
+
+    private void complete(Player player, HarborPlayer hp, Achievement a, boolean announce) {
         UUID uuid = hp.uuid();
         String id = a.id();
+        if (hp.get(COMPONENT).isDone(id)) return;
+        int value = a.objective().count();
         hp.set(COMPONENT, hp.get(COMPONENT).withDone(id, value));
-        // drop a pending progress write so it never lands after the done row
-        engine.api.writeBehind().enqueue(queueKey(uuid, id), c -> {});
-        CompletableFuture<Void> saved =
-                engine.api
-                        .database()
-                        .asyncVoid(c -> AchievementRepository.saveDone(c, uuid, id, value));
-        var _ =
-                saved.exceptionally(
-                        e -> {
-                            engine.log.warn("업적 저장 실패 {} {}: {}", uuid, id, String.valueOf(e));
-                            return null;
-                        });
+        // Coalesce with pending progress, and flush under the same player lock before a handoff.
+        engine.api
+                .writeBehind()
+                .enqueue(
+                        queueKey(uuid, id),
+                        c -> AchievementRepository.saveDone(c, uuid, Map.of(id, value)));
+        engine.api.players().saveSoon(uuid);
         award(player, AdvancementJson.path(id));
+        for (var group : index().related.getOrDefault(id, List.of())) {
+            if (index().distinct(group.id(), hp.get(COMPONENT).done()) >= group.objective().count())
+                complete(player, hp, group, announce);
+        }
+        if (!announce || AdvancementJson.quiet(a)) return;
         Component title = MiniMessage.miniMessage().deserialize(a.title());
         Component description = MiniMessage.miniMessage().deserialize(a.description());
         engine.api
@@ -313,44 +361,56 @@ public final class AchievementManager implements Listener {
 
     /** Admin: marks one achieved (no chat line for others, toast for the player). */
     public boolean grant(Player player, String id) {
-        Optional<Achievement> a = def().achievement(id);
+        Optional<Achievement> a = Optional.ofNullable(index().byId.get(id));
         Optional<HarborPlayer> hp = engine.api.players().get(player.getUniqueId());
         if (a.isEmpty() || hp.isEmpty() || hp.get().get(COMPONENT).isDone(id)) {
             return false;
         }
-        complete(player, hp.get(), a.get(), a.get().objective().count());
+        complete(player, hp.get(), a.get(), false);
         return true;
     }
 
     /** Admin: removes one achievement and its progress. */
     public boolean revoke(Player player, String id) {
         Optional<HarborPlayer> found = engine.api.players().get(player.getUniqueId());
-        if (found.isEmpty() || def().achievement(id).isEmpty()) {
+        if (found.isEmpty() || !index().byId.containsKey(id)) {
             return false;
         }
         HarborPlayer hp = found.get();
         UUID uuid = hp.uuid();
         hp.set(COMPONENT, hp.get(COMPONENT).without(id));
-        engine.api.writeBehind().enqueue(queueKey(uuid, id), c -> {});
-        var _ = engine.api.database().asyncVoid(c -> AchievementRepository.delete(c, uuid, id));
+        engine.api
+                .writeBehind()
+                .enqueue(queueKey(uuid, id), c -> AchievementRepository.delete(c, uuid, id));
+        engine.api.players().saveSoon(uuid);
         unaward(player, AdvancementJson.path(id));
+        for (var group : index().related.getOrDefault(id, List.of())) {
+            if (hp.get(COMPONENT).isDone(group.id())
+                    && index().distinct(group.id(), hp.get(COMPONENT).done())
+                            < group.objective().count()) revoke(player, group.id());
+        }
         return true;
     }
 
     /** Achieved count and total (for the admin info line). */
     public Map.Entry<Integer, Integer> summary(Player player) {
-        int total = def().achievements().size();
+        int total = index().byId.size();
         int done =
                 engine.api
                         .players()
                         .get(player.getUniqueId())
-                        .map(hp -> hp.get(COMPONENT).done().size())
+                        .map(
+                                hp ->
+                                        (int)
+                                                hp.get(COMPONENT).done().stream()
+                                                        .filter(index().byId::containsKey)
+                                                        .count())
                         .orElse(0);
         return Map.entry(done, total);
     }
 
     public List<String> ids() {
-        return def().achievements().stream().map(Achievement::id).toList();
+        return List.copyOf(index().byId.keySet());
     }
 
     static String queueKey(UUID uuid, String id) {

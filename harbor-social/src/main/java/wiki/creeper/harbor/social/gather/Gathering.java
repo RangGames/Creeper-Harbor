@@ -473,6 +473,11 @@ public final class Gathering implements Listener {
         giveExtra(p, kind.rare, "gather.bonus");
     }
 
+    private void extraActivity(Player p, String reward) {
+        if (quests && GatherRules.VEGETABLES.contains(reward))
+            wiki.creeper.harbor.social.QuestActivities.signal(api, p, "vegetable/" + reward);
+    }
+
     private void giveExtra(Player p, String reward, String message) {
         ItemStack stack = item(reward);
         if (!p.getInventory().addItem(stack).isEmpty()) {
@@ -483,18 +488,20 @@ public final class Gathering implements Listener {
                                             p,
                                             mail.sendItem(
                                                     p.getUniqueId(), item(reward), "gather", null),
-                                            v ->
-                                                    ItemReceipt.show(
-                                                            api.messages(),
-                                                            p,
-                                                            "receipt.mail",
-                                                            api.messages()
-                                                                    .get("gather.loot." + reward),
-                                                            1)),
+                                            v -> {
+                                                extraActivity(p, reward);
+                                                ItemReceipt.show(
+                                                        api.messages(),
+                                                        p,
+                                                        "receipt.mail",
+                                                        api.messages().get("gather.loot." + reward),
+                                                        1);
+                                            }),
                             () -> {
                                 p.getWorld()
                                         .dropItemNaturally(p.getLocation(), item(reward))
                                         .setOwner(p.getUniqueId());
+                                extraActivity(p, reward);
                                 ItemReceipt.show(
                                         api.messages(),
                                         p,
@@ -502,11 +509,13 @@ public final class Gathering implements Listener {
                                         api.messages().get("gather.loot." + reward),
                                         1);
                             });
-        } else
+        } else {
+            extraActivity(p, reward);
             social.send(
                     p,
                     message,
                     net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component(
                             "name", api.messages().get("gather.loot." + reward)));
+        }
     }
 }

@@ -52,6 +52,11 @@ public record EconomyObjectives(QuestEngine engine, FirstVoyage guide) implement
             count(event.buyer(), "auction_buy", null, 1);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void listed(wiki.creeper.harbor.economy.api.event.AuctionListedEvent event) {
+        count(event.seller(), "activity", HarborId.parse("activity/list"), 1);
+    }
+
     private void count(
             UUID uuid,
             String type,

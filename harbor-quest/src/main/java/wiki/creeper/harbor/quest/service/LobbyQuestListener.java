@@ -147,6 +147,7 @@ public final class LobbyQuestListener implements Listener {
             return;
         }
         engine.invalidate(uuid);
+        services.achievements().refreshGauges(player);
         for (Map.Entry<QuestDef, QuestEntry> e : engine.open(found.get())) {
             QuestDef def = e.getKey();
             if (def.lobby()) {

@@ -9,9 +9,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.SeasonId;
 
-/** quest_achievement table (proposed). Called off the main thread only. */
+/** Shared quest_achievement table. Called off the main thread only. */
 public final class AchievementRepository {
 
     private AchievementRepository() {}
@@ -35,7 +36,18 @@ public final class AchievementRepository {
                 }
             }
         }
-        return new AchievementData(progress, done);
+        // The quest component only loads the current season and carried main quests.
+        Set<HarborId> history = new HashSet<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT DISTINCT quest_id FROM quest_progress WHERE uuid = ? AND season <> ? AND state = 'COMPLETED'")) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, season.value());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) HarborId.tryParse(rs.getString(1)).ifPresent(history::add);
+            }
+        }
+        return new AchievementData(progress, done, history);
     }
 
     /** Counted progress (write-behind). Never touches a row that is already done. */
@@ -53,18 +65,22 @@ public final class AchievementRepository {
         }
     }
 
-    /** Achieved (immediate write, idempotent: keeps the first time). */
-    public static void saveDone(Connection c, UUID uuid, String id, int value) throws SQLException {
+    /** Idempotent upsert. Backfilling many records must preserve their first completion times. */
+    public static void saveDone(Connection c, UUID uuid, Map<String, Integer> earned)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT INTO quest_achievement (uuid, achievement, progress, done_at)"
                                 + " VALUES (?, ?, ?, CURRENT_TIMESTAMP(3))"
                                 + " ON DUPLICATE KEY UPDATE progress = GREATEST(progress, VALUES(progress)),"
                                 + " done_at = COALESCE(done_at, VALUES(done_at))")) {
-            ps.setString(1, uuid.toString());
-            ps.setString(2, id);
-            ps.setInt(3, value);
-            ps.executeUpdate();
+            for (var entry : earned.entrySet()) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, entry.getKey());
+                ps.setInt(3, entry.getValue());
+                ps.addBatch();
+            }
+            ps.executeBatch();
         }
     }
 

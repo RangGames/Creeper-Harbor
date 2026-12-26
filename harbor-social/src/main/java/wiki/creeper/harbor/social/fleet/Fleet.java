@@ -627,6 +627,8 @@ public final class Fleet implements Listener {
         Crew m = view.crew();
         String cmd = a.cmd();
         if (cmd.isEmpty() || cmd.equals("정보")) {
+            if (m != null)
+                wiki.creeper.harbor.social.QuestActivities.signal(api, p, "activity/fleet");
             FleetViews.open(
                     p, m, a.rules(), setting("found_level", 15), setting("found_gold", 20000));
             return;
