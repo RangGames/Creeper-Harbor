@@ -13,6 +13,12 @@ dependencies:
       required: false
       join-classpath: true
 permissions:
+  harbor.social:
+    description: '/선단 · /길드 · /친구 · /인기 · /정보 · /톡 · /병편지'
+    default: true
+  harbor.party:
+    description: '/파티 파티 관리 (만들기 · 초대 · 수락 · 나가기 · 추방 · 해산 · 위임 · 역할)'
+    default: true
   harbor.economy.mail:
     description: '/우편함'
     default: true

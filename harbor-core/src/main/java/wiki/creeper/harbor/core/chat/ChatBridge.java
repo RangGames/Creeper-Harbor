@@ -54,6 +54,7 @@ public final class ChatBridge implements Listener {
     private final ChatHeads heads;
     private final ChatTagRegistry tags;
     private final Tasks tasks;
+    private final wiki.creeper.harbor.core.party.NetworkParties parties;
 
     public ChatBridge(
             InfraConfig infra,
@@ -64,7 +65,9 @@ public final class ChatBridge implements Listener {
             PlaceholderApiHook papi,
             ChatHeads heads,
             ChatTagRegistry tags,
-            Tasks tasks) {
+            Tasks tasks,
+            wiki.creeper.harbor.core.party.NetworkParties parties) {
+        this.parties = parties;
         this.infra = infra;
         this.redis = redis;
         this.bus = bus;
@@ -102,21 +105,27 @@ public final class ChatBridge implements Listener {
         if (!player.isOnline()) {
             return;
         }
-        String text = raw;
-        String channel = "global";
-        List<UUID> recipients = List.of();
-        // Party chat: messages starting with '!' go to party members only (proposed value). Without
-        // a party implementation (Boss) or a party, it is global chat
-        if (text.length() > 1 && text.startsWith(PARTY_PREFIX)) {
-            UUID sender = player.getUniqueId();
-            List<UUID> members =
-                    Harbor.api().parties().map(p -> p.membersOf(sender)).orElse(List.of(sender));
-            if (members.size() > 1) {
-                channel = "party";
-                recipients = List.copyOf(members);
-                text = text.substring(PARTY_PREFIX.length()).strip();
-            }
+        if (raw.startsWith(PARTY_PREFIX)) {
+            party(player, raw.substring(PARTY_PREFIX.length()).strip());
+            return;
         }
+        relay(player, raw, "global", List.of());
+    }
+
+    /** A private message must never fall back to public chat. */
+    public void party(Player player, String text) {
+        if (text.isBlank()) {
+            Harbor.api().messages().send(player, "boss.party.usage_chat");
+            return;
+        }
+        if (!player.hasPermission("harbor.party")) {
+            Harbor.api().messages().send(player, "boss.party.denied");
+            return;
+        }
+        parties.chat(player, members -> relay(player, text, "party", members));
+    }
+
+    private void relay(Player player, String text, String channel, List<UUID> recipients) {
         var _ =
                 bus.publishChecked(
                                 ProxyMessages.toProxy(ChatMessage.class),

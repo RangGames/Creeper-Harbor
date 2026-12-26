@@ -12,7 +12,7 @@
 - **서버를 옮겨도 그대로인 데이터:** 로비·본 서버·인스턴스가 같은 인벤토리·엔더 상자·PDC·경험치·체력·배고픔·효과를 쓴다.
 - **골드 잔액과 순위:** `/골드`, `/골드 순위`
 - **명령 도움말:** `/도움말`. `content/help.yml` 순서대로 보여 주고, 그 서버에 없거나 권한이 없는 명령은 감춘다. 줄을 누르면 실행하거나 입력창에 넣는다.
-- **서버 간 채팅:** 채팅은 프록시를 거쳐 모든 서버에 보인다. 줄 형식은 `messages_ko.yml`의 `chat.format`·`chat.party_format`으로 이 서버에서 그린다. PlaceholderAPI가 있으면 `%…%`도 쓸 수 있다. `!`로 시작하면 파티원에게만 간다 (Boss 파티). Redis가 끊기면 이 서버 안에서만 보인다.
+- **서버 간 채팅:** 채팅은 프록시를 거쳐 모든 서버에 보인다. 줄 형식은 `messages_ko.yml`의 `chat.format`·`chat.party_format`으로 이 서버에서 그린다. PlaceholderAPI가 있으면 `%…%`도 쓸 수 있다. `!`와 `/파티 채팅`은 현재 파티원에게만 보낸다. Redis 연결이 끊기면 일반 채팅은 해당 서버 안에만 표시한다. 파티 채팅은 전달을 중단하며 공개 채팅에 노출하지 않는다.
 - **채팅 머리:** 채팅 줄 `<head>`에 보낸 사람 얼굴 8×8(모자 겹침 포함)이 나온다 (OGminso/ChatHeadFont 방식).
   - `<head:12>` 크기(4~16 GUI 픽셀, 기본 `balance.yml` `chat.head_size`), `<head:이름>` 다른 사람 머리, `<head:이름:12>`. PlaceholderAPI가 있으면 `%harbor_head%`·`%harbor_head_12%`·`%harbor_head_이름%`·`%harbor_head_이름_12%` (값은 MiniMessage 문자열이라 MiniMessage를 읽는 플러그인에서 보인다).
   - 스킨은 그릴 때마다 지금 프로필의 스킨과 비교한다 (접속 뒤에 스킨을 바꾸는 SkinsRestorer 등도 반영). textures.minecraft.net에서만 받고, 얼굴은 Redis `harbor:skin_face:<스킨>`에 30일 캐시해 네트워크 전체가 한 번만 받는다. 다른 사람 머리는 마지막 접속 때 저장한 `harbor:skin:<이름>`으로 찾는다.
@@ -41,7 +41,9 @@
 | `RigService` · `RigInstance` | 디스플레이 리그 재생. `RigOptions.withHitboxEvents()`·`RigInstance.callBukkitEvents()`를 쓰면 히트박스 클릭·애니메이션 이벤트가 Bukkit 이벤트로도 나온다 (Skript용) |
 | `FurnitureService` | 가구·커스텀 블록. 아이템 외에 위치에 놓기(`place`·`placeAs`, 플레이어와 같은 공간·보호 검사), 찾기(`furnitureAt`·`placedOf`·`furnitureNear`·`furnitureIn` → `Placed`: ID·위치·놓은 사람·히트박스), 치우기(`remove`, 아이템 돌려받기·떨어뜨리기) |
 | `HarborSounds` | `sounds.yml` 표로 소리 재생 (팩이 없으면 바닐라 대체음) |
-| `MailService` · `PartyService` | 인터페이스만 Core에 있고 구현은 Economy(우편함)·Boss(파티). `PartyService`는 조회 외에 `create`·`invite`·`accept`·`leave`·`kick`·`disband`·`promote`·`setRole`(`/파티`와 같은 규칙·알림, 결과는 `Result`)도 있다 |
+| `MailService` | 우편 발송과 수령 |
+| `PartyService` · `PartyNetwork` | 모든 Core 서버의 파티 조회·변경, 초대와 원정 합류 결과. [파티와 선단](groups.md) 참조 |
+| `FleetService` · `FleetPort` | 선단 활동 기록과 부두 이동·갱신. 물리적인 이동은 World가 처리 |
 | `ExternalEvents` | 외부 연동 이벤트 발행 (아래 참고) |
 | `waypoints()` → `WaypointService` | 로케이터 바 웨이포인트. `set(보는 사람, 주인, 목표 목록)`으로 그 주인의 목표를 통째로 맞춘다. 목표마다 그 사람에게만 보이는 투명 표식 갑옷 거치대(`waypoint_transmit_range`)를 두고 색·모양은 `/waypoint modify`로 정한다 (Paper API 없음). `balance.yml` `waypoint` |
 | `database()` · `writeBehind()` · `bus()` · `locks()` · `redis()` | DB·지연 쓰기 큐·Redis 메시지 버스·분산 잠금 |

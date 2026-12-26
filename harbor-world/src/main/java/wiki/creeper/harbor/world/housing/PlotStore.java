@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.world.housing;
 
+import static wiki.creeper.harbor.core.api.FleetPort.CHANGED;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,7 +17,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.common.redis.Channel;
+import wiki.creeper.harbor.core.api.FleetPort.PlotChanged;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
 import wiki.creeper.harbor.world.api.PlotInfo;
@@ -38,15 +40,6 @@ final class PlotStore {
     private final Set<Long> loading = new HashSet<>();
     private java.util.function.Consumer<PlotState> changed = s -> {};
     private Runnable touched = () -> {};
-
-    /**
-     * Notice that plot settings changed (harbor:housing, proposed). Other servers keep holding
-     * their loaded plots, so a receiving server re-reads that plot from the DB (on drop it unloads
-     * it from the cache and re-reads it on the next lookup).
-     */
-    public record PlotChanged(long plotId, boolean drop) {}
-
-    static final Channel<PlotChanged> CHANGED = new Channel<>("harbor:housing", PlotChanged.class);
 
     PlotStore(WorldKit kit, Function<UUID, CompletableFuture<Integer>> bestTier) {
         this.kit = kit;

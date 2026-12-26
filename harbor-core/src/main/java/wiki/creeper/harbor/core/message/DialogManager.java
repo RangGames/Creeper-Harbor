@@ -28,9 +28,44 @@ public final class DialogManager implements Dialogs {
             ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build();
 
     private final Tasks tasks;
+    private final boolean buffered;
+    private final java.util.Map<UUID, Dialog> pending;
 
     public DialogManager(Tasks tasks) {
         this.tasks = tasks;
+        buffered = false;
+        pending = new java.util.HashMap<>();
+    }
+
+    private DialogManager(DialogManager parent) {
+        tasks = parent.tasks;
+        buffered = true;
+        pending = parent.pending;
+        frozen = id -> parent.frozen.test(id);
+    }
+
+    @Override
+    public Dialogs afterRegistration() {
+        return buffered ? this : new DialogManager(this);
+    }
+
+    private void show(Player player, Dialog dialog) {
+        UUID id = player.getUniqueId();
+        if (!buffered) {
+            pending.remove(id);
+            player.showDialog(dialog);
+            return;
+        }
+        // Paper enqueues new custom callbacks until its next tick. A local client can
+        // otherwise answer a freshly opened command prompt before the callback is active.
+        pending.put(id, dialog);
+        var _ =
+                tasks.later(
+                        1,
+                        () -> {
+                            if (!pending.remove(id, dialog)) return;
+                            if (player.isOnline() && !frozen.test(id)) player.showDialog(dialog);
+                        });
     }
 
     private volatile Predicate<UUID> frozen = uuid -> false;
@@ -65,7 +100,7 @@ public final class DialogManager implements Dialogs {
                 Dialog.create(
                         factory ->
                                 factory.empty().base(base(title, body)).type(DialogType.notice()));
-        player.showDialog(dialog);
+        show(player, dialog);
     }
 
     @Override
@@ -87,7 +122,7 @@ public final class DialogManager implements Dialogs {
                                 factory.empty()
                                         .base(base(title, body))
                                         .type(DialogType.notice(ok)));
-        player.showDialog(dialog);
+        show(player, dialog);
     }
 
     @Override
@@ -120,7 +155,7 @@ public final class DialogManager implements Dialogs {
                                 factory.empty()
                                         .base(base(title, body))
                                         .type(DialogType.confirmation(yesButton, noButton)));
-        player.showDialog(dialog);
+        show(player, dialog);
     }
 
     @Override
@@ -167,7 +202,7 @@ public final class DialogManager implements Dialogs {
                                                 DialogType.multiAction(buttons)
                                                         .columns(columns)
                                                         .build()));
-        player.showDialog(dialog);
+        show(player, dialog);
     }
 
     @Override
@@ -218,7 +253,7 @@ public final class DialogManager implements Dialogs {
                                                         .inputs(List.of(text.build()))
                                                         .build())
                                         .type(DialogType.confirmation(ok, no)));
-        player.showDialog(dialog);
+        show(player, dialog);
     }
 
     private static final String INPUT_KEY = "value";

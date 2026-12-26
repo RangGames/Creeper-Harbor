@@ -141,6 +141,11 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
         return landings;
     }
 
+    /** Include the gap between unanimous consent and the slot offer. */
+    public boolean preparing(UUID player) {
+        return transferring(player) || admissions.awaiting(player);
+    }
+
     @Override
     public boolean transferring(UUID player) {
         return exit.pending(player)

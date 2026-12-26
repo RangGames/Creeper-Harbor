@@ -9,7 +9,7 @@
 | 모듈 | 플랫폼 | 역할 | 문서 |
 |---|---|---|---|
 | Harbor-Common | (라이브러리) | 순수 Java 공용 코드. DB·원장·Redis·세션 잠금·콘텐츠 로더. Core·Proxy jar 안에 들어간다 | [core.md](core.md) |
-| Harbor-Core | Purpur | 공통 플러그인. 콘텐츠·플레이어 데이터·재화·아이템·보정자·문구·인벤토리 동기화·리그·가구·리소스팩·`/harbor` | [core.md](core.md) |
+| Harbor-Core | Purpur | 공통 플러그인. 콘텐츠·플레이어 데이터·재화·아이템·보정자·문구·인벤토리 동기화·리그·가구·리소스팩·[파티와 선단](groups.md)·`/harbor` | [core.md](core.md) |
 | Harbor-Proxy | Velocity | 접속 진입점. 대기열·서버 이동·점검·제재·서버 간 채팅 | [proxy.md](proxy.md) |
 | Harbor-Jobs | Purpur | 직업 단계·계열·레벨·스킬 트리·캡스톤 | [jobs.md](jobs.md) |
 | Harbor-Fishing | Purpur | 캐스팅 판정·미니게임·크기·품질·통발·요리 버프·매크로 방지 | [fishing.md](fishing.md) |
@@ -18,7 +18,7 @@
 | Harbor-Quest | Purpur | 퀘스트·어부 길드 의뢰 게시판·항구 연대기·서버 진행도 | [quest.md](quest.md) |
 | Harbor-Economy | Purpur | NPC 상점·판매·경매·시세·제작·수리·우편함 | [economy.md](economy.md) |
 | Harbor-World | Purpur | 지역·해도·환경 디버프·선박·탈것·물고기 떼·보물 지도·해상 이벤트·하우징 | [world.md](world.md) |
-| Harbor-Boss | Purpur | 보스전·파티·기여도·월드 보스·레이드 인스턴스 | [boss.md](boss.md) |
+| Harbor-Boss | Purpur | 보스전·파티 전투 역할·기여도·월드 보스·레이드 인스턴스 | [boss.md](boss.md) |
 | Harbor-Season | Purpur | 시즌 시계·주간 제한·칭호·랭킹·명예의 전당·시즌 전환 | [season.md](season.md) |
 | Harbor-Shop | Purpur | 진주(유료 재화)·코스메틱·시즌 패스·보물함·후원 등급·Tebex 결제 수신 | [shop.md](shop.md) |
 | Harbor-Wildlife | Purpur | 바다를 헤엄치는 야생 물고기 (보이는 연출만, 낚시 판정에는 영향 없음) | [wildlife.md](wildlife.md) |

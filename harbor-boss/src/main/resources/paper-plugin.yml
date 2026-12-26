@@ -26,9 +26,6 @@ dependencies:
       required: false
       join-classpath: true
 permissions:
-  harbor.party:
-    description: '/파티 파티 관리 (만들기 · 초대 · 수락 · 나가기 · 추방 · 해산 · 위임 · 역할)'
-    default: true
   harbor.boss:
     description: '/보스 정보 · 기록 · 보상 · 입장 · 역할'
     default: true

@@ -208,7 +208,7 @@ public final class CommandRelay implements Listener {
     public void fromLobbyToFleet(Player player, String line) {
         if (infra.role() != ServerRole.LOBBY
                 || !player.hasPermission("harbor.social")
-                || !line.startsWith("선단 ")
+                || !fleetTravel(line)
                 || line.length() > MAX_LINE
                 || line.chars().anyMatch(Character::isISOControl)
                 || !balance.get().bool("command_relay.enabled", true)) {
@@ -222,7 +222,7 @@ public final class CommandRelay implements Listener {
         if (!player.isOnline()) {
             return;
         }
-        if (!(target == ServerRole.MAIN && line.equals("부두 이동"))
+        if (!(target == ServerRole.MAIN && (line.equals("부두 이동") || fleetTravel(line)))
                 && !directory.knows(label, target, balance.get())) {
             messages.send(player, "relay.unknown");
             return;
@@ -308,7 +308,11 @@ public final class CommandRelay implements Listener {
             return;
         }
         String line = pending.line();
-        long delay = Math.max(1, balance.get().integer("command_relay.run_delay_ticks", 40));
+        // Fleet travel waits for actual client readiness via TransferWindow below.
+        long delay =
+                fleetTravel(line)
+                        ? 1
+                        : Math.max(1, balance.get().integer("command_relay.run_delay_ticks", 40));
         var _ =
                 tasks.later(
                         delay,

@@ -10,6 +10,10 @@ import org.bukkit.entity.Player;
  * interface; if the API changes, only Core needs fixing.
  */
 public interface Dialogs {
+    /** For fast command dialogs, show the screen after Paper activates its button callbacks. */
+    default Dialogs afterRegistration() {
+        return this;
+    }
 
     /** Notice screen (a single confirm button). */
     void notice(Player player, Component title, List<Component> body);

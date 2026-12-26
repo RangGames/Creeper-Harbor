@@ -55,6 +55,10 @@ record RaidAdmissions(
         if (p != null) api.messages().send(p, key);
     }
 
+    boolean awaiting(UUID player) {
+        return outgoing.values().stream().anyMatch(request -> request.party().contains(player));
+    }
+
     void second(long tick) {
         outgoing.entrySet()
                 .removeIf(

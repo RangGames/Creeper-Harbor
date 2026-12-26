@@ -5,10 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Parties (docs 20 0.2). Parties are owned by Boss. Only the interface lives in Core and Boss
- * registers the implementation, so Jobs (capstone, banquet cooking), built before Boss, and Proxy
- * party chat can use it. If there is no implementation (if {@link HarborApi#parties()} is empty),
- * everyone is treated as solo. Main thread only.
+ * Network parties, available on all Core backends. Synchronous changes validate locally and queue a
+ * request. Use {@link PartyNetwork} for confirmed admissions. Main thread only.
  */
 public interface PartyService {
 

@@ -74,10 +74,8 @@ public final class HarborSocialPlugin extends HarborModule {
         FriendStore friendStore = new FriendStore(api.database());
         FriendService friends = new FriendService(social, friendStore);
         ctx.playerComponent(Activity.DATA);
-        var fleet = new wiki.creeper.harbor.social.fleet.Fleet(ctx, social);
-        getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS, event -> fleet.register(event.registrar()));
+        var fleet = api.service(wiki.creeper.harbor.core.api.FleetService.class).orElseThrow();
+        wiki.creeper.harbor.social.fleet.FleetEvents.register(ctx, fleet);
         if (Bukkit.getPluginManager().isPluginEnabled("Harbor-World")) {
             Gathering service = new Gathering(ctx, social, friends, fleet);
             gathering = service;

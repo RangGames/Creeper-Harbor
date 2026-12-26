@@ -218,52 +218,9 @@ public final class HousingManager implements HousingService, Listener {
     public FleetWriter fleetWriter() {
         int cell = kit.balance().housingCell();
         int y = kit.balance().housingFloorY() + 1;
-        return (c, owner, name, size, policy, crew) -> {
-            if (size > cell - 2 || size < 32) throw new java.sql.SQLException("Fleet cell size");
-            long id =
-                    HousingRepository.create(
-                            c,
-                            owner,
-                            size,
-                            n -> {
-                                var bounds = PlotGrid.bounds(PlotGrid.cell(n), cell, size);
-                                return new double[] {
-                                    bounds.centerX() + 0.5, y, bounds.centerZ() + 12.5, 180
-                                };
-                            });
-            try (var ps =
-                    c.prepareStatement(
-                            "UPDATE housing_plot SET theme='fisher', size=GREATEST(size,?) WHERE plot_id=? AND owner=? AND theme IN ('default','fisher')")) {
-                ps.setInt(1, size);
-                ps.setLong(2, id);
-                ps.setObject(3, owner);
-                ps.executeUpdate();
-            }
-            HousingRepository.updatePolicy(c, id, policy);
-            try (var ps =
-                    c.prepareStatement(
-                            "INSERT INTO housing_profile(plot_id,name) VALUES (?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)")) {
-                ps.setLong(1, id);
-                ps.setString(2, name + " 선단 부두");
-                ps.executeUpdate();
-            }
-            try (var ps = c.prepareStatement("DELETE FROM housing_member WHERE plot_id=?")) {
-                ps.setLong(1, id);
-                ps.executeUpdate();
-            }
-            try (var ps =
-                    c.prepareStatement(
-                            "INSERT INTO housing_member(plot_id,uuid,role) VALUES(?,?,?)")) {
-                for (var entry : crew.entrySet()) {
-                    ps.setLong(1, id);
-                    ps.setObject(2, entry.getKey());
-                    ps.setString(3, entry.getValue() ? "CREW" : "GUEST");
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            return id;
-        };
+        return (c, owner, name, size, policy, crew) ->
+                wiki.creeper.harbor.core.api.PlotAllocation.fleet(
+                        c, owner, name, size, policy.name(), crew, cell, y);
     }
 
     @Override

@@ -523,7 +523,25 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         chatTags,
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
-        pm.registerEvents(
+        var groups = new wiki.creeper.harbor.core.group.NetworkRoster(api, tasks);
+        pm.registerEvents(groups, this);
+        pm.registerEvents(new wiki.creeper.harbor.core.group.GroupButtons(api, tasks), this);
+        var requests = new wiki.creeper.harbor.core.group.GroupQueue(api, tasks, log);
+        var networkParties =
+                new wiki.creeper.harbor.core.party.NetworkParties(
+                        api, tasks, groups, requests, log);
+        pm.registerEvents(networkParties, this);
+        services.register(
+                wiki.creeper.harbor.core.api.PartyService.class,
+                networkParties,
+                this,
+                org.bukkit.plugin.ServicePriority.Normal);
+        services.register(
+                wiki.creeper.harbor.core.api.PartyNetwork.class,
+                networkParties,
+                this,
+                org.bukkit.plugin.ServicePriority.Normal);
+        var chat =
                 new ChatBridge(
                         infra,
                         r,
@@ -533,8 +551,19 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         new PlaceholderApiHook(log),
                         chatHeads,
                         chatTags,
-                        tasks),
-                this);
+                        tasks,
+                        networkParties);
+        pm.registerEvents(chat, this);
+        var groupCommands = networkParties.commands(chat::party);
+        var fleets =
+                new wiki.creeper.harbor.core.fleet.Fleet(
+                        api, tasks, log, groups, requests, networkParties);
+        services.register(
+                wiki.creeper.harbor.core.api.FleetService.class,
+                fleets,
+                this,
+                org.bukkit.plugin.ServicePriority.Normal);
+        pm.registerEvents(fleets, this);
         pm.registerEvents(this, this);
         PackManager packManager =
                 new PackManager(infra, harborDir, content::snapshot, r, messageBus, tasks, log);
@@ -593,6 +622,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             HarborGuide.register(event.registrar(), this, infra.role());
                             gold.register(event.registrar());
                             mail.registerCommands(event.registrar());
+                            groupCommands.register(event.registrar(), tasks.main());
+                            fleets.register(event.registrar());
                             fxSettings.register(event.registrar());
                         });
 

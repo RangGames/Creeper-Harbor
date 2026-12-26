@@ -527,7 +527,6 @@ public final class EncounterManager implements BossService {
             decks.tick(tick);
         }
         if (tick % 1200 == 0) {
-            parties.purgeInvites(System.currentTimeMillis());
             starter.purgeCooldowns(tick);
         }
     }

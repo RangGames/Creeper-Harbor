@@ -15,6 +15,9 @@ dependencies {
     compileOnly(libs.placeholderapi)
     testImplementation(libs.snakeyaml)
     testImplementation(libs.gson)
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
 }
 
 // External libraries are not bundled; the PluginLoader downloads them from Maven at startup.

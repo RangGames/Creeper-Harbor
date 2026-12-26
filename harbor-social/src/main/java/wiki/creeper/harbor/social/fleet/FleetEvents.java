@@ -1,16 +1,33 @@
 package wiki.creeper.harbor.social.fleet;
 
 import org.bukkit.event.*;
-import wiki.creeper.harbor.boss.api.event.BossEncounterEndEvent;
 import wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent;
+import wiki.creeper.harbor.core.api.FleetService;
+import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.economy.api.event.ItemCraftedEvent;
 import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 
-final class FleetEvents {
+public final class FleetEvents {
     private FleetEvents() {}
 
-    record Fishing(Fleet fleet) implements Listener {
+    public static void register(ModuleContext ctx, FleetService fleet) {
+        ctx.listen(new Menu(ctx.api()));
+        var plugins = org.bukkit.Bukkit.getPluginManager();
+        if (plugins.isPluginEnabled("Harbor-Fishing")) ctx.listen(new Fishing(fleet));
+        if (plugins.isPluginEnabled("Harbor-Economy")) ctx.listen(new Cooking(fleet));
+        if (plugins.isPluginEnabled("Harbor-Collection")) ctx.listen(new Collection(fleet));
+    }
+
+    record Menu(wiki.creeper.harbor.core.api.HarborApi api) implements Listener {
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void opened(wiki.creeper.harbor.core.api.event.FleetMenuOpenedEvent event) {
+            wiki.creeper.harbor.social.QuestActivities.signal(
+                    api, event.getPlayer(), "activity/fleet");
+        }
+    }
+
+    record Fishing(FleetService fleet) implements Listener {
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void caught(FishCaughtEvent e) {
             if (e.source() == CatchSource.ROD && !e.released() && !e.capped())
@@ -18,12 +35,12 @@ final class FleetEvents {
                         e.getPlayer().getUniqueId(),
                         "낚시",
                         1,
-                        new FleetPlay.Catch(
+                        new FleetService.Catch(
                                 e.fish().id().toString(), e.fish().name(), e.item().sizeCm()));
         }
     }
 
-    record Cooking(Fleet fleet) implements Listener {
+    record Cooking(FleetService fleet) implements Listener {
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void cook(ItemCraftedEvent e) {
             if (e.result().id().path().startsWith("item/food/"))
@@ -31,14 +48,7 @@ final class FleetEvents {
         }
     }
 
-    record Boss(Fleet fleet) implements Listener {
-        @EventHandler(priority = EventPriority.MONITOR)
-        public void clear(BossEncounterEndEvent e) {
-            if (e.cleared()) e.participants().forEach(u -> fleet.earn(u, "토벌", 1));
-        }
-    }
-
-    record Collection(Fleet fleet) implements Listener {
+    record Collection(FleetService fleet) implements Listener {
         @EventHandler(priority = EventPriority.MONITOR)
         public void collect(CollectionRegisteredEvent e) {
             fleet.earn(e.player(), "수집", 1);

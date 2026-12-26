@@ -28,35 +28,9 @@ public final class PlotGrid {
         }
     }
 
-    /** The n-th cell (0 = origin, then a counter-clockwise spiral starting to the right). */
     public static Cell cell(long n) {
-        if (n < 0) {
-            throw new IllegalArgumentException("플롯 번호는 0 이상입니다: " + n);
-        }
-        if (n == 0) {
-            return new Cell(0, 0);
-        }
-        // Ring k: 8k cells, starting index (2k-1)^2
-        long k = (long) Math.ceil((Math.sqrt((double) (n + 1)) - 1) / 2);
-        long side = 2 * k;
-        long start = (2 * k - 1) * (2 * k - 1);
-        long t = n - start;
-        long x;
-        long z;
-        if (t < side) { // Right side, bottom to top
-            x = k;
-            z = -k + 1 + t;
-        } else if (t < 2 * side) { // Top side, right to left
-            x = k - 1 - (t - side);
-            z = k;
-        } else if (t < 3 * side) { // Left side, top to bottom
-            x = -k;
-            z = k - 1 - (t - 2 * side);
-        } else { // Bottom side, left to right
-            x = -k + 1 + (t - 3 * side);
-            z = -k;
-        }
-        return new Cell((int) x, (int) z);
+        var cell = wiki.creeper.harbor.core.api.PlotAllocation.cell(n);
+        return new Cell(cell.x(), cell.z());
     }
 
     /** Cell → plot index (inverse of {@link #cell}). */

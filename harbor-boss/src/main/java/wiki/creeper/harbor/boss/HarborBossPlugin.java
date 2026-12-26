@@ -9,7 +9,6 @@ import wiki.creeper.harbor.boss.api.BossRecordService;
 import wiki.creeper.harbor.boss.api.BossService;
 import wiki.creeper.harbor.boss.api.WorldBossService;
 import wiki.creeper.harbor.boss.command.BossCommands;
-import wiki.creeper.harbor.boss.command.PartyCommands;
 import wiki.creeper.harbor.boss.content.BossContent;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.data.BossRecords;
@@ -18,17 +17,14 @@ import wiki.creeper.harbor.boss.dungeon.DungeonListener;
 import wiki.creeper.harbor.boss.dungeon.DungeonManager;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
-import wiki.creeper.harbor.boss.party.PartyActions;
 import wiki.creeper.harbor.boss.party.PartyManager;
 import wiki.creeper.harbor.boss.party.PartyReady;
-import wiki.creeper.harbor.boss.party.PartySync;
-import wiki.creeper.harbor.boss.party.PartyWaypoints;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
-import wiki.creeper.harbor.core.api.PartyService;
+import wiki.creeper.harbor.core.api.PartyNetwork;
 import wiki.creeper.harbor.fishing.api.FishingService;
 import wiki.creeper.harbor.npc.api.DialogService;
 import wiki.creeper.harbor.npc.api.NpcService;
@@ -36,8 +32,8 @@ import wiki.creeper.harbor.npc.api.NpcService;
 /**
  * Harbor-Boss (docs 20 chapter 10): boss definitions, encounter lifecycle, arenas (field, instance,
  * world), boss rigs and part hit detection, pattern telegraphs, phase state machine, final
- * tug-of-war QTE, parties (Core PartyService implementation), contribution, loot, fastest records,
- * world bosses, raid instances.
+ * tug-of-war QTE, party combat hooks, contribution, loot, fastest records, world bosses, raid
+ * instances.
  */
 public final class HarborBossPlugin extends HarborModule {
 
@@ -66,8 +62,10 @@ public final class HarborBossPlugin extends HarborModule {
         EncounterManager[] holder = new EncounterManager[1];
         PartyReady votes = new PartyReady(api, ctx.tasks());
         ctx.listen(votes);
+        var network = api.service(PartyNetwork.class).orElseThrow();
         PartyManager parties =
                 new PartyManager(
+                        network,
                         uuid ->
                                 holder[0] != null
                                         && (votes.pending(uuid)
@@ -83,7 +81,12 @@ public final class HarborBossPlugin extends HarborModule {
                 new InstanceManager(api, ctx.tasks(), getSLF4JLogger(), mgr, parties, votes);
         mgr.setWorldHooks(worldBoss);
         mgr.setInstanceHooks(instances);
+        network.combatGuard(id -> parties.busy(id) || instances.preparing(id));
         ctx.listen(mgr.listener());
+        ctx.listen(
+                new FleetRaidCredit(
+                        api.service(wiki.creeper.harbor.core.api.FleetService.class)
+                                .orElseThrow()));
         ctx.listen(instances);
         ctx.listen(instances.guard());
         ctx.listen(worldBoss);
@@ -112,33 +115,11 @@ public final class HarborBossPlugin extends HarborModule {
 
         BossRecords records = new BossRecords(api.database(), ctx.tasks().main());
         var services = getServer().getServicesManager();
-        // Parties shared by all Boss servers over Redis (proposed, docs/boss.md)
-        PartySync partySync =
-                new PartySync(
-                        api,
-                        ctx.tasks(),
-                        getSLF4JLogger(),
-                        parties,
-                        () -> mgr.balance().slotHoldTicks());
-        partySync.start();
-        ctx.listen(partySync);
-        PartyActions partyActions = new PartyActions(api, parties, partySync);
-        services.register(PartyService.class, partyActions, this, ServicePriority.Normal);
-        new PartyWaypoints(api, ctx.tasks(), parties).start();
         services.register(BossService.class, mgr, this, ServicePriority.Normal);
         services.register(BossRecordService.class, records, this, ServicePriority.Normal);
         services.register(WorldBossService.class, worldBoss, this, ServicePriority.Normal);
 
         BossCommands commands = new BossCommands(api, mgr, records, worldBoss, instances);
-        PartyCommands partyCommands = new PartyCommands(api, parties, partyActions, partySync);
-        var departures =
-                new wiki.creeper.harbor.boss.party.Departures(
-                        api,
-                        ctx.tasks(),
-                        partyActions,
-                        id -> mgr.inEncounter(id) || dungeon.inDungeon(id));
-        if (api.infra().role() == wiki.creeper.harbor.common.config.ServerRole.MAIN)
-            ctx.listen(departures);
         ctx.adminCommand(commands.adminCommand());
         DungeonCommands dungeonCommands = new DungeonCommands(dungeon);
         ctx.listen(dungeonCommands.guideListener());
@@ -148,10 +129,6 @@ public final class HarborBossPlugin extends HarborModule {
                         LifecycleEvents.COMMANDS,
                         event -> {
                             commands.registerPlayerCommands(event.registrar());
-                            partyCommands.register(event.registrar());
-                            if (api.infra().role()
-                                    == wiki.creeper.harbor.common.config.ServerRole.MAIN)
-                                departures.register(event.registrar());
                             new wiki.creeper.harbor.boss.encounter.FieldNotes(api, mgr)
                                     .register(event.registrar());
                             dungeonCommands.registerPlayerCommands(event.registrar());
@@ -222,6 +199,8 @@ public final class HarborBossPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        PartyNetwork network = getServer().getServicesManager().load(PartyNetwork.class);
+        if (network != null) network.combatGuard(id -> false);
         DungeonManager d = dungeons;
         if (d != null) {
             d.shutdown();

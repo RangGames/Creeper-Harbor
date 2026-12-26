@@ -105,7 +105,7 @@ public interface HarborApi {
         return service(MailService.class);
     }
 
-    /** Parties (implemented by Boss). If absent, everyone is solo. */
+    /** Network parties (Core). If absent, everyone is solo. */
     default Optional<PartyService> parties() {
         return service(PartyService.class);
     }

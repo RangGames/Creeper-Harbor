@@ -285,6 +285,23 @@ public final class HarborWorldPlugin extends HarborModule {
                 decor::openSouvenirs,
                 this,
                 ServicePriority.Normal);
+        sm.register(
+                wiki.creeper.harbor.core.api.FleetPort.class,
+                new wiki.creeper.harbor.core.api.FleetPort() {
+                    @Override
+                    public java.util.concurrent.CompletableFuture<Boolean> visit(
+                            org.bukkit.entity.Player p, java.util.UUID id) {
+                        return housing.visit(p, id, false)
+                                .thenApply(result -> result != HousingService.VisitResult.NO_PLOT);
+                    }
+
+                    @Override
+                    public void refresh(long plot) {
+                        housing.refreshFleet(plot);
+                    }
+                },
+                this,
+                ServicePriority.Normal);
         sm.register(RideService.class, ride, this, ServicePriority.Normal);
 
         if (npc) {

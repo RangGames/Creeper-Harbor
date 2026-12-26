@@ -135,47 +135,10 @@ public final class HousingRepository {
                         builders));
     }
 
-    /**
-     * New plot: inserts at the next spiral index. On a collision with another server (unique
-     * violation), bumps the index and retries.
-     *
-     * @param spawn function returning (block x, y, z, yaw) (cell index → entry point)
-     */
     public static long create(
             Connection c, UUID owner, int size, java.util.function.LongFunction<double[]> spawn)
             throws SQLException {
-        long next;
-        try (PreparedStatement ps =
-                c.prepareStatement("SELECT COALESCE(MAX(plot_id) + 1, 0) FROM housing_plot")) {
-            try (ResultSet rs = ps.executeQuery()) {
-                next = rs.next() ? rs.getLong(1) : 0;
-            }
-        }
-        for (int attempt = 0; attempt < 8; attempt++, next++) {
-            PlotGrid.Cell cell = PlotGrid.cell(next);
-            double[] s = spawn.apply(next);
-            try (PreparedStatement ps =
-                    c.prepareStatement(
-                            "INSERT IGNORE INTO housing_plot (plot_id, owner, size, grid_x, grid_z, spawn_x, spawn_y, spawn_z, spawn_yaw) "
-                                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setLong(1, next);
-                ps.setObject(2, owner);
-                ps.setInt(3, size);
-                ps.setInt(4, cell.x());
-                ps.setInt(5, cell.z());
-                ps.setDouble(6, s[0]);
-                ps.setDouble(7, s[1]);
-                ps.setDouble(8, s[2]);
-                ps.setFloat(9, (float) s[3]);
-                if (ps.executeUpdate() > 0) {
-                    return next;
-                }
-            }
-            if (byOwner(c, owner).isPresent()) {
-                return byOwner(c, owner).orElseThrow().plotId();
-            }
-        }
-        throw new SQLException("빈 플롯 번호를 찾지 못했습니다");
+        return wiki.creeper.harbor.core.api.PlotAllocation.create(c, owner, size, spawn);
     }
 
     public static void updateSize(Connection c, long plotId, int size) throws SQLException {

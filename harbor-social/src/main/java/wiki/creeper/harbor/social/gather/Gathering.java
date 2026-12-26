@@ -51,7 +51,7 @@ public final class Gathering implements Listener {
     private final java.util.Set<UUID> islandHarvests = new java.util.HashSet<>();
     private final Map<UUID, Harvest> pending = new HashMap<>();
     private final Social social;
-    private final wiki.creeper.harbor.social.fleet.Fleet fleet;
+    private final wiki.creeper.harbor.core.api.FleetService fleet;
     private final HarborApi api;
     private final FriendService friends;
     private final boolean quests;
@@ -68,7 +68,7 @@ public final class Gathering implements Listener {
             ModuleContext ctx,
             Social social,
             FriendService friends,
-            wiki.creeper.harbor.social.fleet.Fleet fleet) {
+            wiki.creeper.harbor.core.api.FleetService fleet) {
         this.fleet = fleet;
         plugin = ctx.plugin();
         this.social = social;

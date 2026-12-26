@@ -1,0 +1,15 @@
+package wiki.creeper.harbor.core.api;
+
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** Report actual activities on the server that owns them, including instanced boss clears. */
+public interface FleetService {
+    record Catch(String species, String label, double cm) {}
+
+    void earn(UUID player, String task, int amount, @Nullable Catch fish);
+
+    default void earn(UUID player, String task, int amount) {
+        earn(player, task, amount, null);
+    }
+}

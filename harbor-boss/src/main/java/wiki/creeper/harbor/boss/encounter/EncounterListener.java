@@ -291,7 +291,7 @@ public final class EncounterListener implements Listener {
                 hooks.quit(uuid, e.id);
             }
         }
-        // Leaving the party after a quit is handled by PartySync (only when the player left the
+        // Leaving the party after a quit is handled by Core (only when the player left the
         // whole network, so moving to another server keeps the party)
     }
 
