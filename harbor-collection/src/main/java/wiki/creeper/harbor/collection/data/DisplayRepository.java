@@ -77,6 +77,14 @@ public final class DisplayRepository {
         }
     }
 
+    /** Called inside the transaction that retires or reassigns this plot. */
+    public static void clearPlot(Connection c, long plotId) throws SQLException {
+        try (var ps = c.prepareStatement("DELETE FROM housing_display WHERE plot_id=?")) {
+            ps.setLong(1, plotId);
+            ps.executeUpdate();
+        }
+    }
+
     public static boolean delete(Connection c, long plotId, int slot) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement("DELETE FROM housing_display WHERE plot_id = ? AND slot = ?")) {

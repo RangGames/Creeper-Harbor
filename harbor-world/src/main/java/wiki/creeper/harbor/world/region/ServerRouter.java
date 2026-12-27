@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.lettuce.core.SetArgs;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -96,15 +97,7 @@ public final class ServerRouter implements Listener {
         if (reason.equals("housing")
                 && destination != null
                 && destination.equals(player.getWorld())) {
-            var _ =
-                    player.teleportAsync(
-                                    new Location(destination, to.x(), to.y(), to.z(), to.yaw(), 0),
-                                    PlayerTeleportEvent.TeleportCause.PLUGIN)
-                            .whenCompleteAsync(
-                                    (ok, error) ->
-                                            done.accept(error == null && Boolean.TRUE.equals(ok)),
-                                    kit.tasks().main());
-            return true;
+            return localMove(player, destination, to, reason, done, false);
         }
         boolean local = destination != null;
         if (!local
@@ -133,6 +126,39 @@ public final class ServerRouter implements Listener {
         return true;
     }
 
+    private boolean localMove(
+            Player player,
+            World world,
+            Destination to,
+            String reason,
+            java.util.function.Consumer<Boolean> done,
+            boolean reveal) {
+        Location target = new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0);
+        boolean dock = reason.equals("housing");
+        CompletableFuture<Boolean> ready =
+                dock ? prepareDock.apply(player, target) : CompletableFuture.completedFuture(true);
+        var _ =
+                ready.thenCompose(
+                                allowed -> {
+                                    if (!allowed || !player.isOnline())
+                                        return CompletableFuture.completedFuture(false);
+                                    return player.teleportAsync(
+                                            target, PlayerTeleportEvent.TeleportCause.PLUGIN);
+                                })
+                        .whenCompleteAsync(
+                                (ok, error) -> {
+                                    boolean moved = error == null && Boolean.TRUE.equals(ok);
+                                    if (!moved && dock && player.isOnline())
+                                        kit.send(player, "world.route.failed");
+                                    if (error != null)
+                                        kit.log().warn("Local arrival failed", error);
+                                    done.accept(moved);
+                                    if (reveal) curtain().reveal(player);
+                                },
+                                kit.tasks().main());
+        return !ready.isCompletedExceptionally() && ready.getNow(true);
+    }
+
     private void move(
             Player player,
             Destination to,
@@ -141,16 +167,7 @@ public final class ServerRouter implements Listener {
             java.util.function.Consumer<Boolean> done) {
         World world = kit.bukkitWorld(to.world());
         if (world != null) {
-            var _ =
-                    player.teleportAsync(
-                                    new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0),
-                                    PlayerTeleportEvent.TeleportCause.PLUGIN)
-                            .whenCompleteAsync(
-                                    (ok, error) -> {
-                                        done.accept(error == null && Boolean.TRUE.equals(ok));
-                                        curtain().reveal(player);
-                                    },
-                                    kit.tasks().main());
+            localMove(player, world, to, reason, done, true);
             return;
         }
         if (server == null) {

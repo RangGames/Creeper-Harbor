@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.social.fleet;
 
 import org.bukkit.event.*;
+import wiki.creeper.harbor.collection.api.CollectionScope;
 import wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent;
 import wiki.creeper.harbor.core.api.FleetService;
 import wiki.creeper.harbor.core.api.ModuleContext;
@@ -51,7 +52,9 @@ public final class FleetEvents {
     record Collection(FleetService fleet) implements Listener {
         @EventHandler(priority = EventPriority.MONITOR)
         public void collect(CollectionRegisteredEvent e) {
-            fleet.earn(e.player(), "수집", 1);
+            // A first-ever catch registers TOTAL and SEASON together. Only the latter
+            // represents a new entry for this season, including returning collectors.
+            if (e.scope() == CollectionScope.SEASON) fleet.earn(e.player(), "수집", 1);
         }
     }
 }

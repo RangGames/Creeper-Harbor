@@ -81,47 +81,63 @@ final class PlotActions {
         if (s == null) {
             return;
         }
-        var _ = applyPolicy(s, policy);
-        presence.refresh(s);
-        kit.send(
-                player,
-                "world.housing.policy_set",
-                Placeholder.unparsed("policy", plain("world.housing.policy." + policy.key())));
+        var _ =
+                applyPolicy(s, policy)
+                        .whenCompleteAsync(
+                                (ignored, error) -> {
+                                    if (error != null) failed(player, error);
+                                    else if (player.isOnline())
+                                        kit.send(
+                                                player,
+                                                "world.housing.policy_set",
+                                                Placeholder.unparsed(
+                                                        "policy",
+                                                        plain(
+                                                                "world.housing.policy."
+                                                                        + policy.key())));
+                                },
+                                kit.tasks().main());
     }
 
-    /**
-     * Changes the visit policy of a loaded plot: cache right away, then the DB row and the
-     * cross-server plot-changed notice. Main thread.
-     */
+    private void failed(Player player, Throwable error) {
+        kit.log().warn("Dock settings were not saved", error);
+        if (player.isOnline()) kit.send(player, "world.housing.failed");
+    }
+
     CompletableFuture<Void> applyPolicy(PlotState s, VisitPolicy policy) {
-        PlotInfo o = s.info;
-        s.info =
-                new PlotInfo(
-                        o.plotId(),
-                        o.owner(),
-                        o.ownerName(),
-                        o.gridX(),
-                        o.gridZ(),
-                        o.size(),
-                        o.theme(),
-                        policy,
-                        o.likes(),
-                        o.world(),
-                        o.minX(),
-                        o.minZ(),
-                        o.maxX(),
-                        o.maxZ(),
-                        o.spawnX(),
-                        o.spawnY(),
-                        o.spawnZ(),
-                        o.spawnYaw(),
-                        o.members(),
-                        o.builders());
-        long plotId = o.plotId();
-        return kit.api()
-                .database()
-                .asyncVoid(c -> HousingRepository.updatePolicy(c, plotId, policy))
-                .thenRun(() -> store.publishChanged(plotId, false));
+        long plotId = s.info.plotId();
+        return store.change(
+                s,
+                c -> {
+                    HousingRepository.updatePolicy(c, plotId, policy);
+                    return policy;
+                },
+                saved -> {
+                    PlotInfo o = s.info;
+                    s.info =
+                            new PlotInfo(
+                                    o.plotId(),
+                                    o.owner(),
+                                    o.ownerName(),
+                                    o.gridX(),
+                                    o.gridZ(),
+                                    o.size(),
+                                    o.theme(),
+                                    saved,
+                                    o.likes(),
+                                    o.world(),
+                                    o.minX(),
+                                    o.minZ(),
+                                    o.maxX(),
+                                    o.maxZ(),
+                                    o.spawnX(),
+                                    o.spawnY(),
+                                    o.spawnZ(),
+                                    o.spawnYaw(),
+                                    o.members(),
+                                    o.builders());
+                    presence.refresh(s);
+                });
     }
 
     /**
@@ -218,44 +234,59 @@ final class PlotActions {
             kit.send(player, "world.housing.not_own_plot");
             return;
         }
-        PlotInfo o = s.get().info;
-        s.get().info =
-                new PlotInfo(
-                        o.plotId(),
-                        o.owner(),
-                        o.ownerName(),
-                        o.gridX(),
-                        o.gridZ(),
-                        o.size(),
-                        o.theme(),
-                        o.visitPolicy(),
-                        o.likes(),
-                        o.world(),
-                        o.minX(),
-                        o.minZ(),
-                        o.maxX(),
-                        o.maxZ(),
-                        at.getX(),
-                        at.getY(),
-                        at.getZ(),
-                        at.getYaw(),
-                        o.members(),
-                        o.builders());
-        long id = o.plotId();
+        PlotState state = s.get();
+        // Save a centered landing so a player's hitbox cannot clip the next block over.
+        at.setX(at.getBlockX() + 0.5);
+        at.setY(at.getBlockY());
+        at.setZ(at.getBlockZ() + 0.5);
+        if (state.info.theme().equals("default") || !DockSafety.safe(at)) {
+            kit.send(player, "world.housing.spawn_unsafe");
+            return;
+        }
+        long id = state.info.plotId();
+        double x = at.getX(), y = at.getY(), z = at.getZ();
+        float yaw = at.getYaw();
+        state.pendingEntries.add(at);
         var _ =
-                kit.api()
-                        .database()
-                        .asyncVoid(
-                                c ->
-                                        HousingRepository.updateSpawn(
-                                                c,
-                                                id,
-                                                at.getX(),
-                                                at.getY(),
-                                                at.getZ(),
-                                                at.getYaw()))
-                        .thenRun(() -> store.publishChanged(id, false));
-        kit.send(player, "world.housing.spawn_set");
+                store.change(
+                                state,
+                                c -> {
+                                    HousingRepository.updateSpawn(c, id, x, y, z, yaw);
+                                    return true;
+                                },
+                                ignored -> {
+                                    PlotInfo o = state.info;
+                                    state.info =
+                                            new PlotInfo(
+                                                    o.plotId(),
+                                                    o.owner(),
+                                                    o.ownerName(),
+                                                    o.gridX(),
+                                                    o.gridZ(),
+                                                    o.size(),
+                                                    o.theme(),
+                                                    o.visitPolicy(),
+                                                    o.likes(),
+                                                    o.world(),
+                                                    o.minX(),
+                                                    o.minZ(),
+                                                    o.maxX(),
+                                                    o.maxZ(),
+                                                    at.getX(),
+                                                    at.getY(),
+                                                    at.getZ(),
+                                                    at.getYaw(),
+                                                    o.members(),
+                                                    o.builders());
+                                    if (player.isOnline())
+                                        kit.send(player, "world.housing.spawn_set");
+                                })
+                        .whenCompleteAsync(
+                                (ignored, error) -> {
+                                    state.pendingEntries.remove(at);
+                                    if (error != null) failed(player, error);
+                                },
+                                kit.tasks().main());
     }
 
     /** /부두 좋아요: likes the other player's plot the player is standing in. */

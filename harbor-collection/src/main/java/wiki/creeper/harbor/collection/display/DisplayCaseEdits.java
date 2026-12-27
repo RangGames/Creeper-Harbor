@@ -20,6 +20,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.world.api.HousingService;
+import wiki.creeper.harbor.world.api.PlotDisplays;
 import wiki.creeper.harbor.world.api.PlotPermission;
 
 /**
@@ -168,12 +169,18 @@ final class DisplayCaseEdits {
                                                             old == null ? null : old.theme());
                                             return api.database()
                                                     .asyncVoid(
-                                                            c ->
-                                                                    DisplayRepository.upsert(
-                                                                            c,
-                                                                            plot,
-                                                                            target.owner(),
-                                                                            row))
+                                                            c -> {
+                                                                PlotDisplays.requireSlot(
+                                                                        c,
+                                                                        plot,
+                                                                        target.owner(),
+                                                                        slot);
+                                                                DisplayRepository.upsert(
+                                                                        c,
+                                                                        plot,
+                                                                        target.owner(),
+                                                                        row);
+                                                            })
                                                     .thenApplyAsync(
                                                             ignored ->
                                                                     update(
@@ -214,7 +221,11 @@ final class DisplayCaseEdits {
                         }
                     }
                     return api.database()
-                            .async(c -> DisplayRepository.setTheme(c, plot, slot, theme))
+                            .async(
+                                    c -> {
+                                        PlotDisplays.requireSlot(c, plot, target.owner(), slot);
+                                        return DisplayRepository.setTheme(c, plot, slot, theme);
+                                    })
                             .thenApplyAsync(
                                     ok -> {
                                         if (!ok) {
@@ -254,7 +265,12 @@ final class DisplayCaseEdits {
                     slot,
                     target ->
                             api.database()
-                                    .async(c -> DisplayRepository.delete(c, plot, slot))
+                                    .async(
+                                            c -> {
+                                                PlotDisplays.requireSlot(
+                                                        c, plot, target.owner(), slot);
+                                                return DisplayRepository.delete(c, plot, slot);
+                                            })
                                     .thenApplyAsync(
                                             ok ->
                                                     update(

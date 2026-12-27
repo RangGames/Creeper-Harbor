@@ -1,28 +1,21 @@
 package wiki.creeper.harbor.world.housing;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
@@ -31,7 +24,6 @@ import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.api.TankBounds;
 import wiki.creeper.harbor.world.api.VisitPolicy;
-import wiki.creeper.harbor.world.api.event.PlotLoadedEvent;
 import wiki.creeper.harbor.world.content.DecorDef;
 import wiki.creeper.harbor.world.region.ServerRouter;
 
@@ -54,7 +46,7 @@ import wiki.creeper.harbor.world.region.ServerRouter;
  *
  * <p>Loading and lookup are handled by {@link PlotStore}, protection by {@link PlotProtection} (a
  * separately registered Listener), permission checks by {@link PlotAccess}, settings and likes by
- * {@link PlotActions}; this class handles HousingService, travel and game modes.
+ * {@link PlotActions}; travel by {@link DockTravel} and game modes by {@link DockModes}.
  */
 public final class HousingManager implements HousingService, Listener {
 
@@ -64,6 +56,19 @@ public final class HousingManager implements HousingService, Listener {
         List<DisplayAnchor> anchors;
         int redstone;
         PlotProfile profile = PlotProfile.EMPTY;
+        CompletableFuture<Void> pending = CompletableFuture.completedFuture(null);
+        final List<Location> pendingEntries = new ArrayList<>();
+
+        long edits;
+
+        void afterSave(Runnable refresh) {
+            long last = edits;
+            var _ =
+                    pending.thenRun(
+                            () -> {
+                                if (edits == last) refresh.run();
+                            });
+        }
 
         PlotState(PlotInfo info, List<DisplayAnchor> anchors, int redstone) {
             this.info = info;
@@ -86,7 +91,8 @@ public final class HousingManager implements HousingService, Listener {
     private final PlotPlates plates;
     private final PlotGuestbook guestbook;
     private final PlotExpansion expansion;
-    private final Map<UUID, GameMode> savedMode = new HashMap<>();
+    private final DockModes modes;
+    private final DockTravel travel;
 
     /**
      * @param bestTier best cross-season reputation tier (0 without NPC)
@@ -109,6 +115,8 @@ public final class HousingManager implements HousingService, Listener {
         this.store = store;
         this.returns = new HousingReturn(kit, router);
         this.safety = new DockSafety(kit, store, returns);
+        this.modes = new DockModes(kit, store);
+        this.travel = new DockTravel(kit, store, safety, returns, router);
         this.presence = new PlotPresence(kit, store, returns);
         this.actions = new PlotActions(kit, store, presence);
         this.protection = new PlotProtection(kit, store);
@@ -123,13 +131,17 @@ public final class HousingManager implements HousingService, Listener {
         store.onChanged(
                 state -> {
                     presence.refresh(state);
-                    refreshModes(state.info);
+                    modes.refreshModes(state.info);
                 });
         store.onTouched(plates::touch);
     }
 
     public Listener safety() {
         return safety;
+    }
+
+    boolean mayPlace(Player player, PlotState plot, Location at) {
+        return store.stateAt(at).orElse(null) == plot && protection.allowedAt(player, at);
     }
 
     /** Plot protection Listener (register it right after this object). */
@@ -163,42 +175,15 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     private CompletableFuture<Boolean> prepareArrival(Player player, Location target) {
-        World world = target.getWorld();
-        if (world == null || !isHousingWorld(world)) return CompletableFuture.completedFuture(true);
-        var cell = PlotGrid.cellAt(target.getX(), target.getZ(), kit.balance().housingCell());
-        return store.loadById(PlotGrid.index(cell.x(), cell.z()))
-                .thenComposeAsync(
-                        found -> {
-                            if (found.isEmpty() || !player.isOnline())
-                                return CompletableFuture.completedFuture(false);
-                            var state = found.get();
-                            var plot = state.info;
-                            if (!plot.contains(plot.world(), target.getX(), target.getZ())
-                                    || !PlotPresence.allowed(player, state))
-                                return CompletableFuture.completedFuture(false);
-                            return world.getChunkAtAsync(target)
-                                    .thenApplyAsync(
-                                            chunk -> {
-                                                if (!player.isOnline()
-                                                        || !PlotPresence.allowed(player, state)
-                                                        || store.state(plot.plotId()).orElse(null)
-                                                                != state) return false;
-                                                IslandStyle.prepare(
-                                                        world,
-                                                        state.info,
-                                                        kit.balance().housingFloorY());
-                                                return true;
-                                            },
-                                            kit.tasks().main());
-                        },
-                        kit.tasks().main());
+        return travel.prepare(player, target);
     }
 
     public void start() {
         HousingWorld.ensure(kit);
         World first = Bukkit.getWorlds().getFirst();
         router.docks(safety.staging(first) ? first.getSpawnLocation() : null, this::prepareArrival);
-        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")) CutsceneGuard.register(this);
+        travel.register();
+        Bukkit.getPluginManager().registerEvents(modes, kit.plugin());
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
         store.subscribe();
         plates.start();
@@ -348,8 +333,9 @@ public final class HousingManager implements HousingService, Listener {
                                 kit.send(player, "world.housing.closed");
                                 return VisitResult.CLOSED;
                             }
-                            go(player, s.get().info);
-                            return VisitResult.SENT;
+                            return travel.go(player, s.get().info)
+                                    ? VisitResult.SENT
+                                    : VisitResult.CLOSED;
                         });
     }
 
@@ -390,44 +376,8 @@ public final class HousingManager implements HousingService, Listener {
         returns.leave(player);
     }
 
-    private static final class CutsceneGuard {
-        static void register(HousingManager housing) {
-            var npcs =
-                    Bukkit.getServicesManager().load(wiki.creeper.harbor.npc.api.NpcService.class);
-            if (npcs != null)
-                npcs.registerBusyCheck(
-                        housing.kit.plugin(),
-                        "housing",
-                        player -> housing.isHousingWorld(player.getWorld()));
-        }
-
-        static boolean playing(Player player) {
-            var scenes =
-                    Bukkit.getServicesManager()
-                            .load(wiki.creeper.harbor.npc.api.CutsceneService.class);
-            return scenes != null && scenes.playing(player).isPresent();
-        }
-    }
-
     void go(Player player, PlotInfo plot) {
-        if (!player.isOnline()) return;
-        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")
-                && CutsceneGuard.playing(player)) {
-            kit.send(player, "core.handoff.blocked.cutscene");
-            return;
-        }
-        if (plot.theme().equals("default")) {
-            if (plot.owner().equals(player.getUniqueId()))
-                IslandStyle.choose(kit, store, player, plot, this::go);
-            else kit.send(player, "world.housing.closed");
-            return;
-        }
-        World here = WorldKit.loc(player).getWorld();
-        if (here != null && !isHousingWorld(here) && !safety.staging(here)) {
-            returns.remember(player);
-        }
-        String server = kit.balance().b().string("world.housing.server").orElse(null);
-        router.send(player, returns.entry(plot), server, "housing");
+        travel.go(player, plot);
     }
 
     // ------------------------------------------------------------------ menus and owner settings
@@ -569,6 +519,7 @@ public final class HousingManager implements HousingService, Listener {
 
     void useTanks(Tanks tanks) {
         this.tanks = tanks;
+        store.useTanks(tanks);
     }
 
     @Override
@@ -596,26 +547,32 @@ public final class HousingManager implements HousingService, Listener {
                 .orElse(List.of(1, 1, 1));
     }
 
-    void addAnchor(PlotState state, DisplayAnchor anchor) {
-        state.anchors.add(anchor);
-    }
-
-    void removeAnchor(PlotState state, int slot) {
-        state.anchors.removeIf(a -> a.slot() == slot);
-    }
-
-    // ------------------------------------------------------------------ game mode
-
-    private boolean housing(@Nullable World world) {
-        return world != null && isHousingWorld(world);
+    /** Serialize one complete tank with other dock writes, including administrative resets. */
+    void saveAnchors(PlotState state, List<DisplayAnchor> slots, boolean added) {
+        if (slots.isEmpty()) return;
+        var batch = List.copyOf(slots);
+        var _ =
+                store.change(
+                                state,
+                                c -> HousingRepository.saveAnchors(c, batch, added),
+                                ignored -> {})
+                        .exceptionally(
+                                error -> {
+                                    kit.log()
+                                            .error(
+                                                    "Failed to update tank on plot {}",
+                                                    batch.getFirst().plotId(),
+                                                    error);
+                                    return null;
+                                });
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         var _ = loadOwner(event.getPlayer().getUniqueId());
         Player player = event.getPlayer();
-        var _ = kit.tasks().later(5, () -> updateMode(player));
-        var _ = kit.tasks().later(40, () -> updateMode(player));
+        var _ = kit.tasks().later(5, () -> modes.updateMode(player));
+        var _ = kit.tasks().later(40, () -> modes.updateMode(player));
         var _ =
                 kit.tasks()
                         .later(
@@ -627,90 +584,9 @@ public final class HousingManager implements HousingService, Listener {
                                 });
     }
 
-    @EventHandler
-    public void onWorld(PlayerChangedWorldEvent event) {
-        updateMode(event.getPlayer());
-    }
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        Location to = event.getTo();
-        Location from = event.getFrom();
-        if (from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()) return;
-        // Player#getLocation can still point to the old block. Plot edges need not be chunk edges.
-        if (housing(to.getWorld())) updateMode(event.getPlayer(), to);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onTeleport(PlayerTeleportEvent event) {
-        if (housing(event.getTo().getWorld())) {
-            Player player = event.getPlayer();
-            var _ = kit.tasks().later(1, () -> updateMode(player));
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onRespawn(PlayerRespawnEvent event) {
-        if (housing(event.getRespawnLocation().getWorld())) {
-            Player player = event.getPlayer();
-            var _ = kit.tasks().later(1, () -> updateMode(player));
-        }
-    }
-
-    @EventHandler
-    public void onPlotLoaded(PlotLoadedEvent event) {
-        refreshModes(event.plot());
-    }
-
-    private void refreshModes(PlotInfo plot) {
-        World world = kit.bukkitWorld(plot.world());
-        if (world == null || !housing(world)) return;
-        for (Player player : world.getPlayers()) {
-            Location at = WorldKit.loc(player);
-            if (plot.contains(plot.world(), at.getX(), at.getZ())) updateMode(player, at);
-        }
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        Player player = event.getPlayer();
-        GameMode mode = savedMode.remove(player.getUniqueId());
-        if (mode != null && player.getGameMode() != GameMode.SPECTATOR) {
-            player.setGameMode(mode);
-        }
-    }
-
-    /**
-     * Housing world: survival inside a plot the player may build in, otherwise adventure mode. The
-     * original mode is restored on leaving.
-     */
-    private void updateMode(Player player) {
-        if (player.isOnline()) updateMode(player, WorldKit.loc(player));
-    }
-
-    private void updateMode(Player player, Location at) {
-        UUID uuid = player.getUniqueId();
-        GameMode current = player.getGameMode();
-        // Leave the camera and the saved mode alone while a cutscene owns spectator mode.
-        if (current != GameMode.SURVIVAL && current != GameMode.ADVENTURE) return;
-        if (!housing(at.getWorld())) {
-            GameMode saved = savedMode.remove(uuid);
-            if (saved != null) {
-                player.setGameMode(saved);
-            }
-            return;
-        }
-        savedMode.putIfAbsent(uuid, current);
-        Optional<PlotState> s = stateAt(at);
-        GameMode wanted =
-                s.isPresent()
-                                && PlotPresence.allowed(player, s.get())
-                                && can(player, s.get().info, PlotPermission.BUILD)
-                        ? GameMode.SURVIVAL
-                        : GameMode.ADVENTURE;
-        if (current != wanted) {
-            player.setGameMode(wanted);
-        }
+        modes.onMove(event);
     }
 
     public int loadedCount() {

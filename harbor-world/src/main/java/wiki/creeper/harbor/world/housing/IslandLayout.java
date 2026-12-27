@@ -1,8 +1,10 @@
 package wiki.creeper.harbor.world.housing;
 
 /** Integer coordinates are relative to the block at the cell centre. */
-final class IslandLayout {
-    private IslandLayout() {}
+record IslandLayout(int cell, int floorY) {
+    int local(int coordinate) {
+        return local(coordinate, cell);
+    }
 
     static int next(int size, int limit) {
         for (int edge : new int[] {32, 48, 64, 80, 100, 128}) {

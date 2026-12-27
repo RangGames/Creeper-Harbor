@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -17,6 +18,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.db.SqlFunction;
 import wiki.creeper.harbor.core.api.FleetPort.PlotChanged;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
@@ -37,12 +39,15 @@ final class PlotStore {
     private final Function<UUID, CompletableFuture<Integer>> bestTier;
     private final Map<Long, PlotState> loaded = new HashMap<>();
     private final Map<UUID, Long> byOwner = new HashMap<>();
+    private final TankCleanup cleanup;
+    private long generation;
     private final Set<Long> loading = new HashSet<>();
     private java.util.function.Consumer<PlotState> changed = s -> {};
     private Runnable touched = () -> {};
 
     PlotStore(WorldKit kit, Function<UUID, CompletableFuture<Integer>> bestTier) {
         this.kit = kit;
+        this.cleanup = new TankCleanup(kit, this);
         this.bestTier = bestTier;
     }
 
@@ -79,7 +84,12 @@ final class PlotStore {
         this.changed = hook;
     }
 
+    void useTanks(Tanks tanks) {
+        cleanup.useTanks(tanks);
+    }
+
     void subscribe() {
+        cleanup.start();
         kit.api()
                 .bus()
                 .subscribe(
@@ -99,6 +109,43 @@ final class PlotStore {
         kit.tasks().main().execute(touched);
     }
 
+    /**
+     * Main-thread queue. A failed write leaves the previous value visible and releases its
+     * successor.
+     */
+    <T> CompletableFuture<Void> change(PlotState state, SqlFunction<T> write, Consumer<T> apply) {
+        long id = state.info.plotId();
+        UUID owner = state.info.owner();
+        var result =
+                state.pending
+                        .thenComposeAsync(
+                                ignored -> {
+                                    if (loaded.get(id) != state
+                                            || !owner.equals(state.info.owner()))
+                                        return CompletableFuture.<T>failedFuture(
+                                                new IllegalStateException("Stale dock edit"));
+                                    return kit.api()
+                                            .database()
+                                            .async(
+                                                    c -> {
+                                                        HousingRepository.requireOwner(
+                                                                c, id, owner);
+                                                        return write.apply(c);
+                                                    });
+                                },
+                                kit.tasks().main())
+                        .thenAcceptAsync(
+                                value -> {
+                                    if (loaded.get(id) == state) apply.accept(value);
+                                    else onChanged(new PlotChanged(id, false));
+                                    publishChanged(id, false);
+                                },
+                                kit.tasks().main());
+        state.edits++;
+        state.pending = result.handle((done, error) -> null);
+        return result.copy();
+    }
+
     void refreshFleet(long id) {
         publishChanged(id, false);
         onChanged(new PlotChanged(id, false));
@@ -108,14 +155,13 @@ final class PlotStore {
         touched.run();
         long plotId = change.plotId();
         PlotState state = loaded.get(plotId);
-        if (state == null) {
-            return;
-        }
         if (change.drop()) {
-            drop(state);
+            var _ = invalidate(plotId);
             return;
         }
+        if (state == null) return;
         var expected = state.info;
+        var profile = state.profile;
         var _ =
                 kit.api()
                         .database()
@@ -142,7 +188,8 @@ final class PlotStore {
                                         drop(state);
                                         return;
                                     }
-                                    if (!state.info.equals(expected)) {
+                                    if (!state.info.equals(expected)
+                                            || !state.profile.equals(profile)) {
                                         // A newer local mutation or a concurrent reload won this
                                         // race.
                                         onChanged(change);
@@ -207,8 +254,11 @@ final class PlotStore {
     }
 
     private void drop(PlotState state) {
-        loaded.remove(state.info.plotId());
-        byOwner.remove(state.info.owner(), state.info.plotId());
+        long id = state.info.plotId();
+        if (loaded.remove(id, state)) {
+            byOwner.remove(state.info.owner(), id);
+            Bukkit.getPluginManager().callEvent(new PlotUnloadedEvent(state.info));
+        }
     }
 
     // ------------------------------------------------------------------ loading
@@ -247,6 +297,7 @@ final class PlotStore {
         if (existing != null) {
             return CompletableFuture.completedFuture(Optional.of(existing));
         }
+        long version = generation;
         return kit.api()
                 .database()
                 .async(
@@ -262,7 +313,12 @@ final class PlotStore {
                                                 ProfileRepository.load(c, plotId)
                                             });
                         })
-                .thenApplyAsync(this::install, kit.tasks().main());
+                .thenComposeAsync(
+                        raw ->
+                                version == generation
+                                        ? CompletableFuture.completedFuture(install(raw))
+                                        : loadById(plotId),
+                        kit.tasks().main());
     }
 
     CompletableFuture<Optional<PlotState>> loadOwner(UUID owner) {
@@ -270,6 +326,7 @@ final class PlotStore {
         if (id != null && loaded.containsKey(id)) {
             return CompletableFuture.completedFuture(Optional.ofNullable(loaded.get(id)));
         }
+        long version = generation;
         return kit.api()
                 .database()
                 .async(
@@ -285,7 +342,12 @@ final class PlotStore {
                                                 ProfileRepository.load(c, row.get().plotId())
                                             });
                         })
-                .thenApplyAsync(this::install, kit.tasks().main());
+                .thenComposeAsync(
+                        raw ->
+                                version == generation
+                                        ? CompletableFuture.completedFuture(install(raw))
+                                        : loadOwner(owner),
+                        kit.tasks().main());
     }
 
     @SuppressWarnings("unchecked")
@@ -413,7 +475,7 @@ final class PlotStore {
     void unloadIdle() {
         World world = world();
         for (PlotState state : List.copyOf(loaded.values())) {
-            if (Bukkit.getPlayer(state.info.owner()) != null) {
+            if (!state.pending.isDone() || Bukkit.getPlayer(state.info.owner()) != null) {
                 continue;
             }
             boolean occupied = false;
@@ -427,9 +489,7 @@ final class PlotStore {
                 }
             }
             if (!occupied) {
-                loaded.remove(state.info.plotId());
-                byOwner.remove(state.info.owner());
-                Bukkit.getPluginManager().callEvent(new PlotUnloadedEvent(state.info));
+                drop(state);
             }
         }
     }
@@ -472,54 +532,44 @@ final class PlotStore {
 
     // ------------------------------------------------------------------ admin commands
 
-    /** Admin command: reset (co-builders, tanks, likes). */
-    CompletableFuture<Boolean> adminReset(UUID owner) {
-        return kit.api()
-                .database()
-                .async(
-                        c -> {
-                            Optional<HousingRepository.PlotRow> row =
-                                    HousingRepository.byOwner(c, owner);
-                            if (row.isPresent()) {
-                                HousingRepository.reset(c, row.get().plotId());
-                            }
-                            return row.map(HousingRepository.PlotRow::plotId);
-                        })
-                .thenApplyAsync(
-                        id -> {
-                            id.ifPresent(
-                                    i -> {
-                                        loaded.remove(i);
-                                        byOwner.remove(owner);
-                                        publishChanged(i, true);
-                                    });
-                            return id.isPresent();
-                        },
-                        kit.tasks().main());
+    private CompletableFuture<Void> invalidate(long id) {
+        generation++;
+        PlotState state = loaded.get(id);
+        if (state != null) drop(state);
+        var cleared = cleanup.recover(id);
+        // Online occupants need their new permissions even when nobody opens the menu again.
+        if (state != null && world() != null) {
+            var _ = loadById(id).thenAccept(found -> found.ifPresent(changed));
+        }
+        return cleared;
     }
 
-    /** Admin command: change owner (only if the recipient has no plot). */
+    CompletableFuture<Boolean> adminReset(UUID owner) {
+        return administer(owner, null);
+    }
+
     CompletableFuture<Boolean> adminTransfer(UUID from, UUID to) {
-        return kit.api()
-                .database()
-                .async(
-                        c -> {
-                            Optional<HousingRepository.PlotRow> src =
-                                    HousingRepository.byOwner(c, from);
-                            if (src.isEmpty() || HousingRepository.byOwner(c, to).isPresent()) {
-                                return Optional.<Long>empty();
-                            }
-                            HousingRepository.transfer(c, src.get().plotId(), to);
-                            return Optional.of(src.get().plotId());
-                        })
-                .thenApplyAsync(
+        return administer(from, to);
+    }
+
+    private CompletableFuture<Boolean> administer(UUID from, @Nullable UUID to) {
+        var current = ofOwner(from);
+        var before = current == null ? CompletableFuture.completedFuture(null) : current.pending;
+        var displays =
+                kit.api().service(wiki.creeper.harbor.world.api.PlotDisplays.class).orElse(null);
+        return before.thenComposeAsync(
+                        ignored ->
+                                kit.api()
+                                        .database()
+                                        .async(c -> PlotAdmin.run(c, from, to, displays)),
+                        kit.tasks().main())
+                .thenComposeAsync(
                         moved -> {
-                            Long id = byOwner.remove(from);
-                            if (id != null) {
-                                loaded.remove(id);
-                            }
-                            moved.ifPresent(i -> publishChanged(i, true));
-                            return moved.isPresent();
+                            if (moved.isEmpty()) return CompletableFuture.completedFuture(false);
+                            long id = moved.get();
+                            var result = invalidate(id);
+                            publishChanged(id, true);
+                            return result.thenApply(done -> true);
                         },
                         kit.tasks().main());
     }

@@ -45,7 +45,9 @@ final class HousingWorld {
         if (existing != null || !hostedHere(kit)) {
             return existing;
         }
-        Layout layout = new Layout(b.housingCell(), b.housingFloorY());
+        // Resolve the terrain code here. Pending chunk workers can finish after the plugin JAR
+        // has been closed, when lazy loading of generator helpers no longer works.
+        IslandLayout layout = new IslandLayout(b.housingCell(), b.housingFloorY());
         World world =
                 new WorldCreator(name)
                         .environment(World.Environment.NORMAL)
@@ -67,13 +69,10 @@ final class HousingWorld {
         return world;
     }
 
-    /** Cell layout used by the generator (fixed at world creation). */
-    record Layout(int cell, int floorY) {}
-
     private static final class Generator extends ChunkGenerator {
-        private final Layout layout;
+        private final IslandLayout layout;
 
-        Generator(Layout layout) {
+        Generator(IslandLayout layout) {
             this.layout = layout;
         }
 
@@ -85,8 +84,7 @@ final class HousingWorld {
             for (int dx = 0; dx < 16; dx++) {
                 for (int dz = 0; dz < 16; dz++) {
                     int x = chunkX * 16 + dx, z = chunkZ * 16 + dz;
-                    int u = IslandLayout.local(x, layout.cell()),
-                            v = IslandLayout.local(z, layout.cell());
+                    int u = layout.local(x), v = layout.local(z);
                     int height = IslandLayout.height(u, v, x, z);
                     int surface = top + height;
                     data.setBlock(dx, bottom, dz, Material.BEDROCK);

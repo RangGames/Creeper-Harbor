@@ -35,6 +35,7 @@ import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.FleetAquarium;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -496,20 +497,55 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         }
     }
 
-    /**
-     * The plot owner's cumulative collection (from memory when online, otherwise the DB). Completes
-     * on the main thread.
-     */
+    record Selection(boolean fleet, Map<FishId, CollectionEntry> entries) {}
+
     CompletableFuture<Map<FishId, CollectionEntry>> ownerCollection(UUID owner) {
+        return selection(owner).thenApply(Selection::entries);
+    }
+
+    /**
+     * Use the same source when listing and committing a display. Never merge personal catches into
+     * a fleet.
+     */
+    CompletableFuture<Selection> selection(UUID owner) {
         Optional<HarborPlayer> online = api.players().get(owner);
         if (online.isPresent()) {
             return CompletableFuture.completedFuture(
-                    visibleCollection(online.get().get(CollectionManager.COMPONENT).total()));
+                    new Selection(
+                            false,
+                            visibleCollection(
+                                    online.get().get(CollectionManager.COMPONENT).total())));
         }
         SeasonId season = api.infra().season();
+        boolean fleets = Bukkit.getPluginManager().isPluginEnabled("Harbor-Social");
         return api.database()
-                .async(c -> CollectionRepository.load(c, owner, season).total())
-                .thenApplyAsync(this::visibleCollection, tasks.main());
+                .async(
+                        c -> {
+                            if (fleets) {
+                                var shared = FleetAquarium.catches(c, owner);
+                                if (shared.isPresent()) {
+                                    var entries = new HashMap<FishId, CollectionEntry>();
+                                    // A fleet records the best size and date, not a grade. Zero
+                                    // means ungraded.
+                                    shared.get()
+                                            .forEach(
+                                                    (id, record) ->
+                                                            entries.put(
+                                                                    id,
+                                                                    CollectionEntry.first(
+                                                                            record.recordedAt(),
+                                                                            record.size(),
+                                                                            0)));
+                                    return new Selection(true, entries);
+                                }
+                            }
+                            return new Selection(
+                                    false, CollectionRepository.load(c, owner, season).total());
+                        })
+                .thenApplyAsync(
+                        source ->
+                                new Selection(source.fleet(), visibleCollection(source.entries())),
+                        tasks.main());
     }
 
     private boolean published(FishId id) {

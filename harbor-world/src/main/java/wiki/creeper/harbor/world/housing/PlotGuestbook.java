@@ -103,6 +103,15 @@ final class PlotGuestbook {
     }
 
     private void write(Player player, PlotState state, String raw) {
+        if (!player.isOnline()
+                || player.isDead()
+                || kit.api().players().frozen(player.getUniqueId())) return;
+        if (!store.isHousingWorld(player.getWorld())
+                || store.stateAt(WorldKit.loc(player)).orElse(null) != state
+                || !PlotPresence.allowed(player, state)) {
+            kit.send(player, "world.housing.closed");
+            return;
+        }
         String text = PlotSettings.clean(raw);
         if (text.isEmpty()) {
             return;
@@ -121,14 +130,30 @@ final class PlotGuestbook {
         }
         long plotId = state.info.plotId();
         String name = player.getName();
+        UUID expectedOwner = state.info.owner();
+        boolean bypass = player.hasPermission("harbor.world.bypass");
         var day = kit.api().time().gameDay();
         var _ =
                 kit.api()
                         .database()
-                        .async(c -> ProfileRepository.write(c, plotId, uuid, name, text, day))
+                        .async(
+                                c ->
+                                        ProfileRepository.submit(
+                                                c,
+                                                plotId,
+                                                expectedOwner,
+                                                uuid,
+                                                name,
+                                                text,
+                                                day,
+                                                bypass))
                         .thenAcceptAsync(
                                 ok -> {
-                                    if (!ok) {
+                                    if (ok == ProfileRepository.Submission.CLOSED) {
+                                        kit.send(player, "world.housing.closed");
+                                        return;
+                                    }
+                                    if (ok == ProfileRepository.Submission.DUPLICATE) {
                                         kit.send(player, "world.housing.guestbook.already");
                                         return;
                                     }
@@ -147,6 +172,17 @@ final class PlotGuestbook {
                                         owner.playSound(
                                                 owner, Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.2f);
                                     }
+                                },
+                                kit.tasks().main())
+                        .exceptionallyAsync(
+                                error -> {
+                                    kit.log()
+                                            .warn(
+                                                    "Could not save guestbook note for plot {}",
+                                                    plotId,
+                                                    error);
+                                    if (player.isOnline()) kit.send(player, "world.housing.failed");
+                                    return null;
                                 },
                                 kit.tasks().main());
     }
@@ -171,7 +207,9 @@ final class PlotGuestbook {
 
     private void show(
             Player player, PlotState state, List<ProfileRepository.GuestEntry> list, int page) {
-        if (!player.isOnline()) {
+        if (!player.isOnline()
+                || target(player).orElse(null) != state
+                || !PlotPresence.allowed(player, state)) {
             return;
         }
         var msg = kit.api().messages();
@@ -225,7 +263,9 @@ final class PlotGuestbook {
                     stack,
                     owner
                             ? click -> {
-                                if (click.getClick() != ClickType.SHIFT_RIGHT) {
+                                if (click.getClick() != ClickType.SHIFT_RIGHT
+                                        || !menu.showing(player)
+                                        || target(player).orElse(null) != state) {
                                     return;
                                 }
                                 long plotId = state.info.plotId();

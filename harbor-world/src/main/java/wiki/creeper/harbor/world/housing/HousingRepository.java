@@ -152,6 +152,19 @@ public final class HousingRepository {
         }
     }
 
+    /** Serialize owner-only mutations with transfers, even when they arrive via another server. */
+    static void requireOwner(Connection c, long plotId, UUID owner) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT plot_id FROM housing_plot WHERE plot_id=? AND owner=? FOR UPDATE")) {
+            ps.setLong(1, plotId);
+            ps.setObject(2, owner);
+            try (var rows = ps.executeQuery()) {
+                if (!rows.next()) throw new SQLException("Dock owner changed before commit");
+            }
+        }
+    }
+
     public static void updatePolicy(Connection c, long plotId, VisitPolicy policy)
             throws SQLException {
         try (PreparedStatement ps =
@@ -328,6 +341,15 @@ public final class HousingRepository {
         return result;
     }
 
+    static boolean saveAnchors(Connection c, List<DisplayAnchor> batch, boolean added)
+            throws SQLException {
+        for (var anchor : batch) {
+            if (added) addAnchor(c, anchor);
+            else removeAnchor(c, anchor.plotId(), anchor.slot());
+        }
+        return true;
+    }
+
     public static void addAnchor(Connection c, DisplayAnchor a) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
@@ -363,6 +385,7 @@ public final class HousingRepository {
                         "DELETE FROM housing_member WHERE plot_id = ?",
                         "DELETE FROM housing_anchor WHERE plot_id = ?",
                         "DELETE FROM housing_like WHERE plot_id = ?",
+                        "DELETE FROM housing_visit WHERE plot_id = ?",
                         "DELETE FROM housing_ban WHERE plot_id = ?",
                         "DELETE FROM housing_guestbook WHERE plot_id = ?",
                         "DELETE FROM housing_profile WHERE plot_id = ?",

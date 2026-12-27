@@ -12,6 +12,7 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.collection.api.HintService;
+import wiki.creeper.harbor.collection.data.DisplayRepository;
 import wiki.creeper.harbor.collection.display.DisplayCaseManager;
 import wiki.creeper.harbor.collection.display.ShopThemes;
 import wiki.creeper.harbor.common.content.type.FishDef;
@@ -19,6 +20,7 @@ import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.world.api.HousingService;
+import wiki.creeper.harbor.world.api.PlotDisplays;
 import wiki.creeper.harbor.world.api.event.TreasureClaimedEvent;
 
 /**
@@ -59,6 +61,12 @@ public final class WorldHooks {
         Bukkit.getPluginManager().registerEvents(display, plugin);
         Bukkit.getPluginManager().registerEvents(display.clicks(), plugin);
         Bukkit.getPluginManager().registerEvents(display.chunks(), plugin);
+        Bukkit.getServicesManager()
+                .register(
+                        PlotDisplays.class,
+                        DisplayRepository::clearPlot,
+                        plugin,
+                        org.bukkit.plugin.ServicePriority.Normal);
         display.start();
         return display;
     }

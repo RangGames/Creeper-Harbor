@@ -48,6 +48,7 @@ public final class DecorManager implements Listener {
     private final HousingManager housing;
     private final Map<UUID, Map<HarborId, Integer>> owned = new HashMap<>();
     private final DecorShop shop;
+    private final DecorCatalogue catalogue;
     private final DecorPlacement placement;
     private final DecorCrafting crafting;
     private final DecorCarry carry;
@@ -59,14 +60,21 @@ public final class DecorManager implements Listener {
             Function<UUID, CompletableFuture<Integer>> bestTier) {
         this.kit = kit;
         this.housing = housing;
-        this.shop = new DecorShop(kit, payments, bestTier, this);
+        this.catalogue = new DecorCatalogue(kit);
+        this.shop = new DecorShop(kit, payments, bestTier, this, catalogue);
         this.placement = new DecorPlacement(kit, housing, this);
         this.crafting = new DecorCrafting(kit, housing, this, placement);
         this.carry = new DecorCarry(kit, this);
         housing.onPlotEntry(this::resume);
     }
 
+    @EventHandler
+    public void reloadCatalogue(wiki.creeper.harbor.core.api.event.ContentReloadedEvent event) {
+        catalogue.publish();
+    }
+
     public void start() {
+        catalogue.start();
         Bukkit.getOnlinePlayers().forEach(this::load);
         var _ =
                 kit.tasks()

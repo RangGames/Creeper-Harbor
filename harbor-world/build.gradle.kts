@@ -15,6 +15,10 @@ dependencies {
     // Does not depend on Quest, Collection or Shop (docs 20 0.3); they use the World api instead (registering RegionProgressProvider, ShipSkinProvider)
     testImplementation(project(":harbor-fishing"))
     testImplementation(project(":harbor-jobs"))
+    testImplementation(libs.gson)
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
 }
 
 // JOML (Display transform matrices) uses an old class file format that triggers javac classfile warnings; silence only that warning

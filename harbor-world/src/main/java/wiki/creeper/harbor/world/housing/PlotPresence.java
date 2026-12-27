@@ -56,6 +56,8 @@ final class PlotPresence implements Listener {
 
     /** Whether the player may be inside the plot (bans first, then the visit policy). */
     static boolean allowed(Player player, PlotState state) {
+        if (state.info.theme().equals("default")
+                && !state.info.owner().equals(player.getUniqueId())) return false;
         if (player.hasPermission("harbor.world.bypass")) {
             return true;
         }

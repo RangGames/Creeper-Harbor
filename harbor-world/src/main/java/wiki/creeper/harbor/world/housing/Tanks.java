@@ -15,6 +15,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
+import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.TankBounds;
 import wiki.creeper.harbor.world.api.event.DisplayAnchorChangedEvent;
 import wiki.creeper.harbor.world.content.DecorDef;
@@ -92,7 +93,7 @@ final class Tanks {
         List<Block> cells = cells(corner, forward, d.size());
         Material material = material(d);
         for (Block cell : cells) {
-            boolean inPlot = housing.stateAt(cell.getLocation()).map(s -> s == plot).orElse(false);
+            boolean inPlot = housing.mayPlace(player, plot, cell.getLocation());
             boolean free = cell.equals(corner) || (cell.isReplaceable() && !placement.tagged(cell));
             if (!inPlot || !free || material == null) {
                 kit.actionBar(
@@ -118,6 +119,7 @@ final class Tanks {
         }
         BlockFace front = forward.getOppositeFace();
         int first = -1;
+        var added = new ArrayList<DisplayAnchor>(fish);
         for (Block cell : PlotGrid.spread(cells, fish)) {
             int slot = nextSlot(plot);
             if (first < 0) {
@@ -133,8 +135,11 @@ final class Tanks {
                             cell.getY(),
                             cell.getZ(),
                             front.name());
-            housing.addAnchor(plot, anchor);
-            var _ = kit.api().database().asyncVoid(c -> HousingRepository.addAnchor(c, anchor));
+            plot.anchors.add(anchor);
+            added.add(anchor);
+        }
+        housing.saveAnchors(plot, added, true);
+        for (var anchor : added) {
             Bukkit.getPluginManager()
                     .callEvent(new DisplayAnchorChangedEvent(plot.info, anchor, true));
         }
@@ -186,6 +191,58 @@ final class Tanks {
         plot.ifPresent(p -> removeAnchors(p, bounds));
     }
 
+    /** No drops or new slot events: the reset has already committed the removal. */
+    void retire(World world, PlotInfo plot, TankCleanup.Cell old, List<DisplayAnchor> active) {
+        Block base = world.getBlockAt(old.x(), old.y(), old.z());
+        var def = placement.placedAt(base).orElse(null);
+        if (def == null
+                || def.kind() != DecorDef.Kind.TANK
+                || !def.id().toString().equals(old.decor())) return;
+        var area =
+                boundsAt(base)
+                        .orElseGet(
+                                () ->
+                                        new TankBounds(
+                                                old.world(),
+                                                old.x(),
+                                                old.y(),
+                                                old.z(),
+                                                old.x(),
+                                                old.y(),
+                                                old.z()));
+        int span = Math.max(def.size().get(0), def.size().get(2));
+        if (!area.contains(old.x(), old.y(), old.z())
+                || area.sizeX() > span
+                || area.sizeZ() > span
+                || area.sizeY() > def.size().get(1)
+                || area.minY() < world.getMinHeight()
+                || area.maxY() >= world.getMaxHeight()
+                || !plot.contains(area.world(), area.minX(), area.minZ())
+                || !plot.contains(area.world(), area.maxX(), area.maxZ())) return;
+        for (var anchor : active) {
+            if (anchor.world().equals(area.world())
+                    && area.contains(anchor.x(), anchor.y(), anchor.z())) return;
+        }
+        for (int x = area.minX(); x <= area.maxX(); x++) {
+            for (int y = area.minY(); y <= area.maxY(); y++) {
+                for (int z = area.minZ(); z <= area.maxZ(); z++) {
+                    Block cell = world.getBlockAt(x, y, z);
+                    if (!placement.placedAt(cell).filter(def::equals).isPresent()) continue;
+                    if (!area.single() && !boundsAt(cell).filter(area::equals).isPresent())
+                        continue;
+                    cell.getChunk().getPersistentDataContainer().remove(boundsKey(cell));
+                    placement.untag(cell);
+                    Material type = cell.getType();
+                    if (type == Material.BARRIER
+                            || type == Material.GLASS
+                            || type == material(def)) {
+                        cell.setType(Material.AIR, false);
+                    }
+                }
+            }
+        }
+    }
+
     private void removeAnchors(HousingManager.PlotState plot, TankBounds bounds) {
         List<DisplayAnchor> inside =
                 plot.anchors.stream()
@@ -194,14 +251,9 @@ final class Tanks {
                                         a.world().equals(bounds.world())
                                                 && bounds.contains(a.x(), a.y(), a.z()))
                         .toList();
+        plot.anchors.removeAll(inside);
+        housing.saveAnchors(plot, inside, false);
         for (DisplayAnchor a : inside) {
-            housing.removeAnchor(plot, a.slot());
-            long id = a.plotId();
-            int slot = a.slot();
-            var _ =
-                    kit.api()
-                            .database()
-                            .asyncVoid(c -> HousingRepository.removeAnchor(c, id, slot));
             Bukkit.getPluginManager().callEvent(new DisplayAnchorChangedEvent(plot.info, a, false));
         }
     }

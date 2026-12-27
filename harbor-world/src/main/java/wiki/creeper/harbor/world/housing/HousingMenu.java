@@ -247,11 +247,8 @@ final class HousingMenu extends DockMenuBase {
                         Placeholder.component(
                                 "value", msg.get("world.housing.time." + pr.time().key()))),
                 e -> {
-                    settings.setTime(
-                            player, pr.time().cycle(e.getClick() == ClickType.RIGHT ? -1 : 1));
-                    var _ =
-                            kit.tasks()
-                                    .later(3, menu.ifOpen(player, () -> appearance(player, own)));
+                    settings.cycle(player, true, e.getClick() == ClickType.RIGHT ? -1 : 1);
+                    own.afterSave(menu.ifOpen(player, () -> appearance(player, own)));
                 });
         menu.button(
                 22,
@@ -262,10 +259,8 @@ final class HousingMenu extends DockMenuBase {
                         Placeholder.component(
                                 "value", msg.get("world.housing.weather." + pr.weather().key()))),
                 e -> {
-                    settings.setWeather(player, pr.weather().cycle(1));
-                    var _ =
-                            kit.tasks()
-                                    .later(3, menu.ifOpen(player, () -> appearance(player, own)));
+                    settings.cycle(player, false, 1);
+                    own.afterSave(menu.ifOpen(player, () -> appearance(player, own)));
                 });
         menu.button(15, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
         menu.button(
@@ -388,11 +383,7 @@ final class HousingMenu extends DockMenuBase {
                                     t("hint.toggle"))),
                     e -> {
                         settings.toggleFlag(player, flag);
-                        var _ =
-                                kit.tasks()
-                                        .later(
-                                                3,
-                                                menu.ifOpen(player, () -> flagsMenu(player, own)));
+                        own.afterSave(menu.ifOpen(player, () -> flagsMenu(player, own)));
                     });
             slot += 2;
         }

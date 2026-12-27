@@ -134,6 +134,50 @@ final class ProfileRepository {
 
     // ------------------------------------------------------------------ guestbook
 
+    enum Submission {
+        WRITTEN,
+        DUPLICATE,
+        CLOSED
+    }
+
+    /**
+     * Lock and recheck the current owner, policy and membership even before a remote cache
+     * notification arrives.
+     */
+    static Submission submit(
+            Connection c,
+            long plotId,
+            UUID owner,
+            UUID uuid,
+            String name,
+            String message,
+            LocalDate day,
+            boolean bypass)
+            throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT p.visit_policy, m.uuid IS NOT NULL, b.uuid IS NOT NULL FROM housing_plot p "
+                                + "LEFT JOIN housing_member m ON m.plot_id=p.plot_id AND m.uuid=? "
+                                + "LEFT JOIN housing_ban b ON b.plot_id=p.plot_id AND b.uuid=? "
+                                + "WHERE p.plot_id=? AND p.owner=? AND p.theme<>'default' FOR UPDATE")) {
+            ps.setObject(1, uuid);
+            ps.setObject(2, uuid);
+            ps.setLong(3, plotId);
+            ps.setObject(4, owner);
+            try (var row = ps.executeQuery()) {
+                if (!row.next() || uuid.equals(owner)) return Submission.CLOSED;
+                if (!bypass
+                        && (row.getBoolean(3)
+                                || !("PUBLIC".equals(row.getString(1))
+                                        || ("MEMBERS".equals(row.getString(1))
+                                                && row.getBoolean(2))))) return Submission.CLOSED;
+            }
+        }
+        return write(c, plotId, uuid, name, message, day)
+                ? Submission.WRITTEN
+                : Submission.DUPLICATE;
+    }
+
     /** One guestbook entry. */
     record GuestEntry(long id, UUID author, String name, String message, LocalDate day) {}
 
@@ -145,6 +189,7 @@ final class ProfileRepository {
     static boolean write(
             Connection c, long plotId, UUID uuid, String name, String message, LocalDate day)
             throws SQLException {
+        if (message.isBlank()) return false;
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT IGNORE INTO housing_guestbook (plot_id, uuid, name, message, day) "
@@ -164,7 +209,7 @@ final class ProfileRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT entry_id, uuid, name, message, day FROM housing_guestbook "
-                                + "WHERE plot_id = ? ORDER BY entry_id DESC LIMIT ?")) {
+                                + "WHERE plot_id = ? AND message <> '' ORDER BY entry_id DESC LIMIT ?")) {
             ps.setLong(1, plotId);
             ps.setInt(2, limit);
             try (ResultSet rs = ps.executeQuery()) {
@@ -182,10 +227,11 @@ final class ProfileRepository {
         return out;
     }
 
+    // Keep the unique (plot, author, day) key. Blank text is never a valid guestbook entry.
     static void deleteEntry(Connection c, long plotId, long entryId) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "DELETE FROM housing_guestbook WHERE plot_id = ? AND entry_id = ?")) {
+                        "UPDATE housing_guestbook SET name='', message='' WHERE plot_id = ? AND entry_id = ?")) {
             ps.setLong(1, plotId);
             ps.setLong(2, entryId);
             ps.executeUpdate();
@@ -215,7 +261,7 @@ final class ProfileRepository {
                         "SELECT p.plot_id, p.grid_x, p.grid_z, p.size, COALESCE(pl.name, ''), "
                                 + "COALESCE(f.name, ''), p.likes, COALESCE(f.visits, 0), p.visit_policy, COALESCE(f.greeting, ''), (SELECT COUNT(*) FROM housing_anchor a WHERE a.plot_id = p.plot_id) "
                                 + "FROM housing_plot p LEFT JOIN players pl ON pl.uuid = p.owner "
-                                + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id")) {
+                                + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id WHERE p.theme <> 'default'")) {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     VisitPolicy policy;
@@ -348,7 +394,7 @@ final class ProfileRepository {
                                 + "LEFT JOIN housing_member m ON m.plot_id = p.plot_id AND m.uuid = ? "
                                 + "LEFT JOIN housing_ban b ON b.plot_id = p.plot_id AND b.uuid = ? "
                                 + join
-                                + "WHERE b.uuid IS NULL AND "
+                                + "WHERE p.theme <> 'default' AND b.uuid IS NULL AND "
                                 + filter
                                 + " ORDER BY "
                                 + sort.order
@@ -431,7 +477,7 @@ final class ProfileRepository {
                         "SELECT day, SUM(visits), SUM(activity.likes), SUM(notes) FROM ("
                                 + "SELECT plot_id, day, 1 visits, 0 likes, 0 notes FROM housing_visit WHERE day >= ? "
                                 + "UNION ALL SELECT plot_id, day, 0, 1, 0 FROM housing_like WHERE day >= ? "
-                                + "UNION ALL SELECT plot_id, day, 0, 0, 1 FROM housing_guestbook WHERE day >= ? "
+                                + "UNION ALL SELECT plot_id, day, 0, 0, 1 FROM housing_guestbook WHERE day >= ? AND message <> '' "
                                 + ") activity JOIN housing_plot p ON p.plot_id = activity.plot_id WHERE p.owner = ? GROUP BY day ORDER BY day DESC")) {
             for (int i = 1; i <= 3; i++) {
                 ps.setObject(i, today.minusDays(6));

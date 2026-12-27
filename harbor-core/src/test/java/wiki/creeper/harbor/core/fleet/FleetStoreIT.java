@@ -122,6 +122,88 @@ class FleetStoreIT {
                         });
     }
 
+    @Test
+    void duplicateAllocationCanReadWhileOtherVisitorsHoldSharedLocks() throws Exception {
+        database.txVoid(
+                conn -> {
+                    try (var request =
+                            conn.prepareStatement(
+                                    "SELECT plot_id FROM housing_plot WHERE owner=? LOCK IN SHARE MODE")) {
+                        request.setObject(1, id);
+                        try (var row = request.executeQuery()) {
+                            assertTrue(row.next());
+                            assertEquals(plot, row.getLong(1));
+                        }
+                    }
+                    var duplicate =
+                            database.async(
+                                    other ->
+                                            PlotAllocation.create(
+                                                    other, id, 32, FleetStoreIT::entry));
+                    assertEquals(
+                            plot, duplicate.orTimeout(10, TimeUnit.SECONDS).join().longValue());
+                });
+    }
+
+    @Test
+    void rejectedDuplicateFleetNameDoesNotCreateAnotherDock() throws Exception {
+        UUID unused = UUID.randomUUID();
+        Denied refusal =
+                assertThrows(
+                        Denied.class,
+                        () ->
+                                database.tx(
+                                        conn ->
+                                                found(
+                                                        conn,
+                                                        act(b, "생성", name, "확인", null),
+                                                        unused,
+                                                        DOCK)));
+        assertEquals(FleetText.text("duplicate"), refusal.getMessage());
+        assertEquals("0", scalar("SELECT COUNT(*) FROM housing_plot WHERE owner=?", unused));
+        assertEquals("0", scalar("SELECT COUNT(*) FROM social_crew WHERE uuid=?", b));
+    }
+
+    @Test
+    void stalePlotIndexRetriesTheWholeAllocation() throws Exception {
+        UUID newcomer = UUID.randomUUID();
+        var first = new java.util.concurrent.atomic.AtomicBoolean(true);
+        long assigned =
+                database.tx(
+                        connection -> {
+                            if (first.getAndSet(false)) {
+                                // Establish a snapshot, then let another backend claim the entire
+                                // next batch.
+                                try (var sql = connection.createStatement();
+                                        var rows =
+                                                sql.executeQuery(
+                                                        "SELECT MAX(plot_id) FROM housing_plot")) {
+                                    assertTrue(rows.next());
+                                }
+                                database.txVoid(
+                                        other -> {
+                                            for (int i = 0; i < 16; i++)
+                                                PlotAllocation.create(
+                                                        other,
+                                                        UUID.randomUUID(),
+                                                        32,
+                                                        FleetStoreIT::entry);
+                                        });
+                            }
+                            return PlotAllocation.create(
+                                    connection, newcomer, 32, FleetStoreIT::entry);
+                        });
+        assertTrue(assigned >= plot + 17);
+        assertEquals(
+                Long.toString(assigned),
+                scalar("SELECT plot_id FROM housing_plot WHERE owner=?", newcomer));
+    }
+
+    private static double[] entry(long id) {
+        var cell = PlotAllocation.cell(id);
+        return new double[] {cell.x() * 512 + 256.5, 65, cell.z() * 512 + 268.5, 180};
+    }
+
     String nick(UUID who) {
         return "U" + who.toString().substring(0, 8);
     }
@@ -475,5 +557,34 @@ class FleetStoreIT {
         assertThrows(Denied.class, () -> execute(act(b, "원정", "종료", trip.get("trip"), null)));
         assertThrows(Denied.class, () -> execute(act(captain, "원정", "참가", trip.get("trip"), null)));
         assertEquals(b, execute(act(captain, "원정", "참가", "", null)).reply().leader());
+    }
+
+    @Test
+    void sharedAquariumNeverReadsTheCaptainAsTheFleet() throws Exception {
+        database.txVoid(
+                conn -> {
+                    assertTrue(FleetAquarium.catches(conn, captain).isEmpty());
+                    assertTrue(FleetAquarium.catches(conn, id).orElseThrow().isEmpty());
+                    update(
+                            conn,
+                            "INSERT INTO social_fleet_tank(fleet,species,label,first_owner,best_owner,cm) VALUES (?,?,?,?,?,?)",
+                            id,
+                            "harbor:fish/harbor_mackerel",
+                            "Mackerel",
+                            captain,
+                            captain,
+                            31.5);
+                    var shared = FleetAquarium.catches(conn, id).orElseThrow();
+                    assertEquals(1, shared.size());
+                    assertEquals(
+                            31.5,
+                            shared.get(
+                                            wiki.creeper.harbor.common.id.FishId.parse(
+                                                    "fish/harbor_mackerel"))
+                                    .size());
+                    assertTrue(FleetAquarium.catches(conn, captain).isEmpty());
+                    update(conn, "UPDATE social_fleet SET closed=TRUE WHERE id=?", id);
+                    assertTrue(FleetAquarium.catches(conn, id).orElseThrow().isEmpty());
+                });
     }
 }

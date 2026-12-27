@@ -253,3 +253,23 @@
 - {id: decor/ladder, name: 사다리, kind: block, material: minecraft:ladder, amount: 8, price: 160, category: furniture}
 - {id: decor/iron_bars, name: 철창, kind: block, material: minecraft:iron_bars, amount: 8, price: 160, category: furniture}
 - {id: decor/iron_chain, name: 철 사슬, kind: block, material: minecraft:iron_chain, amount: 8, price: 160, category: furniture}
+
+# 열기구 및 열기구 그림 (모델은 서버 팩에서 제공)
+- {id: decor/hot_air_balloon, name: 열기구, kind: furniture, furniture: furniture/hot_air_balloon, price: 6000, category: furniture}
+- {id: decor/hot_air_balloon_creeper, name: 크리퍼 열기구, kind: furniture, furniture: furniture/hot_air_balloon_creeper, price: 7000, category: furniture}
+- {id: decor/happy_ghast_hot_air_balloon, name: 행복한 가스트 열기구, kind: furniture, furniture: furniture/happy_ghast_hot_air_balloon, price: 7000, category: furniture}
+- {id: decor/mini_hot_air_balloon, name: 작은 열기구, kind: furniture, furniture: furniture/mini_hot_air_balloon, price: 3000, category: furniture}
+- {id: decor/red_hot_air_balloon_sprite, name: 빨강 열기구 그림, kind: furniture, furniture: furniture/red_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/red_happy_ghast_hot_air_balloon_sprite, name: 빨강 가스트 열기구 그림, kind: furniture, furniture: furniture/red_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/blue_hot_air_balloon_sprite, name: 파랑 열기구 그림, kind: furniture, furniture: furniture/blue_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/blue_happy_ghast_hot_air_balloon_sprite, name: 파랑 가스트 열기구 그림, kind: furniture, furniture: furniture/blue_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/green_hot_air_balloon_sprite, name: 초록 열기구 그림, kind: furniture, furniture: furniture/green_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/green_happy_ghast_hot_air_balloon_sprite, name: 초록 가스트 열기구 그림, kind: furniture, furniture: furniture/green_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/yellow_hot_air_balloon_sprite, name: 노랑 열기구 그림, kind: furniture, furniture: furniture/yellow_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/yellow_happy_ghast_hot_air_balloon_sprite, name: 노랑 가스트 열기구 그림, kind: furniture, furniture: furniture/yellow_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/pink_hot_air_balloon_sprite, name: 분홍 열기구 그림, kind: furniture, furniture: furniture/pink_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/pink_happy_ghast_hot_air_balloon_sprite, name: 분홍 가스트 열기구 그림, kind: furniture, furniture: furniture/pink_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/purple_hot_air_balloon_sprite, name: 보라 열기구 그림, kind: furniture, furniture: furniture/purple_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/purple_happy_ghast_hot_air_balloon_sprite, name: 보라 가스트 열기구 그림, kind: furniture, furniture: furniture/purple_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/brown_hot_air_balloon_sprite, name: 갈색 열기구 그림, kind: furniture, furniture: furniture/brown_hot_air_balloon_sprite, price: 800, category: furniture}
+- {id: decor/brown_happy_ghast_hot_air_balloon_sprite, name: 갈색 가스트 열기구 그림, kind: furniture, furniture: furniture/brown_happy_ghast_hot_air_balloon_sprite, price: 800, category: furniture}

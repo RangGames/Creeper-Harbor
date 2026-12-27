@@ -67,4 +67,24 @@ class PlotGrowthTest {
         assertFalse(PlotProtection.constrainGrowth(tree, true, this::inside));
         assertTrue(PlotProtection.constrainGrowth(List.of(new Point(15, 0)), true, this::inside));
     }
+
+    @Test
+    void entryFollowsTheActualFloorAndPendingSaveEvenAtNegativeCoordinates() {
+        var state = new HousingManager.PlotState(plot, List.of(), 0);
+        var pending = new org.bukkit.Location(null, -1.5, 63, -2.5);
+        state.pendingEntries.add(pending);
+        for (int height = -2; height <= 2; height++) {
+            boolean protectedHeight = Math.abs(height) <= 1;
+            assertEquals(
+                    protectedHeight,
+                    PlotLimits.entry(state, new org.bukkit.Location(null, 0, 64 + height, 0)));
+            assertEquals(
+                    protectedHeight,
+                    PlotLimits.entry(state, new org.bukkit.Location(null, -2, 63 + height, -3)));
+            assertFalse(
+                    PlotLimits.entry(state, new org.bukkit.Location(null, -1, 63 + height, -3)));
+        }
+        state.pendingEntries.clear();
+        assertFalse(PlotLimits.entry(state, pending));
+    }
 }

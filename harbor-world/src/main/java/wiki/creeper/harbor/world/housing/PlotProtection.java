@@ -1,9 +1,7 @@
 package wiki.creeper.harbor.world.housing;
 
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -41,7 +39,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.world.StructureGrowEvent;
-import org.bukkit.util.BoundingBox;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
@@ -57,26 +54,6 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
  */
 public final class PlotProtection implements Listener {
 
-    private static final Set<Material> REDSTONE =
-            EnumSet.of(
-                    Material.REDSTONE_WIRE,
-                    Material.REPEATER,
-                    Material.COMPARATOR,
-                    Material.PISTON,
-                    Material.STICKY_PISTON,
-                    Material.OBSERVER,
-                    Material.DISPENSER,
-                    Material.DROPPER,
-                    Material.HOPPER,
-                    Material.REDSTONE_TORCH,
-                    Material.REDSTONE_WALL_TORCH,
-                    Material.REDSTONE_LAMP,
-                    Material.DAYLIGHT_DETECTOR,
-                    Material.TARGET,
-                    Material.LEVER,
-                    Material.TRIPWIRE_HOOK,
-                    Material.SCULK_SENSOR);
-
     private final WorldKit kit;
     private final PlotStore store;
 
@@ -85,20 +62,14 @@ public final class PlotProtection implements Listener {
         this.store = store;
     }
 
-    private boolean allowedAt(Player player, Location at) {
+    boolean allowedAt(Player player, Location at) {
         if (player.hasPermission("harbor.world.bypass")) {
             return true;
         }
         Optional<PlotState> s = store.stateAt(at);
         if (s.isEmpty() || s.get().info.theme().equals("default")) return false;
-        PlotInfo plot = s.get().info;
-        int floor = kit.balance().housingFloorY();
-        if (at.getBlockY() >= floor
-                && at.getBlockY() <= floor + 2
-                && at.getBlockX() == (int) Math.floor(plot.spawnX())
-                && at.getBlockZ() == (int) Math.floor(plot.spawnZ())
-                && plot.spawnY() == floor + 1) return false;
-        return PlotAccess.can(player, plot, PlotPermission.BUILD);
+        return !PlotLimits.entry(s.get(), at)
+                && PlotAccess.can(player, s.get().info, PlotPermission.BUILD);
     }
 
     private boolean housing(@Nullable World world) {
@@ -122,7 +93,7 @@ public final class PlotProtection implements Listener {
             kit.actionBar(player, "world.housing.no_build");
             return;
         }
-        if (REDSTONE.contains(block.getType())) {
+        if (PlotLimits.REDSTONE.contains(block.getType())) {
             Optional<PlotState> s = store.stateAt(block.getLocation());
             if (s.isPresent()) {
                 if (s.get().redstone >= kit.balance().housingRedstoneLimit()) {
@@ -263,7 +234,7 @@ public final class PlotProtection implements Listener {
             event.getPlayer().sendMessage("이 도구로는 블록을 회수할 수 없어요. 알맞은 도구로 다시 시도하세요.");
             return;
         }
-        if (REDSTONE.contains(block.getType())) {
+        if (PlotLimits.REDSTONE.contains(block.getType())) {
             store.stateAt(block.getLocation())
                     .ifPresent(
                             s -> {
@@ -382,7 +353,9 @@ public final class PlotProtection implements Listener {
         return constrainGrowth(
                 changes,
                 structure,
-                block -> plot.contains(block.getWorld().getName(), block.getX(), block.getZ()));
+                block ->
+                        plot.contains(block.getWorld().getName(), block.getX(), block.getZ())
+                                && !PlotLimits.entry(state.get(), block.getLocation()));
     }
 
     // Trees must stay intact. For scattered vegetation only discard out-of-plot changes.
@@ -536,11 +509,7 @@ public final class PlotProtection implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPiston(BlockPistonExtendEvent event) {
         if (housing(event.getBlock().getWorld())
-                && crosses(
-                        event.getBlock(),
-                        event.getBlocks(),
-                        event.getDirection().getModX(),
-                        event.getDirection().getModZ())) {
+                && crosses(event.getBlock(), event.getBlocks(), event.getDirection(), true)) {
             event.setCancelled(true);
         }
     }
@@ -548,26 +517,22 @@ public final class PlotProtection implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPiston(BlockPistonRetractEvent event) {
         if (housing(event.getBlock().getWorld())
-                && crosses(
-                        event.getBlock(),
-                        event.getBlocks(),
-                        event.getDirection().getModX(),
-                        event.getDirection().getModZ())) {
+                && crosses(event.getBlock(), event.getBlocks(), event.getDirection(), false)) {
             event.setCancelled(true);
         }
     }
 
-    private boolean crosses(Block piston, List<Block> blocks, int dx, int dz) {
-        Optional<PlotState> home = store.stateAt(piston.getLocation());
-        if (home.isEmpty()) {
+    private boolean crosses(
+            Block piston,
+            List<Block> blocks,
+            org.bukkit.block.BlockFace direction,
+            boolean extending) {
+        var home = store.stateAt(piston.getLocation()).orElse(null);
+        if (home == null || (extending && PlotLimits.outside(home, piston.getRelative(direction))))
             return true;
-        }
-        PlotInfo plot = home.get().info;
         for (Block b : blocks) {
-            if (!plot.contains(plot.world(), b.getX() + 0.5, b.getZ() + 0.5)
-                    || !plot.contains(plot.world(), b.getX() + dx + 0.5, b.getZ() + dz + 0.5)) {
+            if (PlotLimits.outside(home, b) || PlotLimits.outside(home, b.getRelative(direction)))
                 return true;
-            }
         }
         return false;
     }
@@ -580,7 +545,10 @@ public final class PlotProtection implements Listener {
         }
         Optional<PlotState> a = store.stateAt(from.getLocation());
         Optional<PlotState> b = store.stateAt(event.getToBlock().getLocation());
-        if (a.isEmpty() || b.isEmpty() || a.get() != b.get()) {
+        if (a.isEmpty()
+                || b.isEmpty()
+                || a.get() != b.get()
+                || PlotLimits.entry(b.get(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }
     }
@@ -599,33 +567,7 @@ public final class PlotProtection implements Listener {
         }
     }
 
-    /**
-     * Number of entities in the plot (excluding players, non-persistent entities and plugin decor).
-     */
     private boolean overEntityLimit(Location at) {
-        Optional<PlotState> s = store.stateAt(at);
-        World world = at.getWorld();
-        if (s.isEmpty() || world == null) {
-            return true;
-        }
-        PlotInfo p = s.get().info;
-        BoundingBox box =
-                new BoundingBox(
-                        p.minX(),
-                        world.getMinHeight(),
-                        p.minZ(),
-                        p.maxX() + 1,
-                        world.getMaxHeight(),
-                        p.maxZ() + 1);
-        int count = 0;
-        for (Entity e : world.getNearbyEntities(box)) {
-            if (e instanceof Player
-                    || !e.isPersistent()
-                    || e.getPersistentDataContainer().has(kit.key("decor"))) {
-                continue;
-            }
-            count++;
-        }
-        return count >= kit.balance().housingEntityLimit();
+        return PlotLimits.overEntityLimit(kit, store, at);
     }
 }

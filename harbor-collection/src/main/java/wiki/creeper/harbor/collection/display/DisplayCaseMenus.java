@@ -90,6 +90,7 @@ final class DisplayCaseMenus {
 
     /** The owner's server rank this season for the displayed fish (0 = none). Main thread. */
     CompletableFuture<Integer> rank(PlotView view, DisplaySlot row) {
+        if (row.quality() == 0) return CompletableFuture.completedFuture(0);
         SeasonId season = api.infra().season();
         UUID owner = view.plot.owner();
         return api.database()
@@ -168,7 +169,10 @@ final class DisplayCaseMenus {
                 Placeholder.unparsed("name", fishName(row)),
                 Placeholder.unparsed("size", CollectionManager.fmt(row.size())),
                 Placeholder.unparsed(
-                        "quality", Quality.of(Math.clamp(row.quality(), 1, 5)).display()));
+                        "quality",
+                        row.quality() == 0
+                                ? ""
+                                : Quality.of(Math.clamp(row.quality(), 1, 5)).display()));
     }
 
     /** Visitor click on a tank holding several fish: its lines for a few seconds. */
@@ -241,13 +245,19 @@ final class DisplayCaseMenus {
                         "collection.display.info_size",
                         Placeholder.unparsed("size", CollectionManager.fmt(row.size())),
                         Placeholder.unparsed(
-                                "quality", Quality.of(Math.clamp(row.quality(), 1, 5)).display())));
+                                "quality",
+                                row.quality() == 0
+                                        ? ""
+                                        : Quality.of(Math.clamp(row.quality(), 1, 5)).display())));
         lines.add(
                 msg.get(
-                        "collection.display.info_date",
+                        row.quality() == 0
+                                ? "collection.display.fleet_date"
+                                : "collection.display.info_date",
                         Placeholder.unparsed(
                                 "date",
                                 DATE.withZone(api.time().zone()).format(row.firstCaught()))));
+        if (row.quality() == 0) return lines;
         lines.add(
                 rank > 0
                         ? msg.get(
@@ -333,9 +343,10 @@ final class DisplayCaseMenus {
         long plotId = view.plot.plotId();
         long revision = view.revision(slot);
         var _ =
-                manager.ownerCollection(view.plot.owner())
+                manager.selection(view.plot.owner())
                         .thenAccept(
-                                collection -> {
+                                selection -> {
+                                    var collection = selection.entries();
                                     if (!origin.showing(player)
                                             || !manager.current(view, slot, revision)
                                             || !manager.canEdit(player, view, slot)) return;
@@ -349,13 +360,20 @@ final class DisplayCaseMenus {
                                     }
                                     if (fish.isEmpty()) {
                                         api.messages()
-                                                .send(player, "collection.display.no_collection");
+                                                .send(
+                                                        player,
+                                                        selection.fleet()
+                                                                ? "collection.display.no_fleet_fish"
+                                                                : "collection.display.no_collection");
                                         return;
                                     }
                                     fish.sort(Comparator.comparingInt(FishDef::no));
                                     MessageService msg = api.messages();
                                     new PagedMenu<>(
-                                                    msg.get("collection.display.pick_title"),
+                                                    msg.get(
+                                                            selection.fleet()
+                                                                    ? "collection.display.pick_fleet"
+                                                                    : "collection.display.pick_title"),
                                                     6,
                                                     fish,
                                                     f ->
@@ -475,7 +493,9 @@ final class DisplayCaseMenus {
                     List.of(
                             api.messages()
                                     .get(
-                                            "collection.display.pick_lore",
+                                            entry.bestQuality() == 0
+                                                    ? "collection.display.fleet_lore"
+                                                    : "collection.display.pick_lore",
                                             Placeholder.unparsed(
                                                     "size", CollectionManager.fmt(entry.maxSize())),
                                             Placeholder.unparsed(

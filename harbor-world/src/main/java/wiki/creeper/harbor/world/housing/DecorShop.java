@@ -41,12 +41,15 @@ final class DecorShop {
     private final Payments payments;
     private final Function<UUID, CompletableFuture<Integer>> bestTier;
     private final DecorManager decor;
+    private final DecorCatalogue catalogue;
 
     DecorShop(
             WorldKit kit,
             Payments payments,
             Function<UUID, CompletableFuture<Integer>> bestTier,
-            DecorManager decor) {
+            DecorManager decor,
+            DecorCatalogue catalogue) {
+        this.catalogue = catalogue;
         this.kit = kit;
 
         this.payments = payments;
@@ -298,6 +301,34 @@ final class DecorShop {
     private void buy(Player player, DecorDef d, Runnable resume) {
         UUID uuid = player.getUniqueId();
         if (!player.isOnline() || kit.api().players().frozen(uuid) || !purchases.add(uuid)) return;
+        var _ =
+                catalogue
+                        .available(d)
+                        .whenCompleteAsync(
+                                (available, error) -> {
+                                    if (error != null)
+                                        kit.log()
+                                                .warn(
+                                                        "Could not verify dock decor catalogue",
+                                                        error);
+                                    if (!player.isOnline() || kit.api().players().frozen(uuid)) {
+                                        purchases.remove(uuid);
+                                        return;
+                                    }
+                                    if (!Boolean.TRUE.equals(available)
+                                            || !def(d.id()).filter(d::equals).isPresent()) {
+                                        purchases.remove(uuid);
+                                        kit.send(player, "world.decor.unavailable");
+                                        resume.run();
+                                        return;
+                                    }
+                                    charge(player, d, resume);
+                                },
+                                kit.tasks().main());
+    }
+
+    private void charge(Player player, DecorDef d, Runnable resume) {
+        UUID uuid = player.getUniqueId();
         HarborId id = d.id();
         int amount = d.amount();
         var _ =

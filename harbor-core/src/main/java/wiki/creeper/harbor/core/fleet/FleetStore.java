@@ -192,7 +192,13 @@ final class FleetStore {
     static long found(Connection c, Action a, UUID id, FleetDock dock) throws SQLException {
         available(c, a.who, a.now);
         require(validName(a.arg), FleetText.text("name"));
-        update(c, "INSERT INTO social_fleet(id,name) VALUES(?,?)", id, a.arg);
+        try {
+            update(c, "INSERT INTO social_fleet(id,name) VALUES(?,?)", id, a.arg);
+        } catch (SQLException conflict) {
+            // A taken name is a normal refusal, including two concurrent paid requests.
+            if (conflict.getErrorCode() == 1062) throw new Denied(FleetText.text("duplicate"));
+            throw conflict;
+        }
         add(c, id, a.who, 4, a.day);
         return sync(c, id, a.rules, dock);
     }

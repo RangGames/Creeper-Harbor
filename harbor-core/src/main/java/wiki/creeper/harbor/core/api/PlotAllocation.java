@@ -77,16 +77,20 @@ public final class PlotAllocation {
                     return next;
                 }
             }
+            // The ignored insert holds a shared duplicate-key lock. Read the current owner
+            // without upgrading it to an exclusive lock against other simultaneous requests.
             try (var existing =
                     c.prepareStatement(
-                            "SELECT plot_id FROM housing_plot WHERE owner=? FOR UPDATE")) {
+                            "SELECT plot_id FROM housing_plot WHERE owner=? LOCK IN SHARE MODE")) {
                 existing.setObject(1, owner);
                 try (var row = existing.executeQuery()) {
                     if (row.next()) return row.getLong(1);
                 }
             }
         }
-        throw new SQLException("빈 플롯 번호를 찾지 못했습니다");
+        // A burst of first visits can outrun the snapshot's MAX(plot_id). The existing
+        // transaction retry obtains a fresh snapshot and also rolls back any fleet setup.
+        throw new SQLTransactionRollbackException("부두 번호가 동시에 배정되었습니다", "40001");
     }
 
     public static long fleet(

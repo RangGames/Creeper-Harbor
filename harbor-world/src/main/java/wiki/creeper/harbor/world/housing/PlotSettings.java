@@ -84,15 +84,18 @@ final class PlotSettings {
             return;
         }
         PlotState s = own.get();
-        String newName = name ? text : s.profile.name();
-        String newGreeting = name ? s.profile.greeting() : text;
         long id = s.info.plotId();
         String shown = text;
         save(
+                player,
                 s,
-                c -> ProfileRepository.saveText(c, id, newName, newGreeting),
+                (c, profile) ->
+                        ProfileRepository.saveText(
+                                c,
+                                id,
+                                name ? shown : profile.name(),
+                                name ? profile.greeting() : shown),
                 () -> {
-                    s.profile = s.profile.withText(newName, newGreeting);
                     kit.send(
                             player,
                             shown.isEmpty()
@@ -138,52 +141,59 @@ final class PlotSettings {
     // ------------------------------------------------------------------ time and weather
 
     void setTime(Player player, PlotProfile.Time time) {
-        Optional<PlotState> own = own(player);
-        if (own.isEmpty()) {
-            return;
-        }
-        PlotState s = own.get();
-        long id = s.info.plotId();
-        PlotProfile.Weather weather = s.profile.weather();
-        save(
-                s,
-                c -> ProfileRepository.saveAmbience(c, id, time, weather),
-                () -> {
-                    s.profile = s.profile.withTime(time);
-                    kit.send(
-                            player,
-                            "world.housing.time_set",
-                            Placeholder.component(
-                                    "value",
-                                    kit.api().messages().get("world.housing.time." + time.key())));
-                });
+        updateAmbience(player, current -> current.withTime(time), true);
     }
 
     void setWeather(Player player, PlotProfile.Weather weather) {
-        Optional<PlotState> own = own(player);
-        if (own.isEmpty()) {
-            return;
-        }
-        PlotState s = own.get();
-        long id = s.info.plotId();
-        PlotProfile.Time time = s.profile.time();
-        save(
-                s,
-                c -> ProfileRepository.saveAmbience(c, id, time, weather),
-                () -> {
-                    s.profile = s.profile.withWeather(weather);
-                    kit.send(
-                            player,
-                            "world.housing.weather_set",
-                            Placeholder.component(
-                                    "value",
-                                    kit.api()
-                                            .messages()
-                                            .get("world.housing.weather." + weather.key())));
-                });
+        updateAmbience(player, current -> current.withWeather(weather), false);
     }
 
-    // ------------------------------------------------------------------ visitor flags
+    void cycle(Player player, boolean time, int step) {
+        updateAmbience(
+                player,
+                current ->
+                        time
+                                ? current.withTime(current.time().cycle(step))
+                                : current.withWeather(current.weather().cycle(step)),
+                time);
+    }
+
+    private void updateAmbience(
+            Player player, java.util.function.UnaryOperator<PlotProfile> update, boolean time) {
+        own(player)
+                .ifPresent(
+                        s -> {
+                            long id = s.info.plotId();
+                            save(
+                                    player,
+                                    s,
+                                    (c, profile) -> {
+                                        var next = update.apply(profile);
+                                        ProfileRepository.saveAmbience(
+                                                c, id, next.time(), next.weather());
+                                    },
+                                    () ->
+                                            kit.send(
+                                                    player,
+                                                    time
+                                                            ? "world.housing.time_set"
+                                                            : "world.housing.weather_set",
+                                                    Placeholder.component(
+                                                            "value",
+                                                            kit.api()
+                                                                    .messages()
+                                                                    .get(
+                                                                            time
+                                                                                    ? "world.housing.time."
+                                                                                            + s.profile
+                                                                                                    .time()
+                                                                                                    .key()
+                                                                                    : "world.housing.weather."
+                                                                                            + s.profile
+                                                                                                    .weather()
+                                                                                                    .key()))));
+                        });
+    }
 
     /** Turns one visitor permission on or off. */
     void toggleFlag(Player player, int flag) {
@@ -192,13 +202,14 @@ final class PlotSettings {
             return;
         }
         PlotState s = own.get();
-        int flags = s.profile.visitorFlags() ^ flag;
+        if (!PlotProfile.FLAGS.contains(flag)) return;
         long id = s.info.plotId();
         save(
+                player,
                 s,
-                c -> ProfileRepository.saveFlags(c, id, flags),
+                (c, profile) -> ProfileRepository.saveFlags(c, id, profile.visitorFlags() ^ flag),
                 () -> {
-                    s.profile = s.profile.withVisitorFlags(flags);
+                    int flags = s.profile.visitorFlags();
                     kit.send(
                             player,
                             (flags & flag) != 0
@@ -271,21 +282,15 @@ final class PlotSettings {
 
     void banUuid(Player player, PlotState s, long id, UUID uuid, String name, boolean add) {
         save(
+                player,
                 s,
-                c -> ProfileRepository.ban(c, id, uuid, add),
+                (c, profile) -> ProfileRepository.ban(c, id, uuid, add),
                 () -> {
-                    Set<UUID> banned = new HashSet<>(s.profile.banned());
-                    if (add) {
-                        banned.add(uuid);
-                        if (s.info.members().contains(uuid)) {
-                            Set<UUID> members = new HashSet<>(s.info.members());
-                            members.remove(uuid);
-                            s.info = withMembers(s.info, members);
-                        }
-                    } else {
-                        banned.remove(uuid);
+                    if (add && s.info.members().contains(uuid)) {
+                        Set<UUID> members = new HashSet<>(s.info.members());
+                        members.remove(uuid);
+                        s.info = withMembers(s.info, members);
                     }
-                    s.profile = s.profile.withBanned(banned);
                     kit.send(
                             player,
                             add ? "world.housing.banned" : "world.housing.unbanned",
@@ -351,29 +356,34 @@ final class PlotSettings {
     // ------------------------------------------------------------------ save
 
     /** DB write, then on the main thread the cache update, refresh and cross-server notice. */
-    private void save(PlotState s, Sql write, Runnable applied) {
+    private void save(Player player, PlotState s, Sql write, Runnable applied) {
         long id = s.info.plotId();
         var _ =
-                kit.api()
-                        .database()
-                        .asyncVoid(write::run)
-                        .thenRunAsync(
-                                () -> {
-                                    applied.run();
-                                    presence.refresh(s);
-                                    store.publishChanged(id, false);
+                store.change(
+                                s,
+                                c -> {
+                                    write.run(c, ProfileRepository.load(c, id));
+                                    return ProfileRepository.load(c, id);
                                 },
-                                kit.tasks().main())
-                        .exceptionally(
+                                saved -> {
+                                    s.profile =
+                                            saved.withVisits(
+                                                    Math.max(s.profile.visits(), saved.visits()));
+                                    presence.refresh(s);
+                                    applied.run();
+                                })
+                        .exceptionallyAsync(
                                 e -> {
-                                    kit.log().warn("부두 설정 저장 실패: {}", String.valueOf(e));
+                                    kit.log().warn("Could not change profile for dock {}", id, e);
+                                    if (player.isOnline()) kit.send(player, "world.housing.failed");
                                     return null;
-                                });
+                                },
+                                kit.tasks().main());
     }
 
     @FunctionalInterface
     interface Sql {
-        void run(java.sql.Connection c) throws java.sql.SQLException;
+        void run(java.sql.Connection c, PlotProfile current) throws java.sql.SQLException;
     }
 
     /** Runs the action with the player's plot if they have one. */

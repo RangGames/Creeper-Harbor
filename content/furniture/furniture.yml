@@ -120,3 +120,23 @@
 
 # 오늘의 운세 소라 (로비, Harbor-Social fortune). 모델은 models-src/decor/bbimport.py --flat (면 그림자 끔)
 - {id: furniture/fortune_shell, name: 운세 소라, model: "harbor:decor/fortune_shell", width: 3, height: 3.375, solid: true, rotation: 4, scale: 1.6875, offset_y: 0.8438, glow: true, particle: end_rod, footprint: 3, spin: 12, bob: 0.25}
+
+# 열기구 및 열기구 그림 (모델은 서버 팩에서 제공)
+- {id: furniture/hot_air_balloon, name: 열기구, model: "harbor:decor/balloon/hot_air_balloon", width: 3.6, height: 4.0, scale: 2.6667, offset_y: 4.0, solid: true, footprint: 3, bob: 1.25, bob_seconds: 8}
+- {id: furniture/hot_air_balloon_creeper, name: 크리퍼 열기구, model: "harbor:decor/balloon/hot_air_balloon_creeper", width: 3.6, height: 4.0, scale: 2.6667, offset_y: 4.0, solid: true, footprint: 3, bob: 1.25, bob_seconds: 8}
+- {id: furniture/happy_ghast_hot_air_balloon, name: 행복한 가스트 열기구, model: "harbor:decor/balloon/happy_ghast_hot_air_balloon", width: 3.6, height: 4.0, scale: 2.6667, offset_y: 4.0, solid: true, footprint: 3, bob: 1.25, bob_seconds: 8}
+- {id: furniture/mini_hot_air_balloon, name: 작은 열기구, model: "harbor:decor/balloon/mini_hot_air_balloon", width: 1.1, height: 2.0, offset_y: 1.1875, bob: 1.25, bob_seconds: 8}
+- {id: furniture/red_hot_air_balloon_sprite, name: 빨강 열기구 그림, model: "harbor:decor/balloon/red_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/red_happy_ghast_hot_air_balloon_sprite, name: 빨강 가스트 열기구 그림, model: "harbor:decor/balloon/red_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/blue_hot_air_balloon_sprite, name: 파랑 열기구 그림, model: "harbor:decor/balloon/blue_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/blue_happy_ghast_hot_air_balloon_sprite, name: 파랑 가스트 열기구 그림, model: "harbor:decor/balloon/blue_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/green_hot_air_balloon_sprite, name: 초록 열기구 그림, model: "harbor:decor/balloon/green_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/green_happy_ghast_hot_air_balloon_sprite, name: 초록 가스트 열기구 그림, model: "harbor:decor/balloon/green_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/yellow_hot_air_balloon_sprite, name: 노랑 열기구 그림, model: "harbor:decor/balloon/yellow_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/yellow_happy_ghast_hot_air_balloon_sprite, name: 노랑 가스트 열기구 그림, model: "harbor:decor/balloon/yellow_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/pink_hot_air_balloon_sprite, name: 분홍 열기구 그림, model: "harbor:decor/balloon/pink_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/pink_happy_ghast_hot_air_balloon_sprite, name: 분홍 가스트 열기구 그림, model: "harbor:decor/balloon/pink_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/purple_hot_air_balloon_sprite, name: 보라 열기구 그림, model: "harbor:decor/balloon/purple_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/purple_happy_ghast_hot_air_balloon_sprite, name: 보라 가스트 열기구 그림, model: "harbor:decor/balloon/purple_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/brown_hot_air_balloon_sprite, name: 갈색 열기구 그림, model: "harbor:decor/balloon/brown_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+- {id: furniture/brown_happy_ghast_hot_air_balloon_sprite, name: 갈색 가스트 열기구 그림, model: "harbor:decor/balloon/brown_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
