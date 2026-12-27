@@ -2,6 +2,8 @@ package wiki.creeper.harbor.quest.data;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mariadb.MariaDBContainer;
+import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.common.db.WriteBehindQueue;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -91,6 +95,54 @@ class QuestRewardIT {
     private QuestEntry load(Connection c) throws SQLException {
         // Main quests also load in the next season.
         return QuestRepository.load(c, id, new SeasonId(2)).entry(QUEST).orElseThrow();
+    }
+
+    @Test
+    void aFailedSceneCheckpointRetriesTheLastObjectivesWithoutFlushingAnotherPlayer()
+            throws Exception {
+        var cfg = new HikariConfig();
+        cfg.setJdbcUrl(DB.getJdbcUrl());
+        cfg.setUsername(DB.getUsername());
+        cfg.setPassword(DB.getPassword());
+        cfg.setMaximumPoolSize(2);
+        var quest = QuestId.parse("quest/main/ch5_ice_egg");
+        var before = START.withCounts(Map.of("aurora", 1), 1);
+        var entered = START.withCounts(Map.of("aurora", 1, "cave", 1), 2);
+        String key = "player:" + id + ":quest:" + quest;
+        var reject = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var other = new java.util.concurrent.atomic.AtomicBoolean();
+        try (var c = open();
+                var db = Database.wrap(new HikariDataSource(cfg));
+                var queue = new WriteBehindQueue(db, java.time.Duration.ofHours(1), 100)) {
+            QuestRepository.upsert(c, id, 1, quest, QuestState.ACTIVE, before);
+            queue.enqueue(
+                    "player:" + UUID.randomUUID() + ":quest:" + quest, conn -> other.set(true));
+            queue.enqueue(
+                    key,
+                    conn -> {
+                        QuestRepository.saveProgress(
+                                conn, id, 1, quest, QuestState.ACTIVE, entered);
+                        if (reject.getAndSet(false))
+                            throw new SQLException("test checkpoint rollback");
+                    });
+            assertThrows(SQLException.class, () -> queue.flushNow(key));
+            assertEquals(
+                    before,
+                    QuestRepository.load(c, id, new SeasonId(2))
+                            .entry(quest)
+                            .orElseThrow()
+                            .progress());
+            assertEquals(2, queue.pendingCount());
+            queue.flushNow(key);
+            assertEquals(
+                    entered,
+                    QuestRepository.load(c, id, new SeasonId(2))
+                            .entry(quest)
+                            .orElseThrow()
+                            .progress());
+            assertEquals(1, queue.pendingCount());
+            assertFalse(other.get());
+        }
     }
 
     @Test

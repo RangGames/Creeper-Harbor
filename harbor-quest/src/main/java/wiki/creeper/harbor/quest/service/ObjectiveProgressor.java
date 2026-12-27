@@ -1,10 +1,13 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.BiPredicate;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -134,6 +137,18 @@ final class ObjectiveProgressor {
         QuestEntry updated = new QuestEntry(id, entry.season(), next, progress);
         engine.put(hp, hp.get(QuestEngine.COMPONENT).with(updated));
         engine.saveLater(hp.uuid(), updated);
+        if (def.main() && type.equals("cutscene")) {
+            // Do not leave the watched objective waiting for the next periodic batch.
+            UUID uuid = hp.uuid();
+            var _ =
+                    flushScene(uuid, id)
+                            .whenComplete(
+                                    (v, ex) -> {
+                                        if (ex != null)
+                                            engine.log.warn(
+                                                    "컷씬 완료 진행도 저장을 다시 시도합니다: {} {}", uuid, id, ex);
+                                    });
+        }
         for (String key : completedKeys) {
             HarborId cutscene = def.cutscene();
             if (cutscene != null
@@ -322,23 +337,52 @@ final class ObjectiveProgressor {
                                 retry(player, def, id, attempt);
                                 return;
                             }
+                            var playing =
+                                    def.main()
+                                            ? scenes.playRequired(
+                                                    player, id, saveBeforeScene(uuid, def.id()))
+                                            : scenes.play(player, id);
                             var _ =
-                                    scenes.play(player, id)
-                                            .thenAccept(
-                                                    result -> {
-                                                        if (!player.isOnline()) return;
-                                                        if (result
-                                                                == wiki.creeper.harbor.npc.api
-                                                                        .CutsceneResult.BUSY)
-                                                            retry(player, def, id, attempt);
-                                                        else if (!result.completed())
-                                                            engine.api
-                                                                    .messages()
-                                                                    .send(
-                                                                            player,
-                                                                            "voyage.interrupted");
-                                                    });
+                                    playing.thenAccept(
+                                            result -> {
+                                                if (!player.isOnline()) return;
+                                                if (result
+                                                        == wiki.creeper.harbor.npc.api
+                                                                .CutsceneResult.BUSY)
+                                                    retry(player, def, id, attempt);
+                                                else if (!result.completed())
+                                                    engine.api
+                                                            .messages()
+                                                            .send(player, "voyage.interrupted");
+                                            });
                         });
+    }
+
+    private CompletableFuture<Void> saveBeforeScene(UUID uuid, QuestId quest) {
+        // Re-enqueue the current snapshot even on a retry after a failed periodic batch.
+        QuestEntry current = engine.data(uuid).entries().get(quest);
+        if (current == null || current.state() != QuestState.ACTIVE) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("Missing active quest: " + quest));
+        }
+        engine.saveLater(uuid, current);
+        return flushScene(uuid, quest);
+    }
+
+    /**
+     * Drain this objective's queued writes in order, off the tick thread. SQL failures are
+     * requeued.
+     */
+    private CompletableFuture<Void> flushScene(UUID uuid, QuestId quest) {
+        var queue = engine.api.writeBehind();
+        return engine.tasks.async(
+                () -> {
+                    try {
+                        queue.flushNow(QuestEngine.queueKey(uuid, quest));
+                    } catch (SQLException e) {
+                        throw new CompletionException(e);
+                    }
+                });
     }
 
     private void retry(Player player, QuestDef def, HarborId id, int attempt) {

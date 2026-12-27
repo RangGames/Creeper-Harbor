@@ -27,6 +27,13 @@ public interface CutsceneService {
     CompletableFuture<CutsceneResult> play(Player player, HarborId cutscene);
 
     /**
+     * A mandatory objective must have both its preceding goals and its return point on disk before
+     * entering spectator mode. A failed save returns BUSY so Quest can retry.
+     */
+    CompletableFuture<CutsceneResult> playRequired(
+            Player player, HarborId cutscene, CompletableFuture<Void> progressSaved);
+
+    /**
      * Starts for several players on the same tick (an independent instance per player, for the
      * climax plaza sequence).
      */

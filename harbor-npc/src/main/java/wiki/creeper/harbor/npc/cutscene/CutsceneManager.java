@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -32,6 +33,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -109,8 +111,24 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     }
 
     @Override
+    public CompletableFuture<CutsceneResult> playRequired(
+            Player player, HarborId cutscene, CompletableFuture<Void> progressSaved) {
+        return start(List.of(player), cutscene, progressSaved)
+                .getOrDefault(
+                        player.getUniqueId(),
+                        CompletableFuture.completedFuture(CutsceneResult.CANCELLED));
+    }
+
+    @Override
     public Map<UUID, CompletableFuture<CutsceneResult>> playGroup(
             Collection<? extends Player> players, HarborId cutscene) {
+        return start(players, cutscene, null);
+    }
+
+    private Map<UUID, CompletableFuture<CutsceneResult>> start(
+            Collection<? extends Player> players,
+            HarborId cutscene,
+            @Nullable CompletableFuture<Void> progressSaved) {
         Map<UUID, CompletableFuture<CutsceneResult>> futures = new LinkedHashMap<>();
         Optional<CutsceneDef> def = api.content().snapshot().get(CutsceneDef.TYPE, cutscene);
         if (def.isEmpty()) {
@@ -155,13 +173,32 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         if (started.isEmpty()) {
             return futures;
         }
-        // step 2: write restore info right away. Past 1 second, proceed with in-memory info only
-        // (everyone starts on the same tick)
+        // Save return locations before any player is moved.
         List<CompletableFuture<Void>> writes = new ArrayList<>();
         for (Playback pb : started) {
             UUID uuid = pb.player.getUniqueId();
             writes.add(restore.write(uuid, c -> NpcRepository.saveRestore(c, uuid, pb.restore)));
         }
+        if (progressSaved != null) {
+            // Time out the combined wait, never the ordered restore write itself. Even a late
+            // insert must finish before the deletion queued by finish() can run.
+            writes.add(progressSaved);
+            var _ =
+                    CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
+                            .orTimeout(15, TimeUnit.SECONDS)
+                            .whenCompleteAsync(
+                                    (v, ex) -> {
+                                        if (ex == null) {
+                                            prepare(started);
+                                        } else {
+                                            log.warn("필수 컷씬 저장 대기 실패, 재시도합니다 ({})", cutscene, ex);
+                                            started.forEach(pb -> finish(pb, CutsceneResult.BUSY));
+                                        }
+                                    },
+                                    tasks.main());
+            return futures;
+        }
+        // Optional scenes and group shows keep their original in-memory fallback.
         AtomicBoolean launched = new AtomicBoolean();
         Runnable launch =
                 () -> {
