@@ -27,6 +27,9 @@ final class ShipFleet {
     private final WorldKit kit;
     private final ShipPennants pennants;
     private final Map<UUID, List<ShipRepository.Row>> owned = new HashMap<>();
+    private final Set<Long> inYard = new java.util.HashSet<>();
+    private final Map<Long, CompletableFuture<Void>> writes =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<Long, Afloat> afloat = new HashMap<>();
     private final Map<UUID, Long> byBoat = new HashMap<>();
 
@@ -145,11 +148,65 @@ final class ShipFleet {
         }
         ShipRepository.Row row = a.row.withDurability(a.row.durability(), state);
         replace(row);
+        return saveState(row);
+    }
+
+    /** Queue launch, repair kit and recall writes in tick order, including during shutdown. */
+    CompletableFuture<Void> saveState(ShipRepository.Row row) {
         long id = row.shipId();
-        int durability = row.durability();
-        return kit.api()
-                .database()
-                .asyncVoid(c -> ShipRepository.updateState(c, id, durability, state));
+        var db = kit.api().database();
+        var previous = writes.getOrDefault(id, CompletableFuture.completedFuture(null));
+        var save =
+                previous.handle((_, _) -> (Void) null)
+                        .thenCompose(
+                                _ ->
+                                        db.asyncVoid(
+                                                c ->
+                                                        ShipRepository.updateState(
+                                                                c,
+                                                                id,
+                                                                row.durability(),
+                                                                row.state())));
+        writes.put(id, save);
+        var _ =
+                save.whenComplete(
+                        (_, error) -> {
+                            writes.remove(id, save);
+                            if (error != null) kit.log().error("선박 상태 저장 실패 {}", id, error);
+                        });
+        return save;
+    }
+
+    boolean busy(long id) {
+        return inYard.contains(id);
+    }
+
+    boolean reserve(Player player, ShipRepository.Row quote) {
+        long id = quote.shipId();
+        if (!player.isOnline()
+                || !quote.owner().equals(player.getUniqueId())
+                || isAfloat(id)
+                || writes.containsKey(id)) return false;
+        return rows(quote.owner()).stream()
+                        .anyMatch(
+                                row ->
+                                        row.shipId() == id
+                                                && row.durability() == quote.durability()
+                                                && row.state() == quote.state()
+                                                && row.type().equals(quote.type())
+                                                && row.upgrades().equals(quote.upgrades()))
+                && inYard.add(id);
+    }
+
+    void release(long id) {
+        inYard.remove(id);
+    }
+
+    void refitted(ShipRepository.Row next) {
+        rows(next.owner()).stream()
+                .filter(row -> row.shipId() == next.shipId())
+                .findFirst()
+                .ifPresent(row -> replace(next.withCargo(row.cargo())));
     }
 
     void replace(ShipRepository.Row row) {

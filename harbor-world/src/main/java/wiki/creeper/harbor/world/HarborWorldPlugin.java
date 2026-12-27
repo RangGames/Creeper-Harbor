@@ -240,6 +240,23 @@ public final class HarborWorldPlugin extends HarborModule {
         ctx.listen(commands.guide());
         var admin = commands.adminCommand();
         if (!islandOnly && api.infra().serverId().equals("play")) {
+            var _ =
+                    kit.tasks()
+                            .later(
+                                    160,
+                                    () -> {
+                                        var _ =
+                                                wiki.creeper.harbor.world.terrain.NavigationMap
+                                                        .install(kit)
+                                                        .exceptionally(
+                                                                failure -> {
+                                                                    kit.log()
+                                                                            .error(
+                                                                                    "Navigation map installation incomplete",
+                                                                                    failure);
+                                                                    return null;
+                                                                });
+                                    });
             var islands =
                     new wiki.creeper.harbor.world.islet.Islets(
                             ctx, kit, regions, ship, commands.guide());

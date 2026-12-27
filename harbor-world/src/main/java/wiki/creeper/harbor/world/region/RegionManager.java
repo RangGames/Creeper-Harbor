@@ -326,6 +326,15 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
         return router.send(player, spawnOf(entry.get()), entry.get().ext().server(), reason);
     }
 
+    /** Report handoff rejection to callers that have reserved an item. */
+    public CompletableFuture<Boolean> requestTravel(
+            Player player, WorldIndex.Entry entry, String reason) {
+        var done = new CompletableFuture<Boolean>();
+        if (!router.send(player, spawnOf(entry), entry.ext().server(), reason, done::complete))
+            done.complete(false);
+        return done;
+    }
+
     /** Region safe point (world/regions.yml spawn, otherwise the center of the bounds). */
     public static ServerRouter.Destination spawnOf(WorldIndex.Entry e) {
         RegionExt.Point spawn = e.ext().spawn();
@@ -396,19 +405,20 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                         .or(() -> kit.index().at(worldId, to.getX(), to.getZ()));
         WorldIndex.Entry region = found.orElse(null);
         RegionId newId = region == null ? null : region.id();
-        if (!Objects.equals(newId, t.region) && region != null && !player.hasPermission(BYPASS)) {
+        boolean regionChanged = !Objects.equals(newId, t.region);
+        if (regionChanged && region != null && !player.hasPermission(BYPASS)) {
             UnlockStatus status = status(player, region, false);
             if (!status.allowed()) {
                 return barrier.pushBack(player, t, region, status, from, to, vehicle);
             }
         }
         t.chunk = chunk;
-        if (!Objects.equals(newId, t.region)) {
+        if (regionChanged) {
             transition(player, t, region, true);
         }
         t.areas = region == null ? List.of() : region.areasAt(to.getX(), to.getY(), to.getZ());
         Hooks h = hooks;
-        if (chunkChanged && region != null && h != null) {
+        if ((regionChanged || chunkChanged) && region != null && h != null) {
             h.onChunk(player, region, cx, cz);
         }
         return null;

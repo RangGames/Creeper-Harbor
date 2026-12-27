@@ -177,6 +177,29 @@ public final class ShipRepository {
         }
     }
 
+    /** Match every part of the quote in the same transaction as the ledger debit. */
+    static void refit(Connection c, int season, Row quote, Row next) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE ships SET upgrades = ?, durability = ?, state = ? "
+                                + "WHERE ship_id = ? AND owner = ? AND season = ? AND type = ? "
+                                + "AND durability = ? AND state = ? AND upgrades = ?")) {
+            ps.setString(1, json(next.upgrades()));
+            ps.setInt(2, next.durability());
+            ps.setString(3, next.state().name());
+            ps.setLong(4, quote.shipId());
+            ps.setObject(5, quote.owner());
+            ps.setInt(6, season);
+            ps.setString(7, quote.type().toString());
+            ps.setInt(8, quote.durability());
+            ps.setString(9, quote.state().name());
+            ps.setString(10, json(quote.upgrades()));
+            if (ps.executeUpdate() != 1) {
+                throw new LedgerException(LedgerError.REJECTED, "선박 상태가 바뀌었습니다: " + quote.shipId());
+            }
+        }
+    }
+
     public static void updateState(Connection c, long shipId, int durability, ShipState state)
             throws SQLException {
         try (PreparedStatement ps =

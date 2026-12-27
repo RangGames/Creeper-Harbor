@@ -188,7 +188,7 @@ components:
   food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
   use_remainder: minecraft:bowl                  # 바닐라 아이템만
   use_cooldown: {seconds: 30, group: "harbor:return_conch"}
-  equippable: {slot: head, camera_overlay: "harbor:overlay/diving_helmet", asset_id: "harbor:diving_helmet"}
+  equippable: {slot: head, asset_id: "harbor:diving_helmet"}
   max_stack: 16                                  # 1~99, 내구도가 있는 아이템은 1만
 ```
 

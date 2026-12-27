@@ -1,4 +1,6 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
+assets/harbor/equipment/cold_coat.json
+assets/harbor/equipment/diving_helmet.json
 assets/harbor/font/auction.json
 assets/harbor/font/boutique.json
 assets/harbor/font/boutique_centered.json
@@ -94,6 +96,11 @@ assets/harbor/font/ui.json
 assets/harbor/font/usage.json
 assets/harbor/font/wardrobe.json
 assets/harbor/font/waypoint.json
+assets/harbor/items/boat/harbor_trawler.json
+assets/harbor/items/boat/icebreaker.json
+assets/harbor/items/boat/ocean_explorer.json
+assets/harbor/items/boat/repair_kit.json
+assets/harbor/items/boat/rowboat.json
 assets/harbor/items/emote/angry.json
 assets/harbor/items/emote/big_catch.json
 assets/harbor/items/emote/bow.json
@@ -149,6 +156,9 @@ assets/harbor/items/forge/stone.json
 assets/harbor/items/forge/workshop.json
 assets/harbor/items/forge/workshop_flash.json
 assets/harbor/items/forge/workshop_win.json
+assets/harbor/items/gear/cold_coat.json
+assets/harbor/items/gear/diving_helmet.json
+assets/harbor/items/gear/heat_boots.json
 assets/harbor/items/jumpzone/base.json
 assets/harbor/items/jumpzone/base_1.json
 assets/harbor/items/jumpzone/base_10.json
@@ -172,7 +182,10 @@ assets/harbor/items/tool/bugnet.json
 assets/harbor/items/tool/bugnet_abyss.json
 assets/harbor/items/tool/bugnet_coral.json
 assets/harbor/items/tool/bugnet_tide.json
+assets/harbor/items/tool/nav_compass.json
 assets/harbor/items/tool/rake.json
+assets/harbor/items/tool/return_conch.json
+assets/harbor/items/tool/telescope.json
 assets/harbor/items/trap/coral.json
 assets/harbor/items/trap/deep.json
 assets/harbor/items/trap/iron.json

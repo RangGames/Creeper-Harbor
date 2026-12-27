@@ -18,6 +18,10 @@ class AirshipAltitudeTest {
                 new WorldBalance(Balance.of(Map.of("world.airship.altitude", "110")));
         assertEquals(130, balance.airshipAltitude(HARBOR, CORAL));
         assertEquals(130, balance.airshipAltitude(CORAL, HARBOR));
+        RegionId fjord = RegionId.parse("region/frost_fjord");
+        assertEquals(145, balance.airshipAltitude(CORAL, fjord));
+        assertEquals(145, balance.airshipAltitude(fjord, CORAL));
+        assertEquals(145, balance.airshipAltitude(HARBOR, CORAL, "npc/aircrew"));
         assertEquals(110, balance.airshipAltitude(HARBOR, RegionId.parse("region/swamp")));
     }
 

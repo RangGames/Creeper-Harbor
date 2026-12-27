@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
 import org.bukkit.World;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.SeaLevel;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.region.WorldIndex;
 
@@ -36,6 +38,8 @@ final class ChartImages {
     private final Map<RegionId, ChartArt.Art> arts = new HashMap<>();
     private final Map<RegionId, Color[]> colors = new HashMap<>();
     private int version;
+    private int generation;
+    private final Map<RegionId, CompletableFuture<Integer>> surveying = new HashMap<>();
 
     ChartImages(WorldKit kit) {
         this.kit = kit;
@@ -57,6 +61,7 @@ final class ChartImages {
 
     /** Main thread: drop drawn pictures (content reload may move bounds) and re-read files. */
     void reload() {
+        int requested = ++generation;
         arts.clear();
         colors.clear();
         version++;
@@ -65,6 +70,7 @@ final class ChartImages {
                         .supplyAsync(this::readAll)
                         .thenAcceptAsync(
                                 loaded -> {
+                                    if (requested != generation) return;
                                     terrains.clear();
                                     terrains.putAll(loaded.terrains());
                                     custom.clear();
@@ -87,8 +93,9 @@ final class ChartImages {
             Path terrain = dir.resolve(name + ".terrain");
             Path png = dir.resolve(name + ".custom.png");
             try {
-                if (Files.isRegularFile(terrain)) {
+                if (Files.isRegularFile(terrain) && sameWorld(e)) {
                     ChartTerrain.decode(Files.readAllBytes(terrain))
+                            .filter(v -> v.matches(e.mask()))
                             .ifPresent(v -> t.put(e.id(), v));
                 }
                 if (Files.isRegularFile(png)) {
@@ -150,38 +157,73 @@ final class ChartImages {
      * swaps the picture. Completes on the main thread with the number of surveyed pixels.
      */
     CompletableFuture<Integer> survey(WorldIndex.Entry region, World world) {
-        return ChartSurvey.run(kit.plugin(), world, region.mask())
-                .thenComposeAsync(
-                        terrain ->
-                                kit.tasks()
-                                        .supplyAsync(
-                                                () -> {
-                                                    save(region, terrain);
-                                                    return terrain;
-                                                }),
-                        kit.tasks().main())
-                .thenApplyAsync(
-                        terrain -> {
-                            terrains.put(region.id(), terrain);
-                            arts.remove(region.id());
-                            colors.remove(region.id());
-                            version++;
-                            return terrain.surveyed();
-                        },
-                        kit.tasks().main());
+        var existing = surveying.get(region.id());
+        if (existing != null) return existing.copy();
+        int sea = SeaLevel.aboveWater(world, kit.api().content().snapshot().single(Balance.TYPE));
+        var request =
+                ChartSurvey.run(kit.plugin(), world, region.mask(), sea)
+                        .thenComposeAsync(
+                                fresh -> kit.tasks().supplyAsync(() -> save(region, fresh)),
+                                kit.tasks().main())
+                        .thenApplyAsync(
+                                terrain -> {
+                                    terrains.put(region.id(), terrain);
+                                    arts.remove(region.id());
+                                    colors.remove(region.id());
+                                    version++;
+                                    return terrain.surveyed();
+                                },
+                                kit.tasks().main());
+        surveying.put(region.id(), request);
+        var _ =
+                request.whenCompleteAsync(
+                        (_, _) -> surveying.remove(region.id(), request), kit.tasks().main());
+        return request.copy();
+    }
+
+    private boolean sameWorld(WorldIndex.Entry region) throws IOException {
+        Path stamp = dir.resolve(fileName(region.id()) + ".world");
+        if (!Files.exists(stamp)) return region.def().world().equals("harbor_main");
+        return Files.readString(stamp).strip().equals(region.def().world());
+    }
+
+    private void replace(Path target, byte[] bytes) throws IOException {
+        Path temp = Files.createTempFile(dir, "survey-", ".tmp");
+        try {
+            Files.write(temp, bytes);
+            Files.move(
+                    temp,
+                    target,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     /** Blocking: survey file and a preview of the drawn picture. */
-    private void save(WorldIndex.Entry region, ChartTerrain terrain) {
+    private ChartTerrain save(WorldIndex.Entry region, ChartTerrain terrain) {
         String name = fileName(region.id());
         try {
             Files.createDirectories(dir);
-            Files.write(dir.resolve(name + ".terrain"), terrain.encode());
+            Path destination = dir.resolve(name + ".terrain");
+            if (Files.isRegularFile(destination) && sameWorld(region)) {
+                var old = ChartTerrain.decode(Files.readAllBytes(destination));
+                if (old.isPresent()) terrain = terrain.preserve(old.get());
+            }
+            if (terrain.surveyed() == 0) throw new IOException("측량할 지형이 없습니다");
             ChartArt.Art art = ChartArt.render(region, terrain);
             BufferedImage img =
                     new BufferedImage(ChartArt.SIZE, ChartArt.SIZE, BufferedImage.TYPE_INT_RGB);
             img.setRGB(0, 0, ChartArt.SIZE, ChartArt.SIZE, art.rgb(), 0, ChartArt.SIZE);
-            ImageIO.write(img, "png", dir.resolve(name + ".png").toFile());
+            var png = new java.io.ByteArrayOutputStream();
+            if (!ImageIO.write(img, "png", png)) throw new IOException("PNG 저장 실패");
+            replace(dir.resolve(name + ".png"), png.toByteArray());
+            replace(destination, terrain.encode());
+            replace(
+                    dir.resolve(name + ".world"),
+                    region.def().world().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return terrain;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

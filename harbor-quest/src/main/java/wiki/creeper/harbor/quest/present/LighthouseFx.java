@@ -17,6 +17,7 @@ import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.SeaLevel;
 import wiki.creeper.harbor.core.api.event.ServerFlagChangedEvent;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.api.CutsceneService;
@@ -214,7 +215,10 @@ public final class LighthouseFx implements Listener {
                                 return;
                             }
                             Location sea = lamp.clone();
-                            sea.setY(now.getWorld().getSeaLevel() - 0.11);
+                            sea.setY(
+                                    SeaLevel.surface(
+                                            now.getWorld(),
+                                            api.content().snapshot().single(Balance.TYPE)));
                             w.effect(
                                     new FxService.Effect(
                                             FxShared.K_SHOCK,

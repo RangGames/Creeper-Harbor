@@ -35,6 +35,7 @@ import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.FxHud;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
+import wiki.creeper.harbor.core.api.SeaLevel;
 
 /**
  * Core side of the shared shader bus ({@link FxService}): one {@link FxPage} per viewer, put on
@@ -377,7 +378,7 @@ public final class FxManager implements FxService, Listener {
                             : FxSettings.guiScale(flags, p.getUniqueId()));
             v.page.header(
                     headerFlags(p, v.intensity),
-                    w.getSeaLevel() - 0.11,
+                    SeaLevel.surface(w, balance.get()),
                     eye.getX(),
                     eye.getY(),
                     eye.getZ());

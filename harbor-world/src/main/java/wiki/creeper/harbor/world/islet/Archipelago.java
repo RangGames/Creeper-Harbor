@@ -70,6 +70,23 @@ final class Archipelago implements Listener {
                             31,
                             List.of(IsletTheme.VOLCANO, IsletTheme.VOLCANO, IsletTheme.RUINS)));
 
+    private static final String DEEP_CYCLE = "islet/deep_cycle";
+
+    // Keep the two volcano entries for every ruins entry in the ash biome.
+    static int deepArea(int cycle) {
+        return switch (Math.floorMod(cycle, 3)) {
+            case 0 -> 4;
+            case 1 -> 3;
+            default -> 2;
+        };
+    }
+
+    static IsletTheme ashTheme(int cycle) {
+        return Math.floorMod(cycle, 9) == 6 ? IsletTheme.RUINS : IsletTheme.VOLCANO;
+    }
+
+    private int deepCycle;
+
     private static final class Slot {
         final int index;
         @Nullable Island island;
@@ -77,6 +94,7 @@ final class Archipelago implements Listener {
         boolean busy, live, retiring;
         long next;
         int failures;
+        int target = -1;
 
         Slot(int index) {
             this.index = index;
@@ -192,6 +210,13 @@ final class Archipelago implements Listener {
         if (w == null || kit.index().regions().isEmpty()) return;
         long now = System.currentTimeMillis();
         if (!restored) {
+            deepCycle =
+                    kit.api()
+                            .flags()
+                            .serverValue(DEEP_CYCLE)
+                            .filter(v -> v.matches("[0-8]"))
+                            .map(Integer::parseInt)
+                            .orElse(0);
             for (var s : slots) {
                 s.next =
                         now
@@ -273,16 +298,23 @@ final class Archipelago implements Listener {
     private void search(Slot s, World w, long now) {
         var rnd = ThreadLocalRandom.current();
         boolean special = s.index == 2 && mirageDue(now);
-        int area =
-                switch (s.index) {
-                    case 0 -> 0;
-                    case 1 -> rnd.nextInt(1, 3);
-                    case 2 -> special ? 2 : rnd.nextInt(5);
-                    default -> rnd.nextInt(2, 5);
-                };
-        Sea sea = SEAS.get(area);
-        IsletTheme kind =
-                special ? IsletTheme.MIRAGE : sea.kinds.get(rnd.nextInt(sea.kinds.size()));
+        // Re-test other sites in the same sea before considering a different sea. Otherwise the
+        // first warm area wins even when an equally safe remote region has been drawn.
+        if (special) s.target = 2;
+        else if (s.target < 0 || (s.failures > 0 && s.failures % 12 == 0)) {
+            s.target =
+                    switch (s.index) {
+                        case 0 -> 0;
+                        case 1 -> rnd.nextInt(1, 3);
+                        case 2 -> rnd.nextInt(5);
+                        default -> s.failures < 12 ? deepArea(deepCycle) : rnd.nextInt(2, 5);
+                    };
+        }
+        Sea sea = SEAS.get(s.target);
+        IsletTheme kind;
+        if (special) kind = IsletTheme.MIRAGE;
+        else if (s.index == 3 && s.target == 4) kind = ashTheme(deepCycle);
+        else kind = sea.kinds.get(rnd.nextInt(sea.kinds.size()));
         int duration = Math.clamp(kit.balance().b().integer("islet.minutes", 45), 6, 120);
         for (int attempt = 0; attempt < 24; attempt++) {
             int x = rnd.nextInt(sea.left, sea.right + 1) * 16,
@@ -370,6 +402,24 @@ final class Archipelago implements Listener {
                     s.plan = plan;
                     s.live = true;
                     s.failures = 0;
+                    s.target = -1;
+                    if (!resume
+                            && s.index == 3
+                            && SEAS.get(deepArea(deepCycle)).id().equals(a.area())) {
+                        deepCycle = (deepCycle + 1) % 9;
+                        var _ =
+                                kit.api()
+                                        .flags()
+                                        .setServer(DEEP_CYCLE, String.valueOf(deepCycle), false)
+                                        .exceptionally(
+                                                error -> {
+                                                    kit.log()
+                                                            .error(
+                                                                    "Island cycle save failed",
+                                                                    error);
+                                                    return null;
+                                                });
+                    }
                     if (!resume && a.theme() == IsletTheme.MIRAGE) {
                         var _ =
                                 kit.api()

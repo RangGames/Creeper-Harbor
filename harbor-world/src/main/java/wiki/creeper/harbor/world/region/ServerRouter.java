@@ -83,14 +83,27 @@ public final class ServerRouter implements Listener {
      * @return true if the move started
      */
     public boolean send(Player player, Destination to, @Nullable String server, String reason) {
+        return send(player, to, server, reason, _ -> {});
+    }
+
+    boolean send(
+            Player player,
+            Destination to,
+            @Nullable String server,
+            String reason,
+            java.util.function.Consumer<Boolean> done) {
         World destination = kit.bukkitWorld(to.world());
         if (reason.equals("housing")
                 && destination != null
                 && destination.equals(player.getWorld())) {
             var _ =
                     player.teleportAsync(
-                            new Location(destination, to.x(), to.y(), to.z(), to.yaw(), 0),
-                            PlayerTeleportEvent.TeleportCause.PLUGIN);
+                                    new Location(destination, to.x(), to.y(), to.z(), to.yaw(), 0),
+                                    PlayerTeleportEvent.TeleportCause.PLUGIN)
+                            .whenCompleteAsync(
+                                    (ok, error) ->
+                                            done.accept(error == null && Boolean.TRUE.equals(ok)),
+                                    kit.tasks().main());
             return true;
         }
         boolean local = destination != null;
@@ -103,7 +116,7 @@ public final class ServerRouter implements Listener {
         }
         int wait = reason.equals("join") ? 0 : curtain().cover(player);
         if (wait <= 0) {
-            move(player, to, server, reason);
+            move(player, to, server, reason, done);
             return true;
         }
         var _ =
@@ -112,13 +125,20 @@ public final class ServerRouter implements Listener {
                                 wait,
                                 () -> {
                                     if (player.isOnline()) {
-                                        move(player, to, server, reason);
+                                        move(player, to, server, reason, done);
+                                    } else {
+                                        done.accept(false);
                                     }
                                 });
         return true;
     }
 
-    private void move(Player player, Destination to, @Nullable String server, String reason) {
+    private void move(
+            Player player,
+            Destination to,
+            @Nullable String server,
+            String reason,
+            java.util.function.Consumer<Boolean> done) {
         World world = kit.bukkitWorld(to.world());
         if (world != null) {
             var _ =
@@ -126,14 +146,20 @@ public final class ServerRouter implements Listener {
                                     new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0),
                                     PlayerTeleportEvent.TeleportCause.PLUGIN)
                             .whenCompleteAsync(
-                                    (ok, error) -> curtain().reveal(player), kit.tasks().main());
+                                    (ok, error) -> {
+                                        done.accept(error == null && Boolean.TRUE.equals(ok));
+                                        curtain().reveal(player);
+                                    },
+                                    kit.tasks().main());
             return;
         }
         if (server == null) {
+            done.accept(false);
             return;
         }
         UUID uuid = player.getUniqueId();
         JsonObject json = new JsonObject();
+        json.addProperty("request", UUID.randomUUID().toString());
         json.addProperty("world", to.world());
         json.addProperty("x", to.x());
         json.addProperty("y", to.y());
@@ -156,7 +182,9 @@ public final class ServerRouter implements Listener {
                                 kit.tasks().main())
                         .whenCompleteAsync(
                                 (result, error) -> {
-                                    if (error != null || result == null || !result.ok()) {
+                                    boolean moved = error == null && result != null && result.ok();
+                                    done.accept(moved);
+                                    if (!moved) {
                                         kit.send(player, "world.route.failed");
                                         curtain().reveal(player);
                                         var _ =
@@ -166,7 +194,19 @@ public final class ServerRouter implements Listener {
                                                                         kit.api()
                                                                                 .redis()
                                                                                 .sync()
-                                                                                .del(KEY + uuid));
+                                                                                .eval(
+                                                                                        "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end",
+                                                                                        io.lettuce
+                                                                                                .core
+                                                                                                .ScriptOutputType
+                                                                                                .INTEGER,
+                                                                                        new String
+                                                                                                [] {
+                                                                                            KEY
+                                                                                                    + uuid
+                                                                                        },
+                                                                                        json
+                                                                                                .toString()));
                                     }
                                 },
                                 kit.tasks().main());

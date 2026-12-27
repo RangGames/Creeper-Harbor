@@ -91,6 +91,10 @@ final class ShipSummoner {
             return false;
         }
         ShipRepository.Row row = pick.get();
+        if (fleet.busy(row.shipId())) {
+            kit.send(player, "world.pay.rejected");
+            return false;
+        }
         if (row.state() == ShipState.WRECKED) {
             kit.send(player, "world.ship.wrecked_cannot");
             return false;
@@ -115,7 +119,6 @@ final class ShipSummoner {
                 var _ = fleet.recall(a, ShipState.STORED);
             }
         }
-        cooldown.put(uuid, now.plusSeconds(kit.balance().summonCooldownSeconds()));
         water.setYaw(WorldKit.loc(player).getYaw());
         EntityType type;
         try {
@@ -149,15 +152,8 @@ final class ShipSummoner {
                         row.withDurability(row.durability(), ShipState.AFLOAT), boat, rig, false);
         fleet.launch(a);
         fleet.replace(a.row);
-        long id = row.shipId();
-        int durability = row.durability();
-        var _ =
-                kit.api()
-                        .database()
-                        .asyncVoid(
-                                c ->
-                                        ShipRepository.updateState(
-                                                c, id, durability, ShipState.AFLOAT));
+        cooldown.put(uuid, now.plusSeconds(kit.balance().summonCooldownSeconds()));
+        var _ = fleet.saveState(a.row);
         HarborSounds.playAt(WorldKit.loc(boat), BELL); // Departure bell
         kit.send(player, "world.ship.summoned", Placeholder.unparsed("name", def.get().name()));
         return true;
@@ -228,32 +224,46 @@ final class ShipSummoner {
 
     private static @Nullable Location findWater(Location center, double radius) {
         World world = center.getWorld();
-        if (world == null) {
-            return null;
-        }
-        int r = (int) Math.ceil(radius);
-        Location best = null;
-        double bestD = Double.MAX_VALUE;
+        if (world == null) return null;
+        int r = (int) Math.ceil(Math.clamp(radius, 0, 16));
+        double best = radius * radius;
+        Location result = null;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
+                int x = center.getBlockX() + dx;
+                int z = center.getBlockZ() + dz;
+                double horizontal =
+                        Math.pow(x + 0.5 - center.getX(), 2) + Math.pow(z + 0.5 - center.getZ(), 2);
+                if (horizontal > best) continue;
                 for (int dy = -2; dy <= 1; dy++) {
-                    Block b =
-                            world.getBlockAt(
-                                    center.getBlockX() + dx,
-                                    center.getBlockY() + dy,
-                                    center.getBlockZ() + dz);
-                    if (b.getType() != Material.WATER
-                            || !b.getRelative(0, 1, 0).getType().isAir()) {
-                        continue;
-                    }
-                    double d = dx * dx + dz * dz + dy * dy;
-                    if (d < bestD && d <= radius * radius + 4) {
-                        bestD = d;
-                        best = b.getLocation().add(0.5, 1.0, 0.5);
+                    int y = center.getBlockY() + dy;
+                    double distance = horizontal + Math.pow(y + 1 - center.getY(), 2);
+                    if (distance > best || (result != null && distance == best)) continue;
+                    if (clearBerth(world, x, y, z)) {
+                        result = new Location(world, x + 0.5, y + 1.0, z + 0.5);
+                        best = distance;
                     }
                 }
             }
         }
-        return best;
+        return result;
+    }
+
+    /** Keep the full hull and passenger volume clear. Never load a chunk to launch a ship. */
+    private static boolean clearBerth(World world, int x, int y, int z) {
+        if (y < world.getMinHeight() || y + 3 >= world.getMaxHeight()) return false;
+        for (int i = x - 1; i <= x + 1; i++) {
+            for (int j = z - 1; j <= z + 1; j++) {
+                if (!world.isChunkLoaded(i >> 4, j >> 4)) return false;
+                Block water = world.getBlockAt(i, y, j);
+                if (water.getType() != Material.WATER
+                        || !(water.getBlockData() instanceof org.bukkit.block.data.Levelled level)
+                        || level.getLevel() != 0) return false;
+                for (int height = 1; height <= 3; height++) {
+                    if (!world.getBlockAt(i, y + height, j).getType().isAir()) return false;
+                }
+            }
+        }
+        return true;
     }
 }

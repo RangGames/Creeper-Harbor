@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -25,6 +26,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.DialogClicks;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
@@ -115,14 +117,19 @@ public final class WorldTools implements Listener {
 
     // ------------------------------------------------------------------ cooldowns
 
+    private static final String CONCH_UNTIL = "world/return_conch_until";
+
     /** Remaining cooldown seconds (0 = ready). */
     private long remaining(Player player, HarborId tool) {
         Map<HarborId, Long> map = cooldowns.get(player.getUniqueId());
         Long until = map == null ? null : map.get(tool);
-        if (until == null) {
-            return 0;
+        long deadline = until == null ? 0L : until;
+        if (tool.equals(CONCH)) {
+            String value =
+                    kit.api().flags().playerValue(player.getUniqueId(), CONCH_UNTIL).orElse("0");
+            if (value.matches("[0-9]{1,15}")) deadline = Math.max(deadline, Long.parseLong(value));
         }
-        long left = until - System.currentTimeMillis();
+        long left = deadline - System.currentTimeMillis();
         return left <= 0 ? 0 : (left + 999) / 1000;
     }
 
@@ -133,12 +140,17 @@ public final class WorldTools implements Listener {
         cooldowns
                 .computeIfAbsent(player.getUniqueId(), u -> new HashMap<>())
                 .put(tool, System.currentTimeMillis() + seconds * 1000L);
-        player.setCooldown(shown, seconds * 20);
+        if (player.isOnline()) player.setCooldown(shown, seconds * 20);
     }
 
     // ------------------------------------------------------------------ return conch
 
+    private final java.util.Set<UUID> returning = new java.util.HashSet<>();
+
     private void conch(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (!player.isOnline() || kit.api().players().frozen(uuid) || returning.contains(uuid))
+            return;
         long left = remaining(player, CONCH);
         if (left > 0) {
             kit.send(
@@ -157,57 +169,122 @@ public final class WorldTools implements Listener {
             kit.send(player, "world.tools.conch.failed");
             return;
         }
-        ItemStack shown = player.getInventory().getItemInMainHand().clone();
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.isEmpty() || kit.itemId(hand).filter(i -> i.id().equals(CONCH)).isEmpty()) return;
         ServerRouter.Destination to = RegionManager.spawnOf(entry.get());
         World world = kit.bukkitWorld(to.world());
-        if (world == null) {
-            // Harbor on another server: the move goes through the handoff blockers (boss fights)
-            if (regions.travel(player, entry.get().id(), "conch")) {
-                consume(player, shown);
-            }
-            return;
-        }
-        player.leaveVehicle();
-        kit.send(player, "world.tools.conch.used");
-        var _ =
-                player.teleportAsync(
+        // Reserve exactly the clicked item before the teleport can yield to another inventory
+        // action.
+        ItemStack token = hand.asQuantity(1);
+        returning.add(uuid);
+        hand.setAmount(hand.getAmount() - 1);
+        kit.api().players().saveSoon(uuid);
+        boolean remote = world == null;
+        try {
+            CompletableFuture<Boolean> move;
+            if (remote) {
+                // Commit the expiry before the destination loads the session. A rejected handoff
+                // clears the reservation, and the item is returned exactly once.
+                var destination = entry.get();
+                move =
+                        saveExpiry(uuid)
+                                .thenComposeAsync(
+                                        _ ->
+                                                player.isOnline()
+                                                                && !kit.api().players().frozen(uuid)
+                                                        ? regions.requestTravel(
+                                                                player, destination, "conch")
+                                                        : CompletableFuture.completedFuture(false),
+                                        kit.tasks().main());
+            } else {
+                player.leaveVehicle();
+                move =
+                        player.teleportAsync(
                                 new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0),
-                                PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT)
-                        .thenAcceptAsync(
-                                ok -> {
-                                    if (Boolean.TRUE.equals(ok) && player.isOnline()) {
-                                        consume(player, shown);
-                                    }
-                                },
-                                kit.tasks().main());
+                                PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT);
+            }
+            var _ =
+                    move.whenCompleteAsync(
+                            (ok, error) ->
+                                    finishConch(
+                                            player,
+                                            token,
+                                            remote,
+                                            error == null && Boolean.TRUE.equals(ok)),
+                            kit.tasks().main());
+        } catch (RuntimeException error) {
+            kit.log().warn("귀환 이동 요청 실패 {}", uuid, error);
+            finishConch(player, token, remote, false);
+        }
     }
 
-    /** Removes one conch (the held one first) and starts the cooldown. */
-    private void consume(Player player, ItemStack shown) {
-        if (!takeOne(player, CONCH)) {
+    private CompletableFuture<Void> saveExpiry(UUID uuid) {
+        int seconds = kit.balance().conchCooldownSeconds();
+        if (seconds <= 0) return CompletableFuture.completedFuture(null);
+        return kit.api()
+                .flags()
+                .setPlayer(
+                        uuid,
+                        FlagService.Scope.SEASON,
+                        CONCH_UNTIL,
+                        Long.toString(System.currentTimeMillis() + seconds * 1000L));
+    }
+
+    private void finishConch(Player player, ItemStack token, boolean remote, boolean moved) {
+        UUID uuid = player.getUniqueId();
+        if (!returning.remove(uuid)) return;
+        if (moved) {
+            startCooldown(player, CONCH, kit.balance().conchCooldownSeconds(), token);
+            if (!remote) {
+                var _ =
+                        saveExpiry(uuid)
+                                .exceptionally(
+                                        failure -> {
+                                            kit.log().warn("귀환 소라 대기시간 저장 실패 {}", uuid, failure);
+                                            return null;
+                                        });
+            }
+            if (player.isOnline()) kit.send(player, "world.tools.conch.used");
             return;
         }
-        kit.api().players().saveSoon(player.getUniqueId());
-        startCooldown(player, CONCH, kit.balance().conchCooldownSeconds(), shown);
-    }
-
-    private boolean takeOne(Player player, HarborId item) {
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        if (matches(hand, item)) {
-            hand.setAmount(hand.getAmount() - 1);
-            return true;
+        if (remote && kit.balance().conchCooldownSeconds() > 0) {
+            var _ =
+                    kit.api()
+                            .flags()
+                            .unsetPlayer(uuid, CONCH_UNTIL)
+                            .exceptionally(
+                                    failure -> {
+                                        kit.log().warn("귀환 소라 대기시간 해제 실패 {}", uuid, failure);
+                                        return null;
+                                    });
         }
-        for (ItemStack stack : player.getInventory().getContents()) {
-            if (stack != null && matches(stack, item)) {
-                stack.setAmount(stack.getAmount() - 1);
-                return true;
-            }
+        if (player.isOnline()) kit.send(player, "world.tools.conch.failed");
+        if (player.isOnline() && !kit.api().players().frozen(uuid)) {
+            var left = player.getInventory().addItem(token.clone());
+            kit.api().players().saveSoon(uuid);
+            if (left.isEmpty()) return;
         }
-        return false;
-    }
-
-    private boolean matches(@Nullable ItemStack stack, HarborId item) {
-        return kit.itemId(stack).filter(i -> i.id().equals(item)).isPresent();
+        var mail = kit.api().mail();
+        if (mail.isEmpty()) {
+            if (player.isOnline() && !kit.api().players().frozen(uuid)) kit.give(player, token);
+            else kit.log().error("귀환 소라 반환 대기 중 우편 서비스 없음 {}", uuid);
+            return;
+        }
+        // Reuse the same reference on an ambiguous commit so the mailbox can deduplicate it.
+        String ref = "conch:" + UUID.randomUUID();
+        var service = mail.get();
+        var retry = service.sendItemInTx(uuid, token, "ship_return", ref);
+        var refund = service.sendItem(uuid, token, "ship_return", ref);
+        kit.api().players().holdSession(uuid, refund);
+        var _ =
+                refund.exceptionally(
+                        failure -> {
+                            kit.log().warn("귀환 소라 우편 재시도 {}", uuid, failure);
+                            kit.api()
+                                    .writeBehind()
+                                    .enqueue("player:" + uuid + ":world:" + ref, retry);
+                            return null;
+                        });
     }
 
     // ------------------------------------------------------------------ navigation compass

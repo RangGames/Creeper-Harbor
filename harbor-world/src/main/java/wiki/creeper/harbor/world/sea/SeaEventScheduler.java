@@ -43,7 +43,8 @@ public final class SeaEventScheduler {
     private final WorldKit kit;
     private final SeaEventManager events;
     private final TournamentManager tournaments;
-    private volatile boolean running;
+    private boolean running;
+    private long generation;
 
     public SeaEventScheduler(WorldKit kit, SeaEventManager events, TournamentManager tournaments) {
         this.kit = kit;
@@ -60,7 +61,11 @@ public final class SeaEventScheduler {
 
     /** Main thread: gathers definitions and server flags and hands them to a virtual thread. */
     private void check() {
-        if (running) {
+        if (!running) check(++generation, 0);
+    }
+
+    private void check(long cycle, int attempt) {
+        if (cycle != generation || running || !kit.plugin().isEnabled()) {
             return;
         }
         List<SeaEventDef> defs =
@@ -100,7 +105,29 @@ public final class SeaEventScheduler {
                                 (out, error) -> {
                                     running = false;
                                     if (error != null) {
-                                        kit.log().warn("해상 이벤트 스케줄 실패: {}", String.valueOf(error));
+                                        // A timed-out SET may still own the lease. Always reacquire
+                                        // it.
+                                        // A new scheduled check supersedes any outstanding retry.
+                                        if (attempt < 2 && kit.plugin().isEnabled()) {
+                                            kit.log()
+                                                    .warn(
+                                                            "해상 이벤트 일정 확인 재시도 {} / 2: {}",
+                                                            attempt + 1,
+                                                            String.valueOf(error));
+                                            var _ =
+                                                    kit.tasks()
+                                                            .later(
+                                                                    attempt == 0 ? 40 : 120,
+                                                                    () ->
+                                                                            check(
+                                                                                    cycle,
+                                                                                    attempt + 1));
+                                        } else {
+                                            kit.log()
+                                                    .warn(
+                                                            "해상 이벤트 스케줄 실패: {}",
+                                                            String.valueOf(error));
+                                        }
                                         return;
                                     }
                                     out.forEach(o -> publish(o.signal(), o.def()));

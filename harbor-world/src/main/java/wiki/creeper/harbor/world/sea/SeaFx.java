@@ -16,10 +16,12 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
+import wiki.creeper.harbor.core.api.SeaLevel;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
 import wiki.creeper.harbor.world.api.SeaEventType;
@@ -292,7 +294,7 @@ final class SeaFx {
         }
     }
 
-    private static void write(FxService.View v, World world, Target t, Shown cur) {
+    private void write(FxService.View v, World world, Target t, Shown cur) {
         int base = FxShared.SEA_BASE;
         v.set(
                 base + SeaFxLayout.S_KIND,
@@ -514,7 +516,7 @@ final class SeaFx {
     }
 
     /** Ghost ship position now (same orbit as the shader). */
-    private static Location shipAt(World world, Target t) {
+    private Location shipAt(World world, Target t) {
         double a =
                 SeaFxLayout.shipAngle(
                         FxShared.stamp(world.getGameTime()),
@@ -543,7 +545,7 @@ final class SeaFx {
         return new FxService.Effect(kind, style, at, size, aux, dir, ticks, rgb);
     }
 
-    private static Location near(Player p, double distance) {
+    private Location near(Player p, double distance) {
         Location eye = WorldKit.loc(p);
         double yaw = Math.toRadians(-eye.getYaw()) + (rnd() - Math.PI) * 0.4;
         return new Location(
@@ -558,7 +560,7 @@ final class SeaFx {
     }
 
     /** Water surface height (same as Core's header). */
-    private static double water(World world) {
-        return world.getSeaLevel() - 0.11;
+    private double water(World world) {
+        return SeaLevel.surface(world, kit.api().content().snapshot().single(Balance.TYPE));
     }
 }

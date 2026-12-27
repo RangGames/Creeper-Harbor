@@ -100,6 +100,22 @@ public final class ChartTerrain {
         return Optional.of(new ChartTerrain(ox, oz, w, d, k, v));
     }
 
+    /** A partial survey may refresh known pixels, never erase previously measured ones. */
+    ChartTerrain preserve(ChartTerrain previous) {
+        if (originX != previous.originX
+                || originZ != previous.originZ
+                || width != previous.width
+                || depth != previous.depth) return this;
+        byte[] k = kind.clone();
+        byte[] v = value.clone();
+        for (int i = 0; i < PIXELS; i++) {
+            if (k[i] != UNKNOWN) continue;
+            k[i] = previous.kind[i];
+            v[i] = previous.value[i];
+        }
+        return new ChartTerrain(originX, originZ, width, depth, k, v);
+    }
+
     /** Mutable survey in progress. */
     public static final class Builder {
 

@@ -30,6 +30,8 @@ final class ChartSurvey {
     private static final int IN_FLIGHT = 8;
 
     private final World world;
+    private final int sea;
+    private final org.bukkit.NamespacedKey journal;
     private final ChartTerrain.Builder out;
     private final Deque<Long> queue = new ArrayDeque<>();
     private final Map<Long, List<int[]>> pixels = new HashMap<>();
@@ -38,8 +40,10 @@ final class ChartSurvey {
     private int inFlight;
     private BukkitTask task;
 
-    private ChartSurvey(Plugin plugin, World world, ChartMask mask) {
+    private ChartSurvey(Plugin plugin, World world, ChartMask mask, int sea) {
         this.world = world;
+        this.sea = sea;
+        this.journal = new org.bukkit.NamespacedKey(plugin, "islet_v1");
         this.out = new ChartTerrain.Builder(mask);
         this.main = Bukkit.getScheduler().getMainThreadExecutor(plugin);
         for (int py = 0; py < ChartTerrain.SIZE; py++) {
@@ -54,8 +58,9 @@ final class ChartSurvey {
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
     }
 
-    static CompletableFuture<ChartTerrain> run(Plugin plugin, World world, ChartMask mask) {
-        return new ChartSurvey(plugin, world, mask).done;
+    static CompletableFuture<ChartTerrain> run(
+            Plugin plugin, World world, ChartMask mask, int sea) {
+        return new ChartSurvey(plugin, world, mask, sea).done;
     }
 
     private static long key(int cx, int cz) {
@@ -63,29 +68,35 @@ final class ChartSurvey {
     }
 
     private void tick() {
-        while (inFlight < IN_FLIGHT && !queue.isEmpty()) {
-            long key = queue.poll();
+        for (int i = 0; i < IN_FLIGHT && inFlight < IN_FLIGHT && !queue.isEmpty(); i++) {
+            long key = queue.removeFirst();
             int cx = (int) (key >> 32);
             int cz = (int) key;
-            if (!world.isChunkGenerated(cx, cz)) {
-                continue;
-            }
             inFlight++;
             var _ =
                     world.getChunkAtAsync(cx, cz, false)
-                            .thenAcceptAsync(
-                                    chunk -> {
+                            .whenCompleteAsync(
+                                    (chunk, error) -> {
                                         inFlight--;
-                                        if (chunk != null) {
-                                            sample(chunk, pixels.getOrDefault(key, List.of()));
+                                        if (done.isDone()) return;
+                                        if (error != null) {
+                                            task.cancel();
+                                            done.completeExceptionally(error);
+                                            return;
+                                        }
+                                        try {
+                                            if (chunk != null
+                                                    && chunk.isLoaded()
+                                                    && !chunk.getPersistentDataContainer()
+                                                            .has(journal)) {
+                                                sample(chunk, pixels.getOrDefault(key, List.of()));
+                                            }
+                                        } catch (RuntimeException failure) {
+                                            task.cancel();
+                                            done.completeExceptionally(failure);
                                         }
                                     },
-                                    main)
-                            .exceptionally(
-                                    e -> {
-                                        main.execute(() -> inFlight--);
-                                        return null;
-                                    });
+                                    main);
         }
         if (queue.isEmpty() && inFlight == 0) {
             task.cancel();
@@ -94,7 +105,6 @@ final class ChartSurvey {
     }
 
     private void sample(Chunk chunk, List<int[]> list) {
-        int sea = world.getSeaLevel();
         int min = world.getMinHeight();
         for (int[] p : list) {
             int lx = p[2] & 15;

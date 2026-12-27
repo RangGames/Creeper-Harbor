@@ -1,5 +1,5 @@
 # Harbor-World 아이템 ('3. 아이템 목록' 5장 선박, '13. 제작 · 상점 가격' 2장). 가격은 밸런스 6.3·'13' 2장.
-# 선박 증서: 조선소에서 사면 ships 행이 생기고 증서(custom_data에 ship_id)를 준다. 물가 3블록 안에서 쓰면 그 배를 띄운다.
+# Ship deeds carry the purchased ship_id. See world.ship.summon_water_radius for launch range.
 # 진입 장비(방한 외투·잠수 헬멧·내열 장화)와 진입용 낚싯대는 regions.yml unlock.items가 참조한다.
 
 - id: item/boat/rowboat
@@ -112,8 +112,8 @@
   tradeable: true
   season_reset: true
   components:
-    # 잠수 유리 화면 효과와 커스텀 장비 모델 ('8. 시스템 상세 기획' 2·4장). 팩에 이 아이템 모델이 있을 때만 붙인다 (Core)
-    equippable: {slot: head, camera_overlay: "harbor:overlay/diving_helmet", asset_id: "harbor:diving_helmet"}
+    # No camera overlay until a matching transparent texture ships in the pack.
+    equippable: {slot: head, asset_id: "harbor:diving_helmet"}
 
 - id: item/gear/heat_boots
   name: 내열 장화

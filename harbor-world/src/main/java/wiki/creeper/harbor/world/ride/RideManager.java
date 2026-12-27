@@ -323,7 +323,7 @@ public final class RideManager implements RideService, Listener {
             launched |=
                     launch(
                             origin,
-                            fromId,
+                            from.get(),
                             to.get(),
                             boarding.subList(i, Math.min(boarding.size(), i + capacity)),
                             b);
@@ -499,7 +499,7 @@ public final class RideManager implements RideService, Listener {
                         for (int i = 0; i < riders.size(); i += capacity) {
                             launch(
                                     origin,
-                                    from.region().id(),
+                                    from,
                                     dest.get(),
                                     riders.subList(i, Math.min(riders.size(), i + capacity)),
                                     b);
@@ -509,7 +509,7 @@ public final class RideManager implements RideService, Listener {
     }
 
     private boolean launch(
-            Location origin, RegionId from, Stop dest, List<Player> riders, WorldBalance b) {
+            Location origin, Stop from, Stop dest, List<Player> riders, WorldBalance b) {
         World world = origin.getWorld();
         if (world == null) {
             return false;
@@ -518,7 +518,7 @@ public final class RideManager implements RideService, Listener {
         Location arrival = new Location(world, d.x(), d.y(), d.z(), d.yaw(), 0);
         double altitude =
                 Math.max(
-                        b.airshipAltitude(from, dest.region().id()),
+                        b.airshipAltitude(from.region().id(), dest.region().id(), from.dock().id()),
                         Math.max(origin.getY(), arrival.getY()) + 20);
         List<Location> path = new ArrayList<>();
         path.add(origin.clone().add(0, 2, 0));

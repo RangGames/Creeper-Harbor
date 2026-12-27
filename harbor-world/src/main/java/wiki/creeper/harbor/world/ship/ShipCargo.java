@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.world.ship;
 
+import java.nio.ByteBuffer;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -26,6 +27,7 @@ final class ShipCargo {
         final long shipId;
         final UUID owner;
         @Nullable Inventory inventory;
+        boolean closed;
 
         Cargo(long shipId, UUID owner) {
             this.shipId = shipId;
@@ -92,6 +94,10 @@ final class ShipCargo {
             kit.send(player, "world.ship.not_owner");
             return;
         }
+        if (!player.isOnline()
+                || kit.api().players().frozen(player.getUniqueId())
+                || fleet.afloat(a.row.shipId()) != a) return;
+        if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Cargo) return;
         Optional<ShipDef> def = fleet.def(a.row.type());
         int slots = def.map(d -> ShipMath.cargo(d, a.row.upgrades())).orElse(0);
         if (slots <= 0) {
@@ -111,24 +117,50 @@ final class ShipCargo {
                                                 "name", def.map(ShipDef::name).orElse(""))));
         holder.inventory = inv;
         byte[] raw = a.row.cargo();
-        if (raw != null && raw.length > 0) {
+        if (raw != null) {
             try {
+                validateCargo(raw);
                 ItemStack[] items = ItemStack.deserializeItemsFromBytes(raw);
+                for (int i = slots; i < items.length; i++) {
+                    if (items[i] != null && !items[i].isEmpty())
+                        throw new IllegalArgumentException("Cargo exceeds capacity");
+                }
                 for (int i = 0; i < Math.min(items.length, slots); i++) {
                     inv.setItem(i, items[i]);
                 }
             } catch (RuntimeException e) {
                 kit.log().warn("화물을 읽지 못했습니다 {}: {}", a.row.shipId(), String.valueOf(e));
+                kit.send(player, "world.ship.cargo_unreadable");
+                return;
             }
         }
         player.openInventory(inv);
         if (player.getOpenInventory().getTopInventory().equals(inv)) kit.journey(player, "cargo");
     }
 
+    /** Paper v1: reject corrupt sizes before deserialization allocates arrays from the stream. */
+    static void validateCargo(byte[] bytes) {
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        if (buffer.remaining() < 5 || buffer.get() != 1)
+            throw new IllegalArgumentException("Cargo header");
+        int slots = buffer.getInt();
+        if (slots < 1 || slots > 54) throw new IllegalArgumentException("Cargo size");
+        for (int i = 0; i < slots; i++) {
+            if (buffer.remaining() < 4) throw new IllegalArgumentException("Cargo truncated");
+            int length = buffer.getInt();
+            if (length < 0 || length > buffer.remaining())
+                throw new IllegalArgumentException("Cargo item size");
+            buffer.position(buffer.position() + length);
+        }
+        if (buffer.hasRemaining()) throw new IllegalArgumentException("Cargo trailing bytes");
+    }
+
     void onClose(InventoryCloseEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Cargo cargo)) {
             return;
         }
+        if (cargo.closed) return;
+        cargo.closed = true;
         byte[] bytes = ItemStack.serializeItemsAsBytes(event.getInventory().getContents());
         Afloat a = fleet.afloat(cargo.shipId);
         if (a != null) {

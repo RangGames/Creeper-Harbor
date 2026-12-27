@@ -42,26 +42,54 @@ final class IslandTerrain {
     }
 
     void load(World w, Island a, Consumer<List<Chunk>> done) {
-        List<CompletableFuture<Chunk>> jobs = new ArrayList<>();
-        for (int x = -1; x <= 0; x++)
-            for (int z = -1; z <= 0; z++)
-                jobs.add(w.getChunkAtAsync((a.x() >> 4) + x, (a.z() >> 4) + z, false));
+        load(w, a, 2, done);
+    }
+
+    /** A cold read can return a partial footprint before its neighbors finish loading. */
+    private void load(World w, Island a, int retries, Consumer<List<Chunk>> done) {
+        var held = new ArrayList<Chunk>();
+        var jobs = new ArrayList<CompletableFuture<Void>>();
+        var ready = new ArrayList<Chunk>();
+        for (int dx = -1; dx <= 0; dx++) {
+            for (int dz = -1; dz <= 0; dz++) {
+                jobs.add(
+                        w.getChunkAtAsync((a.x() >> 4) + dx, (a.z() >> 4) + dz, false)
+                                .thenAcceptAsync(
+                                        chunk -> {
+                                            if (!kit.plugin().isEnabled()
+                                                    || chunk == null
+                                                    || !chunk.isLoaded()) return;
+                                            if (chunk.addPluginChunkTicket(kit.plugin()))
+                                                held.add(chunk);
+                                            ready.add(chunk);
+                                        },
+                                        kit.tasks().main()));
+            }
+        }
         var _ =
                 CompletableFuture.allOf(jobs.toArray(CompletableFuture<?>[]::new))
                         .whenCompleteAsync(
-                                (v, err) -> {
+                                (_, err) -> {
+                                    for (var chunk : held)
+                                        chunk.removePluginChunkTicket(kit.plugin());
                                     if (!kit.plugin().isEnabled()) return;
                                     if (err != null) {
                                         kit.log().warn("Island chunk load failed", err);
                                         done.accept(List.of());
-                                        return;
+                                    } else if (ready.size() != 4 && retries > 0) {
+                                        var _ =
+                                                kit.tasks()
+                                                        .later(
+                                                                2,
+                                                                () ->
+                                                                        load(
+                                                                                w,
+                                                                                a,
+                                                                                retries - 1,
+                                                                                done));
+                                    } else {
+                                        done.accept(ready);
                                     }
-                                    List<Chunk> ready = new ArrayList<>();
-                                    for (var job : jobs) {
-                                        var c = job.getNow(null);
-                                        if (c != null && c.isLoaded()) ready.add(c);
-                                    }
-                                    done.accept(ready);
                                 },
                                 kit.tasks().main());
     }

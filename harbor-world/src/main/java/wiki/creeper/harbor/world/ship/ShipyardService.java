@@ -7,13 +7,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
+import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ShipState;
@@ -191,38 +194,31 @@ final class ShipyardService {
                 row.state() == ShipState.WRECKED
                         ? row.durability()
                         : Math.min(newMax, row.durability() + (newMax - oldMax));
-        Map<UpgradePath, Integer> before = row.upgrades();
-        long id = row.shipId();
-        var _ =
-                payments.charge(
+        int season = kit.season();
+        var next = row.withUpgrades(after, durability);
+        refit(
+                player,
+                row,
+                next,
+                () ->
+                        payments.charge(
                                 player,
                                 cost,
                                 LedgerReason.SHIP_UPGRADE,
-                                "shipup:" + id + ":" + path.key() + ":" + nextLevel,
-                                c -> ShipRepository.upgrade(c, id, before, after, durability))
-                        .thenAccept(
-                                result -> {
-                                    if (!result.isOk()) {
-                                        kit.send(player, Payments.failKey(result));
-                                        return;
-                                    }
-                                    fleet.replace(row.withUpgrades(after, durability));
-                                    kit.send(
-                                            player,
-                                            "world.yard.upgraded",
-                                            Placeholder.unparsed(
-                                                    "path",
-                                                    kit.api()
-                                                                    .messages()
-                                                                    .has(
-                                                                            "world.yard.path."
-                                                                                    + path.key())
-                                                            ? plain("world.yard.path." + path.key())
-                                                            : path.key()),
-                                            Placeholder.unparsed(
-                                                    "level", String.valueOf(nextLevel)),
-                                            Placeholder.unparsed("price", String.valueOf(cost)));
-                                });
+                                "shipup:" + row.shipId() + ":" + path.key() + ":" + nextLevel,
+                                c -> ShipRepository.refit(c, season, row, next)),
+                () -> {
+                    kit.send(
+                            player,
+                            "world.yard.upgraded",
+                            Placeholder.unparsed(
+                                    "path",
+                                    kit.api().messages().has("world.yard.path." + path.key())
+                                            ? plain("world.yard.path." + path.key())
+                                            : path.key()),
+                            Placeholder.unparsed("level", String.valueOf(nextLevel)),
+                            Placeholder.unparsed("price", String.valueOf(cost)));
+                });
     }
 
     long repairQuote(Player player, ShipRepository.Row row) {
@@ -254,25 +250,56 @@ final class ShipyardService {
             return;
         }
         long cost = repairQuote(player, row);
-        long id = row.shipId();
-        var _ =
-                payments.repair(
+        int season = kit.season();
+        var next = row.withDurability(max, ShipState.STORED);
+        refit(
+                player,
+                row,
+                next,
+                () ->
+                        payments.repair(
                                 player,
                                 cost,
-                                "shiprepair:" + id + ":" + System.currentTimeMillis(),
-                                c -> ShipRepository.updateState(c, id, max, ShipState.STORED))
-                        .thenAccept(
-                                result -> {
-                                    if (!result.isOk()) {
-                                        kit.send(player, Payments.failKey(result));
-                                        return;
-                                    }
-                                    fleet.replace(row.withDurability(max, ShipState.STORED));
-                                    kit.send(
-                                            player,
-                                            "world.yard.repaired",
-                                            Placeholder.unparsed("price", String.valueOf(cost)));
-                                });
+                                "shiprepair:" + row.shipId() + ":" + System.currentTimeMillis(),
+                                c -> ShipRepository.refit(c, season, row, next)),
+                () ->
+                        kit.send(
+                                player,
+                                "world.yard.repaired",
+                                Placeholder.unparsed("price", String.valueOf(cost))));
+    }
+
+    private void refit(
+            Player player,
+            ShipRepository.Row quote,
+            ShipRepository.Row next,
+            Supplier<CompletableFuture<Result<Long, LedgerError>>> pay,
+            Runnable success) {
+        if (!fleet.reserve(player, quote)) {
+            kit.send(player, "world.pay.rejected");
+            return;
+        }
+        try {
+            var _ =
+                    pay.get()
+                            .whenComplete(
+                                    (result, error) -> {
+                                        fleet.release(quote.shipId());
+                                        if (error != null) {
+                                            kit.log().error("선박 결제 실패 {}", quote.shipId(), error);
+                                            kit.send(player, "world.pay.failed");
+                                        } else if (!result.isOk()) {
+                                            kit.send(player, Payments.failKey(result));
+                                        } else {
+                                            fleet.refitted(next);
+                                            if (player.isOnline()) success.run();
+                                        }
+                                    });
+        } catch (RuntimeException error) {
+            fleet.release(quote.shipId());
+            kit.log().error("선박 결제 요청 실패 {}", quote.shipId(), error);
+            kit.send(player, "world.pay.failed");
+        }
     }
 
     private String plain(String key) {
@@ -309,7 +336,7 @@ final class ShipyardService {
         Optional<ShipRepository.Row> row =
                 fleet.rows(owner).stream().filter(r -> r.shipId() == shipId).findFirst();
         Optional<ShipDef> def = row.flatMap(r -> fleet.def(r.type()));
-        if (row.isEmpty() || def.isEmpty()) {
+        if (row.isEmpty() || def.isEmpty() || fleet.busy(shipId)) {
             return false;
         }
         int max = ShipMath.maxDurability(def.get(), row.get().upgrades());
@@ -320,10 +347,7 @@ final class ShipyardService {
         if (a != null) {
             a.row = a.row.withDurability(durability, ShipState.AFLOAT);
         }
-        var _ =
-                kit.api()
-                        .database()
-                        .asyncVoid(c -> ShipRepository.updateState(c, shipId, durability, state));
+        var _ = fleet.saveState(row.get().withDurability(durability, state));
         return true;
     }
 
@@ -331,7 +355,7 @@ final class ShipyardService {
     void adminRepair(Player player) {
         for (ShipRepository.Row row : new ArrayList<>(fleet.rows(player.getUniqueId()))) {
             Optional<ShipDef> def = fleet.def(row.type());
-            if (def.isEmpty()) {
+            if (def.isEmpty() || fleet.busy(row.shipId())) {
                 continue;
             }
             int max = ShipMath.maxDurability(def.get(), row.upgrades());
@@ -341,11 +365,7 @@ final class ShipyardService {
             if (a != null) {
                 a.row = a.row.withDurability(max, ShipState.AFLOAT);
             }
-            long id = row.shipId();
-            var _ =
-                    kit.api()
-                            .database()
-                            .asyncVoid(c -> ShipRepository.updateState(c, id, max, state));
+            var _ = fleet.saveState(row.withDurability(max, state));
         }
     }
 }

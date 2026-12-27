@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -31,8 +30,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RegionId;
-import wiki.creeper.harbor.common.ledger.LedgerReason;
-import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.ChartMapSource;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.world.WorldKit;
@@ -40,7 +37,6 @@ import wiki.creeper.harbor.world.api.ChartService;
 import wiki.creeper.harbor.world.api.FishingSpot;
 import wiki.creeper.harbor.world.api.IsletService;
 import wiki.creeper.harbor.world.api.event.ChartProgressEvent;
-import wiki.creeper.harbor.world.content.WorldBalance;
 import wiki.creeper.harbor.world.data.WorldState;
 import wiki.creeper.harbor.world.region.RegionManager;
 import wiki.creeper.harbor.world.region.WorldIndex;
@@ -71,6 +67,7 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
     private final CompletableFuture<YamlConfiguration> mapIds;
     private CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
     private final ChartImages images;
+    private final ChartRewards rewards;
 
     public ChartManager(WorldKit kit, RegionManager regions, Supplier<List<FishingSpot>> spots) {
         this.kit = kit;
@@ -79,6 +76,7 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
         this.mapFile = new File(kit.plugin().getDataFolder(), "charts.yml");
         this.mapIds = kit.tasks().supplyAsync(() -> YamlConfiguration.loadConfiguration(mapFile));
         this.images = new ChartImages(kit);
+        this.rewards = new ChartRewards(kit, this);
     }
 
     /**
@@ -138,6 +136,7 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
         ChartBits before = bits(uuid, region);
         ChartBits after = before.mark(mask, cell);
         if (after == before) {
+            rewards.claim(player, region);
             return;
         }
         store(player, region, after);
@@ -149,10 +148,10 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
                             new ChartProgressEvent(
                                     player, region.id(), after.ratio(mask) * 100, 0));
         }
-        claimSteps(player, region);
+        rewards.claim(player, region);
     }
 
-    private void store(Player player, WorldIndex.Entry region, ChartBits bits) {
+    void store(Player player, WorldIndex.Entry region, ChartBits bits) {
         UUID uuid = player.getUniqueId();
         cache.computeIfAbsent(uuid, u -> new HashMap<>()).put(region.id(), bits);
         versions.merge(uuid, 1, Integer::sum);
@@ -172,61 +171,13 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
                                                                 bits.claimed()))));
     }
 
-    /**
-     * Pays the reward steps reached. The ledger reference ID is unique per season, region and step,
-     * so nothing is paid twice.
-     */
-    private void claimSteps(Player player, WorldIndex.Entry region) {
-        WorldBalance b = kit.balance();
-        UUID uuid = player.getUniqueId();
-        ChartBits bits = bits(uuid, region);
-        double ratio = bits.ratio(region.mask());
-        int steps = b.chartSteps();
-        for (int step = 1; step <= steps; step++) {
-            if (ratio < b.chartStep(step) || bits.isClaimed(step)) {
-                continue;
-            }
-            bits = bits.withClaimed(bits.claimed() | (1 << (step - 1)));
-            store(player, region, bits);
-            long gold =
-                    Math.round(
-                            region.ext().hourlyGold()
-                                    * b.chartStepGoldRatio()
-                                    * (1 + kit.stat(player, "chart_reward_gold", 0)));
-            String ref = "chart:s" + kit.season() + ":" + region.id().id().name() + ":" + step;
-            int percent = (int) Math.round(b.chartStep(step) * 100);
-            if (gold > 0) {
-                var _ =
-                        kit.api()
-                                .currency()
-                                .give(uuid, Currency.GOLD, gold, LedgerReason.CHART_REWARD, ref);
-            }
-            boolean last = step == steps;
-            int mulbineul = last ? b.chartCompleteMulbineul() : 0;
-            if (mulbineul > 0) {
-                var _ =
-                        kit.api()
-                                .currency()
-                                .give(
-                                        uuid,
-                                        Currency.MULBINEUL,
-                                        mulbineul,
-                                        LedgerReason.CHART_REWARD,
-                                        ref);
-            }
-            kit.send(
-                    player,
-                    last ? "world.chart.complete" : "world.chart.step",
-                    Placeholder.parsed("name", region.def().name()),
-                    Placeholder.unparsed("percent", String.valueOf(percent)),
-                    Placeholder.unparsed("reward", String.valueOf(gold)),
-                    Placeholder.unparsed("mulbineul", String.valueOf(mulbineul)));
-            Bukkit.getPluginManager()
-                    .callEvent(new ChartProgressEvent(player, region.id(), ratio * 100, step));
-        }
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        var _ = kit.tasks().later(1, () -> rewards.reconcile(player));
     }
 
-    /** Admin command: sets completion to ratio (reward steps unchanged, paid on the next move). */
+    /** Admin command: sets completion to ratio (existing claims unchanged). */
     public boolean adminSet(Player player, RegionId regionId, double ratio) {
         Optional<WorldIndex.Entry> region = kit.index().get(regionId);
         if (region.isEmpty()) {
@@ -237,7 +188,7 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
                 player,
                 region.get(),
                 ChartBits.filled(region.get().mask(), ratio, current.claimed()));
-        claimSteps(player, region.get());
+        rewards.claim(player, region.get());
         return true;
     }
 

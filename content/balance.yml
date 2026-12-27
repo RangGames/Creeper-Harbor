@@ -830,6 +830,8 @@ waypoint:
 
 # Harbor-World (docs 20 8.4 · '12. 월드 · 하우징 · 통발'). 문서에 없는 값은 모두 제안값
 world:
+  sea_level:
+    harbor_main: 29  # Air directly above the measured surface at Y28
   region:
     safe_distance: 3          # 경계에서 이만큼 떨어져 있을 때 안전 위치 저장 (블록)
     push_speed: 0.6           # 밀어내기 속도
@@ -862,7 +864,7 @@ world:
     gold: {west_cove: 45, river_bend: 120, palm_island: 185, lonely_isle: 170, seal_rock: 245, smoke_isle: 310}
   ship:
     starter: harbor:ship/rowboat
-    summon_water_radius: 3
+    summon_water_radius: 10
     summon_cooldown_s: 10
     upgrade_cost: {1: 0.10, 2: 0.20, 3: 0.30}   # 선박 가격의 10 · 20 · 30% ('13' 5.1)
     repair_kit_ratio: 0.30
@@ -902,6 +904,7 @@ world:
     capacity: 4
     speed: 1.2                # 블록/틱
     altitude: 110
+    coral_ridge_altitude: 145  # Proposed clearance for the fjord and crew departure routes
     harbor_coral_altitude: 130  # 항구 ↔ 산호 군도 산악 구간 최저 순항 고도 (제안값)
     board_radius: 6
   nautilus:

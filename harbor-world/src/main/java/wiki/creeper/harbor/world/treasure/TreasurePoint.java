@@ -28,6 +28,11 @@ final class TreasurePoint {
         if (w == null
                 || w.getEnvironment() != World.Environment.NORMAL
                 || !w.isChunkLoaded(x >> 4, z >> 4)) return site;
+        // An air bell or a reef overhang is not the seabed. Honor an accessible submerged ledge.
+        var feet = site.getBlock();
+        if (feet.getType() == org.bukkit.Material.WATER
+                && feet.getRelative(0, 1, 0).getType() == org.bukkit.Material.WATER
+                && feet.getRelative(0, -1, 0).getType().isSolid()) return site;
         int floor = w.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR) + 1;
         if (floor <= w.getMinHeight() || floor >= w.getMaxHeight()) return site;
         int ceiling =

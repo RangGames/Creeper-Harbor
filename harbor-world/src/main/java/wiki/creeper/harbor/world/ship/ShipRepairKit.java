@@ -25,7 +25,17 @@ final class ShipRepairKit {
 
     private final WorldKit kit;
     private final ShipFleet fleet;
-    private final Map<UUID, Integer> repairing = new HashMap<>();
+
+    // Identity is per attempt: a stale callback cannot finish a newer repair on the same boat.
+    private static final class Repair {
+        final Afloat ship;
+
+        Repair(Afloat ship) {
+            this.ship = ship;
+        }
+    }
+
+    private final Map<UUID, Repair> repairing = new HashMap<>();
 
     ShipRepairKit(WorldKit kit, ShipFleet fleet) {
         this.kit = kit;
@@ -34,6 +44,11 @@ final class ShipRepairKit {
 
     void forget(UUID uuid) {
         repairing.remove(uuid);
+    }
+
+    void cancel(Player player) {
+        if (repairing.remove(player.getUniqueId()) != null)
+            kit.send(player, "world.ship.kit_cancel");
     }
 
     void use(Player player) {
@@ -48,26 +63,36 @@ final class ShipRepairKit {
         }
         Afloat a = aboard.get();
         int total = kit.balance().repairKitTicks();
-        repairing.put(uuid, 0);
+        if (repaired(a) <= a.row.durability()) {
+            kit.send(player, "world.yard.no_repair");
+            return;
+        }
+        var attempt = new Repair(a);
+        repairing.put(uuid, attempt);
         kit.send(
                 player,
                 "world.ship.kit_start",
                 Placeholder.unparsed("seconds", String.valueOf(total / 20)));
-        repairStep(player, a, total);
+        repairStep(player, attempt, total);
     }
 
-    private void repairStep(Player player, Afloat a, int total) {
+    private int repaired(Afloat a) {
+        int max = fleet.info(a.row).maxDurability();
+        return Math.min(
+                max, a.row.durability() + (int) Math.ceil(max * kit.balance().repairKitRatio()));
+    }
+
+    private void repairStep(Player player, Repair attempt, int total) {
+        Afloat a = attempt.ship;
         UUID uuid = player.getUniqueId();
         var _ =
                 kit.tasks()
                         .later(
                                 20,
                                 () -> {
-                                    Integer done = repairing.get(uuid);
-                                    if (done == null) {
-                                        return;
-                                    }
+                                    if (repairing.get(uuid) != attempt) return;
                                     if (!player.isOnline()
+                                            || kit.api().players().frozen(uuid)
                                             || fleet.aboardAfloat(player)
                                                     .filter(x -> x == a)
                                                     .isEmpty()) {
@@ -75,19 +100,22 @@ final class ShipRepairKit {
                                         kit.send(player, "world.ship.kit_cancel");
                                         return;
                                     }
-                                    HarborSounds.playAt(WorldKit.loc(player), REPAIR);
-                                    int next = done + 20;
-                                    if (next < total) {
-                                        repairing.put(uuid, next);
-                                        repairStep(player, a, total);
-                                        return;
-                                    }
-                                    repairing.remove(uuid);
                                     ItemStack hand = player.getInventory().getItemInMainHand();
                                     if (kit.itemId(hand)
                                             .filter(i -> i.id().equals(REPAIR_KIT))
                                             .isEmpty()) {
-                                        kit.send(player, "world.ship.kit_cancel");
+                                        cancel(player);
+                                        return;
+                                    }
+                                    HarborSounds.playAt(WorldKit.loc(player), REPAIR);
+                                    if (total > 20) {
+                                        repairStep(player, attempt, total - 20);
+                                        return;
+                                    }
+                                    repairing.remove(uuid);
+                                    int value = repaired(a);
+                                    if (value <= a.row.durability()) {
+                                        kit.send(player, "world.yard.no_repair");
                                         return;
                                     }
                                     hand.setAmount(hand.getAmount() - 1);
@@ -96,28 +124,9 @@ final class ShipRepairKit {
                                     // soon too (a crash would duplicate the kit)
                                     kit.api().players().saveSoon(uuid);
                                     int max = fleet.info(a.row).maxDurability();
-                                    int value =
-                                            Math.min(
-                                                    max,
-                                                    a.row.durability()
-                                                            + (int)
-                                                                    Math.ceil(
-                                                                            max
-                                                                                    * kit.balance()
-                                                                                            .repairKitRatio()));
                                     a.row = a.row.withDurability(value, ShipState.AFLOAT);
                                     fleet.replace(a.row);
-                                    long id = a.row.shipId();
-                                    var _ =
-                                            kit.api()
-                                                    .database()
-                                                    .asyncVoid(
-                                                            c ->
-                                                                    ShipRepository.updateState(
-                                                                            c,
-                                                                            id,
-                                                                            value,
-                                                                            ShipState.AFLOAT));
+                                    var _ = fleet.saveState(a.row);
                                     kit.send(
                                             player,
                                             "world.ship.kit_done",

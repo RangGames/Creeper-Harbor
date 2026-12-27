@@ -74,7 +74,7 @@ public record WorldBalance(Balance b) {
 
     // ---------------------------------------------------------------- ships
     public double summonWaterRadius() {
-        return b.number("world.ship.summon_water_radius", 3);
+        return b.number("world.ship.summon_water_radius", 10);
     }
 
     public int summonCooldownSeconds() {
@@ -297,8 +297,17 @@ public record WorldBalance(Balance b) {
 
     /** Proposed minimum for both crossings of the ridge south of the harbor. */
     public double airshipAltitude(RegionId from, RegionId to) {
+        return airshipAltitude(from, to, "");
+    }
+
+    public double airshipAltitude(RegionId from, RegionId to, String departure) {
         RegionId harbor = RegionId.parse("region/harbor");
         RegionId coral = RegionId.parse("region/coral_isles");
+        RegionId fjord = RegionId.parse("region/frost_fjord");
+        if ((from.equals(coral) && to.equals(fjord))
+                || (to.equals(coral) && (from.equals(fjord) || departure.equals("npc/aircrew")))) {
+            return Math.max(airshipAltitude(), b.number("world.airship.coral_ridge_altitude", 145));
+        }
         if ((from.equals(harbor) && to.equals(coral))
                 || (from.equals(coral) && to.equals(harbor))) {
             return Math.max(

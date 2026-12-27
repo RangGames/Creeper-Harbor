@@ -162,8 +162,8 @@ public final class ChartArt {
 
     /** Mask cell of a map pixel (same mapping as the map renderer). */
     public static int cell(ChartMask mask, int px, int py) {
-        int cx = mask.originX() + px * mask.width() / SIZE;
-        int cz = mask.originZ() + py * mask.depth() / SIZE;
+        int cx = ChartTerrain.blockX(mask, px) >> 4;
+        int cz = ChartTerrain.blockZ(mask, py) >> 4;
         return mask.cell(cx, cz);
     }
 
