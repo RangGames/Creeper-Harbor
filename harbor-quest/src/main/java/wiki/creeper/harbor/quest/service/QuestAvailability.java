@@ -65,7 +65,7 @@ final class QuestAvailability {
         }
         var cache = snapshot.states();
         QuestEngine.Avail cached = cache.get(def.id());
-        if (cached != null && cached.lockedWeek() == 0) {
+        if (cached != null && cached.lockedWeek() == 0 && def.repeat() == Repeat.NONE) {
             return cached;
         }
         QuestEngine.Avail computed = compute(hp, def);
@@ -81,12 +81,11 @@ final class QuestAvailability {
             if (engine.payerAttached() && engine.payer().completing(hp.uuid(), def.id())) {
                 return new QuestEngine.Avail(QuestState.COMPLETING, 0);
             }
-            if (s == QuestState.ACTIVE || s == QuestState.READY) {
+            boolean sameCycle = engine.inCurrentCycle(def, entry);
+            if (sameCycle && (s == QuestState.ACTIVE || s == QuestState.READY)) {
                 return new QuestEngine.Avail(s, 0);
             }
-            boolean sameCycle = entry.progress().cycle().equals(engine.cycleOf(def));
-            if ((s == QuestState.COMPLETED || s == QuestState.FAILED)
-                    && (def.repeat() == Repeat.NONE || sameCycle)) {
+            if ((s == QuestState.COMPLETED || s == QuestState.FAILED) && sameCycle) {
                 return new QuestEngine.Avail(s, 0);
             }
         }
@@ -217,6 +216,7 @@ final class QuestAvailability {
                 continue;
             }
             engine.def(e.quest())
+                    .filter(d -> engine.inCurrentCycle(d, e))
                     .ifPresent(
                             d -> {
                                 for (Objective o : QuestMachine.current(d, e.progress())) {
@@ -240,7 +240,9 @@ final class QuestAvailability {
         List<Map.Entry<QuestDef, QuestEntry>> result = new ArrayList<>();
         for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
             if (e.state() == QuestState.ACTIVE || e.state() == QuestState.READY) {
-                engine.def(e.quest()).ifPresent(d -> result.add(Map.entry(d, e)));
+                engine.def(e.quest())
+                        .filter(d -> engine.inCurrentCycle(d, e))
+                        .ifPresent(d -> result.add(Map.entry(d, e)));
             }
         }
         result.sort(Comparator.comparing(x -> x.getKey().id().id()));

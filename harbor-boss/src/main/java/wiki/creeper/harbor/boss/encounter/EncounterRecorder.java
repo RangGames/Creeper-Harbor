@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.Bukkit;
 import wiki.creeper.harbor.boss.api.Contribution;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.data.BossRepository;
@@ -44,16 +45,33 @@ final class EncounterRecorder {
                         e.def.isWorld() ? null : e.leader,
                         e.summonItem == null ? null : e.summonItem.toString(),
                         e.seed);
+        if (e.baitTaken && row.season() != e.chargeSeason) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("Summon season changed"));
+        }
         CompletableFuture<Void> done = new CompletableFuture<>();
         var _ =
                 mgr.api()
                         .database()
-                        .asyncVoid(c -> BossRepository.insertEncounter(c, row))
+                        .asyncVoid(
+                                c -> {
+                                    BossRepository.insertEncounter(c, row);
+                                    if (e.baitTaken) BaitCharge.checkUnrefunded(c, e.id, e.leader);
+                                })
                         .whenCompleteAsync(
                                 (v, err) -> {
                                     if (err != null) {
                                         done.completeExceptionally(err);
                                     } else {
+                                        if (e.baitTaken && e.finished()) {
+                                            // Admin cancellation raced the RUNNING insert.
+                                            recordEnd(
+                                                    e,
+                                                    EncounterState.ABORTED,
+                                                    Instant.now(),
+                                                    0,
+                                                    List.of());
+                                        }
                                         done.complete(null);
                                     }
                                 },
@@ -77,21 +95,37 @@ final class EncounterRecorder {
         }
         int season = SeasonServices.clock().current().value();
         int size = contributions.size();
+        ItemId item = e.summonItem;
+        boolean refund = e.baitTaken && result == EncounterState.ABORTED;
         var _ =
                 mgr.api()
                         .database()
                         .asyncVoid(
                                 c -> {
-                                    BossRepository.endEncounter(
-                                            c,
-                                            e.id,
-                                            result.name(),
-                                            endedAt,
-                                            durationMs,
-                                            Math.max(1, size));
+                                    boolean closed =
+                                            BossRepository.endEncounter(
+                                                    c,
+                                                    e.id,
+                                                    result.name(),
+                                                    endedAt,
+                                                    durationMs,
+                                                    Math.max(1, size));
+                                    if (closed && refund && item != null) {
+                                        BaitCharge.refund(c, e.id, e.leader, item);
+                                    }
                                     BossRepository.upsertParticipation(
                                             c, e.id, season, contributions);
                                 })
+                        .thenRunAsync(
+                                () -> {
+                                    if (!e.baitTaken || item == null) return;
+                                    var p = Bukkit.getPlayer(e.leader);
+                                    if (p == null || !BaitRefunds.writable(mgr.api(), p)) return;
+                                    new BaitCharge(e.id, e.leader, e.chargeSeason, item).clear(p);
+                                    mgr.api().players().saveSoon(e.leader);
+                                    if (refund) mgr.rewards().notifyRefund(e.leader);
+                                },
+                                mgr.tasks().main())
                         .exceptionally(
                                 err -> {
                                     mgr.log()
@@ -163,18 +197,19 @@ final class EncounterRecorder {
                             .database()
                             .asyncVoid(
                                     c -> {
-                                        BossRepository.endEncounter(
-                                                c,
-                                                e.id,
-                                                "ABORTED",
-                                                Instant.now(),
-                                                e.fight.elapsed() * 50L,
-                                                Math.max(1, e.members.size()));
-                                        // Refund the bait if it was taken, even during departure
-                                        // (before recording)
+                                        boolean closed =
+                                                BossRepository.endEncounter(
+                                                        c,
+                                                        e.id,
+                                                        "ABORTED",
+                                                        Instant.now(),
+                                                        e.fight.elapsed() * 50L,
+                                                        Math.max(1, e.members.size()));
+                                        // Without RUNNING, only a persisted charge can prove
+                                        // payment.
                                         ItemId item = e.summonItem;
-                                        if (e.baitTaken && item != null) {
-                                            mgr.rewards().refundInTx(c, e.id, e.leader, item);
+                                        if (closed && e.baitTaken && item != null) {
+                                            BaitCharge.refund(c, e.id, e.leader, item);
                                         }
                                     })
                             .get(5, java.util.concurrent.TimeUnit.SECONDS);

@@ -76,7 +76,7 @@ final class TrapPlacement {
      *     placement (API admin placement)
      */
     CompletableFuture<TrapAction> place(
-            Player player, @Nullable ItemStack hand, ItemDef def, Block target) {
+            Player player, @Nullable ItemStack hand, int sourceSlot, ItemDef def, Block target) {
         FishingBalance b = traps.balance();
         UUID uuid = player.getUniqueId();
         if (hand != null && (api.players().frozen(uuid) || ItemProtection.locked(hand))) {
@@ -145,63 +145,83 @@ final class TrapPlacement {
         int z = spot.getZ();
         Instant now = Instant.now();
         return traps.track(
-                        uuid,
-                        api.database()
-                                .async(
-                                        c -> {
-                                            if (TrapRepository.count(c, uuid, season) >= max) {
-                                                return -1L;
-                                            }
-                                            return TrapRepository.insert(
-                                                    c, uuid, season, regionId, worldName, x, y, z,
-                                                    spec, def.id(), now);
-                                        }))
-                .handleAsync(
-                        (id, error) -> {
-                            placing.remove(uuid);
-                            if (error != null || id == null || id < 0) {
-                                if (refund != null) {
-                                    fishing.give(player, refund);
-                                }
-                                boolean dup = error != null && duplicate(error);
-                                api.messages()
-                                        .send(
-                                                player,
+                uuid,
+                api.database()
+                        .async(
+                                c -> {
+                                    if (TrapRepository.count(c, uuid, season) >= max) {
+                                        return -1L;
+                                    }
+                                    return TrapRepository.insert(
+                                            c, uuid, season, regionId, worldName, x, y, z, spec,
+                                            def.id(), now);
+                                })
+                        .handleAsync(
+                                (id, error) -> {
+                                    placing.remove(uuid);
+                                    if (error != null || id == null || id < 0) {
+                                        if (refund != null) {
+                                            refundPlacement(player, sourceSlot, refund);
+                                        }
+                                        boolean dup = error != null && duplicate(error);
+                                        api.messages()
+                                                .send(
+                                                        player,
+                                                        error == null
+                                                                ? "fishing.trap.limit"
+                                                                : dup
+                                                                        ? "fishing.trap.occupied"
+                                                                        : "fishing.trap.failed",
+                                                        Placeholder.unparsed(
+                                                                "max", String.valueOf(max)));
+                                        if (error != null && !dup) {
+                                            log.warn("통발 설치 실패: {}", String.valueOf(error));
+                                        }
+                                        return TrapAction.of(
                                                 error == null
-                                                        ? "fishing.trap.limit"
+                                                        ? TrapAction.Outcome.LIMIT
                                                         : dup
-                                                                ? "fishing.trap.occupied"
-                                                                : "fishing.trap.failed",
-                                                Placeholder.unparsed("max", String.valueOf(max)));
-                                if (error != null && !dup) {
-                                    log.warn("통발 설치 실패: {}", String.valueOf(error));
-                                }
-                                return TrapAction.of(
-                                        error == null
-                                                ? TrapAction.Outcome.LIMIT
-                                                : dup
-                                                        ? TrapAction.Outcome.OCCUPIED
-                                                        : TrapAction.Outcome.FAILED);
-                            }
-                            guide.clear(uuid);
-                            blocks.build(spot, id, def, player);
-                            api.messages()
-                                    .send(
-                                            player,
-                                            "fishing.trap.placed",
-                                            Placeholder.unparsed("name", def.name()));
-                            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/placed")) {
-                                var _ =
-                                        api.flags()
-                                                .setPlayer(
-                                                        player.getUniqueId(),
-                                                        wiki.creeper.harbor.core.api.FlagService
-                                                                .Scope.SEASON,
-                                                        "journey/placed");
-                            }
-                            return TrapAction.of(TrapAction.Outcome.OK, id);
-                        },
-                        tasks.main());
+                                                                ? TrapAction.Outcome.OCCUPIED
+                                                                : TrapAction.Outcome.FAILED);
+                                    }
+                                    guide.clear(uuid);
+                                    blocks.build(spot, id, def, player);
+                                    api.messages()
+                                            .send(
+                                                    player,
+                                                    "fishing.trap.placed",
+                                                    Placeholder.unparsed("name", def.name()));
+                                    if (!api.flags()
+                                            .hasPlayer(player.getUniqueId(), "journey/placed")) {
+                                        var _ =
+                                                api.flags()
+                                                        .setPlayer(
+                                                                player.getUniqueId(),
+                                                                wiki.creeper.harbor.core.api
+                                                                        .FlagService.Scope.SEASON,
+                                                                "journey/placed");
+                                    }
+                                    return TrapAction.of(TrapAction.Outcome.OK, id);
+                                },
+                                tasks.main()));
+    }
+
+    // The count/insert is asynchronous. Only return a rejected placement to its
+    // original slot if the player still owns it and it has not been repurposed.
+    private void refundPlacement(Player player, int sourceSlot, ItemStack refund) {
+        if (sourceSlot >= 0 && player.isOnline() && !api.players().frozen(player.getUniqueId())) {
+            var inventory = player.getInventory();
+            ItemStack current = inventory.getItem(sourceSlot);
+            if (current == null || current.isEmpty()) {
+                inventory.setItem(sourceSlot, refund);
+                return;
+            }
+            if (current.isSimilar(refund) && current.getAmount() < current.getMaxStackSize()) {
+                current.setAmount(current.getAmount() + 1);
+                return;
+            }
+        }
+        fishing.give(player, refund);
     }
 
     private static ItemStack takeOne(ItemStack hand) {

@@ -45,6 +45,7 @@ import wiki.creeper.harbor.quest.content.ChronicleDef;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.content.Repeat;
 import wiki.creeper.harbor.quest.content.Rewards;
 import wiki.creeper.harbor.quest.data.BoardState;
 import wiki.creeper.harbor.quest.data.QuestData;
@@ -230,8 +231,16 @@ public final class QuestEngine
         }
     }
 
+    /** The scheduled reset may not have removed the previous cycle's rows yet. */
+    boolean inCurrentCycle(QuestDef def, QuestEntry entry) {
+        return def.repeat() == Repeat.NONE || entry.current(cycleOf(def));
+    }
+
     /** Repeat cycle key (based on the current time). */
     public String cycleOf(QuestDef def) {
+        if (def.repeat() == Repeat.WEEKLY) {
+            return Cycles.weekly(season(), deps.clock().week(), api.time());
+        }
         return Cycles.of(def.repeat(), api.time().gameDay(), season(), deps.clock().week());
     }
 

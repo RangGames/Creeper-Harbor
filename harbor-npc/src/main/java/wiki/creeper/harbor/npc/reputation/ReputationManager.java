@@ -2,7 +2,6 @@ package wiki.creeper.harbor.npc.reputation;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +15,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
@@ -58,8 +56,10 @@ public final class ReputationManager implements ReputationService, Listener {
     private final PlayerComponent<NpcData> component;
     private final Logger log;
 
-    /** Per-source amounts in DB round-trips (daily cap reservation). */
-    private final Map<UUID, Map<ReputationSource, Integer>> pending = new HashMap<>();
+    /** Reservations stay with the game day that requested them until the insert finishes. */
+    record Budget(UUID player, SeasonId season, LocalDate day, ReputationSource source) {}
+
+    private final Map<Budget, Integer> pending = new HashMap<>();
 
     public ReputationManager(
             HarborApi api, Tasks tasks, PlayerComponent<NpcData> component, Logger log) {
@@ -136,7 +136,7 @@ public final class ReputationManager implements ReputationService, Listener {
     public CompletableFuture<ReputationResult> add(
             UUID player, int delta, ReputationSource source, @Nullable String refId) {
         Optional<? extends HarborPlayer> found = api.players().get(player);
-        if (found.isEmpty()) {
+        if (found.isEmpty() || api.players().frozen(player)) {
             return done(ReputationResult.Status.OFFLINE, 0, 0, 1);
         }
         HarborPlayer hp = found.get();
@@ -157,10 +157,14 @@ public final class ReputationManager implements ReputationService, Listener {
                             amount, api.modifiers().apply(player, REPUTATION_GAIN, 1.0));
         }
         LocalDate today = api.time().gameDay();
+        SeasonId season = hp.season();
+        Budget budget = new Budget(player, season, today, source);
         boolean capped = false;
         if (source != ReputationSource.ADMIN) {
             int cap = balance.dailyCap(source);
-            int used = data.repToday(source, today) + reserved(player, source);
+            int used =
+                    ReputationMath.apply(
+                            data.repToday(source, today), pending.getOrDefault(budget, 0));
             int allowed = ReputationMath.capped(amount, used, cap);
             capped = allowed < amount;
             amount = allowed;
@@ -170,65 +174,93 @@ public final class ReputationManager implements ReputationService, Listener {
         }
         int finalAmount = amount;
         boolean wasCapped = capped;
-        reserve(player, source, finalAmount);
-        SeasonId season = hp.season();
-        return api.database()
-                .async(
-                        c ->
-                                NpcRepository.insertReputation(
-                                        c, player, season, source, finalAmount, refId, today))
-                .handleAsync(
-                        (inserted, ex) -> {
-                            reserve(player, source, -finalAmount);
-                            if (ex != null) {
-                                log.error(
-                                        "평판 기록 실패 ({}, {} {})",
-                                        player,
-                                        source.key(),
-                                        finalAmount,
-                                        ex);
-                                return new ReputationResult(
-                                        ReputationResult.Status.IGNORED,
-                                        0,
-                                        value(player),
-                                        tier(player));
-                            }
-                            if (!inserted) {
-                                remember(player, refId);
-                                return new ReputationResult(
-                                        ReputationResult.Status.DUPLICATE,
-                                        0,
-                                        value(player),
-                                        tier(player));
-                            }
-                            return applyNow(
-                                    player, season, source, finalAmount, refId, today, wasCapped);
-                        },
-                        tasks.main());
+        if (finalAmount > 0) pending.merge(budget, finalAmount, ReputationMath::apply);
+        CompletableFuture<ReputationResult> work =
+                api.database()
+                        .async(
+                                c ->
+                                        NpcRepository.insertReputationRow(
+                                                c,
+                                                player,
+                                                season,
+                                                source,
+                                                finalAmount,
+                                                refId,
+                                                today))
+                        .exceptionally(
+                                ex -> {
+                                    log.error(
+                                            "평판 기록 실패 ({}, {} {})",
+                                            player,
+                                            source.key(),
+                                            finalAmount,
+                                            ex);
+                                    return -1L;
+                                })
+                        .thenComposeAsync(
+                                row -> {
+                                    if (finalAmount > 0)
+                                        pending.computeIfPresent(
+                                                budget,
+                                                (k, n) ->
+                                                        n <= finalAmount ? null : n - finalAmount);
+                                    if (row < 0) {
+                                        return done(
+                                                ReputationResult.Status.IGNORED,
+                                                0,
+                                                value(player),
+                                                tier(player));
+                                    }
+                                    boolean active =
+                                            hp.equals(api.players().get(player).orElse(null))
+                                                    && hp.season().equals(season)
+                                                    && !api.players().frozen(player);
+                                    if (row == 0) {
+                                        if (active) remember(player, refId);
+                                        return done(
+                                                ReputationResult.Status.DUPLICATE,
+                                                0,
+                                                value(player),
+                                                tier(player));
+                                    }
+                                    if (!active) {
+                                        return api.database()
+                                                .asyncVoid(
+                                                        c ->
+                                                                NpcRepository.deleteReputation(
+                                                                        c, player, season, row))
+                                                .thenApplyAsync(
+                                                        ignored ->
+                                                                new ReputationResult(
+                                                                        ReputationResult.Status
+                                                                                .OFFLINE,
+                                                                        0,
+                                                                        0,
+                                                                        1),
+                                                        tasks.main());
+                                    }
+                                    return CompletableFuture.completedFuture(
+                                            applyNow(
+                                                    hp,
+                                                    source,
+                                                    finalAmount,
+                                                    refId,
+                                                    today,
+                                                    wasCapped));
+                                },
+                                tasks.main());
+        api.players().holdSession(player, work);
+        return work;
     }
 
     private ReputationResult applyNow(
-            UUID player,
-            SeasonId season,
+            HarborPlayer hp,
             ReputationSource source,
             int amount,
             @Nullable String refId,
             LocalDate today,
             boolean capped) {
-        Optional<? extends HarborPlayer> found = api.players().get(player);
-        if (found.isEmpty() || !found.get().season().equals(season)) {
-            // The player left in the meantime: delete the log entry so it can be received again
-            if (refId != null) {
-                var _ =
-                        api.database()
-                                .asyncVoid(
-                                        c ->
-                                                NpcRepository.deleteReputation(
-                                                        c, player, season, refId));
-            }
-            return new ReputationResult(ReputationResult.Status.OFFLINE, 0, 0, 1);
-        }
-        HarborPlayer hp = found.get();
+        UUID player = hp.uuid();
         List<ReputationTier> tiers = tiers();
         int oldValue = hp.reputation();
         int newValue = ReputationMath.apply(oldValue, amount);
@@ -286,36 +318,6 @@ public final class ReputationManager implements ReputationService, Listener {
                 new ReputationResult(status, applied, value, tier));
     }
 
-    private int reserved(UUID player, ReputationSource source) {
-        Map<ReputationSource, Integer> map = pending.get(player);
-        return map == null ? 0 : Math.max(0, map.getOrDefault(source, 0));
-    }
-
-    private void reserve(UUID player, ReputationSource source, int delta) {
-        if (delta == 0) {
-            return;
-        }
-        if (delta < 0 && !pending.containsKey(player)) {
-            // already cleared on quit: this is a late rollback of an in-flight grant, so do not
-            // create a
-            // new negative reservation (if left over, the next session would undercount the daily
-            // cap and
-            // allow exceeding it)
-            return;
-        }
-        Map<ReputationSource, Integer> map =
-                pending.computeIfAbsent(player, k -> new EnumMap<>(ReputationSource.class));
-        int next = map.getOrDefault(source, 0) + delta;
-        if (next <= 0) {
-            map.remove(source);
-        } else {
-            map.put(source, next);
-        }
-        if (map.isEmpty()) {
-            pending.remove(player);
-        }
-    }
-
     private void remember(UUID player, @Nullable String refId) {
         if (refId == null) {
             return;
@@ -365,10 +367,5 @@ public final class ReputationManager implements ReputationService, Listener {
                                                                         c, uuid, current));
                             }
                         });
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        pending.remove(event.getPlayer().getUniqueId());
     }
 }

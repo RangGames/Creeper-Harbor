@@ -462,6 +462,7 @@ public final class EncounterManager implements BossService {
     void finishEarly(Encounter e, String messageKey) {
         if (e.finished()) return;
         try {
+            starter.releaseUnlaunched(e);
             rewards.refundIfTaken(e);
             e.broadcast(messageKey);
         } finally {

@@ -25,6 +25,7 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.api.TrapAction;
 import wiki.creeper.harbor.fishing.api.event.TrapHarvestEvent;
@@ -81,6 +82,10 @@ final class TrapHarvest {
      */
     CompletableFuture<TrapAction> harvest(
             Player player, TrapRow row, List<TrapCatch> entries, boolean menu) {
+        if (!player.isOnline() || api.players().frozen(player.getUniqueId())) {
+            return CompletableFuture.completedFuture(
+                    TrapAction.of(TrapAction.Outcome.FAILED, row.id()));
+        }
         int free = 0;
         for (ItemStack s : player.getInventory().getStorageContents()) {
             if (s == null || s.isEmpty()) {
@@ -92,64 +97,78 @@ final class TrapHarvest {
             return CompletableFuture.completedFuture(
                     TrapAction.of(TrapAction.Outcome.INVENTORY_FULL, row.id()));
         }
+        var owner = api.players().get(player).ref();
         Set<String> uids = new HashSet<>();
         for (TrapCatch e : entries) {
             if (uids.size() >= free) {
                 break;
             }
-            uids.add(e.uid());
+            if (savedFish(e).isPresent()) {
+                uids.add(e.uid());
+            }
         }
         UUID uuid = player.getUniqueId();
         Instant now = Instant.now();
         return traps.track(
-                        uuid,
-                        api.database()
-                                .async(c -> TrapRepository.take(c, row.id(), uuid, uids, now)))
-                .handleAsync(
-                        (taken, error) -> {
-                            if (error != null || taken == null) {
-                                log.warn("통발 수확 실패 ({}): {}", row.id(), String.valueOf(error));
-                                api.messages().send(player, "fishing.trap.failed");
-                                return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
-                            }
-                            List<HarborItem.Fish> given = new ArrayList<>();
-                            for (TrapCatch entry : taken) {
-                                ItemStack stack = createCatch(player, entry);
-                                if (stack == null) {
-                                    continue;
-                                }
-                                api.items()
-                                        .read(stack)
-                                        .filter(i -> i instanceof HarborItem.Fish)
-                                        .ifPresent(i -> given.add((HarborItem.Fish) i));
-                                fishing.give(player, stack);
-                            }
-                            if (!given.isEmpty()) {
-                                api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
-                                        .ifPresent(
-                                                jobs ->
-                                                        jobs.practice(
-                                                                uuid,
-                                                                wiki.creeper.harbor.jobs.api
-                                                                        .Practice.PRODUCTION,
-                                                                given.size()));
-                                api.messages()
-                                        .send(
-                                                player,
-                                                "fishing.trap.harvested",
-                                                Placeholder.unparsed(
-                                                        "count", String.valueOf(given.size())));
-                                Bukkit.getPluginManager()
-                                        .callEvent(
-                                                new TrapHarvestEvent(
-                                                        player, row.id(), row.region(), given));
-                            }
-                            if (menu) {
-                                reopen(player, row.id());
-                            }
-                            return new TrapAction(TrapAction.Outcome.OK, row.id(), given.size());
-                        },
-                        tasks.main());
+                uuid,
+                api.database()
+                        .async(c -> TrapRepository.take(c, row.id(), uuid, uids, now))
+                        .handleAsync(
+                                (taken, error) -> {
+                                    if (error != null || taken == null) {
+                                        log.warn(
+                                                "통발 수확 실패 ({}): {}",
+                                                row.id(),
+                                                String.valueOf(error));
+                                        api.messages().send(player, "fishing.trap.failed");
+                                        return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
+                                    }
+                                    List<HarborItem.Fish> given = new ArrayList<>();
+                                    for (TrapCatch entry : taken) {
+                                        ItemStack stack = createCatch(owner, entry);
+                                        if (stack == null) {
+                                            continue;
+                                        }
+                                        api.items()
+                                                .read(stack)
+                                                .filter(i -> i instanceof HarborItem.Fish)
+                                                .ifPresent(i -> given.add((HarborItem.Fish) i));
+                                        fishing.give(player, stack);
+                                    }
+                                    if (!given.isEmpty()
+                                            && player.isOnline()
+                                            && !api.players().frozen(uuid)) {
+                                        api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
+                                                .ifPresent(
+                                                        jobs ->
+                                                                jobs.practice(
+                                                                        uuid,
+                                                                        wiki.creeper.harbor.jobs.api
+                                                                                .Practice
+                                                                                .PRODUCTION,
+                                                                        given.size()));
+                                        api.messages()
+                                                .send(
+                                                        player,
+                                                        "fishing.trap.harvested",
+                                                        Placeholder.unparsed(
+                                                                "count",
+                                                                String.valueOf(given.size())));
+                                        Bukkit.getPluginManager()
+                                                .callEvent(
+                                                        new TrapHarvestEvent(
+                                                                player,
+                                                                row.id(),
+                                                                row.region(),
+                                                                given));
+                                    }
+                                    if (menu) {
+                                        reopen(player, row.id());
+                                    }
+                                    return new TrapAction(
+                                            TrapAction.Outcome.OK, row.id(), given.size());
+                                },
+                                tasks.main()));
     }
 
     /**
@@ -162,12 +181,7 @@ final class TrapHarvest {
 
     @Nullable ItemStack createCatch(
             wiki.creeper.harbor.common.model.PlayerRef owner, TrapCatch entry) {
-        Optional<FishDef> def;
-        try {
-            def = api.content().snapshot().savedCatch(FishId.parse(entry.fish()));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        Optional<FishDef> def = savedFish(entry);
         if (def.isEmpty()) {
             return null;
         }
@@ -182,6 +196,14 @@ final class TrapHarvest {
         stack.editPersistentDataContainer(
                 pdc -> pdc.set(sourceKey, PersistentDataType.STRING, SOURCE_TRAP));
         return stack;
+    }
+
+    private Optional<FishDef> savedFish(TrapCatch entry) {
+        try {
+            return api.content().snapshot().savedCatch(FishId.parse(entry.fish()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     void reopen(Player player, long id) {
@@ -222,7 +244,7 @@ final class TrapHarvest {
         int taken = 0;
         ItemStack[] contents = player.getInventory().getStorageContents();
         for (ItemStack stack : contents) {
-            if (taken >= room || stack == null || stack.isEmpty()) {
+            if (taken >= room || stack == null || stack.isEmpty() || ItemProtection.locked(stack)) {
                 continue;
             }
             Optional<ItemDef> def = traps.fishingItem(stack);
@@ -244,43 +266,41 @@ final class TrapHarvest {
         int amount = taken;
         UUID uuid = player.getUniqueId();
         return traps.track(
-                        uuid,
-                        api.database()
-                                .async(
-                                        c ->
-                                                TrapRepository.addBait(
-                                                        c,
-                                                        row.id(),
-                                                        uuid,
-                                                        amount,
-                                                        b.trapBaitCapacity())))
-                .handleAsync(
-                        (ok, error) -> {
-                            if (error != null || !Boolean.TRUE.equals(ok)) {
-                                refundBait(player, amount);
-                                api.messages().send(player, "fishing.trap.failed");
-                                return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
-                            }
-                            api.messages()
-                                    .send(
-                                            player,
-                                            "fishing.trap.bait_added",
-                                            Placeholder.unparsed("count", String.valueOf(amount)));
-                            if (menu) {
-                                reopen(player, row.id());
-                            }
-                            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/baited")) {
-                                var _ =
-                                        api.flags()
-                                                .setPlayer(
-                                                        player.getUniqueId(),
-                                                        wiki.creeper.harbor.core.api.FlagService
-                                                                .Scope.SEASON,
-                                                        "journey/baited");
-                            }
-                            return new TrapAction(TrapAction.Outcome.OK, row.id(), amount);
-                        },
-                        tasks.main());
+                uuid,
+                api.database()
+                        .async(
+                                c ->
+                                        TrapRepository.addBait(
+                                                c, row.id(), uuid, amount, b.trapBaitCapacity()))
+                        .handleAsync(
+                                (ok, error) -> {
+                                    if (error != null || !Boolean.TRUE.equals(ok)) {
+                                        refundBait(player, amount);
+                                        api.messages().send(player, "fishing.trap.failed");
+                                        return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
+                                    }
+                                    api.messages()
+                                            .send(
+                                                    player,
+                                                    "fishing.trap.bait_added",
+                                                    Placeholder.unparsed(
+                                                            "count", String.valueOf(amount)));
+                                    if (menu) {
+                                        reopen(player, row.id());
+                                    }
+                                    if (!api.flags()
+                                            .hasPlayer(player.getUniqueId(), "journey/baited")) {
+                                        var _ =
+                                                api.flags()
+                                                        .setPlayer(
+                                                                player.getUniqueId(),
+                                                                wiki.creeper.harbor.core.api
+                                                                        .FlagService.Scope.SEASON,
+                                                                "journey/baited");
+                                    }
+                                    return new TrapAction(TrapAction.Outcome.OK, row.id(), amount);
+                                },
+                                tasks.main()));
     }
 
     /**
@@ -330,29 +350,32 @@ final class TrapHarvest {
         }
         UUID uuid = player.getUniqueId();
         return traps.track(
-                        uuid,
-                        api.database().async(c -> TrapRepository.deleteEmpty(c, row.id(), uuid)))
-                .handleAsync(
-                        (bait, error) -> {
-                            if (error != null || bait == null || bait < 0) {
-                                api.messages().send(player, "fishing.trap.failed");
-                                return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
-                            }
-                            if (menu) {
-                                player.closeInventory();
-                            }
-                            blocks.demolish(row.world(), row.x(), row.y(), row.z(), row.id());
-                            api.content()
-                                    .snapshot()
-                                    .get(ItemDef.TYPE, row.item().id())
-                                    .ifPresent(
-                                            def ->
-                                                    fishing.give(
-                                                            player, api.items().create(def, 1)));
-                            refundBait(player, bait);
-                            api.messages().send(player, "fishing.trap.removed");
-                            return new TrapAction(TrapAction.Outcome.OK, row.id(), bait);
-                        },
-                        tasks.main());
+                uuid,
+                api.database()
+                        .async(c -> TrapRepository.deleteEmpty(c, row.id(), uuid))
+                        .handleAsync(
+                                (bait, error) -> {
+                                    if (error != null || bait == null || bait < 0) {
+                                        api.messages().send(player, "fishing.trap.failed");
+                                        return TrapAction.of(TrapAction.Outcome.FAILED, row.id());
+                                    }
+                                    if (menu) {
+                                        player.closeInventory();
+                                    }
+                                    blocks.demolish(
+                                            row.world(), row.x(), row.y(), row.z(), row.id());
+                                    api.content()
+                                            .snapshot()
+                                            .get(ItemDef.TYPE, row.item().id())
+                                            .ifPresent(
+                                                    def ->
+                                                            fishing.give(
+                                                                    player,
+                                                                    api.items().create(def, 1)));
+                                    refundBait(player, bait);
+                                    api.messages().send(player, "fishing.trap.removed");
+                                    return new TrapAction(TrapAction.Outcome.OK, row.id(), bait);
+                                },
+                                tasks.main()));
     }
 }

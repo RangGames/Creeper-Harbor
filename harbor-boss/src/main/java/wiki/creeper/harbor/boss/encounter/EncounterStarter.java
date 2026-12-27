@@ -65,6 +65,12 @@ final class EncounterStarter {
         if (!parties.isLeader(leader.getUniqueId())) {
             return StartResult.NOT_LEADER;
         }
+        if (BaitCharge.pending(leader)) {
+            if (!mgr.inEncounter(leader.getUniqueId())) {
+                mgr.rewards().deliverPending(leader, false);
+            }
+            return StartResult.BUSY;
+        }
         Long until = summonCooldown.get(leader.getUniqueId());
         if (until != null && until > mgr.now()) {
             return StartResult.COOLDOWN;
@@ -361,6 +367,12 @@ final class EncounterStarter {
         }
         List<Player> party = partyPlayers(leader);
         return startField(def.get(), leader, party, null, FieldStart.ADMIN);
+    }
+
+    void releaseUnlaunched(Encounter encounter) {
+        if (encounter.summonItem != null && !encounter.launched()) {
+            summonCooldown.remove(encounter.leader);
+        }
     }
 
     private boolean slotBusy(BossId boss, int slot) {

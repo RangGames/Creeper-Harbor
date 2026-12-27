@@ -63,11 +63,14 @@ public record NpcData(
 
     public NpcData withReputation(LocalDate today, ReputationLogEntry entry, int maxRecent) {
         Map<ReputationSource, Integer> todayMap = new EnumMap<>(ReputationSource.class);
-        if (today.equals(repDay)) {
-            todayMap.putAll(repToday);
-        }
-        if (entry.delta() > 0) {
-            todayMap.merge(entry.source(), entry.delta(), Integer::sum);
+        // The insert may finish after the first callback from the following game day.
+        LocalDate latest = today.isBefore(repDay) ? repDay : today;
+        if (latest.equals(repDay)) todayMap.putAll(repToday);
+        if (today.equals(latest) && entry.delta() > 0) {
+            todayMap.merge(
+                    entry.source(),
+                    entry.delta(),
+                    wiki.creeper.harbor.npc.logic.ReputationMath::apply);
         }
         List<ReputationLogEntry> nextRecent = new ArrayList<>();
         nextRecent.add(entry);
@@ -83,7 +86,7 @@ public record NpcData(
                 nextRefs.remove(nextRefs.iterator().next());
             }
         }
-        return new NpcData(affinity, today, todayMap, nextRecent, nextRefs, bestTier);
+        return new NpcData(affinity, latest, todayMap, nextRecent, nextRefs, bestTier);
     }
 
     public NpcData withBestTier(int tier) {

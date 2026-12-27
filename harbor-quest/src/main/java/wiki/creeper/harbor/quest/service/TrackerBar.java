@@ -139,7 +139,7 @@ public final class TrackerBar {
         }
         QuestEntry e = data.entries().get(tracked);
         Optional<QuestDef> def = engine.def(tracked);
-        if (e == null || def.isEmpty() || !e.state().open()) {
+        if (e == null || def.isEmpty() || !e.state().open() || !engine.inCurrentCycle(def.get(), e)) {
             return Optional.empty();
         }
         QuestDef d = def.get();

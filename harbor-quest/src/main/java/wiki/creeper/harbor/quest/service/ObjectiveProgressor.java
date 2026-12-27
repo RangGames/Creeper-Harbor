@@ -107,6 +107,8 @@ final class ObjectiveProgressor {
         }
         QuestDef def = found.get();
         if (!engine.runsHere(def)) return false;
+        // A cached objective ID can outlive its daily or weekly board until the next clock check.
+        if (!engine.inCurrentCycle(def, entry)) return false;
         Progress progress = entry.progress();
         boolean changed = false;
         List<String> completedKeys = new ArrayList<>();
@@ -176,7 +178,10 @@ final class ObjectiveProgressor {
     void checkReady(Player player, QuestDef def) {
         HarborPlayer hp = engine.api.players().get(player);
         QuestEntry e = hp.get(QuestEngine.COMPONENT).entries().get(def.id());
-        if (e == null || e.state() != QuestState.ACTIVE || !QuestMachine.ready(def, e.progress())) {
+        if (e == null
+                || e.state() != QuestState.ACTIVE
+                || !engine.inCurrentCycle(def, e)
+                || !QuestMachine.ready(def, e.progress())) {
             return;
         }
         QuestEntry updated = e.withState(QuestState.READY);

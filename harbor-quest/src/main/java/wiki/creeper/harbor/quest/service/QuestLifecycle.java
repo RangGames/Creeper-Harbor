@@ -105,6 +105,17 @@ final class QuestLifecycle {
                                 engine.api.messages().send(player, "quest.error.already");
                                 return false;
                             }
+                            if (def.type().board() && !cycle.equals(engine.cycleOf(def))) {
+                                var expired =
+                                        new QuestEntry(
+                                                quest, rowSeason, QuestState.ACTIVE, progress);
+                                var _ =
+                                        engine.serial(
+                                                uuid,
+                                                c -> QuestRepository.expire(c, uuid, expired));
+                                engine.api.messages().send(player, "quest.board.expired");
+                                return false;
+                            }
                             afterAccept(
                                     player,
                                     hp,

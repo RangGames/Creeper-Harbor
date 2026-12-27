@@ -7,9 +7,14 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -17,8 +22,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.world.WorldKit;
@@ -39,8 +48,12 @@ public final class TournamentManager implements Listener {
     /** Ranking source (called by Season RankingSource, virtual thread). */
     public record Row(UUID uuid, String name, int score, int catches, Instant updatedAt) {}
 
+    // Both sides use the same database clock, even when two servers disagree about local time.
+    private static final String CUTOFF = "CURRENT_TIMESTAMP(6) - INTERVAL 30 SECOND";
+
     private final WorldKit kit;
-    private final java.util.Map<String, ActiveSeaEvent> running = new java.util.HashMap<>();
+    private final Map<String, ActiveSeaEvent> running = new HashMap<>();
+    private boolean checking;
 
     public TournamentManager(WorldKit kit) {
         this.kit = kit;
@@ -50,19 +63,20 @@ public final class TournamentManager implements Listener {
         running.put(event.runId(), event);
     }
 
-    /** End: rewards are paid by the server that ran the scheduler ({@link #payRewards}). */
+    /** End: rewards are paid by the server that ran the scheduler ({@link #checkRewards}). */
     void end(ActiveSeaEvent event, boolean finished) {
         running.remove(event.runId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onCatch(FishCaughtEvent event) {
-        if (running.isEmpty() || event.source() != CatchSource.ROD) {
+        if (running.isEmpty()) {
             return;
         }
+        Instant now = Instant.now();
         Player player = event.getPlayer();
         for (ActiveSeaEvent run : running.values()) {
-            if (!run.covers(event.region())) {
+            if (!eligible(run, event.source(), event.region(), now)) {
                 continue;
             }
             Optional<SeaEventDef.Tournament> cfg =
@@ -74,12 +88,8 @@ public final class TournamentManager implements Listener {
             if (cfg.isEmpty()) {
                 continue;
             }
-            int stars = event.item().quality().stars();
             int points =
-                    (int)
-                            Math.round(
-                                    cfg.get().points(event.fish().grade())
-                                            * (1 + cfg.get().qualityBonus() * (stars - 1)));
+                    score(cfg.get(), event.fish().grade(), event.item().quality().stars());
             if (points <= 0) {
                 continue;
             }
@@ -87,34 +97,102 @@ public final class TournamentManager implements Listener {
             String name = player.getName();
             int season = kit.season();
             String runId = run.runId();
-            var _ =
+            var saved =
                     kit.api()
                             .database()
-                            .asyncVoid(c -> add(c, runId, uuid, season, name, points))
-                            .exceptionally(
-                                    e -> {
-                                        kit.log().warn("대회 점수 기록 실패: {}", String.valueOf(e));
-                                        return null;
-                                    });
-            kit.actionBar(
-                    player,
-                    "world.tournament.points",
-                    Placeholder.unparsed("points", String.valueOf(points)));
+                            .async(c -> add(c, runId, uuid, season, name, points));
+            // Never retry an uncertain commit: adding the same catch twice would change the ranks.
+            // Retain only IDs until completion, not the player, item or catch event.
+            var _ =
+                    announce(
+                            saved,
+                            kit.tasks().main(),
+                            key -> {
+                                Player online = Bukkit.getPlayer(uuid);
+                                if (online != null) {
+                                    kit.actionBar(
+                                            online,
+                                            key,
+                                            Placeholder.unparsed("points", String.valueOf(points)));
+                                }
+                            },
+                            error ->
+                                    kit.log().warn(
+                                            "대회 점수 기록 실패 {}: {}", runId, String.valueOf(error)));
         }
     }
 
-    static void add(Connection c, String runId, UUID uuid, int season, String name, int points)
+    static CompletableFuture<Void> announce(
+            CompletableFuture<Boolean> saved,
+            Executor main,
+            Consumer<String> notify,
+            Consumer<Throwable> log) {
+        return saved.handleAsync(
+                (accepted, error) -> {
+                    if (error != null) {
+                        log.accept(error);
+                        notify.accept("world.tournament.save_failed");
+                    } else {
+                        notify.accept(
+                                Boolean.TRUE.equals(accepted)
+                                        ? "world.tournament.points"
+                                        : "world.tournament.closed");
+                    }
+                    return null;
+                },
+                main);
+    }
+
+    static boolean eligible(
+            ActiveSeaEvent run, CatchSource source, RegionId region, Instant caughtAt) {
+        return source == CatchSource.ROD
+                && run.phase() == ActiveSeaEvent.Phase.ACTIVE
+                && !caughtAt.isBefore(run.startsAt())
+                && caughtAt.isBefore(run.endsAt())
+                && run.covers(region);
+    }
+
+    static int score(SeaEventDef.Tournament cfg, Grade grade, int stars) {
+        return (int) Math.round(cfg.points(grade) * (1 + cfg.qualityBonus() * (stars - 1)));
+    }
+
+    // Lock only the requested run. Scanning all historical events FOR UPDATE can block unrelated
+    // catches. Writers share the row, and settlement waits for all accepted scores to commit.
+    private static boolean lockRun(Connection c, String runId, int season, boolean settling)
             throws SQLException {
+        String condition =
+                settling
+                        ? " AND state = 'ENDED' FOR UPDATE"
+                        : " AND state IN ('ACTIVE','ENDED') LOCK IN SHARE MODE";
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO tournament_score (run_id, uuid, season, name, score, catches) VALUES (?, ?, ?, ?, ?, 1) "
-                                + "ON DUPLICATE KEY UPDATE score = score + VALUES(score), catches = catches + 1, name = VALUES(name)")) {
+                        "SELECT 1 FROM sea_event_log WHERE run_id = ? AND run_season = ?"
+                                + condition)) {
             ps.setString(1, runId);
-            ps.setObject(2, uuid);
-            ps.setInt(3, season);
-            ps.setString(4, name);
-            ps.setInt(5, points);
-            ps.executeUpdate();
+            ps.setInt(2, season);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    static boolean add(Connection c, String runId, UUID uuid, int season, String name, int points)
+            throws SQLException {
+        if (!lockRun(c, runId, season, false)) return false;
+        // CURRENT_TIMESTAMP is fixed at statement start. Test it AFTER acquiring the lock so a
+        // writer that waited behind a payout cannot use its earlier arrival time to change ranks.
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO tournament_score (run_id, uuid, season, name, score, catches)"
+                                + " SELECT run_id, ?, run_season, ?, ?, 1 FROM sea_event_log"
+                                + " WHERE run_id = ? AND ends_at > " + CUTOFF
+                                + " ON DUPLICATE KEY UPDATE score = score + VALUES(score),"
+                                + " catches = catches + 1, name = VALUES(name)")) {
+            ps.setObject(1, uuid);
+            ps.setString(2, name);
+            ps.setInt(3, points);
+            ps.setString(4, runId);
+            return ps.executeUpdate() > 0;
         }
     }
 
@@ -138,17 +216,20 @@ public final class TournamentManager implements Listener {
         if (run == null) {
             return List.of();
         }
-        return runTop(c, table, run, limit);
+        return runTop(c, table, run, limit, false);
     }
 
-    private static List<Row> runTop(Connection c, String table, String run, int limit)
+    private static List<Row> runTop(
+            Connection c, String table, String run, int limit, boolean settling)
             throws SQLException {
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT uuid, name, score, catches, updated_at FROM "
                                 + table
-                                + " WHERE run_id = ? ORDER BY score DESC, updated_at ASC LIMIT ?")) {
+                                + " WHERE run_id = ? ORDER BY score DESC, updated_at ASC, uuid ASC LIMIT ?"
+                                // Read the latest committed scores, even under REPEATABLE READ.
+                                + (settling ? " LOCK IN SHARE MODE" : ""))) {
             ps.setString(1, run);
             ps.setInt(2, limit);
             try (ResultSet rs = ps.executeQuery()) {
@@ -167,86 +248,132 @@ public final class TournamentManager implements Listener {
         return rows;
     }
 
-    /**
-     * Rank rewards (scheduler server, after 30 seconds so other servers finish recording their last
-     * scores). The reference ID is unique per run, so nothing is paid twice.
-     */
-    void payRewards(String runId, SeaEventDef def) {
-        SeaEventDef.Tournament cfg = def.tournament();
-        if (cfg == null || cfg.rewards().isEmpty()) {
-            return;
-        }
-        int last = cfg.rewards().getLast().to();
-        var _ =
-                kit.tasks()
-                        .later(
-                                20L * 30,
-                                () -> {
-                                    var _ =
-                                            kit.api()
-                                                    .database()
-                                                    .async(
-                                                            c ->
-                                                                    runTop(
-                                                                            c,
-                                                                            "tournament_score",
-                                                                            runId,
-                                                                            last))
-                                                    .thenAcceptAsync(
-                                                            rows -> reward(runId, cfg, rows),
-                                                            kit.tasks().main());
-                                });
-    }
+    record Settlement(String runId, SeaEventDef.Tournament cfg, List<Row> rows) {}
 
-    private void reward(String runId, SeaEventDef.Tournament cfg, List<Row> rows) {
-        for (int i = 0; i < rows.size(); i++) {
-            int rank = i + 1;
-            Row row = rows.get(i);
-            long gold = 0;
-            for (SeaEventDef.Reward r : cfg.rewards()) {
-                if (rank >= r.from() && rank <= r.to()) {
-                    gold = r.gold();
+    /**
+     * Resume after shutdown, including a crash between the last ledger credit and the marker.
+     * The log is authoritative: manual cancellations and previous seasons must never pay.
+     */
+    static List<Settlement> due(
+            Connection c, int season, Map<String, SeaEventDef.Tournament> definitions)
+            throws SQLException {
+        List<Settlement> result = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT e.run_id, e.event_id FROM sea_event_log e"
+                                + " WHERE e.run_season = ? AND e.state = 'ENDED' AND e.ends_at <= "
+                                + CUTOFF
+                                + " AND EXISTS (SELECT 1 FROM tournament_score s WHERE s.run_id = e.run_id"
+                                + " AND s.season = e.run_season AND s.rewarded = FALSE) ORDER BY e.run_id")) {
+            ps.setInt(1, season);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String run = rs.getString(1);
+                    SeaEventDef.Tournament cfg = definitions.get(rs.getString(2));
+                    if (cfg == null || cfg.rewards().isEmpty()) continue;
+                    if (!lockRun(c, run, season, true)) continue;
+                    int last = cfg.rewards().getLast().to();
+                    result.add(
+                            new Settlement(
+                                    run, cfg, runTop(c, "tournament_score", run, last, true)));
                 }
             }
-            if (gold <= 0) {
-                continue;
-            }
-            long amount = gold;
-            var _ =
-                    kit.api()
-                            .currency()
-                            .give(
-                                    row.uuid(),
-                                    Currency.GOLD,
-                                    amount,
-                                    LedgerReason.TOURNAMENT_REWARD,
-                                    "tour:" + runId)
-                            .thenAccept(
-                                    result -> {
-                                        Player p = Bukkit.getPlayer(row.uuid());
-                                        if (result.isOk() && p != null) {
-                                            kit.send(
-                                                    p,
-                                                    "world.tournament.reward",
-                                                    Placeholder.unparsed(
-                                                            "rank", String.valueOf(rank)),
-                                                    Placeholder.unparsed(
-                                                            "reward", String.valueOf(amount)));
-                                        }
-                                    });
         }
+        return result;
+    }
+
+    /** Several servers may check the same run. Per-player ledger references prevent double pay. */
+    void checkRewards() {
+        if (checking) return;
+        int season = kit.season();
+        Map<String, SeaEventDef.Tournament> definitions = new HashMap<>();
+        for (SeaEventDef def : kit.api().content().snapshot().all(SeaEventDef.TYPE).values()) {
+            SeaEventDef.Tournament cfg = def.tournament();
+            if (isTournament(def) && cfg != null && !cfg.rewards().isEmpty()) {
+                definitions.put(def.id().toString(), cfg);
+            }
+        }
+        if (definitions.isEmpty()) return;
+        checking = true;
         var _ =
                 kit.api()
                         .database()
-                        .asyncVoid(
-                                c -> {
-                                    try (PreparedStatement ps =
-                                            c.prepareStatement(
-                                                    "UPDATE tournament_score SET rewarded = TRUE WHERE run_id = ?")) {
-                                        ps.setString(1, runId);
-                                        ps.executeUpdate();
+                        .async(c -> due(c, season, definitions))
+                        .thenComposeAsync(
+                                runs -> {
+                                    if (kit.season() != season) {
+                                        return CompletableFuture.<Void>completedFuture(null);
                                     }
-                                });
+                                    return CompletableFuture.allOf(
+                                            runs.stream()
+                                                    .map(this::reward)
+                                                    .toArray(CompletableFuture<?>[]::new));
+                                },
+                                kit.tasks().main())
+                        .whenCompleteAsync(
+                                (ignored, error) -> {
+                                    checking = false;
+                                    if (error != null) {
+                                        kit.log().warn("대회 보상 지급 재시도 예정: {}", String.valueOf(error));
+                                    }
+                                },
+                                kit.tasks().main());
+    }
+
+    static boolean credited(Result<Long, LedgerError> result) {
+        return result.isOk()
+                || (result instanceof Result.Err<Long, LedgerError>(LedgerError reason)
+                        && reason == LedgerError.DUPLICATE);
+    }
+
+    private CompletableFuture<Void> reward(Settlement run) {
+        List<CompletableFuture<Void>> payments = new ArrayList<>();
+        for (int i = 0; i < run.rows().size(); i++) {
+            int rank = i + 1;
+            Row row = run.rows().get(i);
+            for (SeaEventDef.Reward bracket : run.cfg().rewards()) {
+                if (rank < bracket.from() || rank > bracket.to() || bracket.gold() <= 0) continue;
+                payments.add(pay(run.runId(), row.uuid(), rank, bracket.gold()));
+                break;
+            }
+        }
+        // An incomplete batch is retried. Existing per-player ledger references prevent duplicates.
+        return CompletableFuture.allOf(payments.toArray(CompletableFuture<?>[]::new))
+                .thenCompose(
+                        ignored ->
+                                kit.api().database().asyncVoid(c -> markRewarded(c, run.runId())));
+    }
+
+    private CompletableFuture<Void> pay(String runId, UUID uuid, int rank, long amount) {
+        return kit.api()
+                .currency()
+                .give(uuid, Currency.GOLD, amount, LedgerReason.TOURNAMENT_REWARD, "tour:" + runId)
+                .thenAccept(
+                        result -> {
+                            if (!credited(result)) {
+                                throw new IllegalStateException("대회 보상 지급 실패: " + runId);
+                            }
+                            if (!result.isOk()) return;
+                            Player p = Bukkit.getPlayer(uuid);
+                            if (p != null) {
+                                kit.send(
+                                        p,
+                                        "world.tournament.reward",
+                                        Placeholder.unparsed("rank", String.valueOf(rank)),
+                                        Placeholder.unparsed("reward", String.valueOf(amount)));
+                            }
+                        });
+    }
+
+    static void markRewarded(Connection c, String runId) throws SQLException {
+        // updated_at is the tie-breaker, and would otherwise change on every UPDATE.
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE tournament_score SET rewarded = TRUE, updated_at = updated_at"
+                                + " WHERE run_id = ? AND rewarded = FALSE")) {
+            ps.setString(1, runId);
+            ps.executeUpdate();
+        }
     }
 
     public boolean isRunning() {

@@ -62,11 +62,11 @@ public final class BoardManager implements Listener {
     public String cycle(QuestType kind) {
         return kind == QuestType.DAILY
                 ? Cycles.daily(engine.api.time().gameDay())
-                : Cycles.weekly(engine.season(), engine.deps.clock().week());
+                : Cycles.weekly(engine.season(), engine.deps.clock().week(), engine.api.time());
     }
 
     Optional<BoardState> current(HarborPlayer hp, QuestType kind) {
-        return hp.get(QuestEngine.COMPONENT).board(kind).filter(b -> b.cycle().equals(cycle(kind)));
+        return hp.get(QuestEngine.COMPONENT).board(kind).filter(b -> b.current(cycle(kind)));
     }
 
     /** Whether this request is on this cycle's board. */
@@ -102,7 +102,7 @@ public final class BoardManager implements Listener {
 
     QuestData markChosen(QuestData data, QuestDef def) {
         return data.board(def.type())
-                .filter(b -> b.cycle().equals(cycle(def.type())))
+                .filter(b -> b.current(cycle(def.type())))
                 .map(b -> data.withBoard(b.withChosen(def.id())))
                 .orElse(data);
     }
@@ -113,6 +113,9 @@ public final class BoardManager implements Listener {
         Optional<BoardState> existing = current(hp, kind);
         if (existing.isPresent() && !reroll) {
             return CompletableFuture.completedFuture(existing.get());
+        }
+        if (existing.isEmpty() && hp.get(QuestEngine.COMPONENT).board(kind).isPresent()) {
+            expire(player, Set.of(kind));
         }
         String cycle = cycle(kind);
         String seed = reroll ? cycle + ":" + System.nanoTime() : cycle;
@@ -216,14 +219,14 @@ public final class BoardManager implements Listener {
             if (def.isEmpty() || !kinds.contains(def.get().type()) || !e.state().open()) {
                 continue;
             }
-            if (!e.progress().cycle().equals(engine.cycleOf(def.get()))
+            if (!e.current(engine.cycleOf(def.get()))
                     && !engine.payer().completing(uuid, e.quest())) {
                 stale.add(e);
             }
         }
         QuestData next = data;
         for (QuestType kind : kinds) {
-            if (next.board(kind).filter(b -> !b.cycle().equals(cycle(kind))).isPresent()) {
+            if (next.board(kind).filter(b -> !b.current(cycle(kind))).isPresent()) {
                 next = next.withoutBoard(kind);
             }
         }
@@ -234,7 +237,7 @@ public final class BoardManager implements Listener {
                     engine.serial(
                             uuid,
                             c -> {
-                                QuestRepository.delete(c, uuid, e.season(), e.quest());
+                                QuestRepository.expire(c, uuid, e);
                                 return true;
                             });
         }

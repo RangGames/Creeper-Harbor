@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerError;
@@ -301,6 +302,24 @@ public final class TrapRepository {
         }
     }
 
+    /**
+     * Auto-retrieval is all-or-nothing. A partial harvest, bait refill, expansion or recalculation
+     * since the candidate scan invalidates the prepared mail and leaves the block in place.
+     */
+    static boolean retrieve(Connection c, TrapRow expected, List<SqlConsumer> letters)
+            throws SQLException {
+        if (letters.isEmpty() || byId(c, expected.id(), true).filter(expected::equals).isEmpty()) {
+            return false;
+        }
+        if (!delete(c, expected.id())) {
+            return false;
+        }
+        for (SqlConsumer letter : letters) {
+            letter.accept(c);
+        }
+        return true;
+    }
+
     public static boolean delete(Connection c, long id) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("DELETE FROM traps WHERE id = ?")) {
             ps.setLong(1, id);
@@ -315,7 +334,7 @@ public final class TrapRepository {
                 c.prepareStatement(
                         "SELECT "
                                 + COLUMNS
-                                + " FROM traps WHERE season = ? AND last_harvest < ? ORDER BY id LIMIT ?")) {
+                                + " FROM traps WHERE season = ? AND last_harvest <= ? ORDER BY id LIMIT ?")) {
             ps.setInt(1, season);
             ps.setTimestamp(2, Timestamp.from(before));
             ps.setInt(3, limit);

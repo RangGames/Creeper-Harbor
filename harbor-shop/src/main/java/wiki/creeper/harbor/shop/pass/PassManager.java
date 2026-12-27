@@ -263,7 +263,7 @@ public final class PassManager implements SeasonPassService, Listener {
      *
      * @param forcedPremium if 0 or more, compute with this premium tier (right after purchase)
      */
-    Claimed claimInTx(
+    static Claimed claimInTx(
             PearlTx tx, UUID player, PassDef def, ShopProfile.Pass cache, int forcedPremium)
             throws SQLException {
         ShopProfile.Pass row = ShopRepository.lockPass(tx.connection(), player, def.season());

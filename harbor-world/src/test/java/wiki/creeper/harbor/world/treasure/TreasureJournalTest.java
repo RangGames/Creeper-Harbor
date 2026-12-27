@@ -1,12 +1,15 @@
 package wiki.creeper.harbor.world.treasure;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 
 class TreasureJournalTest {
     @Test
@@ -21,6 +24,85 @@ class TreasureJournalTest {
         TreasureJournal.record(flags, id, false, "old_pier_sand", "common").join();
         TreasureJournal.record(flags, id, true, "bay_shoal", "ghost").join();
         assertEquals(1, flags.writes);
+    }
+
+    private static List<TreasureJournal.Letter> rewards() {
+        return List.of(
+                new TreasureJournal.Letter("treasure:test:0", c -> fail("must not reissue")),
+                new TreasureJournal.Letter("salvage:test", c -> fail("must not reissue")));
+    }
+
+    @Test
+    void twoReceiptsReleaseTheRealTradeGuardInOrderAndHoldTheSessionUntilBothFinish() {
+        UUID player = UUID.randomUUID();
+        AtomicInteger saves = new AtomicInteger();
+        var guard = new TradeGuard(u -> saves.incrementAndGet(), u -> false);
+        var loot = new CompletableFuture<Boolean>();
+        var salvage = new CompletableFuture<Boolean>();
+        var work =
+                TreasureJournal.deliver(
+                        rewards(),
+                        ref ->
+                                guard.begin(player)
+                                        .orElseThrow()
+                                        .track(ref.startsWith("treasure:") ? loot : salvage));
+        assertTrue(guard.busy(player));
+        assertFalse(work.isDone());
+        loot.complete(true);
+        assertTrue(guard.busy(player));
+        assertEquals(1, saves.get());
+        assertFalse(work.isDone());
+        salvage.complete(true);
+        assertTrue(work.join());
+        assertFalse(guard.busy(player));
+        assertEquals(2, saves.get());
+    }
+
+    @Test
+    void transferBetweenLettersLeavesTheSecondOneInMail() {
+        UUID player = UUID.randomUUID();
+        var frozen = new java.util.concurrent.atomic.AtomicBoolean();
+        var guard = new TradeGuard(u -> frozen.set(true), u -> frozen.get());
+        AtomicInteger delivered = new AtomicInteger();
+        var result =
+                TreasureJournal.deliver(
+                        rewards(),
+                        ref -> {
+                            var ticket = guard.begin(player);
+                            if (ticket.isEmpty()) return CompletableFuture.completedFuture(false);
+                            delivered.incrementAndGet();
+                            return ticket.orElseThrow()
+                                    .track(CompletableFuture.completedFuture(true));
+                        });
+        assertFalse(result.join());
+        assertEquals(1, delivered.get());
+    }
+
+    @Test
+    void noSpaceDoesNotDiscardTheOtherLetterOrReissueEitherReward() {
+        AtomicInteger attempts = new AtomicInteger();
+        assertFalse(
+                TreasureJournal.deliver(
+                                rewards(),
+                                ref ->
+                                        CompletableFuture.completedFuture(
+                                                attempts.incrementAndGet() == 2))
+                        .join());
+        assertEquals(2, attempts.get());
+    }
+
+    @Test
+    void aLookupFailureCannotProduceASecondPaymentOrAnotherMailBatch() {
+        AtomicInteger attempts = new AtomicInteger();
+        var work =
+                TreasureJournal.deliver(
+                        rewards(),
+                        ref -> {
+                            attempts.incrementAndGet();
+                            return CompletableFuture.failedFuture(new IllegalStateException());
+                        });
+        assertTrue(work.isCompletedExceptionally());
+        assertEquals(1, attempts.get());
     }
 
     private static final class Flags implements FlagService {

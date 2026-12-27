@@ -131,6 +131,7 @@ public final class SeaEventScheduler {
                                         return;
                                     }
                                     out.forEach(o -> publish(o.signal(), o.def()));
+                                    tournaments.checkRewards();
                                 },
                                 kit.tasks().main());
     }
@@ -281,7 +282,7 @@ public final class SeaEventScheduler {
                                         List.of()));
                 if (signal.state().equals(SeaEventSignal.END)
                         && TournamentManager.isTournament(def)) {
-                    tournaments.payRewards(signal.runId(), def);
+                    var _ = kit.tasks().later(20L * 30, tournaments::checkRewards);
                 }
             }
             default -> {

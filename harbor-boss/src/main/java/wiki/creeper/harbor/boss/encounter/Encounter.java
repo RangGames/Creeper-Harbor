@@ -36,6 +36,7 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.rig.Vec3;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.season.api.SeasonServices;
 
 /**
  * One running encounter (docs 20 10.4 encounter flow). Uses the definition snapshot from its start
@@ -126,6 +127,8 @@ public final class Encounter {
      * ends before launched).
      */
     boolean baitTaken;
+
+    int chargeSeason;
 
     private long prepareDeadline;
     private Instant startedAt = Instant.now();
@@ -238,6 +241,10 @@ public final class Encounter {
      */
     private void launch() {
         launching = true;
+        if (summonItem != null && !roster.canDepart()) {
+            mgr.finishEarly(this, "boss.start.out_of_range");
+            return;
+        }
         if (!duty.prepare()) {
             mgr.finishEarly(this, "boss.start.need_rod");
             return;
@@ -245,10 +252,15 @@ public final class Encounter {
         ReworkHooks.launch(this);
         if (summonItem != null) {
             Player summoner = Bukkit.getPlayer(leader);
-            if (summoner == null || !mgr.items().takeOne(summoner, summonItem)) {
+            if (summoner == null
+                    || !BaitRefunds.writable(mgr.api(), summoner)
+                    || BaitCharge.pending(summoner)
+                    || !mgr.items().takeOne(summoner, summonItem)) {
                 mgr.finishEarly(this, "boss.start.no_bait");
                 return;
             }
+            chargeSeason = SeasonServices.clock().current().value();
+            new BaitCharge(id, leader, chargeSeason, summonItem).mark(summoner);
             baitTaken = true;
         }
         startedAt = Instant.now();
@@ -259,20 +271,14 @@ public final class Encounter {
         CompletableFuture<Void> saved =
                 summonItem == null
                         ? CompletableFuture.completedFuture(null)
-                        : mgr.api()
-                                .players()
-                                .saveNow(leader)
-                                .exceptionally(
-                                        e -> {
-                                            mgr.log()
-                                                    .warn(
-                                                            "소환 미끼 저장 실패 {}: {}",
-                                                            id,
-                                                            String.valueOf(e.getMessage()));
-                                            return null;
-                                        });
-        var _ =
-                saved.thenComposeAsync(v -> mgr.recordStart(this), mgr.tasks().main())
+                        : mgr.api().players().saveNow(leader);
+        var departure =
+                saved.thenComposeAsync(
+                                ignored ->
+                                        finished
+                                                ? CompletableFuture.<Void>completedFuture(null)
+                                                : mgr.recordStart(this),
+                                mgr.tasks().main())
                         .whenCompleteAsync(
                                 (ok, err) -> {
                                     if (finished) {
@@ -281,10 +287,11 @@ public final class Encounter {
                                     if (err != null) {
                                         mgr.log()
                                                 .warn(
-                                                        "boss_encounter 기록 실패 {}: {}",
+                                                        "보스 출항 저장 실패 {}: {}",
                                                         id,
                                                         String.valueOf(err.getMessage()));
-                                        if (def.arena().mode() == BossDef.ArenaMode.INSTANCE
+                                        if (summonItem != null
+                                                || def.arena().mode() == BossDef.ArenaMode.INSTANCE
                                                 || def.arena().mode()
                                                         == BossDef.ArenaMode.DUNGEON) {
                                             mgr.finishEarly(this, "boss.start.cancelled");
@@ -296,6 +303,7 @@ public final class Encounter {
                                         handle(fight.allReady(mgr.now()));
                                 },
                                 mgr.tasks().main());
+        if (baitTaken) mgr.api().players().holdSession(leader, departure);
     }
 
     // ------------------------------------------------------------------ Tick

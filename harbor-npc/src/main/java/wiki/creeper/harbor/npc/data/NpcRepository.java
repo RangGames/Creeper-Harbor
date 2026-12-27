@@ -5,6 +5,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -151,10 +152,24 @@ public final class NpcRepository {
             @Nullable String refId,
             LocalDate day)
             throws SQLException {
+        return insertReputationRow(c, uuid, season, source, delta, refId, day) > 0;
+    }
+
+    /** Return the exact row for rollback on disconnect, including awards without a reference. */
+    public static long insertReputationRow(
+            Connection c,
+            UUID uuid,
+            SeasonId season,
+            ReputationSource source,
+            int delta,
+            @Nullable String refId,
+            LocalDate day)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT IGNORE INTO npc_reputation_log (uuid, season, source, delta, ref_id, day)"
-                                + " VALUES (?, ?, ?, ?, ?, ?)")) {
+                                + " VALUES (?, ?, ?, ?, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             ps.setString(3, source.key());
@@ -165,19 +180,23 @@ public final class NpcRepository {
                 ps.setString(5, refId);
             }
             ps.setDate(6, Date.valueOf(day));
-            return ps.executeUpdate() == 1;
+            if (ps.executeUpdate() != 1) return 0;
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("평판 기록 번호를 찾을 수 없습니다.");
+                return keys.getLong(1);
+            }
         }
     }
 
     /** Deletes an entry that could not be applied (so it can be received again). */
-    public static void deleteReputation(Connection c, UUID uuid, SeasonId season, String refId)
+    public static void deleteReputation(Connection c, UUID uuid, SeasonId season, long rowId)
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "DELETE FROM npc_reputation_log WHERE uuid = ? AND season = ? AND ref_id = ?")) {
+                        "DELETE FROM npc_reputation_log WHERE uuid = ? AND season = ? AND id = ?")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
-            ps.setString(3, refId);
+            ps.setLong(3, rowId);
             ps.executeUpdate();
         }
     }

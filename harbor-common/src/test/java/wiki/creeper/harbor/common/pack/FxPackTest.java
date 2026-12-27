@@ -140,6 +140,31 @@ class FxPackTest {
     }
 
     @Test
+    void workshopAndLegacyHeadModelsResolveParticleTextures() {
+        Map<String, byte[]> files = FxPack.files();
+        for (String suffix : new String[] {"", "_flash", "_win"}) {
+            String model = "assets/harbor/models/item/forge/workshop" + suffix + ".json";
+            JsonObject textures =
+                    JsonParser.parseString(new String(files.get(model), StandardCharsets.UTF_8))
+                            .getAsJsonObject()
+                            .getAsJsonObject("textures");
+            assertEquals("#wall", textures.get("particle").getAsString(), model);
+            String wall = textures.get("wall").getAsString();
+            assertEquals("harbor:item/forge/workshop" + suffix, wall);
+            assertTrue(files.containsKey("assets/harbor/textures/" + wall.substring(7) + ".png"));
+        }
+        // ModelEngine's eight legacy player-head display transforms still inherit builtin/entity.
+        String legacy = "assets/minecraft/models/builtin/entity.json";
+        JsonObject parent =
+                JsonParser.parseString(new String(files.get(legacy), StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+        assertEquals(Set.of("textures"), parent.keySet());
+        assertEquals(
+                "minecraft:block/soul_sand",
+                parent.getAsJsonObject("textures").get("particle").getAsString());
+    }
+
+    @Test
     void everyFileIsThere() {
         Map<String, byte[]> files = FxPack.files();
         for (String path : FxPack.FILES) {

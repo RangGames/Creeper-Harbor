@@ -93,7 +93,7 @@ public final class RewardService {
         BossDef def = e.def;
         BossBalance bb = e.bb;
         if (result == EncounterState.ABORTED) {
-            refundIfTaken(e);
+            // EncounterRecorder closes and refunds atomically.
             return;
         }
         Set<UUID> blocked = sameIpBlocked(e, contributions);
@@ -547,10 +547,6 @@ public final class RewardService {
         refunds.notifyRefund(leader);
     }
 
-    void refundInTx(Connection c, UUID encounter, UUID leader, ItemId item) throws SQLException {
-        refunds.refundInTx(c, encounter, leader, item);
-    }
-
     // ------------------------------------------------------------------ Delivery (RewardDelivery)
 
     /**
@@ -560,7 +556,7 @@ public final class RewardService {
      * @param notifyEmpty whether to notify even when there is nothing to receive (/boss claim)
      */
     public void deliverPending(Player player, boolean notifyEmpty) {
-        delivery.deliverPending(player, notifyEmpty);
+        refunds.resume(player, notifyEmpty, () -> delivery.deliverPending(player, notifyEmpty));
     }
 
     public CompletableFuture<List<PendingReward>> pending(UUID player) {

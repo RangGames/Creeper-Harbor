@@ -4,6 +4,9 @@ plugins {
 }
 
 dependencies {
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
     compileOnly(project(":harbor-jobs"))
     testImplementation(project(":harbor-jobs"))
     // Optional dependency: clean up trap blocks on season transition (SeasonHook)

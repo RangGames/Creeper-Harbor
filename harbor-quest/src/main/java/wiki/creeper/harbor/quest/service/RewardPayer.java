@@ -441,7 +441,8 @@ public final class RewardPayer {
                 || !entry.state().open()
                 || !current(player, hp)
                 || completing(uuid, quest)
-                || settling.containsKey(key(uuid, quest))) {
+                || settling.containsKey(key(uuid, quest))
+                || (def.type().board() && !entry.current(engine.cycleOf(def)))) {
             return null;
         }
         // step 1: recheck and remove deliver items

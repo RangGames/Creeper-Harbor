@@ -43,6 +43,7 @@ import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.api.TrapAction;
@@ -154,11 +155,13 @@ public final class TrapManager implements TrapService, Listener {
     }
 
     <T> CompletableFuture<T> track(UUID player, CompletableFuture<T> future) {
-        inFlight.put(player, future);
+        // A second click must not release the handoff barrier for a slower first action.
+        CompletableFuture<?> pending =
+                inFlight.merge(player, future, (a, b) -> CompletableFuture.allOf(a, b));
         var _ =
-                future.whenComplete(
+                pending.whenComplete(
                         (v, e) -> {
-                            var _ = tasks.sync(() -> inFlight.remove(player, future));
+                            var _ = tasks.sync(() -> inFlight.remove(player, pending));
                             // Trap placement, bait, harvest and retrieval commit to the DB
                             // immediately while items are write-behind, so save the inventory soon
                             // too (during the delay main thread callbacks give and take items). If
@@ -300,7 +303,7 @@ public final class TrapManager implements TrapService, Listener {
             }
             target = clicked.getRelative(event.getBlockFace());
         }
-        var _ = placement.place(player, hand, def.get(), target);
+        var _ = placement.place(player, hand, player.getInventory().getHeldItemSlot(), def.get(), target);
     }
 
     @EventHandler
@@ -329,7 +332,7 @@ public final class TrapManager implements TrapService, Listener {
             if (player.getGameMode() != GameMode.SPECTATOR
                     && hand.getType() == Material.BARREL
                     && def.isPresent()) {
-                var _ = placement.place(player, hand, def.get(), water);
+                var _ = placement.place(player, hand, player.getInventory().getHeldItemSlot(), def.get(), water);
             }
             return;
         }
@@ -443,10 +446,15 @@ public final class TrapManager implements TrapService, Listener {
             return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.NO_ITEM));
         }
         @Nullable ItemStack hand = null;
+        int sourceSlot = -1;
         if (takeItem) {
-            for (ItemStack stack : owner.getInventory().getStorageContents()) {
-                if (fishingItem(stack).filter(d -> d.id().equals(def.get().id())).isPresent()) {
+            var storage = owner.getInventory().getStorageContents();
+            for (int i = 0; i < storage.length; i++) {
+                ItemStack stack = storage[i];
+                if (stack != null && !ItemProtection.locked(stack)
+                        && fishingItem(stack).filter(d -> d.id().equals(def.get().id())).isPresent()) {
                     hand = stack;
+                    sourceSlot = i;
                     break;
                 }
             }
@@ -454,7 +462,7 @@ public final class TrapManager implements TrapService, Listener {
                 return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.NO_ITEM));
             }
         }
-        return placement.place(owner, hand, def.get(), location.getBlock());
+        return placement.place(owner, hand, sourceSlot, def.get(), location.getBlock());
     }
 
     @Override

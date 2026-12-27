@@ -40,6 +40,7 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.DialogClicks;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.fishing.api.TreasureDropHook;
@@ -59,8 +60,8 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  * it shows direction and distance on the action bar and as a locator bar waypoint (Core
  * WaypointService, Phase 1 verification item). Within 64 blocks it shows the exact position, and
  * using it within 3 blocks opens a personal treasure chest after a 3-second digging animation. The
- * treasure_claim insert (map uid unique) and the gold payment (TREASURE, reference ID = uid) are
- * one transaction, so copied maps give no reward.
+ * treasure_claim insert (map uid unique), gold payment and all item letters share one transaction.
+ * A copied map cannot issue another reward, even after a crash before the first receipt.
  */
 public final class TreasureManager
         implements TreasureService,
@@ -128,9 +129,8 @@ public final class TreasureManager
 
     private void collect(Player player, FloatingBarrels.Barrel barrel, boolean rod) {
         UUID id = player.getUniqueId();
-        if (digging.contains(id)
-                || kit.api().players().frozen(id)
-                || !barrels.reserve(player, barrel, rod)) return;
+        if (digging.contains(id) || !active(player) || !barrels.reserve(player, barrel, rod))
+            return;
         digging.add(id);
         claim(
                 player,
@@ -357,6 +357,8 @@ public final class TreasureManager
 
     // ------------------------------------------------------------------ claiming
 
+    private static final String MAIL_SOURCE = "treasure";
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
         if (DialogClicks.consumed(event)) return;
@@ -371,6 +373,11 @@ public final class TreasureManager
             return;
         }
         event.setCancelled(true);
+        if (!active(player)) return;
+        if (ItemProtection.locked(event.getItem())) {
+            kit.send(player, "world.treasure.dig_cancel");
+            return;
+        }
         Optional<Location> site = siteLocation(data.get());
         Location at = WorldKit.loc(player);
         double radius = kit.balance().treasureClaimRadius();
@@ -389,7 +396,7 @@ public final class TreasureManager
     /** Digging animation (1-second steps instead of a Sequence; cancelled on movement). */
     private void dig(
             Player player, MapData data, Location site, Location start, int total, int done) {
-        if (!player.isOnline()
+        if (!active(player)
                 || !player.getWorld().equals(start.getWorld())
                 || WorldKit.loc(player).distanceSquared(start) > 2.25) {
             digging.remove(player.getUniqueId());
@@ -399,6 +406,12 @@ public final class TreasureManager
             return;
         }
         if (done >= total) {
+            // A map can be locked or traded while the animation is playing.
+            if (mapSlot(player, data.uid()) < 0) {
+                digging.remove(player.getUniqueId());
+                kit.send(player, "world.treasure.dig_cancel");
+                return;
+            }
             claim(player, data, site);
             return;
         }
@@ -409,42 +422,92 @@ public final class TreasureManager
         var _ = kit.tasks().later(10, () -> dig(player, data, site, start, total, done + 10));
     }
 
+    @SuppressWarnings("ReferenceEquality")
+    private boolean active(Player player) {
+        return player.isOnline()
+                && !kit.api().players().frozen(player.getUniqueId())
+                && !player.isDead()
+                && player == Bukkit.getPlayer(player.getUniqueId());
+    }
+
     private void claim(Player player, MapData data, Location site) {
         UUID uuid = player.getUniqueId();
         TreasureTable table = table();
         Optional<TreasureTable.Tier> tier = table.tier(data.tier(), data.region());
-        if (tier.isEmpty()) {
+        Optional<MailService> mailbox = kit.api().mail();
+        if (tier.isEmpty() || mailbox.isEmpty()) {
             digging.remove(uuid);
             barrels.finish(data.uid(), false);
+            if (active(player)) kit.send(player, "world.treasure.failed");
+            return;
+        }
+        MailService mail = mailbox.get();
+        TreasureTable.Roll roll =
+                table.roll(tier.get(), data.region(), ThreadLocalRandom.current());
+        List<TreasureJournal.Letter> letters;
+        CompletableFuture<Result<List<Long>, LedgerError>> work;
+        try {
+            // Serialize on the main thread, before any payment. Retries reuse the same roll.
+            letters = prepare(mail, uuid, data, roll);
+            work =
+                    TreasureJournal.claim(
+                            kit,
+                            data.uid(),
+                            uuid,
+                            data.region().toString(),
+                            data.site(),
+                            data.tier(),
+                            roll.gold(),
+                            letters);
+        } catch (RuntimeException error) {
+            digging.remove(uuid);
+            barrels.finish(data.uid(), false);
+            kit.log().error("보물 보상 준비 실패: {}", data.uid(), error);
             kit.send(player, "world.treasure.failed");
             return;
         }
-        TreasureTable.Roll roll =
-                table.roll(tier.get(), data.region(), ThreadLocalRandom.current());
-        var work =
-                TreasureJournal.claim(
-                        kit,
-                        data.uid(),
-                        uuid,
-                        data.region().toString(),
-                        data.site(),
-                        data.tier(),
-                        roll.gold());
         // Hold the entire chain before a quit can start. A mailed claim counts as a dig too.
         var settled =
-                work.thenComposeAsync(
-                        result -> {
-                            var progress =
-                                    TreasureJournal.record(
-                                            kit.api().flags(),
-                                            uuid,
-                                            result.isOk(),
-                                            data.site(),
-                                            data.tier());
-                            finish(player, data, site, roll, result);
-                            return progress;
-                        },
-                        kit.tasks().main());
+                work.exceptionally(
+                                error -> {
+                                    kit.log().error("보물 청구 실패: {}", data.uid(), error);
+                                    return Result.err(LedgerError.DATABASE);
+                                })
+                        .thenComposeAsync(
+                                result -> {
+                                    digging.remove(uuid);
+                                    boolean duplicate =
+                                            result
+                                                            instanceof
+                                                            Result.Err<List<Long>, LedgerError>(
+                                                                    LedgerError error)
+                                                    && error == LedgerError.DUPLICATE;
+                                    boolean floating = data.site().equals("floating_barrel");
+                                    if (floating)
+                                        barrels.finish(data.uid(), result.isOk() || duplicate);
+                                    if (!result.isOk()) {
+                                        if (active(player)) {
+                                            if (duplicate && !floating)
+                                                removeMap(player, data.uid());
+                                            kit.send(
+                                                    player,
+                                                    duplicate
+                                                            ? "world.treasure.already"
+                                                            : "world.treasure.failed");
+                                        }
+                                        return CompletableFuture.<Void>completedFuture(null);
+                                    }
+                                    var progress =
+                                            TreasureJournal.record(
+                                                    kit.api().flags(),
+                                                    uuid,
+                                                    true,
+                                                    data.site(),
+                                                    data.tier());
+                                    var delivery = finish(player, data, site, roll, mail, letters);
+                                    return CompletableFuture.allOf(progress, delivery);
+                                },
+                                kit.tasks().main());
         kit.api().players().holdSession(uuid, settled);
         var _ =
                 settled.exceptionally(
@@ -454,58 +517,37 @@ public final class TreasureManager
                         });
     }
 
-    private void finish(
+    private CompletableFuture<Void> finish(
             Player player,
             MapData data,
             Location site,
             TreasureTable.Roll roll,
-            Result<List<Long>, LedgerError> result) {
-        digging.remove(player.getUniqueId());
-        boolean duplicate =
-                result instanceof Result.Err<List<Long>, LedgerError>(LedgerError error)
-                        && error == LedgerError.DUPLICATE;
+            MailService mail,
+            List<TreasureJournal.Letter> letters) {
+        UUID owner = player.getUniqueId();
+        if (!active(player)) {
+            // The saved map is spent. Do not dispatch inventory listeners into a frozen session.
+            mail.notifyArrived(owner);
+            return CompletableFuture.completedFuture(null);
+        }
         boolean floating = data.site().equals("floating_barrel");
-        if (floating) barrels.finish(data.uid(), result.isOk() || duplicate);
-        if (!player.isOnline() || kit.api().players().frozen(player.getUniqueId())) {
-            // The claim record is committed, but the player left or is moving servers in the
-            // meantime: item
-            // rewards are sent by mail (gold was already paid). The map stays in the inventory, but
-            // using
-            // it again is treated as an already claimed map
-            if (result.isOk()) {
-                mailRewards(player.getUniqueId(), data, roll);
-                kit.api()
-                        .mail()
-                        .ifPresent(
-                                mail -> {
-                                    var _ =
-                                            mail.sendItem(
-                                                    player.getUniqueId(),
-                                                    salvage(floating),
-                                                    "treasure",
-                                                    "salvage:" + data.uid());
-                                });
-            }
-            return;
-        }
-        if (!result.isOk() && !duplicate) {
-            kit.send(player, "world.treasure.failed");
-            return;
-        }
         if (!floating) removeMap(player, data.uid());
-        if (duplicate) {
-            kit.send(player, "world.treasure.already");
-            return;
-        }
-        kit.give(player, salvage(floating));
-        for (Map.Entry<ItemId, Integer> e : roll.items().entrySet()) {
-            kit.createItem(e.getKey().id(), e.getValue())
-                    .ifPresent(stack -> kit.give(player, stack));
-        }
-        // The claim record is committed: save the inventory, now without the map and with the
-        // rewards,
-        // soon too (with gold it is also saved by the currency event)
-        kit.api().players().saveSoon(player.getUniqueId());
+        var receipts =
+                TreasureJournal.deliver(
+                                letters, ref -> mail.autoClaimItem(player, MAIL_SOURCE, ref))
+                        .handleAsync(
+                                (all, error) -> {
+                                    if (error != null) {
+                                        kit.log()
+                                                .warn(
+                                                        "보물 자동 수령 실패, 우편함에 보관: {}",
+                                                        data.uid(),
+                                                        error);
+                                    }
+                                    if (!Boolean.TRUE.equals(all)) mail.notifyArrived(owner);
+                                    return (Void) null;
+                                },
+                                kit.tasks().main());
         if (floating) {
             player.playSound(site, Sound.BLOCK_BARREL_OPEN, 1f, 1f);
             player.spawnParticle(Particle.SPLASH, site, 24, 0.4, 0.2, 0.4, 0.12);
@@ -524,58 +566,54 @@ public final class TreasureManager
                                 data.tier(),
                                 roll.gold(),
                                 roll.hint()));
+        return receipts;
     }
 
-    /**
-     * Mails treasure item rewards to someone who is not online (the reference ID is the same per
-     * map, so calling it again sends only once).
-     */
     private static ItemStack salvage(boolean floating) {
         return ItemStack.of(
                 floating ? org.bukkit.Material.OAK_PLANKS : org.bukkit.Material.IRON_NUGGET, 3);
     }
 
-    private void mailRewards(UUID uuid, MapData data, TreasureTable.Roll roll) {
-        Optional<MailService> mail = kit.api().mail();
-        int i = 0;
-        for (Map.Entry<ItemId, Integer> e : roll.items().entrySet()) {
-            Optional<ItemStack> stack = kit.createItem(e.getKey().id(), e.getValue());
-            if (stack.isEmpty()) {
-                continue;
-            }
-            String ref = "treasure:" + data.uid() + ":" + i++;
-            if (mail.isEmpty()) {
-                kit.log().error("우편함이 없어 보물 보상을 줄 수 없습니다 (관리자 복구 필요): {} {}", uuid, stack.get());
-                continue;
-            }
-            var _ =
-                    mail.get()
-                            .sendItem(uuid, stack.get(), "treasure", ref)
-                            .exceptionally(
-                                    ex -> {
-                                        kit.log()
-                                                .error(
-                                                        "보물 보상 우편 실패 (관리자 복구 필요): {} {}",
-                                                        uuid,
-                                                        ref,
-                                                        ex);
-                                        return null;
-                                    });
+    private List<TreasureJournal.Letter> prepare(
+            MailService mail, UUID owner, MapData data, TreasureTable.Roll roll) {
+        List<TreasureJournal.Letter> letters = new ArrayList<>();
+        for (Map.Entry<ItemId, Integer> entry : roll.items().entrySet()) {
+            ItemStack stack =
+                    kit.createItem(entry.getKey().id(), entry.getValue())
+                            .orElseThrow(
+                                    () ->
+                                            new IllegalStateException(
+                                                    "Unknown reward " + entry.getKey()));
+            String ref = "treasure:" + data.uid() + ":" + letters.size();
+            letters.add(
+                    new TreasureJournal.Letter(
+                            ref, mail.sendItemInTx(owner, stack, MAIL_SOURCE, ref)));
         }
+        String ref = "salvage:" + data.uid();
+        var extra = salvage(data.site().equals("floating_barrel"));
+        letters.add(
+                new TreasureJournal.Letter(ref, mail.sendItemInTx(owner, extra, MAIL_SOURCE, ref)));
+        return List.copyOf(letters);
     }
 
-    private void removeMap(Player player, UUID uid) {
+    private int mapSlot(Player player, UUID uid) {
         ItemStack[] contents = player.getInventory().getContents();
         for (int i = 0; i < contents.length; i++) {
             Optional<MapData> d = read(contents[i]);
-            if (d.isPresent() && d.get().uid().equals(uid)) {
-                ItemStack stack = contents[i];
-                if (stack != null) {
-                    stack.setAmount(stack.getAmount() - 1);
-                    player.getInventory().setItem(i, stack.getAmount() <= 0 ? null : stack);
-                }
-                return;
+            if (d.isPresent() && d.get().uid().equals(uid) && !ItemProtection.locked(contents[i])) {
+                return i;
             }
         }
+        return -1;
+    }
+
+    private void removeMap(Player player, UUID uid) {
+        int slot = mapSlot(player, uid);
+        if (slot < 0) return;
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (stack == null) return;
+        stack.setAmount(stack.getAmount() - 1);
+        player.getInventory().setItem(slot, stack.getAmount() <= 0 ? null : stack);
+        kit.api().players().saveSoon(player.getUniqueId());
     }
 }

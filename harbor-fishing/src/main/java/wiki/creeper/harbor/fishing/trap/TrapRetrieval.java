@@ -87,134 +87,77 @@ final class TrapRetrieval {
                                 tasks.main());
     }
 
-    /**
-     * One at a time: each entry is removed from contents after its mail commits (if interrupted,
-     * duplicate delivery is at most 1).
-     */
+    /** Serialize on the main thread and commit all deliveries with removal in one transaction. */
     private void retrieveNext(MailService mail, List<TrapRow> queue) {
         if (queue.isEmpty()) {
             return;
         }
         TrapRow row = queue.removeFirst();
-        wiki.creeper.harbor.common.model.PlayerRef owner =
+        List<SqlConsumer> letters = new ArrayList<>();
+        CompletableFuture<Boolean> removal;
+        try {
+            prepare(mail, row, letters);
+            removal = api.database().async(c -> TrapRepository.retrieve(c, row, letters));
+        } catch (RuntimeException e) {
+            removal = CompletableFuture.failedFuture(e);
+        }
+        var _ =
+                removal.whenCompleteAsync(
+                        (deleted, error) -> {
+                            try {
+                                if (error != null) {
+                                    log.warn(
+                                            "통발 자동 회수 실패 ({}): {}",
+                                            row.id(),
+                                            String.valueOf(
+                                                    error instanceof CompletionException ce
+                                                            ? ce.getCause()
+                                                            : error));
+                                } else if (Boolean.TRUE.equals(deleted)) {
+                                    blocks.demolish(
+                                            row.world(), row.x(), row.y(), row.z(), row.id());
+                                    mail.notifyArrived(row.owner());
+                                }
+                            } finally {
+                                retrieveNext(mail, queue);
+                            }
+                        },
+                        tasks.main());
+    }
+
+    private void prepare(MailService mail, TrapRow row, List<SqlConsumer> letters) {
+        ItemDef trap =
+                api.content()
+                        .snapshot()
+                        .get(ItemDef.TYPE, row.item().id())
+                        .orElseThrow(() -> new IllegalStateException("Unknown trap " + row.item()));
+        List<ItemStack> extras = new ArrayList<>();
+        extras.add(api.items().create(trap, 1));
+        List<ItemStack> bait = harvest.refundBaitItems(row.bait());
+        if (bait.stream().mapToInt(ItemStack::getAmount).sum() != row.bait()) {
+            throw new IllegalStateException("Missing bait refund");
+        }
+        extras.addAll(bait);
+        var owner =
                 new wiki.creeper.harbor.common.model.PlayerRef(
                         row.owner(),
                         Optional.ofNullable(Bukkit.getOfflinePlayer(row.owner()).getName())
                                 .orElse("?"));
-        CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
         for (TrapCatch entry : row.contents()) {
             ItemStack stack = harvest.createCatch(owner, entry);
             if (stack == null) {
-                continue;
+                throw new IllegalStateException("Unknown catch " + entry.fish());
             }
             String ref = "trap:" + row.id() + ":" + entry.uid();
-            // Mail and entry deletion in one transaction, only if the entry is still in the trap
-            // (skipped if the owner harvested it after the lookup: previously the list from the
-            // lookup was sent, so it was received twice)
-            SqlConsumer entryMail = mail.sendItemInTx(row.owner(), stack, "trap_retrieve", ref);
-            chain =
-                    chain.thenCompose(
-                            v ->
-                                    api.database()
-                                            .async(
-                                                    c -> {
-                                                        Optional<TrapRow> now =
-                                                                TrapRepository.byId(
-                                                                        c, row.id(), true);
-                                                        boolean present =
-                                                                now.isPresent()
-                                                                        && now
-                                                                                .get()
-                                                                                .contents()
-                                                                                .stream()
-                                                                                .anyMatch(
-                                                                                        e ->
-                                                                                                e.uid()
-                                                                                                        .equals(
-                                                                                                                entry
-                                                                                                                        .uid()));
-                                                        if (!present) {
-                                                            return false;
-                                                        }
-                                                        entryMail.accept(c);
-                                                        TrapRepository.dropEntry(
-                                                                c, row.id(), entry.uid());
-                                                        return true;
-                                                    })
-                                            .thenAccept(
-                                                    sent -> {
-                                                        if (sent) {
-                                                            mail.notifyArrived(row.owner());
-                                                        }
-                                                    }));
+            letters.add(mail.sendItemInTx(row.owner(), stack, "trap_retrieve", ref));
         }
-        List<ItemStack> extras = new ArrayList<>();
-        api.content()
-                .snapshot()
-                .get(ItemDef.TYPE, row.item().id())
-                .ifPresent(def -> extras.add(api.items().create(def, 1)));
-        extras.addAll(harvest.refundBaitItems(row.bait()));
-        // The trap item and bait refund mail and the row deletion happen in one transaction
-        // (nothing is lost or sent twice even if the server dies midway). Mail reference IDs must
-        // differ per entry (if equal, the mailbox unique key discards all but the first). If the
-        // owner added bait or removed the trap in the meantime, skip it this time
-        List<SqlConsumer> extraMails = new ArrayList<>();
         for (int i = 0; i < extras.size(); i++) {
-            extraMails.add(
+            letters.add(
                     mail.sendItemInTx(
                             row.owner(),
                             extras.get(i),
                             "trap_retrieve",
                             "trapbox:" + row.id() + ":" + i));
         }
-        CompletableFuture<Void> done =
-                chain.thenCompose(
-                                v ->
-                                        api.database()
-                                                .async(
-                                                        c -> {
-                                                            Optional<TrapRow> now =
-                                                                    TrapRepository.byId(
-                                                                            c, row.id(), true);
-                                                            // If new catches appeared in the
-                                                            // meantime, send them with the next
-                                                            // retrieval
-                                                            if (now.isEmpty()
-                                                                    || now.get().bait()
-                                                                            != row.bait()
-                                                                    || !now.get()
-                                                                            .contents()
-                                                                            .isEmpty()) {
-                                                                return false;
-                                                            }
-                                                            for (SqlConsumer m : extraMails) {
-                                                                m.accept(c);
-                                                            }
-                                                            return TrapRepository.delete(
-                                                                    c, row.id());
-                                                        }))
-                        .thenAccept(
-                                deleted -> {
-                                    if (Boolean.TRUE.equals(deleted) && !extraMails.isEmpty()) {
-                                        mail.notifyArrived(row.owner());
-                                    }
-                                });
-        var _ =
-                done.whenCompleteAsync(
-                        (v, error) -> {
-                            if (error != null) {
-                                log.warn(
-                                        "통발 자동 회수 실패 ({}): {}",
-                                        row.id(),
-                                        String.valueOf(
-                                                error instanceof CompletionException ce
-                                                        ? ce.getCause()
-                                                        : error));
-                            } else {
-                                blocks.demolish(row.world(), row.x(), row.y(), row.z(), row.id());
-                            }
-                            retrieveNext(mail, queue);
-                        },
-                        tasks.main());
     }
 }

@@ -66,16 +66,8 @@ final class SkillResets {
         long invested = m.pointsIn(data, n -> n.kind() == SkillNode.Kind.COMMON);
         boolean free = !data.freeResetUsed();
         long cost = charge && !free ? m.balance().commonResetCost() : 0;
-        String ref = "rst:" + UUID.randomUUID();
-        List<LedgerEntry> entries = new ArrayList<>();
-        if (cost > 0) {
-            entries.add(new LedgerEntry(uuid, Currency.GOLD, -cost, LedgerReason.SKILL_RESET, ref));
-        }
-        if (refund && invested > 0) {
-            entries.add(
-                    new LedgerEntry(
-                            uuid, Currency.MULBINEUL, invested, LedgerReason.SKILL_REFUND, ref));
-        }
+        List<LedgerEntry> entries =
+                resetEntries(uuid, cost, refund ? invested : 0, LedgerReason.SKILL_RESET);
 
         Map<SkillId, Integer> kept = new HashMap<>(data.skills());
         common.forEach(kept::remove);
@@ -83,7 +75,7 @@ final class SkillResets {
         SeasonId season = hp.season();
         SqlConsumer extra =
                 c -> {
-                    JobsRepository.deleteNodes(c, uuid, season, common);
+                    JobsRepository.deleteNodes(c, uuid, season, common, data);
                     if (charge && free) JobsRepository.useFreeReset(c, uuid, season);
                 };
         long refunded = refund ? invested : 0;
@@ -115,7 +107,8 @@ final class SkillResets {
         }
         JobsData data = m.data(hp);
         // 7-day cooldown after a change (docs 20 2.8). Admin changes (charge = false) bypass it
-        Duration wait = cooldownLeft(data, m.lineChangeCooldown(), Instant.now());
+        Duration cooldown = charge ? m.lineChangeCooldown() : Duration.ZERO;
+        Duration wait = cooldownLeft(data, cooldown, Instant.now());
         if (charge && wait.isPositive()) {
             Player online = Bukkit.getPlayer(uuid);
             if (online != null) {
@@ -134,18 +127,8 @@ final class SkillResets {
                                                         != SkillNode.Kind.COMMON)
                         .toList();
         long invested = m.pointsIn(data, n -> n.kind() != SkillNode.Kind.COMMON);
-        long refund = (long) Math.floor(invested * m.balance().refundRatio());
         long cost = charge ? m.balance().lineChangeCost(hp.jobTier()) : 0;
-        String ref = "line:" + UUID.randomUUID();
-        List<LedgerEntry> entries = new ArrayList<>();
-        if (cost > 0) {
-            entries.add(new LedgerEntry(uuid, Currency.GOLD, -cost, LedgerReason.LINE_CHANGE, ref));
-        }
-        if (refund > 0) {
-            entries.add(
-                    new LedgerEntry(
-                            uuid, Currency.MULBINEUL, refund, LedgerReason.SKILL_REFUND, ref));
-        }
+        List<LedgerEntry> entries = lineEntries(uuid, cost, invested, m.balance().refundRatio());
         Map<SkillId, Integer> kept = new HashMap<>(data.skills());
         lineNodes.forEach(kept::remove);
         SeasonId season = hp.season();
@@ -153,9 +136,9 @@ final class SkillResets {
 
         SqlConsumer extra =
                 c -> {
-                    JobsRepository.deleteNodes(c, uuid, season, lineNodes);
-                    JobsRepository.updateJob(c, uuid, season, newLine, tier);
-                    JobsRepository.changeLine(c, uuid, season, changedAt);
+                    JobsRepository.switchLine(
+                            c, uuid, season, oldLine, newLine, tier, changedAt, cooldown);
+                    JobsRepository.deleteNodes(c, uuid, season, lineNodes, data);
                 };
         return runChange(uuid, entries, extra)
                 .thenApply(
@@ -174,6 +157,22 @@ final class SkillResets {
                             }
                             return ok;
                         });
+    }
+
+    static List<LedgerEntry> lineEntries(UUID uuid, long cost, long invested, double ratio) {
+        return resetEntries(
+                uuid, cost, (long) Math.floor(invested * ratio), LedgerReason.LINE_CHANGE);
+    }
+
+    static List<LedgerEntry> resetEntries(UUID uuid, long cost, long refund, LedgerReason reason) {
+        String ref = (reason == LedgerReason.LINE_CHANGE ? "line:" : "rst:") + UUID.randomUUID();
+        List<LedgerEntry> entries = new ArrayList<>();
+        if (cost > 0) entries.add(new LedgerEntry(uuid, Currency.GOLD, -cost, reason, ref));
+        if (refund > 0)
+            entries.add(
+                    new LedgerEntry(
+                            uuid, Currency.MULBINEUL, refund, LedgerReason.SKILL_REFUND, ref));
+        return entries;
     }
 
     /** Time left until the line can change again (zero if allowed now). */
@@ -258,7 +257,10 @@ final class SkillResets {
         removed.forEach(kept::remove);
         SeasonId season = hp.season();
         long refunded = refund ? invested : 0;
-        return runChange(uuid, entries, c -> JobsRepository.deleteNodes(c, uuid, season, removed))
+        return runChange(
+                        uuid,
+                        entries,
+                        c -> JobsRepository.deleteNodes(c, uuid, season, removed, data))
                 .thenApply(
                         ok -> {
                             if (ok && hp.equals(m.api().players().get(uuid).orElse(null))) {

@@ -17,6 +17,23 @@ class SpeechPageTest {
             new Dialogs.Choice(Component.text("가 보자."), Component.empty());
 
     @Test
+    void cancelledGiftPromptRejectsLateConfirmAndReentryUsesAnIndependentCallback() {
+        var player = java.util.UUID.randomUUID();
+        var npc = wiki.creeper.harbor.common.id.NpcId.parse("npc/bawi");
+        var prompt = new wiki.creeper.harbor.npc.api.Speech(null, null, List.of(LINE), List.of());
+        var results = new java.util.ArrayList<Integer>();
+        var first = new ActiveSession(player, npc, prompt, results::add);
+        first.resolve(-1);
+        first.resolve(1);
+        assertEquals(List.of(-1), results);
+        assertNull(first.takeCallback());
+        var second = new ActiveSession(player, npc, prompt, results::add);
+        second.resolve(1);
+        second.resolve(-1);
+        assertEquals(List.of(-1, 1), results);
+    }
+
+    @Test
     void rightClickOnlyOpensRepliesAndPreservesFilteredIndexes() {
         var source =
                 new SpeechPage(

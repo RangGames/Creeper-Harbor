@@ -3,13 +3,14 @@ package wiki.creeper.harbor.world.treasure;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.ledger.LedgerEntry;
 import wiki.creeper.harbor.common.ledger.LedgerError;
+import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.util.Result;
@@ -20,6 +21,8 @@ import wiki.creeper.harbor.world.WorldKit;
 final class TreasureJournal {
     private TreasureJournal() {}
 
+    record Letter(String refId, SqlConsumer enqueue) {}
+
     static CompletableFuture<Result<List<Long>, LedgerError>> claim(
             WorldKit kit,
             UUID mapId,
@@ -27,12 +30,13 @@ final class TreasureJournal {
             String region,
             String site,
             String tier,
-            long gold) {
+            long gold,
+            List<Letter> letters) {
         int season = kit.season();
         String ref = mapId.toString();
-        SqlConsumer insert = insert(mapId, uuid, season, region, site, tier, gold);
+        SqlConsumer insert = settlement(mapId, uuid, season, region, site, tier, gold, letters);
         // With 0 gold there is no ledger entry, so atomic() cannot be used (an empty list throws).
-        // Write only the claim record
+        // Database.asyncVoid also wraps the entire settlement in one transaction.
         return gold > 0
                 ? kit.api()
                         .currency()
@@ -55,19 +59,24 @@ final class TreasureJournal {
                                     }
                                     Throwable cause = e.getCause() == null ? e : e.getCause();
                                     return Result.<List<Long>, LedgerError>err(
-                                            cause
-                                                            instanceof
-                                                            wiki.creeper.harbor.common.ledger
-                                                                            .LedgerException
-                                                                    le
+                                            cause instanceof LedgerException le
                                                     ? le.error()
                                                     : LedgerError.DATABASE);
                                 },
                                 kit.tasks().main());
     }
 
-    private static SqlConsumer insert(
-            UUID mapId, UUID uuid, int season, String region, String site, String tier, long gold) {
+    static SqlConsumer settlement(
+            UUID mapId,
+            UUID uuid,
+            int season,
+            String region,
+            String site,
+            String tier,
+            long gold,
+            List<Letter> letters) {
+        var rewards = List.copyOf(letters);
+        if (rewards.isEmpty()) throw new IllegalArgumentException("Missing treasure salvage");
         return c -> {
             try (PreparedStatement ps =
                     c.prepareStatement(
@@ -80,10 +89,12 @@ final class TreasureJournal {
                 ps.setString(6, tier);
                 ps.setLong(7, gold);
                 ps.executeUpdate();
-            } catch (SQLIntegrityConstraintViolationException e) {
-                throw new wiki.creeper.harbor.common.ledger.LedgerException(
-                        LedgerError.DUPLICATE, "이미 수령한 지도");
+            } catch (SQLException e) {
+                if (e.getErrorCode() != 1062) throw e;
+                throw new LedgerException(LedgerError.DUPLICATE, "이미 수령한 지도");
             }
+            // Any insert failure rolls the map, the ledger and all preceding letters back.
+            for (Letter reward : rewards) reward.enqueue().accept(c);
         };
     }
 
@@ -96,6 +107,16 @@ final class TreasureJournal {
             return flags.setPlayer(player, FlagService.Scope.SEASON, "journey/dig");
         }
         return CompletableFuture.completedFuture(null);
+    }
+
+    /** Each receipt must release its trade guard before the next one can start. */
+    static CompletableFuture<Boolean> deliver(
+            List<Letter> letters, Function<String, CompletableFuture<Boolean>> claim) {
+        var done = CompletableFuture.completedFuture(true);
+        for (Letter letter : letters) {
+            done = done.thenCompose(all -> claim.apply(letter.refId()).thenApply(ok -> all && ok));
+        }
+        return done;
     }
 
     static long latest(Connection connection, UUID player, int season) throws SQLException {

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -139,6 +140,34 @@ final class EncounterRoster {
                 Placeholder.component("role", e.msg("boss.role." + role.key())));
         if (!m.choosingDifficulty) askHard(m);
         return true;
+    }
+
+    /** Recheck the actual crew at departure, before consuming a field summon item. */
+    boolean canDepart() {
+        return enoughCrew(
+                e.members.values(),
+                e.leader,
+                e.def.party().min(),
+                uuid -> {
+                    Player player = Bukkit.getPlayer(uuid);
+                    return player != null
+                            && player.isOnline()
+                            && !player.isDead()
+                            && !e.mgr.api().players().frozen(uuid)
+                            && e.inArena(BossItems.loc(player));
+                });
+    }
+
+    static boolean enoughCrew(
+            Iterable<Member> members, UUID leader, int minimum, Predicate<UUID> available) {
+        int count = 0;
+        boolean hasLeader = false;
+        for (Member member : members) {
+            if (!member.present() || !available.test(member.uuid)) return false;
+            if (member.uuid.equals(leader)) hasLeader = true;
+            count++;
+        }
+        return hasLeader && count >= minimum;
     }
 
     boolean allChose() {

@@ -446,6 +446,54 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     // ------------------------------------------------------------------ claiming
 
+    /** An automatic reward can only select the recipient's live item by its full key. */
+    static Optional<Mail> pendingItem(Connection c, UUID owner, String source, String refId)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        SELECT
+                                + " WHERE uuid=? AND source=? AND ref_id=? AND kind='item'"
+                                + " AND item_data IS NOT NULL AND state='UNCLAIMED'"
+                                + LetterStore.LIVE)) {
+            ps.setString(1, owner.toString());
+            ps.setString(2, source);
+            ps.setString(3, refId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(PostOffice.read(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    // CraftPlayer equality compares UUIDs. A new connection is not the same session.
+    @SuppressWarnings("ReferenceEquality")
+    private boolean canAutoClaim(Player player) {
+        UUID owner = player.getUniqueId();
+        return player.isOnline()
+                && player == Bukkit.getPlayer(owner)
+                && !player.isDead()
+                && !api.players().frozen(owner)
+                && inventoryReady.test(owner)
+                && !guard.busy(owner);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> autoClaimItem(Player player, String source, String refId) {
+        if (!canAutoClaim(player)) return CompletableFuture.completedFuture(false);
+        UUID owner = player.getUniqueId();
+        return api.database()
+                .async(c -> pendingItem(c, owner, source, refId))
+                .thenComposeAsync(
+                        mail -> {
+                            if (mail.isEmpty() || !canAutoClaim(player)) {
+                                return CompletableFuture.completedFuture(false);
+                            }
+                            // Use the same capacity, trade lock and inventory commit as manual
+                            // mail.
+                            return claim(player, mail.get(), false, false);
+                        },
+                        tasks.main());
+    }
+
     /**
      * Auto-claim right after winning an auction: claimed at once if the buyer is online and has
      * room; otherwise it stays in the mailbox. Main thread.

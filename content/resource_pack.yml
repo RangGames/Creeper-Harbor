@@ -2,15 +2,184 @@
 # 손으로 고치지 않는다. 팩을 바꾸면 다시 만든다: ./gradlew packIndex -Ppack=<리소스팩 폴더 또는 zip>
 # 만든 팩: resourcepack
 models:
+  - harbor:boat/harbor_trawler
+  - harbor:boat/icebreaker
+  - harbor:boat/ocean_explorer
+  - harbor:boat/repair_kit
+  - harbor:boat/rowboat
   - harbor:boat/starlight
+  - harbor:cosmetic/backpack/creeper
+  - harbor:cosmetic/backpack/creeper_underwater
+  - harbor:cosmetic/backpack/tackle
+  - harbor:cosmetic/backpack/tackle_underwater
+  - harbor:cosmetic/backpack/turtle_shell
+  - harbor:cosmetic/backpack/turtle_shell_underwater
+  - harbor:cosmetic/balloon/jellyfish
+  - harbor:cosmetic/balloon/puffer
+  - harbor:cosmetic/balloon/puppy
+  - harbor:cosmetic/handheld/lantern
+  - harbor:cosmetic/handheld/umbrella
+  - harbor:cosmetic/hat/captain
+  - harbor:cosmetic/hat/creeper_cap
+  - harbor:cosmetic/hat/straw
+  - harbor:cosmetic/outfit/raincoat
+  - harbor:cosmetic/outfit/starter_hat
+  - harbor:cosmetic/rod/coral
+  - harbor:cosmetic/rod/creeper
+  - harbor:cosmetic/rod/heatproof
+  - harbor:cosmetic/rod/memorial_ghost_captain
+  - harbor:cosmetic/rod/s1_lighthouse
+  - harbor:cosmetic/rod/s1_tide
+  - harbor:cosmetic/rod/s2_abyss
+  - harbor:cosmetic/rod/starlight
+  - harbor:cosmetic/rod/void
+  - harbor:decor/anchor_statue
+  - harbor:decor/bait_bucket
+  - harbor:decor/balloon/blue_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/blue_hot_air_balloon_sprite
+  - harbor:decor/balloon/brown_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/brown_hot_air_balloon_sprite
+  - harbor:decor/balloon/green_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/green_hot_air_balloon_sprite
+  - harbor:decor/balloon/happy_ghast_hot_air_balloon
+  - harbor:decor/balloon/hot_air_balloon
+  - harbor:decor/balloon/hot_air_balloon_creeper
+  - harbor:decor/balloon/mini_hot_air_balloon
+  - harbor:decor/balloon/pink_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/pink_hot_air_balloon_sprite
+  - harbor:decor/balloon/purple_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/purple_hot_air_balloon_sprite
+  - harbor:decor/balloon/red_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/red_hot_air_balloon_sprite
+  - harbor:decor/balloon/yellow_happy_ghast_hot_air_balloon_sprite
+  - harbor:decor/balloon/yellow_hot_air_balloon_sprite
+  - harbor:decor/barrel_table
+  - harbor:decor/bed
+  - harbor:decor/bed_double
+  - harbor:decor/bench
+  - harbor:decor/book
+  - harbor:decor/buoy
+  - harbor:decor/buysellshop
+  - harbor:decor/cashshop
+  - harbor:decor/cauldron
+  - harbor:decor/closet
   - harbor:decor/coral_tank
   - harbor:decor/coral_tank_placed
+  - harbor:decor/crate_stack
+  - harbor:decor/creeper_flag
+  - harbor:decor/creeper_plushie
+  - harbor:decor/default_scroll_brown
+  - harbor:decor/default_scroll_green
+  - harbor:decor/dock_bench
+  - harbor:decor/dock_cleat
+  - harbor:decor/dock_lamp
+  - harbor:decor/dock_stool
+  - harbor:decor/doll_1
+  - harbor:decor/doll_2
+  - harbor:decor/fence
+  - harbor:decor/fish_barrel
+  - harbor:decor/fish_drying_rack
+  - harbor:decor/fish_grill
+  - harbor:decor/fish_scale
+  - harbor:decor/fishbowl_seaweed_aquarium
+  - harbor:decor/fishbowl_seaweed_aquarium_large
+  - harbor:decor/fishbowl_seaweed_aquarium_large_placed
+  - harbor:decor/fishbowl_seaweed_aquarium_placed
+  - harbor:decor/fishing_chair
+  - harbor:decor/flower_box
+  - harbor:decor/flowerpot
+  - harbor:decor/fortune_shell
+  - harbor:decor/frame
+  - harbor:decor/frame_2
+  - harbor:decor/furnitureshop_sign
   - harbor:decor/glass_tank
   - harbor:decor/glass_tank_placed
   - harbor:decor/grand_aquarium
   - harbor:decor/grand_aquarium_placed
+  - harbor:decor/headshop
+  - harbor:decor/headshop_banner
+  - harbor:decor/japanese_flag
+  - harbor:decor/japanese_lantern
+  - harbor:decor/large_creeper_plushie
+  - harbor:decor/ledge_1
+  - harbor:decor/ledge_2
+  - harbor:decor/life_ring_stand
+  - harbor:decor/lighthouse_model
+  - harbor:decor/lobster_trap
+  - harbor:decor/logo_harbor
+  - harbor:decor/logo_main
+  - harbor:decor/mooring_post
+  - harbor:decor/net_pile
+  - harbor:decor/net_wall
+  - harbor:decor/notice_board
+  - harbor:decor/oar_rack
+  - harbor:decor/piano
+  - harbor:decor/piano_chair
+  - harbor:decor/recipeshop
+  - harbor:decor/road_sign_1
+  - harbor:decor/road_sign_2
+  - harbor:decor/road_sign_3
+  - harbor:decor/rod_rack
+  - harbor:decor/rope_coil
+  - harbor:decor/rope_fence
+  - harbor:decor/rubbercone
+  - harbor:decor/ship_bell
+  - harbor:decor/ship_wheel
+  - harbor:decor/signpost
+  - harbor:decor/stone_big
+  - harbor:decor/stone_lantern
+  - harbor:decor/stone_middle
+  - harbor:decor/stone_pedestal
+  - harbor:decor/stone_small
+  - harbor:decor/streetlamp
+  - harbor:decor/sword_sheath
+  - harbor:decor/table
+  - harbor:decor/table_chair
+  - harbor:decor/tackle_box
+  - harbor:decor/trampoline
+  - harbor:decor/trashcan
+  - harbor:decor/treasure_chest
+  - harbor:decor/vending_machine
+  - harbor:decor/wall_clock
+  - harbor:decor/weaponshop
   - harbor:decor/wide_tank
   - harbor:decor/wide_tank_placed
+  - harbor:decor/wooden_bench
+  - harbor:decor/wooden_box
+  - harbor:decor/wooden_menu_black
+  - harbor:decor/wooden_menu_white
+  - harbor:decor/wooden_sign_left
+  - harbor:decor/wooden_sign_right
+  - harbor:decor/wooden_wall_menu_black
+  - harbor:decor/wooden_wall_menu_white
+  - harbor:emote/angry
+  - harbor:emote/big_catch
+  - harbor:emote/bow
+  - harbor:emote/cancan
+  - harbor:emote/cheer
+  - harbor:emote/clap
+  - harbor:emote/cry
+  - harbor:emote/dance
+  - harbor:emote/disco
+  - harbor:emote/facepalm
+  - harbor:emote/fart
+  - harbor:emote/flex
+  - harbor:emote/heart
+  - harbor:emote/hooray
+  - harbor:emote/idle
+  - harbor:emote/jacks
+  - harbor:emote/laugh
+  - harbor:emote/nap
+  - harbor:emote/point
+  - harbor:emote/robot
+  - harbor:emote/salute
+  - harbor:emote/shiver
+  - harbor:emote/shrug
+  - harbor:emote/sit
+  - harbor:emote/spin
+  - harbor:emote/taunt
+  - harbor:emote/think
+  - harbor:emote/wave
   - harbor:fish/abyss_lanternfish
   - harbor:fish/abyss_lanternfish/body_1
   - harbor:fish/abyss_lanternfish/body_2
@@ -72,6 +241,16 @@ models:
   - harbor:fish/ash_sablefish/head
   - harbor:fish/ash_sablefish/jaw
   - harbor:fish/ash_sablefish/tail
+  - harbor:fish/ash_sea_turtle
+  - harbor:fish/ash_sea_turtle/barnacles
+  - harbor:fish/ash_sea_turtle/eye_barnacle
+  - harbor:fish/ash_sea_turtle/hi_head
+  - harbor:fish/ash_sea_turtle/jaw
+  - harbor:fish/ash_sea_turtle/tlf_left_fin
+  - harbor:fish/ash_sea_turtle/tlf_left_leg
+  - harbor:fish/ash_sea_turtle/tlf_right_fin
+  - harbor:fish/ash_sea_turtle/tlf_right_leg
+  - harbor:fish/ash_sea_turtle/torso
   - harbor:fish/ash_skate
   - harbor:fish/ash_skate/body
   - harbor:fish/ash_skate/head
@@ -192,6 +371,43 @@ models:
   - harbor:fish/bigfin_reef_squid/tent_left_tip
   - harbor:fish/bigfin_reef_squid/tent_right
   - harbor:fish/bigfin_reef_squid/tent_right_tip
+  - harbor:fish/black_electric_eel
+  - harbor:fish/black_electric_eel/hi_head
+  - harbor:fish/black_electric_eel/jaw
+  - harbor:fish/black_electric_eel/tlf_body
+  - harbor:fish/black_electric_eel/tlf_left_fin
+  - harbor:fish/black_electric_eel/tlf_right_fin
+  - harbor:fish/black_electric_eel/tlf_tail1
+  - harbor:fish/black_electric_eel/tlf_tail2
+  - harbor:fish/black_electric_eel/tlf_tail3
+  - harbor:fish/black_electric_eel/tlf_tail4
+  - harbor:fish/black_isopod
+  - harbor:fish/black_isopod/hi_head
+  - harbor:fish/black_isopod/left_legs1
+  - harbor:fish/black_isopod/left_legs2
+  - harbor:fish/black_isopod/right_legs1
+  - harbor:fish/black_isopod/right_legs2
+  - harbor:fish/black_isopod/tlf_left_antenna
+  - harbor:fish/black_isopod/tlf_right_antenna
+  - harbor:fish/black_isopod/torso
+  - harbor:fish/black_marlin
+  - harbor:fish/black_marlin/hi_head
+  - harbor:fish/black_marlin/tlf_left_bottom_fin
+  - harbor:fish/black_marlin/tlf_left_fin
+  - harbor:fish/black_marlin/tlf_right_bottom_fin
+  - harbor:fish/black_marlin/tlf_right_fin
+  - harbor:fish/black_marlin/tlf_tail1
+  - harbor:fish/black_marlin/tlf_tail2
+  - harbor:fish/black_marlin/tlf_tail3
+  - harbor:fish/black_marlin/torso
+  - harbor:fish/black_stingray
+  - harbor:fish/black_stingray/tlf_left_fin
+  - harbor:fish/black_stingray/tlf_left_flap
+  - harbor:fish/black_stingray/tlf_right_fin
+  - harbor:fish/black_stingray/tlf_right_flap
+  - harbor:fish/black_stingray/tlf_tail1
+  - harbor:fish/black_stingray/tlf_tail2
+  - harbor:fish/black_stingray/torso
   - harbor:fish/blaze_rod_eel
   - harbor:fish/blaze_rod_eel/body_1
   - harbor:fish/blaze_rod_eel/body_2
@@ -227,6 +443,23 @@ models:
   - harbor:fish/blobfish/head
   - harbor:fish/blobfish/jaw
   - harbor:fish/blobfish/tail
+  - harbor:fish/blue_crab
+  - harbor:fish/blue_crab/hi_head
+  - harbor:fish/blue_crab/jaw
+  - harbor:fish/blue_crab/left_claw
+  - harbor:fish/blue_crab/left_leg1
+  - harbor:fish/blue_crab/left_leg2
+  - harbor:fish/blue_crab/left_leg3
+  - harbor:fish/blue_crab/left_pincer
+  - harbor:fish/blue_crab/right_claw
+  - harbor:fish/blue_crab/right_leg1
+  - harbor:fish/blue_crab/right_leg2
+  - harbor:fish/blue_crab/right_leg3
+  - harbor:fish/blue_crab/right_pincer
+  - harbor:fish/blue_seahorse
+  - harbor:fish/blue_seahorse/hi_head
+  - harbor:fish/blue_seahorse/tlf_tail
+  - harbor:fish/blue_seahorse/torso
   - harbor:fish/blue_tang
   - harbor:fish/blue_tang/body_1
   - harbor:fish/blue_tang/body_2
@@ -247,6 +480,28 @@ models:
   - harbor:fish/breakwater_rockfish/head
   - harbor:fish/breakwater_rockfish/jaw
   - harbor:fish/breakwater_rockfish/tail
+  - harbor:fish/brown_crab
+  - harbor:fish/brown_crab/hi_head
+  - harbor:fish/brown_crab/jaw
+  - harbor:fish/brown_crab/left_claw
+  - harbor:fish/brown_crab/left_leg1
+  - harbor:fish/brown_crab/left_leg2
+  - harbor:fish/brown_crab/left_leg3
+  - harbor:fish/brown_crab/left_pincer
+  - harbor:fish/brown_crab/right_claw
+  - harbor:fish/brown_crab/right_leg1
+  - harbor:fish/brown_crab/right_leg2
+  - harbor:fish/brown_crab/right_leg3
+  - harbor:fish/brown_crab/right_pincer
+  - harbor:fish/brown_isopod
+  - harbor:fish/brown_isopod/hi_head
+  - harbor:fish/brown_isopod/left_legs1
+  - harbor:fish/brown_isopod/left_legs2
+  - harbor:fish/brown_isopod/right_legs1
+  - harbor:fish/brown_isopod/right_legs2
+  - harbor:fish/brown_isopod/tlf_left_antenna
+  - harbor:fish/brown_isopod/tlf_right_antenna
+  - harbor:fish/brown_isopod/torso
   - harbor:fish/calm_bay_shad
   - harbor:fish/calm_bay_shad/body_1
   - harbor:fish/calm_bay_shad/body_2
@@ -572,6 +827,25 @@ models:
   - harbor:fish/flame_king_carp/head
   - harbor:fish/flame_king_carp/jaw
   - harbor:fish/flame_king_carp/tail
+  - harbor:fish/frost_baby_squid
+  - harbor:fish/frost_baby_squid/cap
+  - harbor:fish/frost_baby_squid/face
+  - harbor:fish/frost_baby_squid/tlf_left_tentacle1
+  - harbor:fish/frost_baby_squid/tlf_left_tentacle2
+  - harbor:fish/frost_baby_squid/tlf_left_tentacle3
+  - harbor:fish/frost_baby_squid/tlf_left_tentacle4
+  - harbor:fish/frost_baby_squid/tlf_right_tentacle1
+  - harbor:fish/frost_baby_squid/tlf_right_tentacle2
+  - harbor:fish/frost_baby_squid/tlf_right_tentacle3
+  - harbor:fish/frost_baby_squid/tlf_right_tentacle4
+  - harbor:fish/frost_baby_squid/tlf_tentacle1
+  - harbor:fish/frost_baby_squid/tlf_tentacle2
+  - harbor:fish/frost_baby_squid/tlf_tentacle3
+  - harbor:fish/frost_baby_squid/tlf_tentacle4
+  - harbor:fish/frost_baby_squid/tlf_tentacle5
+  - harbor:fish/frost_baby_squid/tlf_tentacle6
+  - harbor:fish/frost_baby_squid/tlf_tentacle7
+  - harbor:fish/frost_baby_squid/tlf_tentacle8
   - harbor:fish/frost_capelin
   - harbor:fish/frost_capelin/body_1
   - harbor:fish/frost_capelin/body_2
@@ -582,6 +856,14 @@ models:
   - harbor:fish/frost_capelin/head
   - harbor:fish/frost_capelin/jaw
   - harbor:fish/frost_capelin/tail
+  - harbor:fish/frost_shrimp
+  - harbor:fish/frost_shrimp/back_legs
+  - harbor:fish/frost_shrimp/front_legs
+  - harbor:fish/frost_shrimp/tlf_left_antenna
+  - harbor:fish/frost_shrimp/tlf_right_antenna
+  - harbor:fish/frost_shrimp/tlf_tail1
+  - harbor:fish/frost_shrimp/tlf_tail2
+  - harbor:fish/frost_shrimp/torso
   - harbor:fish/frost_toothfish
   - harbor:fish/frost_toothfish/body_1
   - harbor:fish/frost_toothfish/body_2
@@ -635,6 +917,94 @@ models:
   - harbor:fish/glass_seahorse/tail_3
   - harbor:fish/glass_seahorse/tail_4
   - harbor:fish/glass_seahorse/tail_5
+  - harbor:fish/glow_baby_squid
+  - harbor:fish/glow_baby_squid/cap
+  - harbor:fish/glow_baby_squid/face
+  - harbor:fish/glow_baby_squid/tlf_left_tentacle1
+  - harbor:fish/glow_baby_squid/tlf_left_tentacle2
+  - harbor:fish/glow_baby_squid/tlf_left_tentacle3
+  - harbor:fish/glow_baby_squid/tlf_left_tentacle4
+  - harbor:fish/glow_baby_squid/tlf_right_tentacle1
+  - harbor:fish/glow_baby_squid/tlf_right_tentacle2
+  - harbor:fish/glow_baby_squid/tlf_right_tentacle3
+  - harbor:fish/glow_baby_squid/tlf_right_tentacle4
+  - harbor:fish/glow_baby_squid/tlf_tentacle1
+  - harbor:fish/glow_baby_squid/tlf_tentacle2
+  - harbor:fish/glow_baby_squid/tlf_tentacle3
+  - harbor:fish/glow_baby_squid/tlf_tentacle4
+  - harbor:fish/glow_baby_squid/tlf_tentacle5
+  - harbor:fish/glow_baby_squid/tlf_tentacle6
+  - harbor:fish/glow_baby_squid/tlf_tentacle7
+  - harbor:fish/glow_baby_squid/tlf_tentacle8
+  - harbor:fish/glow_fat_jellyfish
+  - harbor:fish/glow_fat_jellyfish/cap
+  - harbor:fish/glow_fat_jellyfish/meat
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/glow_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/glow_jellyfish
+  - harbor:fish/glow_jellyfish/cap
+  - harbor:fish/glow_jellyfish/meat
+  - harbor:fish/glow_jellyfish/tlf_tentacle1
+  - harbor:fish/glow_jellyfish/tlf_tentacle10
+  - harbor:fish/glow_jellyfish/tlf_tentacle11
+  - harbor:fish/glow_jellyfish/tlf_tentacle12
+  - harbor:fish/glow_jellyfish/tlf_tentacle13
+  - harbor:fish/glow_jellyfish/tlf_tentacle14
+  - harbor:fish/glow_jellyfish/tlf_tentacle15
+  - harbor:fish/glow_jellyfish/tlf_tentacle16
+  - harbor:fish/glow_jellyfish/tlf_tentacle17
+  - harbor:fish/glow_jellyfish/tlf_tentacle18
+  - harbor:fish/glow_jellyfish/tlf_tentacle19
+  - harbor:fish/glow_jellyfish/tlf_tentacle2
+  - harbor:fish/glow_jellyfish/tlf_tentacle20
+  - harbor:fish/glow_jellyfish/tlf_tentacle21
+  - harbor:fish/glow_jellyfish/tlf_tentacle22
+  - harbor:fish/glow_jellyfish/tlf_tentacle23
+  - harbor:fish/glow_jellyfish/tlf_tentacle24
+  - harbor:fish/glow_jellyfish/tlf_tentacle3
+  - harbor:fish/glow_jellyfish/tlf_tentacle4
+  - harbor:fish/glow_jellyfish/tlf_tentacle5
+  - harbor:fish/glow_jellyfish/tlf_tentacle6
+  - harbor:fish/glow_jellyfish/tlf_tentacle7
+  - harbor:fish/glow_jellyfish/tlf_tentacle8
+  - harbor:fish/glow_jellyfish/tlf_tentacle9
+  - harbor:fish/glow_long_jellyfish
+  - harbor:fish/glow_long_jellyfish/cap
+  - harbor:fish/glow_long_jellyfish/meat
+  - harbor:fish/glow_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/glow_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/glow_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/glow_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle1
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle10
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle12
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle13
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle14
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle15
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle16
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle17
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle18
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle19
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle20
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle21
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle22
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle23
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle24
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle25
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle26
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle27
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle28
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle3
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle4
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle6
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle7
+  - harbor:fish/glow_long_jellyfish/tlf_tentacle9
   - harbor:fish/goblin_shark
   - harbor:fish/goblin_shark/body_1
   - harbor:fish/goblin_shark/body_2
@@ -665,6 +1035,15 @@ models:
   - harbor:fish/golden_greed/head
   - harbor:fish/golden_greed/jaw
   - harbor:fish/golden_greed/tail
+  - harbor:fish/golden_isopod
+  - harbor:fish/golden_isopod/hi_head
+  - harbor:fish/golden_isopod/left_legs1
+  - harbor:fish/golden_isopod/left_legs2
+  - harbor:fish/golden_isopod/right_legs1
+  - harbor:fish/golden_isopod/right_legs2
+  - harbor:fish/golden_isopod/tlf_left_antenna
+  - harbor:fish/golden_isopod/tlf_right_antenna
+  - harbor:fish/golden_isopod/torso
   - harbor:fish/golden_mahi
   - harbor:fish/golden_mahi/body_1
   - harbor:fish/golden_mahi/body_2
@@ -675,6 +1054,27 @@ models:
   - harbor:fish/golden_mahi/head
   - harbor:fish/golden_mahi/jaw
   - harbor:fish/golden_mahi/tail
+  - harbor:fish/gray_stingray
+  - harbor:fish/gray_stingray/tlf_left_fin
+  - harbor:fish/gray_stingray/tlf_left_flap
+  - harbor:fish/gray_stingray/tlf_right_fin
+  - harbor:fish/gray_stingray/tlf_right_flap
+  - harbor:fish/gray_stingray/tlf_tail1
+  - harbor:fish/gray_stingray/tlf_tail2
+  - harbor:fish/gray_stingray/torso
+  - harbor:fish/green_crab
+  - harbor:fish/green_crab/hi_head
+  - harbor:fish/green_crab/jaw
+  - harbor:fish/green_crab/left_claw
+  - harbor:fish/green_crab/left_leg1
+  - harbor:fish/green_crab/left_leg2
+  - harbor:fish/green_crab/left_leg3
+  - harbor:fish/green_crab/left_pincer
+  - harbor:fish/green_crab/right_claw
+  - harbor:fish/green_crab/right_leg1
+  - harbor:fish/green_crab/right_leg2
+  - harbor:fish/green_crab/right_leg3
+  - harbor:fish/green_crab/right_pincer
   - harbor:fish/green_filefish
   - harbor:fish/green_filefish/body_1
   - harbor:fish/green_filefish/body_2
@@ -686,6 +1086,20 @@ models:
   - harbor:fish/green_filefish/head
   - harbor:fish/green_filefish/jaw
   - harbor:fish/green_filefish/tail
+  - harbor:fish/green_sea_turtle
+  - harbor:fish/green_sea_turtle/barnacles
+  - harbor:fish/green_sea_turtle/eye_barnacle
+  - harbor:fish/green_sea_turtle/hi_head
+  - harbor:fish/green_sea_turtle/jaw
+  - harbor:fish/green_sea_turtle/tlf_left_fin
+  - harbor:fish/green_sea_turtle/tlf_left_leg
+  - harbor:fish/green_sea_turtle/tlf_right_fin
+  - harbor:fish/green_sea_turtle/tlf_right_leg
+  - harbor:fish/green_sea_turtle/torso
+  - harbor:fish/green_seahorse
+  - harbor:fish/green_seahorse/hi_head
+  - harbor:fish/green_seahorse/tlf_tail
+  - harbor:fish/green_seahorse/torso
   - harbor:fish/green_thunder_blastfish
   - harbor:fish/green_thunder_blastfish/body_1
   - harbor:fish/green_thunder_blastfish/body_2
@@ -740,6 +1154,14 @@ models:
   - harbor:fish/gunpowder_pufferfish/head
   - harbor:fish/gunpowder_pufferfish/jaw
   - harbor:fish/gunpowder_pufferfish/tail
+  - harbor:fish/hammerhead_shark
+  - harbor:fish/hammerhead_shark/hi_head
+  - harbor:fish/hammerhead_shark/jaw
+  - harbor:fish/hammerhead_shark/tlf_body
+  - harbor:fish/hammerhead_shark/tlf_left_fin
+  - harbor:fish/hammerhead_shark/tlf_right_fin
+  - harbor:fish/hammerhead_shark/tlf_tail1
+  - harbor:fish/hammerhead_shark/tlf_tail2
   - harbor:fish/harbor_black_rockfish
   - harbor:fish/harbor_black_rockfish/body_1
   - harbor:fish/harbor_black_rockfish/body_2
@@ -770,6 +1192,14 @@ models:
   - harbor:fish/harbor_mackerel/head
   - harbor:fish/harbor_mackerel/jaw
   - harbor:fish/harbor_mackerel/tail
+  - harbor:fish/haunted_swordfish
+  - harbor:fish/haunted_swordfish/hi_head
+  - harbor:fish/haunted_swordfish/tlf_left_fin
+  - harbor:fish/haunted_swordfish/tlf_right_fin
+  - harbor:fish/haunted_swordfish/tlf_tail1
+  - harbor:fish/haunted_swordfish/tlf_tail2
+  - harbor:fish/haunted_swordfish/tlf_tail3
+  - harbor:fish/haunted_swordfish/torso
   - harbor:fish/helmet_fish
   - harbor:fish/helmet_fish/body_1
   - harbor:fish/helmet_fish/body_2
@@ -824,6 +1254,25 @@ models:
   - harbor:fish/icicle_eel/head
   - harbor:fish/icicle_eel/jaw
   - harbor:fish/icicle_eel/tail
+  - harbor:fish/ink_baby_squid
+  - harbor:fish/ink_baby_squid/cap
+  - harbor:fish/ink_baby_squid/face
+  - harbor:fish/ink_baby_squid/tlf_left_tentacle1
+  - harbor:fish/ink_baby_squid/tlf_left_tentacle2
+  - harbor:fish/ink_baby_squid/tlf_left_tentacle3
+  - harbor:fish/ink_baby_squid/tlf_left_tentacle4
+  - harbor:fish/ink_baby_squid/tlf_right_tentacle1
+  - harbor:fish/ink_baby_squid/tlf_right_tentacle2
+  - harbor:fish/ink_baby_squid/tlf_right_tentacle3
+  - harbor:fish/ink_baby_squid/tlf_right_tentacle4
+  - harbor:fish/ink_baby_squid/tlf_tentacle1
+  - harbor:fish/ink_baby_squid/tlf_tentacle2
+  - harbor:fish/ink_baby_squid/tlf_tentacle3
+  - harbor:fish/ink_baby_squid/tlf_tentacle4
+  - harbor:fish/ink_baby_squid/tlf_tentacle5
+  - harbor:fish/ink_baby_squid/tlf_tentacle6
+  - harbor:fish/ink_baby_squid/tlf_tentacle7
+  - harbor:fish/ink_baby_squid/tlf_tentacle8
   - harbor:fish/ink_cuttlefish
   - harbor:fish/ink_cuttlefish/arm_0
   - harbor:fish/ink_cuttlefish/arm_0_tip
@@ -865,6 +1314,10 @@ models:
   - harbor:fish/king_salmon/head
   - harbor:fish/king_salmon/jaw
   - harbor:fish/king_salmon/tail
+  - harbor:fish/kohaku_koi
+  - harbor:fish/kohaku_koi/bone
+  - harbor:fish/kohaku_koi/bone2
+  - harbor:fish/kohaku_koi/root
   - harbor:fish/lantern_angler
   - harbor:fish/lantern_angler/body_1
   - harbor:fish/lantern_angler/body_2
@@ -923,6 +1376,75 @@ models:
   - harbor:fish/lighthouse_cutlassfish/fin_pectoral_right
   - harbor:fish/lighthouse_cutlassfish/head
   - harbor:fish/lighthouse_cutlassfish/jaw
+  - harbor:fish/lime_fat_jellyfish
+  - harbor:fish/lime_fat_jellyfish/cap
+  - harbor:fish/lime_fat_jellyfish/meat
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/lime_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/lime_jellyfish
+  - harbor:fish/lime_jellyfish/cap
+  - harbor:fish/lime_jellyfish/meat
+  - harbor:fish/lime_jellyfish/tlf_tentacle1
+  - harbor:fish/lime_jellyfish/tlf_tentacle10
+  - harbor:fish/lime_jellyfish/tlf_tentacle11
+  - harbor:fish/lime_jellyfish/tlf_tentacle12
+  - harbor:fish/lime_jellyfish/tlf_tentacle13
+  - harbor:fish/lime_jellyfish/tlf_tentacle14
+  - harbor:fish/lime_jellyfish/tlf_tentacle15
+  - harbor:fish/lime_jellyfish/tlf_tentacle16
+  - harbor:fish/lime_jellyfish/tlf_tentacle17
+  - harbor:fish/lime_jellyfish/tlf_tentacle18
+  - harbor:fish/lime_jellyfish/tlf_tentacle19
+  - harbor:fish/lime_jellyfish/tlf_tentacle2
+  - harbor:fish/lime_jellyfish/tlf_tentacle20
+  - harbor:fish/lime_jellyfish/tlf_tentacle21
+  - harbor:fish/lime_jellyfish/tlf_tentacle22
+  - harbor:fish/lime_jellyfish/tlf_tentacle23
+  - harbor:fish/lime_jellyfish/tlf_tentacle24
+  - harbor:fish/lime_jellyfish/tlf_tentacle3
+  - harbor:fish/lime_jellyfish/tlf_tentacle4
+  - harbor:fish/lime_jellyfish/tlf_tentacle5
+  - harbor:fish/lime_jellyfish/tlf_tentacle6
+  - harbor:fish/lime_jellyfish/tlf_tentacle7
+  - harbor:fish/lime_jellyfish/tlf_tentacle8
+  - harbor:fish/lime_jellyfish/tlf_tentacle9
+  - harbor:fish/lime_long_jellyfish
+  - harbor:fish/lime_long_jellyfish/cap
+  - harbor:fish/lime_long_jellyfish/meat
+  - harbor:fish/lime_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/lime_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/lime_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/lime_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle1
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle10
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle12
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle13
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle14
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle15
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle16
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle17
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle18
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle19
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle20
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle21
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle22
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle23
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle24
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle25
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle26
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle27
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle28
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle3
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle4
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle6
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle7
+  - harbor:fish/lime_long_jellyfish/tlf_tentacle9
   - harbor:fish/lion_scorpionfish
   - harbor:fish/lion_scorpionfish/body_1
   - harbor:fish/lion_scorpionfish/body_2
@@ -933,6 +1455,16 @@ models:
   - harbor:fish/lion_scorpionfish/head
   - harbor:fish/lion_scorpionfish/jaw
   - harbor:fish/lion_scorpionfish/tail
+  - harbor:fish/loggerhead_turtle
+  - harbor:fish/loggerhead_turtle/barnacles
+  - harbor:fish/loggerhead_turtle/eye_barnacle
+  - harbor:fish/loggerhead_turtle/hi_head
+  - harbor:fish/loggerhead_turtle/jaw
+  - harbor:fish/loggerhead_turtle/tlf_left_fin
+  - harbor:fish/loggerhead_turtle/tlf_left_leg
+  - harbor:fish/loggerhead_turtle/tlf_right_fin
+  - harbor:fish/loggerhead_turtle/tlf_right_leg
+  - harbor:fish/loggerhead_turtle/torso
   - harbor:fish/magma_catfish
   - harbor:fish/magma_catfish/barbel
   - harbor:fish/magma_catfish/barbel_left
@@ -1085,6 +1617,87 @@ models:
   - harbor:fish/obsidian_angler/jaw
   - harbor:fish/obsidian_angler/lure
   - harbor:fish/obsidian_angler/tail
+  - harbor:fish/ogon_koi
+  - harbor:fish/ogon_koi/bone
+  - harbor:fish/ogon_koi/bone2
+  - harbor:fish/ogon_koi/root
+  - harbor:fish/orange_fat_jellyfish
+  - harbor:fish/orange_fat_jellyfish/cap
+  - harbor:fish/orange_fat_jellyfish/meat
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/orange_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/orange_jellyfish
+  - harbor:fish/orange_jellyfish/cap
+  - harbor:fish/orange_jellyfish/meat
+  - harbor:fish/orange_jellyfish/tlf_tentacle1
+  - harbor:fish/orange_jellyfish/tlf_tentacle10
+  - harbor:fish/orange_jellyfish/tlf_tentacle11
+  - harbor:fish/orange_jellyfish/tlf_tentacle12
+  - harbor:fish/orange_jellyfish/tlf_tentacle13
+  - harbor:fish/orange_jellyfish/tlf_tentacle14
+  - harbor:fish/orange_jellyfish/tlf_tentacle15
+  - harbor:fish/orange_jellyfish/tlf_tentacle16
+  - harbor:fish/orange_jellyfish/tlf_tentacle17
+  - harbor:fish/orange_jellyfish/tlf_tentacle18
+  - harbor:fish/orange_jellyfish/tlf_tentacle19
+  - harbor:fish/orange_jellyfish/tlf_tentacle2
+  - harbor:fish/orange_jellyfish/tlf_tentacle20
+  - harbor:fish/orange_jellyfish/tlf_tentacle21
+  - harbor:fish/orange_jellyfish/tlf_tentacle22
+  - harbor:fish/orange_jellyfish/tlf_tentacle23
+  - harbor:fish/orange_jellyfish/tlf_tentacle24
+  - harbor:fish/orange_jellyfish/tlf_tentacle3
+  - harbor:fish/orange_jellyfish/tlf_tentacle4
+  - harbor:fish/orange_jellyfish/tlf_tentacle5
+  - harbor:fish/orange_jellyfish/tlf_tentacle6
+  - harbor:fish/orange_jellyfish/tlf_tentacle7
+  - harbor:fish/orange_jellyfish/tlf_tentacle8
+  - harbor:fish/orange_jellyfish/tlf_tentacle9
+  - harbor:fish/orange_koi
+  - harbor:fish/orange_koi/bone
+  - harbor:fish/orange_koi/bone2
+  - harbor:fish/orange_koi/root
+  - harbor:fish/orange_long_jellyfish
+  - harbor:fish/orange_long_jellyfish/cap
+  - harbor:fish/orange_long_jellyfish/meat
+  - harbor:fish/orange_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/orange_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/orange_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/orange_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle1
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle10
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle12
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle13
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle14
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle15
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle16
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle17
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle18
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle19
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle20
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle21
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle22
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle23
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle24
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle25
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle26
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle27
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle28
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle3
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle4
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle6
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle7
+  - harbor:fish/orange_long_jellyfish/tlf_tentacle9
+  - harbor:fish/orange_seahorse
+  - harbor:fish/orange_seahorse/hi_head
+  - harbor:fish/orange_seahorse/tlf_tail
+  - harbor:fish/orange_seahorse/torso
   - harbor:fish/parrot_scarus
   - harbor:fish/parrot_scarus/body_1
   - harbor:fish/parrot_scarus/body_2
@@ -1105,6 +1718,79 @@ models:
   - harbor:fish/pearl_eye_fish/head
   - harbor:fish/pearl_eye_fish/jaw
   - harbor:fish/pearl_eye_fish/tail
+  - harbor:fish/pink_fat_jellyfish
+  - harbor:fish/pink_fat_jellyfish/cap
+  - harbor:fish/pink_fat_jellyfish/meat
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/pink_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/pink_jellyfish
+  - harbor:fish/pink_jellyfish/cap
+  - harbor:fish/pink_jellyfish/meat
+  - harbor:fish/pink_jellyfish/tlf_tentacle1
+  - harbor:fish/pink_jellyfish/tlf_tentacle10
+  - harbor:fish/pink_jellyfish/tlf_tentacle11
+  - harbor:fish/pink_jellyfish/tlf_tentacle12
+  - harbor:fish/pink_jellyfish/tlf_tentacle13
+  - harbor:fish/pink_jellyfish/tlf_tentacle14
+  - harbor:fish/pink_jellyfish/tlf_tentacle15
+  - harbor:fish/pink_jellyfish/tlf_tentacle16
+  - harbor:fish/pink_jellyfish/tlf_tentacle17
+  - harbor:fish/pink_jellyfish/tlf_tentacle18
+  - harbor:fish/pink_jellyfish/tlf_tentacle19
+  - harbor:fish/pink_jellyfish/tlf_tentacle2
+  - harbor:fish/pink_jellyfish/tlf_tentacle20
+  - harbor:fish/pink_jellyfish/tlf_tentacle21
+  - harbor:fish/pink_jellyfish/tlf_tentacle22
+  - harbor:fish/pink_jellyfish/tlf_tentacle23
+  - harbor:fish/pink_jellyfish/tlf_tentacle24
+  - harbor:fish/pink_jellyfish/tlf_tentacle3
+  - harbor:fish/pink_jellyfish/tlf_tentacle4
+  - harbor:fish/pink_jellyfish/tlf_tentacle5
+  - harbor:fish/pink_jellyfish/tlf_tentacle6
+  - harbor:fish/pink_jellyfish/tlf_tentacle7
+  - harbor:fish/pink_jellyfish/tlf_tentacle8
+  - harbor:fish/pink_jellyfish/tlf_tentacle9
+  - harbor:fish/pink_long_jellyfish
+  - harbor:fish/pink_long_jellyfish/cap
+  - harbor:fish/pink_long_jellyfish/meat
+  - harbor:fish/pink_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/pink_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/pink_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/pink_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle1
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle10
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle12
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle13
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle14
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle15
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle16
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle17
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle18
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle19
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle20
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle21
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle22
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle23
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle24
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle25
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle26
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle27
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle28
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle3
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle4
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle6
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle7
+  - harbor:fish/pink_long_jellyfish/tlf_tentacle9
+  - harbor:fish/pink_seahorse
+  - harbor:fish/pink_seahorse/hi_head
+  - harbor:fish/pink_seahorse/tlf_tail
+  - harbor:fish/pink_seahorse/torso
   - harbor:fish/purple_coral_octopus
   - harbor:fish/purple_coral_octopus/arm_0
   - harbor:fish/purple_coral_octopus/arm_0_tip
@@ -1126,6 +1812,84 @@ models:
   - harbor:fish/purple_coral_octopus/fin_side_right
   - harbor:fish/purple_coral_octopus/head
   - harbor:fish/purple_coral_octopus/mantle
+  - harbor:fish/purple_fat_jellyfish
+  - harbor:fish/purple_fat_jellyfish/cap
+  - harbor:fish/purple_fat_jellyfish/meat
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/purple_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/purple_isopod
+  - harbor:fish/purple_isopod/hi_head
+  - harbor:fish/purple_isopod/left_legs1
+  - harbor:fish/purple_isopod/left_legs2
+  - harbor:fish/purple_isopod/right_legs1
+  - harbor:fish/purple_isopod/right_legs2
+  - harbor:fish/purple_isopod/tlf_left_antenna
+  - harbor:fish/purple_isopod/tlf_right_antenna
+  - harbor:fish/purple_isopod/torso
+  - harbor:fish/purple_jellyfish
+  - harbor:fish/purple_jellyfish/cap
+  - harbor:fish/purple_jellyfish/meat
+  - harbor:fish/purple_jellyfish/tlf_tentacle1
+  - harbor:fish/purple_jellyfish/tlf_tentacle10
+  - harbor:fish/purple_jellyfish/tlf_tentacle11
+  - harbor:fish/purple_jellyfish/tlf_tentacle12
+  - harbor:fish/purple_jellyfish/tlf_tentacle13
+  - harbor:fish/purple_jellyfish/tlf_tentacle14
+  - harbor:fish/purple_jellyfish/tlf_tentacle15
+  - harbor:fish/purple_jellyfish/tlf_tentacle16
+  - harbor:fish/purple_jellyfish/tlf_tentacle17
+  - harbor:fish/purple_jellyfish/tlf_tentacle18
+  - harbor:fish/purple_jellyfish/tlf_tentacle19
+  - harbor:fish/purple_jellyfish/tlf_tentacle2
+  - harbor:fish/purple_jellyfish/tlf_tentacle20
+  - harbor:fish/purple_jellyfish/tlf_tentacle21
+  - harbor:fish/purple_jellyfish/tlf_tentacle22
+  - harbor:fish/purple_jellyfish/tlf_tentacle23
+  - harbor:fish/purple_jellyfish/tlf_tentacle24
+  - harbor:fish/purple_jellyfish/tlf_tentacle3
+  - harbor:fish/purple_jellyfish/tlf_tentacle4
+  - harbor:fish/purple_jellyfish/tlf_tentacle5
+  - harbor:fish/purple_jellyfish/tlf_tentacle6
+  - harbor:fish/purple_jellyfish/tlf_tentacle7
+  - harbor:fish/purple_jellyfish/tlf_tentacle8
+  - harbor:fish/purple_jellyfish/tlf_tentacle9
+  - harbor:fish/purple_long_jellyfish
+  - harbor:fish/purple_long_jellyfish/cap
+  - harbor:fish/purple_long_jellyfish/meat
+  - harbor:fish/purple_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/purple_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/purple_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/purple_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle1
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle10
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle12
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle13
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle14
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle15
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle16
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle17
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle18
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle19
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle20
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle21
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle22
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle23
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle24
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle25
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle26
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle27
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle28
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle3
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle4
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle6
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle7
+  - harbor:fish/purple_long_jellyfish/tlf_tentacle9
   - harbor:fish/purpur_jellyfish
   - harbor:fish/purpur_jellyfish/arm_0
   - harbor:fish/purpur_jellyfish/arm_0_tip
@@ -1174,6 +1938,109 @@ models:
   - harbor:fish/rainbow_wrasse/head
   - harbor:fish/rainbow_wrasse/jaw
   - harbor:fish/rainbow_wrasse/tail
+  - harbor:fish/red_crab
+  - harbor:fish/red_crab/hi_head
+  - harbor:fish/red_crab/jaw
+  - harbor:fish/red_crab/left_claw
+  - harbor:fish/red_crab/left_leg1
+  - harbor:fish/red_crab/left_leg2
+  - harbor:fish/red_crab/left_leg3
+  - harbor:fish/red_crab/left_pincer
+  - harbor:fish/red_crab/right_claw
+  - harbor:fish/red_crab/right_leg1
+  - harbor:fish/red_crab/right_leg2
+  - harbor:fish/red_crab/right_leg3
+  - harbor:fish/red_crab/right_pincer
+  - harbor:fish/red_fat_jellyfish
+  - harbor:fish/red_fat_jellyfish/cap
+  - harbor:fish/red_fat_jellyfish/meat
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/red_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/red_isopod
+  - harbor:fish/red_isopod/hi_head
+  - harbor:fish/red_isopod/left_legs1
+  - harbor:fish/red_isopod/left_legs2
+  - harbor:fish/red_isopod/right_legs1
+  - harbor:fish/red_isopod/right_legs2
+  - harbor:fish/red_isopod/tlf_left_antenna
+  - harbor:fish/red_isopod/tlf_right_antenna
+  - harbor:fish/red_isopod/torso
+  - harbor:fish/red_jellyfish
+  - harbor:fish/red_jellyfish/cap
+  - harbor:fish/red_jellyfish/meat
+  - harbor:fish/red_jellyfish/tlf_tentacle1
+  - harbor:fish/red_jellyfish/tlf_tentacle10
+  - harbor:fish/red_jellyfish/tlf_tentacle11
+  - harbor:fish/red_jellyfish/tlf_tentacle12
+  - harbor:fish/red_jellyfish/tlf_tentacle13
+  - harbor:fish/red_jellyfish/tlf_tentacle14
+  - harbor:fish/red_jellyfish/tlf_tentacle15
+  - harbor:fish/red_jellyfish/tlf_tentacle16
+  - harbor:fish/red_jellyfish/tlf_tentacle17
+  - harbor:fish/red_jellyfish/tlf_tentacle18
+  - harbor:fish/red_jellyfish/tlf_tentacle19
+  - harbor:fish/red_jellyfish/tlf_tentacle2
+  - harbor:fish/red_jellyfish/tlf_tentacle20
+  - harbor:fish/red_jellyfish/tlf_tentacle21
+  - harbor:fish/red_jellyfish/tlf_tentacle22
+  - harbor:fish/red_jellyfish/tlf_tentacle23
+  - harbor:fish/red_jellyfish/tlf_tentacle24
+  - harbor:fish/red_jellyfish/tlf_tentacle3
+  - harbor:fish/red_jellyfish/tlf_tentacle4
+  - harbor:fish/red_jellyfish/tlf_tentacle5
+  - harbor:fish/red_jellyfish/tlf_tentacle6
+  - harbor:fish/red_jellyfish/tlf_tentacle7
+  - harbor:fish/red_jellyfish/tlf_tentacle8
+  - harbor:fish/red_jellyfish/tlf_tentacle9
+  - harbor:fish/red_long_jellyfish
+  - harbor:fish/red_long_jellyfish/cap
+  - harbor:fish/red_long_jellyfish/meat
+  - harbor:fish/red_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/red_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/red_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/red_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/red_long_jellyfish/tlf_tentacle1
+  - harbor:fish/red_long_jellyfish/tlf_tentacle10
+  - harbor:fish/red_long_jellyfish/tlf_tentacle12
+  - harbor:fish/red_long_jellyfish/tlf_tentacle13
+  - harbor:fish/red_long_jellyfish/tlf_tentacle14
+  - harbor:fish/red_long_jellyfish/tlf_tentacle15
+  - harbor:fish/red_long_jellyfish/tlf_tentacle16
+  - harbor:fish/red_long_jellyfish/tlf_tentacle17
+  - harbor:fish/red_long_jellyfish/tlf_tentacle18
+  - harbor:fish/red_long_jellyfish/tlf_tentacle19
+  - harbor:fish/red_long_jellyfish/tlf_tentacle20
+  - harbor:fish/red_long_jellyfish/tlf_tentacle21
+  - harbor:fish/red_long_jellyfish/tlf_tentacle22
+  - harbor:fish/red_long_jellyfish/tlf_tentacle23
+  - harbor:fish/red_long_jellyfish/tlf_tentacle24
+  - harbor:fish/red_long_jellyfish/tlf_tentacle25
+  - harbor:fish/red_long_jellyfish/tlf_tentacle26
+  - harbor:fish/red_long_jellyfish/tlf_tentacle27
+  - harbor:fish/red_long_jellyfish/tlf_tentacle28
+  - harbor:fish/red_long_jellyfish/tlf_tentacle3
+  - harbor:fish/red_long_jellyfish/tlf_tentacle4
+  - harbor:fish/red_long_jellyfish/tlf_tentacle6
+  - harbor:fish/red_long_jellyfish/tlf_tentacle7
+  - harbor:fish/red_long_jellyfish/tlf_tentacle9
+  - harbor:fish/red_seahorse
+  - harbor:fish/red_seahorse/hi_head
+  - harbor:fish/red_seahorse/tlf_tail
+  - harbor:fish/red_seahorse/torso
+  - harbor:fish/red_shrimp
+  - harbor:fish/red_shrimp/back_legs
+  - harbor:fish/red_shrimp/front_legs
+  - harbor:fish/red_shrimp/tlf_left_antenna
+  - harbor:fish/red_shrimp/tlf_right_antenna
+  - harbor:fish/red_shrimp/tlf_tail1
+  - harbor:fish/red_shrimp/tlf_tail2
+  - harbor:fish/red_shrimp/torso
   - harbor:fish/redeye_lenok
   - harbor:fish/redeye_lenok/body_1
   - harbor:fish/redeye_lenok/body_2
@@ -1226,6 +2093,14 @@ models:
   - harbor:fish/river_carp/head
   - harbor:fish/river_carp/jaw
   - harbor:fish/river_carp/tail
+  - harbor:fish/river_stingray
+  - harbor:fish/river_stingray/tlf_left_fin
+  - harbor:fish/river_stingray/tlf_left_flap
+  - harbor:fish/river_stingray/tlf_right_fin
+  - harbor:fish/river_stingray/tlf_right_flap
+  - harbor:fish/river_stingray/tlf_tail1
+  - harbor:fish/river_stingray/tlf_tail2
+  - harbor:fish/river_stingray/torso
   - harbor:fish/rock_mandarin_perch
   - harbor:fish/rock_mandarin_perch/body_1
   - harbor:fish/rock_mandarin_perch/body_2
@@ -1266,6 +2141,16 @@ models:
   - harbor:fish/ruin_guardian_fish/head
   - harbor:fish/ruin_guardian_fish/jaw
   - harbor:fish/ruin_guardian_fish/tail
+  - harbor:fish/sailfish
+  - harbor:fish/sailfish/hi_head
+  - harbor:fish/sailfish/tlf_left_bottom_fin
+  - harbor:fish/sailfish/tlf_left_fin
+  - harbor:fish/sailfish/tlf_right_bottom_fin
+  - harbor:fish/sailfish/tlf_right_fin
+  - harbor:fish/sailfish/tlf_tail1
+  - harbor:fish/sailfish/tlf_tail2
+  - harbor:fish/sailfish/tlf_tail3
+  - harbor:fish/sailfish/torso
   - harbor:fish/sand_flounder
   - harbor:fish/sand_flounder/body_1
   - harbor:fish/sand_flounder/body_2
@@ -1416,6 +2301,10 @@ models:
   - harbor:fish/striped_wrasse/head
   - harbor:fish/striped_wrasse/jaw
   - harbor:fish/striped_wrasse/tail
+  - harbor:fish/sumi_koi
+  - harbor:fish/sumi_koi/bone
+  - harbor:fish/sumi_koi/bone2
+  - harbor:fish/sumi_koi/root
   - harbor:fish/sunken_crown_seabream
   - harbor:fish/sunken_crown_seabream/body_1
   - harbor:fish/sunken_crown_seabream/body_2
@@ -1426,6 +2315,14 @@ models:
   - harbor:fish/sunken_crown_seabream/head
   - harbor:fish/sunken_crown_seabream/jaw
   - harbor:fish/sunken_crown_seabream/tail
+  - harbor:fish/sunken_swordfish
+  - harbor:fish/sunken_swordfish/hi_head
+  - harbor:fish/sunken_swordfish/tlf_left_fin
+  - harbor:fish/sunken_swordfish/tlf_right_fin
+  - harbor:fish/sunken_swordfish/tlf_tail1
+  - harbor:fish/sunken_swordfish/tlf_tail2
+  - harbor:fish/sunken_swordfish/tlf_tail3
+  - harbor:fish/sunken_swordfish/torso
   - harbor:fish/swamp_eel
   - harbor:fish/swamp_eel/body_1
   - harbor:fish/swamp_eel/body_2
@@ -1440,6 +2337,16 @@ models:
   - harbor:fish/swamp_eel/head
   - harbor:fish/swamp_eel/jaw
   - harbor:fish/swamp_eel/tail
+  - harbor:fish/swamp_electric_eel
+  - harbor:fish/swamp_electric_eel/hi_head
+  - harbor:fish/swamp_electric_eel/jaw
+  - harbor:fish/swamp_electric_eel/tlf_body
+  - harbor:fish/swamp_electric_eel/tlf_left_fin
+  - harbor:fish/swamp_electric_eel/tlf_right_fin
+  - harbor:fish/swamp_electric_eel/tlf_tail1
+  - harbor:fish/swamp_electric_eel/tlf_tail2
+  - harbor:fish/swamp_electric_eel/tlf_tail3
+  - harbor:fish/swamp_electric_eel/tlf_tail4
   - harbor:fish/swamp_loach
   - harbor:fish/swamp_loach/barbel
   - harbor:fish/swamp_loach/barbel_left
@@ -1468,6 +2375,16 @@ models:
   - harbor:fish/swamp_lord_catfish/head
   - harbor:fish/swamp_lord_catfish/jaw
   - harbor:fish/swamp_lord_catfish/tail
+  - harbor:fish/swordfish
+  - harbor:fish/swordfish/hi_head
+  - harbor:fish/swordfish/tlf_left_bottom_fin
+  - harbor:fish/swordfish/tlf_left_fin
+  - harbor:fish/swordfish/tlf_right_bottom_fin
+  - harbor:fish/swordfish/tlf_right_fin
+  - harbor:fish/swordfish/tlf_tail1
+  - harbor:fish/swordfish/tlf_tail2
+  - harbor:fish/swordfish/tlf_tail3
+  - harbor:fish/swordfish/torso
   - harbor:fish/trench_eel
   - harbor:fish/trench_eel/body_1
   - harbor:fish/trench_eel/body_2
@@ -1527,6 +2444,81 @@ models:
   - harbor:fish/tropical_trevally/head
   - harbor:fish/tropical_trevally/jaw
   - harbor:fish/tropical_trevally/tail
+  - harbor:fish/tug_jellyfish
+  - harbor:fish/tug_jellyfish/cap
+  - harbor:fish/tug_jellyfish/tlf_tentacle1
+  - harbor:fish/tug_jellyfish/tlf_tentacle2
+  - harbor:fish/tug_jellyfish/tlf_tentacle3
+  - harbor:fish/tug_jellyfish/tlf_tentacle4
+  - harbor:fish/turquoise_fat_jellyfish
+  - harbor:fish/turquoise_fat_jellyfish/cap
+  - harbor:fish/turquoise_fat_jellyfish/meat
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/turquoise_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/turquoise_jellyfish
+  - harbor:fish/turquoise_jellyfish/cap
+  - harbor:fish/turquoise_jellyfish/meat
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle1
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle10
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle11
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle12
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle13
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle14
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle15
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle16
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle17
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle18
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle19
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle2
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle20
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle21
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle22
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle23
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle24
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle3
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle4
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle5
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle6
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle7
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle8
+  - harbor:fish/turquoise_jellyfish/tlf_tentacle9
+  - harbor:fish/turquoise_long_jellyfish
+  - harbor:fish/turquoise_long_jellyfish/cap
+  - harbor:fish/turquoise_long_jellyfish/meat
+  - harbor:fish/turquoise_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/turquoise_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/turquoise_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/turquoise_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle1
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle10
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle12
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle13
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle14
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle15
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle16
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle17
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle18
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle19
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle20
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle21
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle22
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle23
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle24
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle25
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle26
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle27
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle28
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle3
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle4
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle6
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle7
+  - harbor:fish/turquoise_long_jellyfish/tlf_tentacle9
   - harbor:fish/upstream_chub
   - harbor:fish/upstream_chub/body_1
   - harbor:fish/upstream_chub/body_2
@@ -1567,6 +2559,16 @@ models:
   - harbor:fish/vent_fish/head
   - harbor:fish/vent_fish/jaw
   - harbor:fish/vent_fish/tail
+  - harbor:fish/void_electric_eel
+  - harbor:fish/void_electric_eel/hi_head
+  - harbor:fish/void_electric_eel/jaw
+  - harbor:fish/void_electric_eel/tlf_body
+  - harbor:fish/void_electric_eel/tlf_left_fin
+  - harbor:fish/void_electric_eel/tlf_right_fin
+  - harbor:fish/void_electric_eel/tlf_tail1
+  - harbor:fish/void_electric_eel/tlf_tail2
+  - harbor:fish/void_electric_eel/tlf_tail3
+  - harbor:fish/void_electric_eel/tlf_tail4
   - harbor:fish/void_killifish
   - harbor:fish/void_killifish/body_1
   - harbor:fish/void_killifish/body_2
@@ -1587,6 +2589,10 @@ models:
   - harbor:fish/void_nebula_fish/head
   - harbor:fish/void_nebula_fish/jaw
   - harbor:fish/void_nebula_fish/tail
+  - harbor:fish/void_seahorse
+  - harbor:fish/void_seahorse/hi_head
+  - harbor:fish/void_seahorse/tlf_tail
+  - harbor:fish/void_seahorse/torso
   - harbor:fish/warped_trout
   - harbor:fish/warped_trout/body_1
   - harbor:fish/warped_trout/body_2
@@ -1631,30 +2637,422 @@ models:
   - harbor:fish/yellow_butterflyfish/head
   - harbor:fish/yellow_butterflyfish/jaw
   - harbor:fish/yellow_butterflyfish/tail
+  - harbor:fish/yellow_crab
+  - harbor:fish/yellow_crab/hi_head
+  - harbor:fish/yellow_crab/jaw
+  - harbor:fish/yellow_crab/left_claw
+  - harbor:fish/yellow_crab/left_leg1
+  - harbor:fish/yellow_crab/left_leg2
+  - harbor:fish/yellow_crab/left_leg3
+  - harbor:fish/yellow_crab/left_pincer
+  - harbor:fish/yellow_crab/right_claw
+  - harbor:fish/yellow_crab/right_leg1
+  - harbor:fish/yellow_crab/right_leg2
+  - harbor:fish/yellow_crab/right_leg3
+  - harbor:fish/yellow_crab/right_pincer
+  - harbor:fish/yellow_fat_jellyfish
+  - harbor:fish/yellow_fat_jellyfish/cap
+  - harbor:fish/yellow_fat_jellyfish/meat
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle1
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle2
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle3
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle4
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle5
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle6
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle7
+  - harbor:fish/yellow_fat_jellyfish/tlf_tentacle8
+  - harbor:fish/yellow_jellyfish
+  - harbor:fish/yellow_jellyfish/cap
+  - harbor:fish/yellow_jellyfish/meat
+  - harbor:fish/yellow_jellyfish/tlf_tentacle1
+  - harbor:fish/yellow_jellyfish/tlf_tentacle10
+  - harbor:fish/yellow_jellyfish/tlf_tentacle11
+  - harbor:fish/yellow_jellyfish/tlf_tentacle12
+  - harbor:fish/yellow_jellyfish/tlf_tentacle13
+  - harbor:fish/yellow_jellyfish/tlf_tentacle14
+  - harbor:fish/yellow_jellyfish/tlf_tentacle15
+  - harbor:fish/yellow_jellyfish/tlf_tentacle16
+  - harbor:fish/yellow_jellyfish/tlf_tentacle17
+  - harbor:fish/yellow_jellyfish/tlf_tentacle18
+  - harbor:fish/yellow_jellyfish/tlf_tentacle19
+  - harbor:fish/yellow_jellyfish/tlf_tentacle2
+  - harbor:fish/yellow_jellyfish/tlf_tentacle20
+  - harbor:fish/yellow_jellyfish/tlf_tentacle21
+  - harbor:fish/yellow_jellyfish/tlf_tentacle22
+  - harbor:fish/yellow_jellyfish/tlf_tentacle23
+  - harbor:fish/yellow_jellyfish/tlf_tentacle24
+  - harbor:fish/yellow_jellyfish/tlf_tentacle3
+  - harbor:fish/yellow_jellyfish/tlf_tentacle4
+  - harbor:fish/yellow_jellyfish/tlf_tentacle5
+  - harbor:fish/yellow_jellyfish/tlf_tentacle6
+  - harbor:fish/yellow_jellyfish/tlf_tentacle7
+  - harbor:fish/yellow_jellyfish/tlf_tentacle8
+  - harbor:fish/yellow_jellyfish/tlf_tentacle9
+  - harbor:fish/yellow_long_jellyfish
+  - harbor:fish/yellow_long_jellyfish/cap
+  - harbor:fish/yellow_long_jellyfish/meat
+  - harbor:fish/yellow_long_jellyfish/tlf_main_tentacle1
+  - harbor:fish/yellow_long_jellyfish/tlf_main_tentacle2
+  - harbor:fish/yellow_long_jellyfish/tlf_main_tentacle3
+  - harbor:fish/yellow_long_jellyfish/tlf_main_tentacle4
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle1
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle10
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle12
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle13
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle14
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle15
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle16
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle17
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle18
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle19
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle20
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle21
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle22
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle23
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle24
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle25
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle26
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle27
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle28
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle3
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle4
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle6
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle7
+  - harbor:fish/yellow_long_jellyfish/tlf_tentacle9
+  - harbor:fish/yellow_seahorse
+  - harbor:fish/yellow_seahorse/hi_head
+  - harbor:fish/yellow_seahorse/tlf_tail
+  - harbor:fish/yellow_seahorse/torso
+  - harbor:food/abalone_broth
+  - harbor:food/abyss_pot
+  - harbor:food/anchovy_broth
+  - harbor:food/basalt_steak
+  - harbor:food/bay_roll
+  - harbor:food/bay_slices
+  - harbor:food/berry_chill
+  - harbor:food/bori_feast
+  - harbor:food/cinder_crisp
+  - harbor:food/clam_soup
+  - harbor:food/cod_fillet
+  - harbor:food/coral_kebab
+  - harbor:food/crab_pot
+  - harbor:food/dawn_grill
+  - harbor:food/dock_skewer
+  - harbor:food/eel_tea
+  - harbor:food/fjord_braise
+  - harbor:food/fjord_soup
+  - harbor:food/fried_shrimp
+  - harbor:food/grilled_fish
+  - harbor:food/harbor_jerky
+  - harbor:food/herb_octopus
+  - harbor:food/ink_fritter
+  - harbor:food/island_sashimi
+  - harbor:food/lucky_tea
+  - harbor:food/reef_octopus
+  - harbor:food/river_mushroom
+  - harbor:food/river_soup
+  - harbor:food/sable_grill
+  - harbor:food/salmon_pot
+  - harbor:food/salt_mackerel
+  - harbor:food/sashimi_platter
+  - harbor:food/smelt_fry
+  - harbor:food/smoked_herring
+  - harbor:food/smoked_salmon
+  - harbor:food/snapper_slices
+  - harbor:food/spicy_stew
+  - harbor:food/star_slice
+  - harbor:food/stuffed_fish_potato
+  - harbor:food/sweet_crisp
+  - harbor:food/tidal_salad
+  - harbor:food/trench_hotpot
+  - harbor:food/trout_roast
+  - harbor:food/urchin_salad
+  - harbor:food/void_stock
+  - harbor:forge/anvil
+  - harbor:forge/dust
+  - harbor:forge/essence
+  - harbor:forge/hammer
+  - harbor:forge/high
+  - harbor:forge/ore_0
+  - harbor:forge/ore_1
+  - harbor:forge/ore_10
+  - harbor:forge/ore_11
+  - harbor:forge/ore_12
+  - harbor:forge/ore_13
+  - harbor:forge/ore_14
+  - harbor:forge/ore_15
+  - harbor:forge/ore_2
+  - harbor:forge/ore_3
+  - harbor:forge/ore_4
+  - harbor:forge/ore_5
+  - harbor:forge/ore_6
+  - harbor:forge/ore_7
+  - harbor:forge/ore_8
+  - harbor:forge/ore_9
+  - harbor:forge/practice
+  - harbor:forge/shard
+  - harbor:forge/stone
+  - harbor:forge/workshop
+  - harbor:forge/workshop_flash
+  - harbor:forge/workshop_win
+  - harbor:gear/cold_coat
+  - harbor:gear/diving_helmet
+  - harbor:gear/heat_boots
+  - harbor:islet/coral
+  - harbor:islet/key
+  - harbor:islet/relic
+  - harbor:islet/shell
+  - harbor:islet/tablet
+  - harbor:material/abalone
+  - harbor:material/berry
+  - harbor:material/boss_scale
+  - harbor:material/cabbage
+  - harbor:material/clam
+  - harbor:material/coral_fragment
+  - harbor:material/deep_crystal
+  - harbor:material/glow_ink_sac
+  - harbor:material/herb
+  - harbor:material/octopus
+  - harbor:material/onion
+  - harbor:material/rpg_red_crab
+  - harbor:material/seaweed
+  - harbor:material/tomato
+  - harbor:material/urchin
+  - harbor:rig/boat/pirate_sail/mast
+  - harbor:rig/boat/pirate_sail/sail
+  - harbor:rig/pet/otter/arm
+  - harbor:rig/pet/otter/body
+  - harbor:rig/pet/otter/head
+  - harbor:rig/pet/otter/leg
+  - harbor:rig/pet/otter/tail
+  - harbor:rig/pet/seagull/body
+  - harbor:rig/pet/seagull/wing
   - harbor:rig/ship/harbor_trawler/flag
   - harbor:rig/ship/harbor_trawler/hull
   - harbor:rig/ship/harbor_trawler/mast
   - harbor:rig/ship/harbor_trawler/sail
   - harbor:rig/ship/icebreaker/flag
   - harbor:rig/ship/icebreaker/hull
+  - harbor:rig/ship/icebreaker/lamp0
+  - harbor:rig/ship/icebreaker/lamp1
   - harbor:rig/ship/icebreaker/mast
   - harbor:rig/ship/ocean_explorer/flag
   - harbor:rig/ship/ocean_explorer/hull
-  - harbor:rig/ship/ocean_explorer/mast
-  - harbor:rig/ship/ocean_explorer/sail
-  - harbor:rig/ship/icebreaker/lamp0
-  - harbor:rig/ship/icebreaker/lamp1
   - harbor:rig/ship/ocean_explorer/lamp0
   - harbor:rig/ship/ocean_explorer/lamp1
   - harbor:rig/ship/ocean_explorer/left
+  - harbor:rig/ship/ocean_explorer/mast
   - harbor:rig/ship/ocean_explorer/right
+  - harbor:rig/ship/ocean_explorer/sail
+  - harbor:rig/ship/rowboat/flag
+  - harbor:rig/ship/rowboat/hull
   - harbor:rig/ship/starlight/flag
   - harbor:rig/ship/starlight/hull
   - harbor:rig/ship/starlight/lamp0
   - harbor:rig/ship/starlight/lamp1
   - harbor:rig/ship/starlight/lamp2
-  - harbor:rig/ship/rowboat/flag
-  - harbor:rig/ship/rowboat/hull
+  - harbor:rod/apprentice_bamboo
+  - harbor:rod/coral_carbon
+  - harbor:rod/deep_pressure
+  - harbor:rod/harbor_standard
+  - harbor:rod/heatproof
+  - harbor:rod/relic_ash_trench
+  - harbor:rod/relic_coral_isles
+  - harbor:rod/relic_frost_fjord
+  - harbor:rod/relic_harbor
+  - harbor:rod/relic_lava_lake
+  - harbor:rod/relic_swamp
+  - harbor:rod/relic_void_sea
+  - harbor:rod/void
+  - harbor:tool/bugnet
+  - harbor:tool/bugnet_abyss
+  - harbor:tool/bugnet_coral
+  - harbor:tool/bugnet_tide
+  - harbor:tool/nav_compass
+  - harbor:tool/rake
+  - harbor:tool/return_conch
+  - harbor:tool/sea_chart
+  - harbor:tool/telescope
+  - harbor:tool/treasure_map
+  - harbor:trap/coral
+  - harbor:trap/deep
+  - harbor:trap/iron
+  - harbor:trap/wood
+  - harbor:ui/arrow_left
+  - harbor:ui/arrow_right
+  - harbor:ui/band
+  - harbor:ui/blank
+  - harbor:ui/chip_black
+  - harbor:ui/chip_cyan
+  - harbor:ui/chip_gray
+  - harbor:ui/chip_green
+  - harbor:ui/chip_light_blue
+  - harbor:ui/chip_light_gray
+  - harbor:ui/chip_lime
+  - harbor:ui/chip_magenta
+  - harbor:ui/chip_orange
+  - harbor:ui/chip_red
+  - harbor:ui/chip_white
+  - harbor:ui/chip_yellow
+  - harbor:ui/inventory_label
+  - harbor:ui/pearl_dim
+  - harbor:ui/pearl_lit
+  - harbor:ui/pearl_next
+  - harbor:ui/piano_light
+  - harbor:ui/rank_head
+  - harbor:ui/reef_book
+  - harbor:ui/reef_chest
+  - harbor:ui/reef_filter
+  - harbor:ui/reef_log
+  - harbor:ui/reef_shell
+  - harbor:ui/resident_head
+  - harbor:ui/storage_panel
+  - harbor:ui/toggle_off
+  - harbor:ui/toggle_on
+  - harbor:ui/undiscovered
+  - harbor:ui/wardrobe_compass
+  - harbor:ui/wardrobe_compass_on
+  - harbor:ui/wardrobe_deep
+  - harbor:ui/wardrobe_deep_on
+  - harbor:ui/wardrobe_laurel
+  - harbor:ui/wardrobe_laurel_on
+  - harbor:ui/wardrobe_tide
+  - harbor:ui/wardrobe_tide_on
+  - mahjong:none
+  - minecraft:acacia_boat
+  - minecraft:acacia_chest_boat
+  - minecraft:amethyst_cluster
+  - minecraft:axolotl_bucket
+  - minecraft:bamboo_chest_raft
+  - minecraft:bamboo_raft
+  - minecraft:birch_boat
+  - minecraft:birch_chest_boat
+  - minecraft:brewing_stand
+  - minecraft:bush
+  - minecraft:cherry_boat
+  - minecraft:cherry_chest_boat
+  - minecraft:chest_minecart
+  - minecraft:chorus_flower
+  - minecraft:clock
+  - minecraft:command_block_minecart
+  - minecraft:comparator
+  - minecraft:copper_bars
+  - minecraft:copper_lantern
+  - minecraft:dark_oak_boat
+  - minecraft:dark_oak_chest_boat
+  - minecraft:enchanted_book
+  - minecraft:exposed_copper_bars
+  - minecraft:exposed_copper_lantern
+  - minecraft:furnace_minecart
+  - minecraft:hopper_minecart
+  - minecraft:infested_chiseled_stone_bricks
+  - minecraft:infested_cobblestone
+  - minecraft:infested_cracked_stone_bricks
+  - minecraft:infested_deepslate
+  - minecraft:infested_mossy_stone_bricks
+  - minecraft:infested_stone
+  - minecraft:infested_stone_bricks
+  - minecraft:iron_bars
+  - minecraft:jungle_boat
+  - minecraft:jungle_chest_boat
+  - minecraft:lantern
+  - minecraft:large_amethyst_bud
+  - minecraft:leather_horse_armor
+  - minecraft:mangrove_boat
+  - minecraft:mangrove_chest_boat
+  - minecraft:medium_amethyst_bud
+  - minecraft:minecart
+  - minecraft:oak_boat
+  - minecraft:oak_chest_boat
+  - minecraft:oxidized_copper_bars
+  - minecraft:oxidized_copper_lantern
+  - minecraft:pale_oak_boat
+  - minecraft:pale_oak_chest_boat
+  - minecraft:pointed_dripstone
+  - minecraft:poplar_boat
+  - minecraft:poplar_chest_boat
+  - minecraft:repeater
+  - minecraft:small_amethyst_bud
+  - minecraft:soul_lantern
+  - minecraft:spruce_boat
+  - minecraft:spruce_chest_boat
+  - minecraft:sulfur_spike
+  - minecraft:tnt_minecart
+  - minecraft:waxed_chiseled_copper
+  - minecraft:waxed_copper_bars
+  - minecraft:waxed_copper_block
+  - minecraft:waxed_copper_bulb
+  - minecraft:waxed_copper_chain
+  - minecraft:waxed_copper_door
+  - minecraft:waxed_copper_grate
+  - minecraft:waxed_copper_lantern
+  - minecraft:waxed_copper_trapdoor
+  - minecraft:waxed_cut_copper
+  - minecraft:waxed_cut_copper_slab
+  - minecraft:waxed_cut_copper_stairs
+  - minecraft:waxed_exposed_chiseled_copper
+  - minecraft:waxed_exposed_copper
+  - minecraft:waxed_exposed_copper_bars
+  - minecraft:waxed_exposed_copper_bulb
+  - minecraft:waxed_exposed_copper_chain
+  - minecraft:waxed_exposed_copper_door
+  - minecraft:waxed_exposed_copper_grate
+  - minecraft:waxed_exposed_copper_lantern
+  - minecraft:waxed_exposed_copper_trapdoor
+  - minecraft:waxed_exposed_cut_copper
+  - minecraft:waxed_exposed_cut_copper_slab
+  - minecraft:waxed_exposed_cut_copper_stairs
+  - minecraft:waxed_exposed_lightning_rod
+  - minecraft:waxed_lightning_rod
+  - minecraft:waxed_oxidized_chiseled_copper
+  - minecraft:waxed_oxidized_copper
+  - minecraft:waxed_oxidized_copper_bars
+  - minecraft:waxed_oxidized_copper_bulb
+  - minecraft:waxed_oxidized_copper_chain
+  - minecraft:waxed_oxidized_copper_door
+  - minecraft:waxed_oxidized_copper_grate
+  - minecraft:waxed_oxidized_copper_lantern
+  - minecraft:waxed_oxidized_copper_trapdoor
+  - minecraft:waxed_oxidized_cut_copper
+  - minecraft:waxed_oxidized_cut_copper_slab
+  - minecraft:waxed_oxidized_cut_copper_stairs
+  - minecraft:waxed_oxidized_lightning_rod
+  - minecraft:waxed_weathered_chiseled_copper
+  - minecraft:waxed_weathered_copper
+  - minecraft:waxed_weathered_copper_bars
+  - minecraft:waxed_weathered_copper_bulb
+  - minecraft:waxed_weathered_copper_chain
+  - minecraft:waxed_weathered_copper_door
+  - minecraft:waxed_weathered_copper_grate
+  - minecraft:waxed_weathered_copper_lantern
+  - minecraft:waxed_weathered_copper_trapdoor
+  - minecraft:waxed_weathered_cut_copper
+  - minecraft:waxed_weathered_cut_copper_slab
+  - minecraft:waxed_weathered_cut_copper_stairs
+  - minecraft:waxed_weathered_lightning_rod
+  - minecraft:weathered_copper_bars
+  - minecraft:weathered_copper_lantern
+  - modelengine:emote_body/propl
+  - modelengine:internal_fire/fire_0
+  - modelengine:internal_fire/fire_1
+  - modelengine:job_pose/propboat
+  - modelengine:job_pose/propline
+  - modelengine:job_pose/proprod
+  - modelengine:job_pose/propscale
+  - modelengine:job_pose/proptrap
+  - modelengine:player_head
+  - modelengine:pond_fish_1/bone
+  - modelengine:pond_fish_1/bone2
+  - modelengine:pond_fish_1/root
+  - modelengine:pond_fish_2/bone
+  - modelengine:pond_fish_2/bone2
+  - modelengine:pond_fish_2/root
+  - modelengine:pond_fish_3/bone
+  - modelengine:pond_fish_3/bone2
+  - modelengine:pond_fish_3/root
+  - modelengine:pond_fish_4/bone
+  - modelengine:pond_fish_4/bone2
+  - modelengine:pond_fish_4/root
 sounds:
   - harbor:ambient.coral
   - harbor:ambient.fjord
@@ -1664,17 +3062,21 @@ sounds:
   - harbor:ambient.trench
   - harbor:ambient.void_sea
   - harbor:boss.fire_carp.roar
+  - harbor:boss.flame_king_carp
   - harbor:boss.gnome.roar
   - harbor:boss.green_thunder_fish
   - harbor:boss.harpoon_hit
   - harbor:boss.harpoon_throw
   - harbor:boss.moray.roar
   - harbor:boss.swamp_catfish
+  - harbor:boss.trench_giant_squid
   - harbor:boss.trench_lord
   - harbor:boss.trench_lord.roar
   - harbor:boss.trench_squid.roar
   - harbor:boss.verdant_bolt.roar
+  - harbor:boss.void_nebula
   - harbor:boss.void_nebula.roar
+  - harbor:boss.white_sturgeon
   - harbor:boss.white_sturgeon.roar
   - harbor:boss.wreck_moray
   - harbor:catch.common
@@ -1699,7 +3101,42 @@ sounds:
   - harbor:fishing.reel_in
   - harbor:fishing.reel_loop
   - harbor:fishing.tension_warn
+  - harbor:forge.fracture
+  - harbor:music.aquarium
+  - harbor:music.coral
+  - harbor:music.fjord
   - harbor:music.harbor
+  - harbor:music.lava_lake
+  - harbor:music.lobby
+  - harbor:music.swamp
+  - harbor:music.trench
+  - harbor:music.void_sea
+  - harbor:piano.fs0
+  - harbor:piano.fs1
+  - harbor:piano.fs2
+  - harbor:piano.fs3
+  - harbor:piano.fs4
+  - harbor:piano.fs5
+  - harbor:piano.fs6
+  - harbor:piano.fs7
+  - harbor:rhythm.aquarium
+  - harbor:rhythm.boss_flame_king_carp
+  - harbor:rhythm.boss_green_thunder_fish
+  - harbor:rhythm.boss_swamp_catfish
+  - harbor:rhythm.boss_trench_giant_squid
+  - harbor:rhythm.boss_trench_lord
+  - harbor:rhythm.boss_void_nebula
+  - harbor:rhythm.boss_white_sturgeon
+  - harbor:rhythm.boss_wreck_moray
+  - harbor:rhythm.coral
+  - harbor:rhythm.fjord
+  - harbor:rhythm.harbor
+  - harbor:rhythm.lava_lake
+  - harbor:rhythm.lobby
+  - harbor:rhythm.moonlit_pier
+  - harbor:rhythm.swamp
+  - harbor:rhythm.trench
+  - harbor:rhythm.void_sea
   - harbor:ship.bell
   - harbor:ship.engine_loop
   - harbor:ship.hull_hit
@@ -1714,3 +3151,49 @@ sounds:
   - harbor:ui.level_up
   - harbor:ui.mulbineul
   - harbor:ui.quest_complete
+  - harbor_dialogue:talk
+  - mahjong:mj.chi
+  - mahjong:mj.dahai
+  - mahjong:mj.draw
+  - mahjong:mj.flip
+  - mahjong:mj.kan
+  - mahjong:mj.pon
+  - mahjong:mj.riichi
+  - mahjong:mj.ron
+  - mahjong:mj.ryuu
+  - mahjong:mj.start
+  - mahjong:mj.stick
+  - mahjong:mj.tsumo
+  - mahjong:mj.win
+  - minecraft:music.creative
+  - minecraft:music.credits
+  - minecraft:music.dragon
+  - minecraft:music.end
+  - minecraft:music.game
+  - minecraft:music.menu
+  - minecraft:music.nether.basalt_deltas
+  - minecraft:music.nether.crimson_forest
+  - minecraft:music.nether.nether_wastes
+  - minecraft:music.nether.soul_sand_valley
+  - minecraft:music.nether.warped_forest
+  - minecraft:music.overworld.badlands
+  - minecraft:music.overworld.bamboo_jungle
+  - minecraft:music.overworld.cherry_grove
+  - minecraft:music.overworld.deep_dark
+  - minecraft:music.overworld.desert
+  - minecraft:music.overworld.dripstone_caves
+  - minecraft:music.overworld.flower_forest
+  - minecraft:music.overworld.forest
+  - minecraft:music.overworld.frozen_peaks
+  - minecraft:music.overworld.grove
+  - minecraft:music.overworld.jagged_peaks
+  - minecraft:music.overworld.jungle
+  - minecraft:music.overworld.lush_caves
+  - minecraft:music.overworld.meadow
+  - minecraft:music.overworld.old_growth_taiga
+  - minecraft:music.overworld.snowy_slopes
+  - minecraft:music.overworld.sparse_jungle
+  - minecraft:music.overworld.stony_peaks
+  - minecraft:music.overworld.sulfur_caves
+  - minecraft:music.overworld.swamp
+  - minecraft:music.under_water

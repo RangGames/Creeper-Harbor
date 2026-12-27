@@ -2,6 +2,7 @@ package wiki.creeper.harbor.core.api;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.SqlConsumer;
@@ -38,6 +39,15 @@ public interface MailService {
      * #notifyArrived}.
      */
     SqlConsumer sendItemInTx(UUID player, ItemStack item, String source, String refId);
+
+    /**
+     * Attempts to claim one committed item mail for the current session. Called on the main thread.
+     * Chain the returned future before starting another claim. On false or failure, notify the
+     * recipient and leave recovery to the mailbox. Never issue another copy.
+     */
+    default CompletableFuture<Boolean> autoClaimItem(Player player, String source, String refId) {
+        return CompletableFuture.completedFuture(false);
+    }
 
     /**
      * Notifies the recipient that mail has arrived (including on other servers). Call after

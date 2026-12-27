@@ -110,10 +110,10 @@ public final class MarketEngine implements PriceService {
                         });
         reload();
         api.bus().subscribe(CHANNEL, envelope -> reload());
-        // Check every minute whether the hour has passed
+        // Prime a new market on the first tick, then check the hour every minute.
         var _ =
                 tasks.timer(
-                        20 * 60,
+                        1L,
                         20 * 60,
                         () -> {
                             if (!follower && currentHour().isAfter(lastComputedHour)) {
@@ -166,7 +166,7 @@ public final class MarketEngine implements PriceService {
     double bulkCoefficient(FishId fish, int count, double slip, EconomyBalance balance) {
         Stat stat = stats.get(fish);
         if (stat == null) {
-            return 1.0;
+            return initialBulkCoefficient(fish, currentHour(), count, slip, balance);
         }
         return MarketMath.bulkCoefficient(
                 fish.toString(),
@@ -177,6 +177,13 @@ public final class MarketEngine implements PriceService {
                 stat.s0(),
                 slip,
                 balance);
+    }
+
+    /** A fresh market still applies bulk pricing to its neutral quote. */
+    static double initialBulkCoefficient(
+            FishId fish, Instant hour, int count, double slip, EconomyBalance balance) {
+        return MarketMath.bulkCoefficient(
+                fish.toString(), hour, 1.0, 0L, count, balance.s0Floor(), slip, balance);
     }
 
     @Override
@@ -220,39 +227,20 @@ public final class MarketEngine implements PriceService {
 
     // ------------------------------------------------------------------ Sales volume
 
-    /**
-     * Main thread after a sale commit: adds to that hour's sales. Written as an increment:
-     * previously each server overwrote the row with its own absolute total, so with sales on
-     * several servers only the last writer's count remained and sales were undercounted (prices
-     * fell less, enabling bulk sales).
-     */
-    void recordSale(FishId fish, int count) {
-        if (count <= 0) {
-            return;
+    /** The same transaction that credits the seller also accounts for that sale. */
+    static void recordSales(java.sql.Connection c, Instant hour, Map<String, Integer> volume)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO market_sales (fish_id, hour, count) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE count = count + VALUES(count)")) {
+            for (var entry : volume.entrySet()) {
+                ps.setString(1, entry.getKey());
+                ps.setTimestamp(2, Timestamp.from(hour));
+                ps.setInt(3, entry.getValue());
+                ps.addBatch();
+            }
+            ps.executeBatch();
         }
-        Instant hour = currentHour();
-        var _ =
-                api.database()
-                        .asyncVoid(
-                                c -> {
-                                    try (PreparedStatement ps =
-                                            c.prepareStatement(
-                                                    "INSERT INTO market_sales (fish_id, hour, count) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE count = count + VALUES(count)")) {
-                                        ps.setString(1, fish.toString());
-                                        ps.setTimestamp(2, Timestamp.from(hour));
-                                        ps.setInt(3, count);
-                                        ps.executeUpdate();
-                                    }
-                                })
-                        .exceptionally(
-                                e -> {
-                                    log.warn(
-                                            "판매량 기록 실패 {} {}: {}",
-                                            fish,
-                                            count,
-                                            String.valueOf(e.getMessage()));
-                                    return null;
-                                });
     }
 
     /** Latest heartbeat online count per server (network-wide online = sum). */
@@ -283,9 +271,16 @@ public final class MarketEngine implements PriceService {
 
     // ------------------------------------------------------------------ Computation
 
-    private static Map<String, Long> sums(
-            java.sql.Connection c, String sql, Instant from, Instant to) throws SQLException {
+    static Map<String, Long> salesWindow(java.sql.Connection c, Instant hour, Duration window)
+            throws SQLException {
+        return sums(c, hour.minus(window), hour);
+    }
+
+    private static Map<String, Long> sums(java.sql.Connection c, Instant from, Instant to)
+            throws SQLException {
         Map<String, Long> result = new HashMap<>();
+        String sql =
+                "SELECT fish_id, SUM(count) FROM market_sales WHERE hour >= ? AND hour < ? GROUP BY fish_id";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setTimestamp(1, Timestamp.from(from));
             ps.setTimestamp(2, Timestamp.from(to));
@@ -304,6 +299,7 @@ public final class MarketEngine implements PriceService {
         try {
             lock = api.locks().tryAcquire("harbor:lock:market", Duration.ofMinutes(5));
         } catch (RuntimeException e) {
+            lastComputedHour = Instant.EPOCH;
             log.warn("시세 잠금 실패, 직전 값을 유지합니다: {}", String.valueOf(e.getMessage()));
             return;
         }
@@ -323,24 +319,17 @@ public final class MarketEngine implements PriceService {
             Map<String, Double> pins = inputs.activePins();
             Optional<FishingService> fishing = api.service(FishingService.class);
             api.writeBehind().flush();
-            String range =
-                    "SELECT fish_id, SUM(count) FROM market_sales WHERE hour >= ? AND hour < ? GROUP BY fish_id";
             api.database()
                     .txVoid(
                             c -> {
-                                // S: total within the window (including this hour), leaving: the
-                                // hour that drops out
-                                // of the window at the next hour mark, lastHour: the past hour
-                                Map<String, Long> sales =
-                                        sums(c, range, windowStart, hour.plus(Duration.ofHours(1)));
+                                // S: completed hours only. Exclude the current partial bucket,
+                                // which otherwise changes the same quote on recompute.
+                                // Leaving: oldest bucket. LastHour: most recent closed bucket.
+                                Map<String, Long> sales = salesWindow(c, hour, window);
                                 Map<String, Long> leaving =
-                                        sums(
-                                                c,
-                                                range,
-                                                windowStart,
-                                                windowStart.plus(Duration.ofHours(1)));
+                                        sums(c, windowStart, windowStart.plus(Duration.ofHours(1)));
                                 Map<String, Long> lastHour =
-                                        sums(c, range, hour.minus(Duration.ofHours(1)), hour);
+                                        sums(c, hour.minus(Duration.ofHours(1)), hour);
                                 Map<Grade, Double> gradeWeights = new EnumMap<>(Grade.class);
                                 for (Grade g : Grade.values()) {
                                     gradeWeights.put(
@@ -445,6 +434,8 @@ public final class MarketEngine implements PriceService {
             api.bus().publish(CHANNEL, new MarketTick(hour));
             reload();
         } catch (SQLException | RuntimeException e) {
+            // Let the next minute retry a failed calculation instead of skipping the hour.
+            lastComputedHour = Instant.EPOCH;
             log.error("시세 계산 실패, 직전 값을 유지합니다", e);
         } finally {
             lock.get().release();

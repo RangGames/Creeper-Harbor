@@ -372,8 +372,8 @@ public final class SellService {
     }
 
     /**
-     * Hold → one transaction (gold + ledger SOLD) → after commit, sales volume and event; on
-     * failure, return.
+     * Hold → one transaction (gold + ledger SOLD + volume) → after commit, event; on failure,
+     * return.
      *
      * @param fromInventory if true, take from inventory slots. If false, the caller (sell chest)
      *     already took them
@@ -405,6 +405,11 @@ public final class SellService {
             custody.add(line.stack());
         }
         List<UUID> uids = lines.stream().map(l -> l.fish().uid()).filter(Objects::nonNull).toList();
+        // Snapshot stacks on the main thread and write species in a consistent lock order.
+        Map<String, Integer> volume = new java.util.TreeMap<>();
+        for (Line line : lines) {
+            volume.merge(line.fish().species().toString(), line.stack().getAmount(), Integer::sum);
+        }
         SqlConsumer ledger =
                 c -> {
                     for (UUID uid : uids) {
@@ -414,6 +419,7 @@ public final class SellService {
                                     LedgerError.REJECTED, "장부 상태가 ACTIVE가 아닌 고유 어종: " + uid);
                         }
                     }
+                    MarketEngine.recordSales(c, MarketEngine.currentHour(), volume);
                 };
         return ticket.get()
                 .track(
@@ -441,7 +447,6 @@ public final class SellService {
                             }
                             List<FishSoldEvent.Line> sold = new ArrayList<>();
                             for (Line line : lines) {
-                                market.recordSale(line.fish().species(), line.stack().getAmount());
                                 sold.add(
                                         new FishSoldEvent.Line(
                                                 line.fish().species(),
@@ -594,11 +599,19 @@ public final class SellService {
                                 f.species().equals(species)
                                         ? market.quoteWith(uuid, f, b.bigDealCoef()).orElse(0)
                                         : 0);
+        return pickBulk(all, b.bigDealMax());
+    }
+
+    static List<Line> pickBulk(List<Line> all, int max) {
         List<Line> picked = new ArrayList<>();
         int total = 0;
         for (Line line : all) {
+            // Same-species selection is a bulk action, even when a fish is held.
+            if (line.protection().protects()) {
+                continue;
+            }
             int n = line.stack().getAmount();
-            if (total + n > b.bigDealMax()) {
+            if (total + n > max) {
                 continue;
             }
             picked.add(line);

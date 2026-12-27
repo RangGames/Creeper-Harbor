@@ -1097,6 +1097,7 @@ assets/harbor/waypoint_style/quest_ready.json
 assets/harbor/waypoint_style/treasure.json
 assets/harbor_dialogue/sounds.json
 assets/harbor_dialogue/sounds/dap.ogg
+assets/minecraft/models/builtin/entity.json
 assets/minecraft/particles/dust_color_transition.json
 assets/minecraft/shaders/core/entity.vsh
 assets/minecraft/shaders/core/gui.fsh

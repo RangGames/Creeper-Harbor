@@ -7,6 +7,8 @@ dependencies {
     testImplementation(platform(libs.testcontainers.bom))
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.mariadb)
+    testRuntimeOnly(libs.mariadb)
+
     compileOnly(project(":harbor-economy"))
     // Required dependencies (docs 20 6.2, 0.3): only each module's api package is used
     compileOnly(project(":harbor-npc"))

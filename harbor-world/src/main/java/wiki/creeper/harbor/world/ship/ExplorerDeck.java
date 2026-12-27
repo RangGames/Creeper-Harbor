@@ -143,6 +143,24 @@ final class ExplorerDeck {
                 || Math.abs(Math.IEEEremainder(next.yaw() - old.yaw(), Math.PI * 2)) >= 0.002;
     }
 
+    // A newly launched raft can settle one model pixel higher. Keep the collision
+    // surface at the same height when horizontal movement starts, too: raising it
+    // through the player's feet causes the client to fall through all six tiles.
+    static Pose stablePose(Pose old, Pose next) {
+        if (Math.abs(next.y() - old.y()) > 1.0 / 16) return next;
+        return travelling(old, next)
+                ? new Pose(next.x(), old.y(), next.z(), next.yaw())
+                : old;
+    }
+
+    static boolean standing(boolean grounded, double height, double velocity) {
+        // A server-side carry can clear onGround until the next client movement packet.
+        // Accept only a stationary foot at the tile top, accounting for the contracted
+        // collision box. Do not follow jumpers, falling players, or walkers off the edge.
+        return grounded
+                || (Math.abs(height) <= 1.0 / 256 && velocity <= 0 && velocity >= -0.08);
+    }
+
     void clear() {
         for (Tile tile : tiles) tile.remove();
         tiles.clear();
@@ -165,7 +183,9 @@ final class ExplorerDeck {
                         d -> {
                             d.setPersistent(false);
                             d.setGravity(false);
-                            d.setTeleportDuration(1);
+                            // Interpolating the invisible collision carrier leaves the client
+                            // one pose behind when a passenger is moved on the same tick.
+                            d.setTeleportDuration(0);
                         });
         boolean mounted = false;
         try {
@@ -221,7 +241,9 @@ final class ExplorerDeck {
         CraftWorld world = (CraftWorld) a.boat.getWorld();
         double top =
                 level(WorldKit.loc(rig.root()).getY() + a.lift, a.boat.getBoundingBox().getMaxY());
-        Pose pose = new Pose(at.getX(), top, at.getZ(), Math.toRadians(rig.yaw()));
+        // The visual rig leads turns to offset display interpolation. That lead
+        // would fling a standing player forward and back on a delayed helm packet.
+        Pose pose = new Pose(at.getX(), top, at.getZ(), Math.toRadians(at.getYaw()));
         Pose old = previous;
         if (old != null
                 && (Math.hypot(pose.x() - old.x(), pose.z() - old.z()) > 3
@@ -255,9 +277,7 @@ final class ExplorerDeck {
                 }
         }
         boolean travel = old != null && travelling(old, pose);
-        if (old != null && !travel && Math.abs(top - old.y()) <= 0.0625) {
-            pose = old;
-        }
+        if (old != null) pose = stablePose(old, pose);
         boolean moved = old != null && !old.equals(pose);
         for (Tile tile : tiles) {
             if (!tile.valid()
@@ -267,7 +287,7 @@ final class ExplorerDeck {
                                             new Location(
                                                     world,
                                                     pose.worldX(tile.side(), tile.forward()),
-                                                    top - SIZE,
+                                                    pose.y() - SIZE,
                                                     pose.worldZ(tile.side(), tile.forward()))))) {
                 clear();
                 return;
@@ -303,10 +323,13 @@ final class ExplorerDeck {
         double x = from.getX(), z = from.getZ();
         if (!old.supports(x, from.getY(), z)) return;
         var handle = ((CraftPlayer) p).getHandle();
-        if (!handle.onGround()) return;
+        if (!standing(handle.onGround(), from.getY() - old.y(), handle.getDeltaMovement().y)) {
+            return;
+        }
         double side = old.side(x, z), forward = old.forward(x, z);
         double dx = next.worldX(side, forward) - x, dz = next.worldZ(side, forward) - z;
-        // Leave vertical movement and jumping entirely to the client.
+        // Clear only the accumulated falling velocity of a player standing on
+        // the deck. Jumping and walking off the deck must still work.
         double dy = 0;
         double turn = Math.IEEEremainder(next.yaw() - old.yaw(), Math.PI * 2);
         if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) + Math.abs(turn) < 0.0001) return;
@@ -319,7 +342,6 @@ final class ExplorerDeck {
         p.teleport(
                 to,
                 TeleportFlag.Relative.VELOCITY_X,
-                TeleportFlag.Relative.VELOCITY_Y,
                 TeleportFlag.Relative.VELOCITY_Z,
                 TeleportFlag.Relative.VELOCITY_ROTATION);
     }

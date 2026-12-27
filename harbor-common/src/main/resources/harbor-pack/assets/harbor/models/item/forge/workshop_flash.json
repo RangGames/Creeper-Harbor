@@ -1,6 +1,7 @@
 {
   "ambientocclusion": false,
   "textures": {
+    "particle": "#wall",
     "wall": "harbor:item/forge/workshop_flash"
   },
   "elements": [

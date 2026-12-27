@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -91,15 +92,65 @@ public final class JobsRepository {
         }
     }
 
-    public static void useFreeReset(Connection c, UUID uuid, SeasonId season) throws SQLException {
+    private static void lockState(Connection c, UUID uuid, SeasonId season) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO jobs_state (uuid, season, free_reset_used) VALUES (?, ?, TRUE)"
-                                + " ON DUPLICATE KEY UPDATE free_reset_used = TRUE")) {
+                        "INSERT INTO jobs_state (uuid, season) VALUES (?, ?) ON DUPLICATE KEY UPDATE season = season")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             ps.executeUpdate();
         }
+    }
+
+    public static void useFreeReset(Connection c, UUID uuid, SeasonId season) throws SQLException {
+        lockState(c, uuid, season);
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE jobs_state SET free_reset_used = TRUE WHERE uuid = ? AND season = ? AND free_reset_used = FALSE")) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, season.value());
+            if (ps.executeUpdate() != 1) throw new SQLException("이미 이번 시즌 무료 초기화를 사용했습니다.");
+        }
+    }
+
+    /** Recheck the quoted line and cooldown under the same locks as the gold and refund. */
+    public static void switchLine(
+            Connection c,
+            UUID uuid,
+            SeasonId season,
+            JobLine from,
+            JobLine to,
+            JobTier tier,
+            Instant at,
+            Duration cooldown)
+            throws SQLException {
+        if (from == to || tier == JobTier.FIRST) throw new SQLException("변경할 수 없는 직업 계열입니다.");
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE player_season SET job_line = ? WHERE uuid = ? AND season = ? AND job_line = ? AND job_tier = ?")) {
+            ps.setString(1, to.key());
+            ps.setString(2, uuid.toString());
+            ps.setInt(3, season.value());
+            ps.setString(4, from.key());
+            ps.setInt(5, tier.level());
+            if (ps.executeUpdate() != 1) throw new SQLException("직업 계열이나 전직 단계가 변경되었습니다.");
+        }
+        lockState(c, uuid, season);
+        if (cooldown.isPositive()) {
+            try (PreparedStatement ps =
+                    c.prepareStatement(
+                            "SELECT line_changed_at FROM jobs_state WHERE uuid = ? AND season = ? FOR UPDATE")) {
+                ps.setString(1, uuid.toString());
+                ps.setInt(2, season.value());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new SQLException("직업 기록이 없습니다.");
+                    Timestamp last = rs.getTimestamp(1);
+                    if (last != null && at.isBefore(last.toInstant().plus(cooldown)))
+                        throw new SQLException("직업 계열 변경 대기 중입니다.");
+                }
+            }
+        }
+        changeLine(c, uuid, season, at);
     }
 
     public static void changeLine(Connection c, UUID uuid, SeasonId season, Instant at)
@@ -190,13 +241,31 @@ public final class JobsRepository {
     public static void deleteNodes(
             Connection c, UUID uuid, SeasonId season, Collection<SkillId> nodes)
             throws SQLException {
+        deleteNodes(c, uuid, season, nodes, null);
+    }
+
+    /**
+     * Reject a stale refund if another transaction changed the rank or the amount actually paid.
+     */
+    public static void deleteNodes(
+            Connection c,
+            UUID uuid,
+            SeasonId season,
+            Collection<SkillId> nodes,
+            @Nullable JobsData expected)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "DELETE FROM skill_alloc WHERE uuid = ? AND season = ? AND node_id = ?")) {
+                        "DELETE FROM skill_alloc WHERE uuid = ? AND season = ? AND node_id = ?"
+                                + (expected == null ? "" : " AND `rank` = ? AND invested = ?"))) {
             for (SkillId node : nodes) {
                 ps.setString(1, uuid.toString());
                 ps.setInt(2, season.value());
                 ps.setString(3, node.toString());
+                if (expected != null) {
+                    ps.setInt(4, expected.rank(node));
+                    ps.setLong(5, expected.invested().getOrDefault(node, 0L));
+                }
                 ps.addBatch();
             }
             for (int affected : ps.executeBatch()) {

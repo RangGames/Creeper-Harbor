@@ -25,6 +25,7 @@ import wiki.creeper.harbor.quest.api.QuestRecord;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.logic.Cycles;
 import wiki.creeper.harbor.quest.logic.Progress;
 
 /** Quest SQL (quest_progress · quest_board). The caller opens the transaction. */
@@ -51,7 +52,7 @@ public final class QuestRepository {
         Map<QuestId, QuestEntry> entries = new HashMap<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT quest_id, season, state, progress FROM quest_progress"
+                        "SELECT quest_id, season, state, progress, UNIX_TIMESTAMP(updated_at) * 1000 FROM quest_progress"
                                 + " WHERE uuid = ? AND (season = ? OR quest_id LIKE ?)"
                                 + " ORDER BY season")) {
             ps.setString(1, uuid.toString());
@@ -72,14 +73,15 @@ public final class QuestRepository {
                                     quest.get(),
                                     rs.getInt(2),
                                     state.get(),
-                                    Progress.fromJson(rs.getString(4))));
+                                    Progress.fromJson(rs.getString(4)),
+                                    rs.getLong(5)));
                 }
             }
         }
         Map<QuestType, BoardState> boards = new EnumMap<>(QuestType.class);
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT kind, cycle, offers, chosen FROM quest_board WHERE uuid = ?"
+                        "SELECT kind, cycle, offers, chosen, UNIX_TIMESTAMP(created_at) * 1000 FROM quest_board WHERE uuid = ?"
                                 + " ORDER BY created_at")) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
@@ -92,7 +94,8 @@ public final class QuestRepository {
                                         kind.get(),
                                         rs.getString(2),
                                         ids(rs.getString(3)),
-                                        ids(rs.getString(4))));
+                                        ids(rs.getString(4)),
+                                        rs.getLong(5)));
                     }
                 }
             }
@@ -112,7 +115,7 @@ public final class QuestRepository {
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT state, progress FROM quest_progress WHERE uuid = ? AND season = ? AND quest_id = ? FOR UPDATE")) {
+                        "SELECT state, progress, UNIX_TIMESTAMP(updated_at) * 1000 FROM quest_progress WHERE uuid = ? AND season = ? AND quest_id = ? FOR UPDATE")) {
             bindKey(ps, uuid, season, quest);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -120,7 +123,8 @@ public final class QuestRepository {
                     Progress old = Progress.fromJson(rs.getString(2));
                     boolean open = state.equals("ACTIVE") || state.equals("READY");
                     boolean sameCycle =
-                            state.equals("COMPLETED") && old.cycle().equals(progress.cycle());
+                            state.equals("COMPLETED")
+                                    && Cycles.matches(old.cycle(), progress.cycle(), rs.getLong(3));
                     if (open || sameCycle) {
                         return AcceptResult.ALREADY;
                     }
@@ -145,6 +149,30 @@ public final class QuestRepository {
         }
     }
 
+    // A delayed write must not affect a replacement row even after a same-day reaccept.
+    private static final String SAME_ACCEPTANCE =
+            " AND COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(progress, '$.cycle')), 'null'), 'once') = ?"
+                    + " AND COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(progress, '$.a')), 'null'), '0') = ?";
+
+    private static void bindAcceptance(PreparedStatement ps, int index, Progress progress)
+            throws SQLException {
+        ps.setString(index, progress.cycle());
+        ps.setString(index + 1, Long.toString(progress.acceptedAt()));
+    }
+
+    /** A reset only removes the open acceptance it observed. */
+    public static boolean expire(Connection c, UUID uuid, QuestEntry entry) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "DELETE FROM quest_progress WHERE uuid = ? AND season = ? AND quest_id = ?"
+                                + " AND state IN ('ACTIVE', 'READY')"
+                                + SAME_ACCEPTANCE)) {
+            bindKey(ps, uuid, entry.season(), entry.quest());
+            bindAcceptance(ps, 4, entry.progress());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     /**
      * Progress save from the write-behind queue. Only changes in-progress (ACTIVE, READY) rows, so
      * stale progress never overwrites a state written immediately in the meantime (complete,
@@ -157,15 +185,13 @@ public final class QuestRepository {
                 c.prepareStatement(
                         "UPDATE quest_progress SET state = ?, progress = ?"
                                 + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state IN ('ACTIVE', 'READY')"
-                                + " AND COALESCE(JSON_VALUE(progress, '$.a'), 0) = ?"
-                                + " AND COALESCE(JSON_VALUE(progress, '$.cycle'), 'once') = ?")) {
+                                + SAME_ACCEPTANCE)) {
             ps.setString(1, state.name());
             ps.setString(2, progress.toJson());
             ps.setString(3, uuid.toString());
             ps.setInt(4, season);
             ps.setString(5, quest.toString());
-            ps.setLong(6, progress.acceptedAt());
-            ps.setString(7, progress.cycle());
+            bindAcceptance(ps, 6, progress);
             ps.executeUpdate();
         }
     }
@@ -193,11 +219,13 @@ public final class QuestRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "UPDATE quest_progress SET state = 'COMPLETED', progress = ?"
-                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state IN ('ACTIVE', 'READY')")) {
+                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state IN ('ACTIVE', 'READY')"
+                                + SAME_ACCEPTANCE)) {
             ps.setString(1, progress.toJson());
             ps.setString(2, uuid.toString());
             ps.setInt(3, season);
             ps.setString(4, quest.toString());
+            bindAcceptance(ps, 5, progress);
             return ps.executeUpdate() == 1;
         }
     }
@@ -221,11 +249,13 @@ public final class QuestRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "UPDATE quest_progress SET progress = ?"
-                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state = 'COMPLETED'")) {
+                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state = 'COMPLETED'"
+                                + SAME_ACCEPTANCE)) {
             ps.setString(1, progress.toJson());
             ps.setString(2, uuid.toString());
             ps.setInt(3, season);
             ps.setString(4, quest.toString());
+            bindAcceptance(ps, 5, progress);
             ps.executeUpdate();
             return true;
         }

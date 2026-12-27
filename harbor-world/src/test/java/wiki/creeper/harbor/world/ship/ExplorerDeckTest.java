@@ -24,6 +24,35 @@ class ExplorerDeckTest {
     }
 
     @Test
+    void departureNeverRaisesTheDeckThroughStandingFeet() {
+        var initial = new ExplorerDeck.Pose(-41.5, 29, -43.5, Math.toRadians(155));
+        var idle = new ExplorerDeck.Pose(-41.5, 29.0625, -43.5, initial.yaw());
+        var moved = new ExplorerDeck.Pose(-41.5948, 29.0625, -43.7034, initial.yaw());
+        assertEquals(initial, ExplorerDeck.stablePose(initial, idle));
+        var actual = ExplorerDeck.stablePose(initial, moved);
+        assertEquals(initial.y(), actual.y());
+        assertEquals(moved.x(), actual.x());
+        assertEquals(moved.z(), actual.z());
+        assertTrue(actual.supports(-43.3448, 29, -44.5534));
+        var turned = new ExplorerDeck.Pose(moved.x(), 29.0625, moved.z(), Math.PI);
+        assertEquals(initial.y(), ExplorerDeck.stablePose(actual, turned).y());
+        assertEquals(turned.yaw(), ExplorerDeck.stablePose(actual, turned).yaw());
+        var changedLevel = new ExplorerDeck.Pose(moved.x(), 29.25, moved.z(), Math.PI);
+        assertEquals(changedLevel, ExplorerDeck.stablePose(actual, changedLevel));
+    }
+
+    @Test
+    void oneMissingGroundPacketCannotDropAStationaryPassenger() {
+        assertTrue(ExplorerDeck.standing(true, 0, 0));
+        assertTrue(ExplorerDeck.standing(false, 0, -0.0784));
+        assertTrue(ExplorerDeck.standing(false, -1.0 / 512, 0));
+        assertFalse(ExplorerDeck.standing(false, 0, 0.42));
+        assertFalse(ExplorerDeck.standing(false, 0, -0.23));
+        assertFalse(ExplorerDeck.standing(false, 0.06, 0));
+        assertFalse(ExplorerDeck.standing(false, -0.08, -0.0784));
+    }
+
+    @Test
     void sixTilesSupportPlayerFootprintAtAllHeadings() {
         assertEquals(6, ExplorerDeck.ACROSS.size() * ExplorerDeck.ALONG.size());
         double reach = ExplorerDeck.SIZE / 2 + 0.3;
