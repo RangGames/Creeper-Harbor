@@ -2298,6 +2298,7 @@ quest:
     missing_line: "<gray> - <white><objective></white> <red><missing>개 부족"
     confirm_title: "귀한 물건 납품"
     confirm_body: "<yellow><name></yellow> 납품에 ★5 또는 고유 번호가 있는 물고기가 포함됩니다. 그래도 낼까요?"
+    changed: "<yellow>납품할 물고기가 바뀌었어요. 물고기를 확인하고 다시 보고해 주세요."
     "yes": "납품한다"
     "no": "그만둔다"
   job:
@@ -2308,6 +2309,8 @@ quest:
     accept: "<yellow><npc>에게 시험을 받으세요. <white>/전직 길찾기"
     progress: "<yellow>목표를 마치고 <npc>에게 돌아가세요. <white>/전직 길찾기"
     report: "<yellow><npc>에게 보고하고 전직을 확정하세요. <white>/전직 길찾기"
+    paid_summary: "<gold><name></gold> <gray>·</gray> <green>전직 비용 납부 완료"
+    paid_report: "<yellow>전직 비용은 이미 냈어요. 석주에게 시험을 보고하면 추가 비용 없이 보상을 받을 수 있어요. <white>/전직 길찾기"
     final_tier: "<gold>최종 전직을 마쳤습니다. <yellow>/스킬</yellow>과 <yellow>/궁극기 확인</yellow>에서 계열 기술을 확인하세요."
     unavailable: "<gray>다음 전직 시험 정보를 불러올 수 없습니다."
     advance_wrong_tier: "<red>지금 직업 단계에서는 이 전직을 할 수 없습니다."

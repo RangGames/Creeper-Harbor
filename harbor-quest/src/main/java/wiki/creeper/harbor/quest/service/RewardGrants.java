@@ -182,8 +182,9 @@ final class RewardGrants {
                                             : CompletableFuture.completedFuture(next));
         }
         grant(player, def, entry.progress(), ref);
-        // Keep the session until story inventory and experience have been saved before "done".
-        if (def.main()) return engine.api.players().saveNow(uuid).thenApply(v -> entry);
+        // Persist the exam's surrendered fish, tier and experience before marking rewards paid.
+        if (def.main() || def.rewards().jobAdvance() > 0)
+            return engine.api.players().saveNow(uuid).thenApply(v -> entry);
         engine.api.players().saveSoon(uuid);
         return CompletableFuture.completedFuture(entry);
     }

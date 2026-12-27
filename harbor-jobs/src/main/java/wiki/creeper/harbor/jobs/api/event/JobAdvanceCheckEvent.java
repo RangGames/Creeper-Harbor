@@ -1,6 +1,10 @@
 package wiki.creeper.harbor.jobs.api.event;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
@@ -9,6 +13,27 @@ import wiki.creeper.harbor.common.model.JobTier;
 
 /** Final synchronous check after the player confirms, before any gold is charged. */
 public final class JobAdvanceCheckEvent extends Event implements Cancellable {
+    /**
+     * Quest reserves the delivery after all listeners have approved the advancement. The write
+     * joins the ledger transaction. Settle is called on the main thread even when the player has
+     * disconnected, or the transaction failed before write ran.
+     */
+    public interface Submission {
+        void write(Connection connection) throws SQLException;
+
+        void settle(boolean committed);
+    }
+
+    private Supplier<Optional<Submission>> exam = Optional::empty;
+
+    public void setExam(Supplier<Optional<Submission>> exam) {
+        this.exam = exam;
+    }
+
+    public Optional<Submission> prepareExam() {
+        return exam.get();
+    }
+
     private boolean cancelled;
 
     @Override

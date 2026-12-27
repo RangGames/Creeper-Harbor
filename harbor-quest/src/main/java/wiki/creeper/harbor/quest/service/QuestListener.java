@@ -328,7 +328,9 @@ public final class QuestListener implements Listener {
         Player player = Bukkit.getPlayer(event.player());
         if (player == null || !engine.payer().readyToAdvance(player, event.tier().level())) {
             event.setCancelled(true);
+            return;
         }
+        event.setExam(() -> engine.payer().prepareExam(player, event.tier().level()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

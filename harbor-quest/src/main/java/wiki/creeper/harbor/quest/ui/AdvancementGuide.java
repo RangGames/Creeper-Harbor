@@ -77,7 +77,7 @@ record AdvancementGuide(HarborApi api, QuestServices services) {
         var npc = state.open() ? def.endNpc() : def.startNpc();
         msg.send(
                 player,
-                "quest.job.summary",
+                tier >= target ? "quest.job.paid_summary" : "quest.job.summary",
                 Placeholder.unparsed("name", def.name()),
                 Placeholder.unparsed("level", String.valueOf(def.requires().level())),
                 Placeholder.unparsed("current", String.valueOf(hp.level())),
@@ -116,7 +116,7 @@ record AdvancementGuide(HarborApi api, QuestServices services) {
                     player,
                     switch (state) {
                         case AVAILABLE -> "quest.job.accept";
-                        case READY -> "quest.job.report";
+                        case READY -> tier >= target ? "quest.job.paid_report" : "quest.job.report";
                         default -> "quest.job.progress";
                     },
                     Placeholder.component("npc", services.npcName(player, npc)));

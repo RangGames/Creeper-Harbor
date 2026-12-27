@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CoreContent;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
@@ -219,6 +220,118 @@ class StoryProgressionTest {
                 }
             }
             assertTrue(QuestMachine.ready(quest, progress));
+        }
+    }
+
+    @Test
+    void chapterFourNeedsThePreviousChapterAndAwardsBothEntryItems() {
+        var snapshot = shipped();
+        var exam =
+                snapshot.get(QuestDef.TYPE, HarborId.parse("quest/job/second_advance"))
+                        .orElseThrow();
+        assertTrue(exam.requires().quests().isEmpty());
+        assertEquals(0, exam.requires().week());
+        assertEquals(2, exam.objective("deliver").orElseThrow().count());
+        assertEquals(500, exam.rewards().exp());
+        assertEquals(5, exam.rewards().mulbineul());
+
+        var first =
+                snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/ch4_fire_ship_rumor"))
+                        .orElseThrow();
+        assertEquals(
+                List.of(QuestId.parse("quest/main/ch3_kept_promise")), first.requires().quests());
+        assertEquals(30, first.requires().level());
+        assertEquals(2, first.requires().jobTier());
+        assertEquals(0, first.requires().week());
+        assertEquals(NpcId.parse("npc/iseul"), first.startNpc());
+        assertEquals(NpcId.parse("npc/bawi"), first.endNpc());
+        assertEquals(
+                Map.of(
+                        ItemId.parse("item/rod/heatproof"),
+                        1,
+                        ItemId.parse("item/gear/heat_boots"),
+                        1),
+                first.rewards().items().stream()
+                        .collect(
+                                java.util.stream.Collectors.toMap(i -> i.item(), i -> i.amount())));
+
+        var voyage =
+                snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/ch4_into_the_nether"))
+                        .orElseThrow();
+        assertEquals(List.of(first.id()), voyage.requires().quests());
+        assertEquals(first.endNpc(), voyage.startNpc());
+        assertEquals(6, voyage.objective("lava_fish").orElseThrow().count());
+    }
+
+    @Test
+    void theQualifyingBassCountsAsAnUncommonCatchEvenWhenItIsTheTenth() {
+        var quest =
+                shipped()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/job/second_advance"))
+                        .orElseThrow();
+        var bass = FishId.parse("fish/storm_sea_bass");
+        var harbor = RegionId.parse("region/harbor");
+        var target = quest.objective("storm_bass").orElseThrow();
+        assertFalse(
+                Matchers.matchesFish(
+                        target, CatchFacts.fish(bass, Grade.UNCOMMON, harbor, 2, 65, false)));
+        assertFalse(
+                Matchers.matchesFish(
+                        target, CatchFacts.fish(bass, Grade.UNCOMMON, harbor, 3, 65, true)));
+        assertFalse(
+                Matchers.matchesFish(
+                        target,
+                        CatchFacts.fish(
+                                bass,
+                                Grade.UNCOMMON,
+                                RegionId.parse("region/swamp"),
+                                3,
+                                65,
+                                false)));
+        for (int previous : List.of(0, 9, 10)) {
+            var progress = Progress.start(quest.hash(), "once", Progress.Snapshot.NONE, 0);
+            progress = QuestMachine.add(quest, progress, "uncommon", previous).progress();
+            var facts = CatchFacts.fish(bass, Grade.UNCOMMON, harbor, 3, 65, false);
+            for (var o : QuestMachine.current(quest, progress)) {
+                if (Matchers.matchesFish(o, facts))
+                    progress = QuestMachine.add(quest, progress, o.key(), 1).progress();
+            }
+            assertEquals(Math.min(10, previous + 1), progress.count("uncommon"));
+            assertEquals(1, progress.count("storm_bass"));
+            assertEquals(previous >= 9, QuestMachine.ready(quest, progress));
+        }
+    }
+
+    @Test
+    void examMigrationKeepsOldCatchesBitesAndRewards() {
+        var quest =
+                shipped()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/job/second_advance"))
+                        .orElseThrow();
+        var snap = new Progress.Snapshot(0, 5, 0, 500, null);
+        for (int bass : List.of(0, 1)) {
+            var old =
+                    Progress.start(quest.hash() - 1, "once", snap, 1234)
+                            .withCounts(
+                                    java.util.Map.of(
+                                            "uncommon",
+                                            10,
+                                            "storm_bass",
+                                            bass,
+                                            "@bite/storm_bass/0",
+                                            14,
+                                            "@landed/deliver",
+                                            1),
+                                    bass == 0 ? 1 : 3);
+            var current = QuestMachine.migrate(quest, old, bass == 1);
+            assertEquals(10, current.count("uncommon"));
+            assertEquals(bass, current.count("storm_bass"));
+            assertEquals(14, current.count("@bite/storm_bass/0"));
+            assertEquals(1, current.count("@landed/deliver"));
+            assertEquals(bass == 1, QuestMachine.ready(quest, current));
+            assertEquals(snap, current.snap());
+            assertEquals(1234, current.acceptedAt());
+            assertEquals(old.paid(), current.paid());
         }
     }
 

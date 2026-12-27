@@ -77,7 +77,13 @@ final class QuestAvailability {
                 return new QuestEngine.Avail(s, 0);
             }
         }
-        if (data.pastInsertion(def) || !inWindow(def)) {
+        // A missing historical exam row is not an invitation to repeat an owned tier.
+        // Keep existing rows above intact, including already started story chapters.
+        int advance = def.rewards().jobAdvance();
+        if ((advance > 0 && advance <= hp.jobTier().level())
+                || pendingExam(hp, def)
+                || data.pastInsertion(def)
+                || !inWindow(def)) {
             return new QuestEngine.Avail(QuestState.LOCKED, 0);
         }
         if (def.type().board() && !engine.board().offered(hp, def)) {
@@ -115,6 +121,17 @@ final class QuestAvailability {
         LocalDateTime start = window.start();
         LocalDateTime end = window.end();
         return (start == null || !now.isBefore(start)) && (end == null || now.isBefore(end));
+    }
+
+    /** Only legacy paid-but-unsubmitted exams delay a new chapter, never missing rows. */
+    boolean pendingExam(HarborPlayer hp, QuestDef def) {
+        int required = def.requires().jobTier();
+        if (!def.main() || required < 2 || required > hp.jobTier().level()) return false;
+        return open(hp).stream()
+                .anyMatch(
+                        pair ->
+                                pair.getKey().rewards().jobAdvance() == required
+                                        && pair.getValue().state() == QuestState.READY);
     }
 
     Requirements.Facts facts(HarborPlayer hp) {

@@ -1,16 +1,17 @@
 # 전직 퀘스트 (docs 20 6.4 전직 퀘스트, '7. 밸런스 기획' 2장). 시작·완료 NPC는 길드 마스터 석주.
-# 마지막 보고에서 Jobs requestAdvance(확인 Dialog·2차 계열 선택·골드 차감·전직 컷씬) → JobAdvancedEvent로 완료, 물비늘 5 ('7. 밸런스 기획' 7장 회당 5).
+# Confirm the job, charge the fee and submit the exam in one transaction.
 - id: quest/job/second_advance
   name: 2차 전직 · 바다를 읽는 법
   type: job
   description:
     - 석주가 2차 전직 시험을 내준다. "물고기를 많이 잡는 것보다, 언제 어디서 잡을지 아는 게 어부다."
   requires: {level: 30, job_tier: 1}
+  objectives_mode: all
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
     - {key: uncommon, type: catch, target: "grade:uncommon+", count: 10}
-    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, count: 1, quality_min: 3, text: 항구에서 별 3개 이상 비바람 농어 낚기 (날씨 고정 중에는 비가 없어도 가능)}
+    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, region: region/harbor, count: 1, quality_min: 3, text: 항구에서 별 3개 이상 비바람 농어 낚기 (날씨 고정 중에는 비가 없어도 가능)}
     - {key: deliver, type: deliver, target: fish/breakwater_rockfish, count: 2, text: 밤에 항구에서 방파제 볼락 두 마리를 낚아 석주에게 납품하기}
   rewards:
     mulbineul: 5

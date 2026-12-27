@@ -172,8 +172,12 @@ final class JobAdvancement {
             result.complete(AdvanceResult.LEVEL_TOO_LOW);
             return;
         }
-        if (cost != balance.advanceCost(target)
-                || !new JobAdvanceCheckEvent(uuid, target, line).callEvent()) {
+        if (hp.balance(Currency.GOLD) < cost) {
+            result.complete(AdvanceResult.NOT_ENOUGH_GOLD);
+            return;
+        }
+        JobAdvanceCheckEvent check = new JobAdvanceCheckEvent(uuid, target, line);
+        if (cost != balance.advanceCost(target) || !check.callEvent()) {
             result.complete(AdvanceResult.CANCELLED);
             return;
         }
@@ -181,46 +185,75 @@ final class JobAdvancement {
             result.complete(AdvanceResult.BUSY);
             return;
         }
+        // Reserve only after the final confirmation. An absent exam provider must never
+        // allow a charge, including on servers where Quest is not installed.
+        JobAdvanceCheckEvent.Submission submission;
+        try {
+            submission = check.prepareExam().orElse(null);
+        } catch (RuntimeException ex) {
+            m.busy().remove(uuid);
+            m.log().error("전직 시험 준비 실패: {}", uuid, ex);
+            result.complete(AdvanceResult.FAILED);
+            return;
+        }
+        if (submission == null) {
+            m.busy().remove(uuid);
+            result.complete(AdvanceResult.CANCELLED);
+            return;
+        }
         SeasonId season = hp.season();
         String ref = "adv:" + season.value() + ":" + uuid + ":" + target.level();
-        var payment =
-                m.api()
-                        .currency()
-                        .atomic(
-                                List.of(
-                                        new LedgerEntry(
-                                                uuid,
-                                                Currency.GOLD,
-                                                -cost,
-                                                LedgerReason.JOB_ADVANCE,
-                                                ref)),
-                                c -> JobsRepository.updateJob(c, uuid, season, line, target));
+        CompletableFuture<Result<List<Long>, LedgerError>> payment;
+        try {
+            payment =
+                    m.api()
+                            .currency()
+                            .atomic(
+                                    List.of(
+                                            new LedgerEntry(
+                                                    uuid,
+                                                    Currency.GOLD,
+                                                    -cost,
+                                                    LedgerReason.JOB_ADVANCE,
+                                                    ref)),
+                                    c -> {
+                                        JobsRepository.updateJob(c, uuid, season, line, target);
+                                        submission.write(c);
+                                    });
+        } catch (RuntimeException ex) {
+            payment = CompletableFuture.failedFuture(ex);
+        }
         m.api().players().holdSession(uuid, payment);
         var _ =
-                payment.whenComplete(
+                payment.whenCompleteAsync(
                         (r, error) -> {
                             m.busy().remove(uuid);
-                            if (error != null) {
-                                m.log().error("전직 처리 실패: {}", uuid, error);
-                                result.complete(AdvanceResult.FAILED);
-                            } else if (r
-                                    instanceof
-                                    Result.Err<List<Long>, LedgerError>(LedgerError reason)) {
-                                result.complete(
-                                        reason == LedgerError.INSUFFICIENT_FUNDS
-                                                ? AdvanceResult.NOT_ENOUGH_GOLD
-                                                : AdvanceResult.FAILED);
-                            } else {
-                                try {
+                            AdvanceResult outcome = AdvanceResult.FAILED;
+                            try {
+                                if (error != null) {
+                                    m.log().error("전직 처리 실패: {}", uuid, error);
+                                } else if (r
+                                        instanceof
+                                        Result.Err<List<Long>, LedgerError>(LedgerError reason)) {
+                                    if (reason == LedgerError.INSUFFICIENT_FUNDS)
+                                        outcome = AdvanceResult.NOT_ENOUGH_GOLD;
+                                } else {
+                                    outcome = AdvanceResult.OK;
+                                    // Experience from the exam must use the new tier's level cap.
                                     if (hp.equals(m.api().players().get(uuid).orElse(null))
                                             && !m.api().players().frozen(uuid)) {
                                         afterAdvance(hp, target, line);
                                     }
+                                }
+                            } finally {
+                                try {
+                                    submission.settle(outcome == AdvanceResult.OK);
                                 } finally {
-                                    result.complete(AdvanceResult.OK);
+                                    result.complete(outcome);
                                 }
                             }
-                        });
+                        },
+                        m.tasks().main());
     }
 
     /** Main thread after commit: cache → automatic passives → apply overflow → event → cutscene. */

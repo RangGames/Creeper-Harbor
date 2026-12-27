@@ -150,7 +150,9 @@ final class QuestLifecycle {
             case COMPLETED -> messages.send(player, "quest.error.completed");
             case FAILED -> messages.send(player, "quest.error.failed");
             default -> {
-                if (avail.lockedWeek() > 0) {
+                if (engine.availability().pendingExam(engine.api.players().get(player), def)) {
+                    messages.send(player, "quest.job.paid_report");
+                } else if (avail.lockedWeek() > 0) {
                     messages.send(
                             player,
                             "quest.locked.week",
@@ -192,6 +194,11 @@ final class QuestLifecycle {
         QuestEntry entry = hp.get(QuestEngine.COMPONENT).entries().get(quest);
         if (def.isEmpty() || entry == null) {
             engine.api.messages().send(player, "quest.error.not_active");
+            return CompletableFuture.completedFuture(false);
+        }
+        int advance = def.get().rewards().jobAdvance();
+        if (advance > 0 && advance <= hp.jobTier().level() && entry.state() == QuestState.READY) {
+            engine.api.messages().send(player, "quest.job.paid_report");
             return CompletableFuture.completedFuture(false);
         }
         if (!QuestMachine.canAbandon(def.get(), engine.avail(hp, def.get()).state())) {

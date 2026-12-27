@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -16,6 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.collection.api.AquariumDelivery;
+import wiki.creeper.harbor.common.db.SqlFunction;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.JobTier;
@@ -24,6 +28,7 @@ import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.item.FishLedger;
 import wiki.creeper.harbor.jobs.api.AdvanceResult;
+import wiki.creeper.harbor.jobs.api.event.JobAdvanceCheckEvent;
 import wiki.creeper.harbor.npc.api.ReputationSource;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.api.event.QuestStateChangedEvent;
@@ -60,6 +65,20 @@ public final class RewardPayer {
     private final Set<String> completing = new HashSet<>();
 
     private final Map<String, CompletableFuture<Void>> settling = new HashMap<>();
+
+    // Only the specific delivery shown in the valuables dialog is authorized.
+    private record Consent(QuestId quest, Map<Integer, ItemStack> stacks) {
+        static Consent capture(Player player, QuestDef def, DeliverPlan.Result plan) {
+            Map<Integer, ItemStack> selected = new HashMap<>();
+            for (int slot : plan.take().keySet()) {
+                ItemStack stack = player.getInventory().getItem(slot);
+                if (stack != null) selected.put(slot, stack.clone());
+            }
+            return new Consent(def.id(), selected);
+        }
+    }
+
+    private final Map<UUID, Consent> approved = new HashMap<>();
     private final RewardGrants grants;
     private final ItemDelivery delivery;
     private final CompletionEffects effects;
@@ -166,19 +185,41 @@ public final class RewardPayer {
         return !QuestEngine.hasDeliver(def) || deliverCheck.plan(player, def).ok();
     }
 
-    boolean readyToAdvance(Player player, int tier) {
+    private Optional<QuestDef> exam(Player player, int tier) {
         HarborPlayer hp = engine.api.players().get(player);
         for (var pair : engine.open(hp)) {
             QuestDef def = pair.getKey();
-            if (def.rewards().jobAdvance() != tier
-                    || pair.getValue().state() != QuestState.READY
-                    || !engine.runsHere(def)
-                    || completing(hp.uuid(), def.id())) continue;
-            DeliverPlan.Result plan = deliverCheck.plan(player, def);
-            if (!plan.ok()) deliverCheck.explainMissing(player, def, plan);
-            return plan.ok();
+            if (def.rewards().jobAdvance() == tier
+                    && pair.getValue().state() == QuestState.READY
+                    && engine.runsHere(def)
+                    && !completing(hp.uuid(), def.id())) return Optional.of(def);
         }
-        return false;
+        return Optional.empty();
+    }
+
+    boolean readyToAdvance(Player player, int tier) {
+        return exam(player, tier)
+                .map(
+                        def -> {
+                            DeliverPlan.Result plan = deliverCheck.plan(player, def);
+                            if (!plan.ok()) deliverCheck.explainMissing(player, def, plan);
+                            return plan.ok();
+                        })
+                .orElse(false);
+    }
+
+    Optional<JobAdvanceCheckEvent.Submission> prepareExam(Player player, int tier) {
+        if (!player.isOnline() || engine.api.players().frozen(player.getUniqueId()))
+            return Optional.empty();
+        if (engine.isBusy(player.getUniqueId())) return Optional.empty();
+        return exam(player, tier)
+                .filter(
+                        def -> {
+                            var plan = deliverCheck.plan(player, def);
+                            // The selector can stay open while inventory contents change.
+                            return allowed(player, def, plan, approved.get(player.getUniqueId()));
+                        })
+                .map(def -> prepare(player, def, true));
     }
 
     CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
@@ -203,35 +244,8 @@ public final class RewardPayer {
             deliverCheck.explainMissing(player, def, plan);
             return CompletableFuture.completedFuture(false);
         }
-        int advance = def.rewards().jobAdvance();
-        // If the player already has that tier, complete right away instead of requesting the
-        // advancement again: if the delivered items were removed while the advancement confirmation
-        // was open, only the advancement happened and the quest stayed READY, and every later
-        // request
-        // failed because the tier was already owned, so the quest could never be finished
-        if (advance > 0 && hp.jobTier().level() < advance) {
-            // job advancement quests: Jobs handles the confirmation Dialog, branch choice, gold
-            // deduction and advancement cutscene, and the quest completes on JobAdvancedEvent
-            return engine.deps
-                    .jobs()
-                    .requestAdvance(player, JobTier.of(advance))
-                    .thenApplyAsync(
-                            result -> {
-                                if (result != AdvanceResult.OK) {
-                                    engine.api
-                                            .messages()
-                                            .send(
-                                                    player,
-                                                    "quest.job.advance_"
-                                                            + result.name()
-                                                                    .toLowerCase(
-                                                                            java.util.Locale.ROOT));
-                                }
-                                return result == AdvanceResult.OK;
-                            },
-                            engine.tasks.main());
-        }
         if (plan.precious()) {
+            Consent consent = Consent.capture(player, def, plan);
             CompletableFuture<Boolean> result = new CompletableFuture<>();
             engine.api
                     .dialogs()
@@ -251,9 +265,14 @@ public final class RewardPayer {
                                         && current(player, hp)
                                         && entry.equals(
                                                 hp.get(QuestEngine.COMPONENT).entries().get(quest))
-                                        && engine.def(quest).filter(def::equals).isPresent()) {
+                                        && engine.def(quest).filter(def::equals).isPresent()
+                                        && allowed(
+                                                player,
+                                                def,
+                                                deliverCheck.plan(player, def),
+                                                consent)) {
                                     var _ =
-                                            complete(player, def, true)
+                                            submit(player, hp, def, consent)
                                                     .whenComplete(
                                                             (r, e) ->
                                                                     result.complete(
@@ -265,24 +284,64 @@ public final class RewardPayer {
                             });
             return result;
         }
+        return submit(player, hp, def, null);
+    }
+
+    private boolean allowed(
+            Player player, QuestDef def, DeliverPlan.Result plan, @Nullable Consent consent) {
+        if (!plan.ok()) {
+            deliverCheck.explainMissing(player, def, plan);
+            return false;
+        }
+        if (consent == null ? !plan.precious() : consent.equals(Consent.capture(player, def, plan)))
+            return true;
+        engine.api.messages().send(player, "quest.deliver.changed");
+        return false;
+    }
+
+    private CompletableFuture<Boolean> submit(
+            Player player, HarborPlayer hp, QuestDef def, @Nullable Consent consent) {
+        int advance = def.rewards().jobAdvance();
+        // Older paid exams can still be submitted without opening a second payment.
+        if (advance > 0 && hp.jobTier().level() < advance) {
+            var request = engine.deps.jobs().requestAdvance(player, JobTier.of(advance));
+            if (consent != null && !request.isDone()) {
+                approved.put(hp.uuid(), consent);
+                var _ = request.whenComplete((value, error) -> approved.remove(hp.uuid(), consent));
+            }
+            return request.thenApplyAsync(
+                    result -> {
+                        if (result != AdvanceResult.OK) {
+                            engine.api
+                                    .messages()
+                                    .send(
+                                            player,
+                                            "quest.job.advance_"
+                                                    + result.name()
+                                                            .toLowerCase(java.util.Locale.ROOT));
+                        }
+                        return result == AdvanceResult.OK;
+                    },
+                    engine.tasks.main());
+        }
         return complete(player, def, true);
     }
 
-    /**
-     * After the advancement is committed (JobAdvancedEvent): completes the READY advancement quest
-     * of that tier ('7. Balance Design' ch. 7 mulbineul 5 is a YAML reward).
-     */
+    /** An admin tier change can also finish a ready exam. Paid exams are already in flight. */
     void onJobAdvanced(Player player, int tier) {
         HarborPlayer hp = engine.api.players().get(player);
         for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
-            if (e.state() != QuestState.READY) {
+            if (e.state() != QuestState.READY || completing(hp.uuid(), e.quest())) {
                 continue;
             }
             engine.def(e.quest())
                     .filter(d -> d.rewards().jobAdvance() == tier)
                     .ifPresent(
                             d -> {
-                                var _ = complete(player, d, true);
+                                // Admin tier changes are not consent to submit a unique fish.
+                                if (!deliverCheck.plan(player, d).precious()) {
+                                    var _ = complete(player, d, true);
+                                }
                             });
         }
     }
@@ -338,6 +397,42 @@ public final class RewardPayer {
      * @param reward if false, completes without rewards (admin command --no-reward)
      */
     CompletableFuture<Boolean> complete(Player player, QuestDef def, boolean reward) {
+        TurnIn turnIn = prepare(player, def, reward);
+        if (turnIn == null) return CompletableFuture.completedFuture(false);
+        var _ =
+                engine.serial(player.getUniqueId(), turnIn.write)
+                        .whenCompleteAsync(turnIn.finish, engine.tasks.main());
+        return turnIn.done;
+    }
+
+    /** A normal turn-in owns its transaction. An exam joins the job payment instead. */
+    private static final class TurnIn implements JobAdvanceCheckEvent.Submission {
+        private final CompletableFuture<Boolean> done;
+        private final SqlFunction<Runnable> write;
+        private final BiConsumer<@Nullable Runnable, @Nullable Throwable> finish;
+        private @Nullable Runnable afterCommit;
+
+        private TurnIn(
+                CompletableFuture<Boolean> done,
+                SqlFunction<Runnable> write,
+                BiConsumer<@Nullable Runnable, @Nullable Throwable> finish) {
+            this.done = done;
+            this.write = write;
+            this.finish = finish;
+        }
+
+        @Override
+        public void write(Connection connection) throws SQLException {
+            afterCommit = write.apply(connection);
+        }
+
+        @Override
+        public void settle(boolean committed) {
+            finish.accept(afterCommit, committed ? null : new SQLException("전직 결제가 취소되었습니다"));
+        }
+    }
+
+    private @Nullable TurnIn prepare(Player player, QuestDef def, boolean reward) {
         HarborPlayer hp = engine.api.players().get(player);
         UUID uuid = hp.uuid();
         QuestId quest = def.id();
@@ -347,13 +442,13 @@ public final class RewardPayer {
                 || !current(player, hp)
                 || completing(uuid, quest)
                 || settling.containsKey(key(uuid, quest))) {
-            return CompletableFuture.completedFuture(false);
+            return null;
         }
         // step 1: recheck and remove deliver items
         DeliverPlan.Result plan = deliverCheck.plan(player, def);
         if (!plan.ok() && reward) {
             deliverCheck.explainMissing(player, def, plan);
-            return CompletableFuture.completedFuture(false);
+            return null;
         }
         List<ItemStack> removed = new ArrayList<>();
         List<UUID> uniques = new ArrayList<>();
@@ -395,7 +490,7 @@ public final class RewardPayer {
                 engine.log.warn("수족관 납품 준비 실패: {}", quest, ex);
                 var _ = delivery.giveBack(uuid, removed);
                 engine.api.messages().send(player, "quest.error.complete_failed");
-                return CompletableFuture.completedFuture(false);
+                return null;
             }
         } else {
             batch =
@@ -424,7 +519,7 @@ public final class RewardPayer {
             engine.log.warn("퀘스트 보상 준비 실패: {}", quest, error);
             var _ = delivery.giveBack(uuid, removed);
             engine.api.messages().send(player, "quest.error.complete_failed");
-            return CompletableFuture.completedFuture(false);
+            return null;
         }
         CompletableFuture<Boolean> done = new CompletableFuture<>();
         completing.add(key(uuid, quest));
@@ -434,100 +529,78 @@ public final class RewardPayer {
         // rows, so it cannot overwrite a successful completion, even on an immediate quit.
         Progress finished = parcel.progress();
         int rowSeason = entry.season();
-        // Commit the fish registry, completion and overflow letters in one transaction.
-        var _ =
-                engine.serial(
+        // Job payments supply their own transaction for the same completion and mail writes.
+        return new TurnIn(
+                done,
+                c -> {
+                    Runnable afterCommit = batch.record(c);
+                    if (!QuestRepository.complete(c, uuid, rowSeason, quest, finished)) {
+                        throw new java.sql.SQLException("이미 완료되었거나 진행 중이 아닌 퀘스트");
+                    }
+                    parcel.write(c);
+                    return afterCommit;
+                },
+                (afterCommit, error) -> {
+                    completing.remove(key(uuid, quest));
+                    engine.invalidate(uuid);
+                    if (error != null) {
+                        engine.log.warn(
+                                "퀘스트 완료 실패 {} {}: {}",
                                 uuid,
-                                c -> {
-                                    Runnable afterCommit = batch.record(c);
-                                    if (!QuestRepository.complete(
-                                            c, uuid, rowSeason, quest, finished)) {
-                                        throw new java.sql.SQLException("이미 완료되었거나 진행 중이 아닌 퀘스트");
-                                    }
-                                    parcel.write(c);
-                                    return afterCommit;
-                                })
-                        .whenCompleteAsync(
-                                (afterCommit, error) -> {
-                                    completing.remove(key(uuid, quest));
-                                    engine.invalidate(uuid);
-                                    if (error != null) {
-                                        engine.log.warn(
-                                                "퀘스트 완료 실패 {} {}: {}",
-                                                uuid,
-                                                quest,
-                                                String.valueOf(error.getMessage()));
-                                        var _ =
-                                                delivery.giveBack(uuid, removed)
-                                                        .whenComplete(
-                                                                (v, ex) ->
-                                                                        sessionWrites.complete(
-                                                                                null));
-                                        if (player.isOnline()) {
-                                            engine.api
-                                                    .messages()
-                                                    .send(player, "quest.error.complete_failed");
-                                        }
-                                        done.complete(false);
-                                        return;
-                                    }
-                                    QuestEntry completed =
-                                            new QuestEntry(
-                                                    quest,
-                                                    rowSeason,
-                                                    QuestState.COMPLETED,
-                                                    finished);
-                                    Optional<HarborPlayer> online = engine.api.players().get(uuid);
-                                    online.filter(
-                                                    p ->
-                                                            entry.equals(
-                                                                    p.get(QuestEngine.COMPONENT)
-                                                                            .entries()
-                                                                            .get(quest)))
-                                            .ifPresent(
-                                                    p ->
-                                                            engine.put(
-                                                                    p,
-                                                                    p.get(QuestEngine.COMPONENT)
-                                                                            .with(completed)));
-                                    Bukkit.getPluginManager()
-                                            .callEvent(
-                                                    new QuestStateChangedEvent(
-                                                            uuid,
-                                                            quest,
-                                                            entry.state(),
-                                                            QuestState.COMPLETED));
-                                    try {
-                                        afterCommit.run();
-                                    } catch (RuntimeException ex) {
-                                        // SQL already committed. Never return the fish or skip the
-                                        // quest reward here.
-                                        engine.log.error("수족관 납품 알림 실패: {}", quest, ex);
-                                    }
-                                    if (items != null) {
-                                        parcel.notifyPosted(engine, uuid);
-                                        settle(player, def, completed, items, sessionWrites);
-                                    } else {
-                                        var _ =
-                                                engine.setCompletionFlag(uuid, def)
-                                                        .whenComplete(
-                                                                (v, ex) ->
-                                                                        sessionWrites.complete(
-                                                                                null));
-                                        effects.afterComplete(
-                                                uuid,
-                                                def,
-                                                completed,
-                                                effects.summary(def, finished.snap(), List.of()));
-                                    }
-                                    // The normal grant saves its own inventory. A forced completion
-                                    // may still have removed delivery items.
-                                    if (items == null && !removed.isEmpty())
-                                        engine.api.players().saveSoon(uuid);
-                                    done.complete(true);
-                                },
-                                engine.tasks.main());
-        return done;
+                                quest,
+                                String.valueOf(error.getMessage()));
+                        var _ =
+                                delivery.giveBack(uuid, removed)
+                                        .whenComplete((v, ex) -> sessionWrites.complete(null));
+                        if (player.isOnline()) {
+                            engine.api.messages().send(player, "quest.error.complete_failed");
+                        }
+                        done.complete(false);
+                        return;
+                    }
+                    QuestEntry completed =
+                            new QuestEntry(quest, rowSeason, QuestState.COMPLETED, finished);
+                    Optional<HarborPlayer> online = engine.api.players().get(uuid);
+                    online.filter(
+                                    p ->
+                                            entry.equals(
+                                                    p.get(QuestEngine.COMPONENT)
+                                                            .entries()
+                                                            .get(quest)))
+                            .ifPresent(
+                                    p ->
+                                            engine.put(
+                                                    p,
+                                                    p.get(QuestEngine.COMPONENT).with(completed)));
+                    Bukkit.getPluginManager()
+                            .callEvent(
+                                    new QuestStateChangedEvent(
+                                            uuid, quest, entry.state(), QuestState.COMPLETED));
+                    try {
+                        afterCommit.run();
+                    } catch (RuntimeException ex) {
+                        // SQL already committed. Never return the fish or skip the
+                        // quest reward here.
+                        engine.log.error("수족관 납품 알림 실패: {}", quest, ex);
+                    }
+                    if (items != null) {
+                        parcel.notifyPosted(engine, uuid);
+                        settle(player, def, completed, items, sessionWrites);
+                    } else {
+                        var _ =
+                                engine.setCompletionFlag(uuid, def)
+                                        .whenComplete((v, ex) -> sessionWrites.complete(null));
+                        effects.afterComplete(
+                                uuid,
+                                def,
+                                completed,
+                                effects.summary(def, finished.snap(), List.of()));
+                    }
+                    // The normal grant saves its own inventory. A forced completion
+                    // may still have removed delivery items.
+                    if (items == null && !removed.isEmpty()) engine.api.players().saveSoon(uuid);
+                    done.complete(true);
+                });
     }
 
     /** A slow completion can outlive the session hold timeout. A rejoin can still see READY. */
@@ -556,6 +629,14 @@ public final class RewardPayer {
     }
 
     private void recover(Player player, HarborPlayer hp, QuestEntry entry) {
+        if (entry.state() == QuestState.READY) {
+            // A prior payment never authorizes taking the current inventory on login.
+            engine.def(entry.quest())
+                    .filter(engine::runsHere)
+                    .map(d -> d.rewards().jobAdvance())
+                    .filter(t -> t > 0 && t <= hp.jobTier().level())
+                    .ifPresent(t -> engine.api.messages().send(player, "quest.job.paid_report"));
+        }
         if (entry.state() != QuestState.COMPLETED || entry.progress().paid(Progress.PAID_DONE))
             return;
         engine.def(entry.quest())
