@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.economy.service;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,7 +26,7 @@ import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
  */
 final class AuctionListings {
 
-    private record CachedPage(Instant at, List<Row> rows) {}
+    private record CachedPage(Instant at, ListingPage page) {}
 
     // Apply the filter before pagination. Sellers retain access to their own cancellations.
     private void publicFish(StringBuilder sql, List<String> args) {
@@ -65,9 +66,12 @@ final class AuctionListings {
             boolean sold) {}
 
     static final int PAGE = 45;
+    // Epoch milliseconds preserve TIMESTAMP instants even when JDBC and MariaDB use different
+    // zones.
     static final String COLUMNS =
             "id, seller, seller_name, item_uuid, item_id, item_name, category, grade, trap_src, item_data,"
-                    + " amount, price, ref_price, sale_fee_rate, expires_at, created_at";
+                    + " amount, price, ref_price, sale_fee_rate,"
+                    + " UNIX_TIMESTAMP(expires_at) * 1000, UNIX_TIMESTAMP(created_at) * 1000";
 
     private final HarborApi api;
     private final Tasks tasks;
@@ -101,8 +105,8 @@ final class AuctionListings {
                 rs.getLong(12),
                 rs.getLong(13),
                 rs.getDouble(14),
-                rs.getTimestamp(15).toInstant(),
-                rs.getTimestamp(16).toInstant());
+                Instant.ofEpochMilli(rs.getLong(15)),
+                Instant.ofEpochMilli(rs.getLong(16)));
     }
 
     /**
@@ -142,10 +146,12 @@ final class AuctionListings {
                         && limit == PAGE;
         if (cacheable) {
             CachedPage cached = cache.get(category);
+            Instant now = Instant.now();
             if (cached != null
-                    && Duration.between(cached.at(), Instant.now()).toSeconds()
+                    && cached.page().rows().stream().allMatch(r -> r.expiresAt().isAfter(now))
+                    && Duration.between(cached.at(), now).toSeconds()
                             < house.balance().auctionCacheSeconds()) {
-                return CompletableFuture.completedFuture(new ListingPage(cached.rows(), 0, 1));
+                return CompletableFuture.completedFuture(cached.page());
             }
         }
         StringBuilder sql = new StringBuilder(" FROM auction_listing WHERE state = 'ACTIVE'");
@@ -206,7 +212,7 @@ final class AuctionListings {
                 .thenApplyAsync(
                         result -> {
                             if (cacheable)
-                                cache.put(category, new CachedPage(Instant.now(), result.rows()));
+                                cache.put(category, new CachedPage(Instant.now(), result));
                             return result;
                         },
                         tasks.main());
@@ -263,22 +269,22 @@ final class AuctionListings {
 
     /** One active, unexpired listing by ID (read on a virtual thread, completed on main). */
     CompletableFuture<Optional<Row>> row(long id) {
-        return api.database()
-                .async(
-                        c -> {
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "SELECT "
-                                                    + COLUMNS
-                                                    + " FROM auction_listing WHERE id = ? AND state = 'ACTIVE'"
-                                                    + " AND expires_at > CURRENT_TIMESTAMP(3)")) {
-                                ps.setLong(1, id);
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    return rs.next() ? Optional.of(row(rs)) : Optional.<Row>empty();
-                                }
-                            }
-                        })
-                .thenApplyAsync(v -> v, tasks.main());
+        return api.database().async(c -> active(c, id, false)).thenApplyAsync(v -> v, tasks.main());
+    }
+
+    static Optional<Row> active(Connection c, long id, boolean lock) throws SQLException {
+        String sql =
+                "SELECT "
+                        + COLUMNS
+                        + " FROM auction_listing WHERE id = ? AND state = 'ACTIVE'"
+                        + " AND expires_at > CURRENT_TIMESTAMP(3)"
+                        + (lock ? " FOR UPDATE" : "");
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(row(rs)) : Optional.empty();
+            }
+        }
     }
 
     CompletableFuture<OptionalLong> lowestPrice(String itemId) {
@@ -309,50 +315,48 @@ final class AuctionListings {
      * Completes on the main thread.
      */
     CompletableFuture<PriceInfo> priceInfo(String itemId, int days) {
-        int d = Math.clamp(days, 1, 90);
         return api.database()
-                .async(
-                        c -> {
-                            OptionalLong lowest = OptionalLong.empty();
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "SELECT MIN(FLOOR(price / amount)) FROM auction_listing"
-                                                    + " WHERE state = 'ACTIVE' AND item_id = ? AND expires_at > CURRENT_TIMESTAMP(3)")) {
-                                ps.setString(1, itemId);
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    if (rs.next()) {
-                                        long v = rs.getLong(1);
-                                        lowest =
-                                                rs.wasNull()
-                                                        ? OptionalLong.empty()
-                                                        : OptionalLong.of(v);
-                                    }
-                                }
-                            }
-                            OptionalLong average = OptionalLong.empty();
-                            int sold = 0;
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "SELECT AVG(s.price / l.amount), COUNT(*) FROM auction_sale s"
-                                                    + " JOIN auction_listing l ON l.id = s.listing_id"
-                                                    + " WHERE l.item_id = ? AND s.sold_at > CURRENT_TIMESTAMP(3) - INTERVAL ? DAY")) {
-                                ps.setString(1, itemId);
-                                ps.setInt(2, d);
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    if (rs.next()) {
-                                        double v = rs.getDouble(1);
-                                        boolean none = rs.wasNull();
-                                        sold = rs.getInt(2);
-                                        average =
-                                                none || sold == 0
-                                                        ? OptionalLong.empty()
-                                                        : OptionalLong.of(Math.round(v));
-                                    }
-                                }
-                            }
-                            return new PriceInfo(lowest, average, sold, d);
-                        })
+                .async(c -> priceInfo(c, itemId, days))
                 .thenApplyAsync(v -> v, tasks.main());
+    }
+
+    static PriceInfo priceInfo(Connection c, String itemId, int days) throws SQLException {
+        int d = Math.clamp(days, 1, 90);
+        OptionalLong lowest = OptionalLong.empty();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT MIN(FLOOR(price / amount)) FROM auction_listing"
+                                + " WHERE state = 'ACTIVE' AND item_id = ? AND expires_at > CURRENT_TIMESTAMP(3)")) {
+            ps.setString(1, itemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    long v = rs.getLong(1);
+                    lowest = rs.wasNull() ? OptionalLong.empty() : OptionalLong.of(v);
+                }
+            }
+        }
+        OptionalLong average = OptionalLong.empty();
+        int sold = 0;
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT AVG(s.price / l.amount), COUNT(*) FROM auction_sale s"
+                                + " JOIN auction_listing l ON l.id = s.listing_id"
+                                + " WHERE l.item_id = ? AND s.sold_at > CURRENT_TIMESTAMP(3) - INTERVAL ? DAY")) {
+            ps.setString(1, itemId);
+            ps.setInt(2, d);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    double v = rs.getDouble(1);
+                    boolean none = rs.wasNull();
+                    sold = rs.getInt(2);
+                    average =
+                            none || sold == 0
+                                    ? OptionalLong.empty()
+                                    : OptionalLong.of(Math.round(v));
+                }
+            }
+        }
+        return new PriceInfo(lowest, average, sold, d);
     }
 
     /**
@@ -361,51 +365,59 @@ final class AuctionListings {
      * @param sold true for sold (seller), false for bought (buyer)
      */
     CompletableFuture<List<HistoryRow>> history(UUID player, boolean sold, int limit) {
+        return api.database()
+                .async(c -> history(c, player, sold, limit))
+                .thenApplyAsync(v -> v, tasks.main());
+    }
+
+    static List<HistoryRow> history(Connection c, UUID player, boolean sold, int limit)
+            throws SQLException {
         String who = sold ? "s.seller" : "s.buyer";
+        // Keep the original verdict for audit, but show only holds that are still outstanding.
         String sql =
-                "SELECT l.item_name, l.amount, s.price, s.fee, s.held, s.sold_at FROM auction_sale s"
+                "SELECT l.item_name, l.amount, s.price, s.fee,"
+                        + " s.held AND EXISTS(SELECT 1 FROM mailbox m WHERE m.uuid = s.seller"
+                        + " AND m.source = 'auction_hold' AND m.ref_id = CONCAT('auction:', s.listing_id)"
+                        + " AND m.state = 'HELD'), UNIX_TIMESTAMP(s.sold_at) * 1000 FROM auction_sale s"
                         + " JOIN auction_listing l ON l.id = s.listing_id WHERE "
                         + who
-                        + " = ? ORDER BY s.sold_at DESC LIMIT ?";
-        return api.database()
-                .async(
-                        c -> {
-                            List<HistoryRow> rows = new ArrayList<>();
-                            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                                ps.setString(1, player.toString());
-                                ps.setInt(2, Math.clamp(limit, 1, PAGE));
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    while (rs.next()) {
-                                        rows.add(
-                                                new HistoryRow(
-                                                        rs.getString(1),
-                                                        rs.getInt(2),
-                                                        rs.getLong(3),
-                                                        rs.getLong(4),
-                                                        rs.getBoolean(5),
-                                                        rs.getTimestamp(6).toInstant(),
-                                                        sold));
-                                    }
-                                }
-                            }
-                            return List.copyOf(rows);
-                        })
-                .thenApplyAsync(v -> v, tasks.main());
+                        + " = ? ORDER BY s.sold_at DESC, s.listing_id DESC LIMIT ?";
+        List<HistoryRow> rows = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, player.toString());
+            ps.setInt(2, Math.clamp(limit, 1, PAGE));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(
+                            new HistoryRow(
+                                    rs.getString(1),
+                                    rs.getInt(2),
+                                    rs.getLong(3),
+                                    rs.getLong(4),
+                                    rs.getBoolean(5),
+                                    Instant.ofEpochMilli(rs.getLong(6)),
+                                    sold));
+                }
+            }
+        }
+        return List.copyOf(rows);
     }
 
     CompletableFuture<Integer> activeCount(UUID seller) {
         return api.database()
-                .async(
-                        c -> {
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "SELECT COUNT(*) FROM auction_listing WHERE seller = ? AND state = 'ACTIVE'")) {
-                                ps.setString(1, seller.toString());
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    return rs.next() ? rs.getInt(1) : 0;
-                                }
-                            }
-                        })
+                .async(c -> activeCount(c, seller))
                 .thenApplyAsync(v -> v, tasks.main());
+    }
+
+    static int activeCount(Connection c, UUID seller) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT COUNT(*) FROM auction_listing WHERE seller = ? AND state = 'ACTIVE'"
+                                + " AND expires_at > CURRENT_TIMESTAMP(3)")) {
+            ps.setString(1, seller.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
     }
 }

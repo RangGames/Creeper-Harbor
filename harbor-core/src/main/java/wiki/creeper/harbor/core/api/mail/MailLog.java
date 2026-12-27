@@ -21,6 +21,9 @@ final class MailLog {
             @Nullable String refId,
             boolean held) {
         PlayerLogService log = log();
+        if (PlayerLogService.NOOP.equals(log)) {
+            return;
+        }
         String what = kind.equals("gold") ? "gold=" + gold : item(log, data);
         log.record(
                 player,

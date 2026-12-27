@@ -4,8 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -94,24 +92,26 @@ public final class FraudMonitor {
             // Dev environment without the Proxy table yet: treat as no link
             linked = false;
         }
-        int pair = 0;
+        double ratio = ref <= 0 ? 0 : (double) price / ref;
+        return new FraudMath.Signals(
+                linked, pairTrades(c, buyer, seller, rules), ratio, trapSource);
+    }
+
+    static int pairTrades(Connection c, UUID buyer, UUID seller, EconomyBalance.FraudRules rules)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT COUNT(*) FROM auction_sale WHERE ((seller = ? AND buyer = ?) OR (seller = ? AND buyer = ?))"
-                                + " AND sold_at >= ?")) {
+                                + " AND sold_at >= CURRENT_TIMESTAMP(3) - INTERVAL ? DAY")) {
             ps.setString(1, seller.toString());
             ps.setString(2, buyer.toString());
             ps.setString(3, buyer.toString());
             ps.setString(4, seller.toString());
-            ps.setTimestamp(
-                    5,
-                    Timestamp.from(Instant.now().minus(Duration.ofDays(rules.pairWindowDays()))));
+            ps.setInt(5, rules.pairWindowDays());
             try (ResultSet rs = ps.executeQuery()) {
-                pair = rs.next() ? rs.getInt(1) : 0;
+                return rs.next() ? rs.getInt(1) : 0;
             }
         }
-        double ratio = ref <= 0 ? 0 : (double) price / ref;
-        return new FraudMath.Signals(linked, pair, ratio, trapSource);
     }
 
     /** Writes the suspicion record in the same transaction. */
@@ -167,7 +167,7 @@ public final class FraudMonitor {
                             List<Flag> flags = new ArrayList<>();
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT id, kind, buyer, seller, ref_id, score, detail, held, created_at FROM trade_flag"
+                                            "SELECT id, kind, buyer, seller, ref_id, score, detail, held, UNIX_TIMESTAMP(created_at) * 1000 FROM trade_flag"
                                                     + " WHERE resolved_by IS NULL ORDER BY id DESC LIMIT ?")) {
                                 ps.setInt(1, limit);
                                 try (ResultSet rs = ps.executeQuery()) {
@@ -182,7 +182,7 @@ public final class FraudMonitor {
                                                         rs.getDouble(6),
                                                         rs.getString(7),
                                                         rs.getBoolean(8),
-                                                        rs.getTimestamp(9).toInstant()));
+                                                        Instant.ofEpochMilli(rs.getLong(9))));
                                     }
                                 }
                             }
@@ -252,8 +252,6 @@ public final class FraudMonitor {
         return api.database()
                 .async(
                         c -> {
-                            Timestamp since =
-                                    Timestamp.from(Instant.now().minus(Duration.ofHours(24)));
                             Map<String, ReasonSum> reasons = new LinkedHashMap<>();
                             long earned = 0;
                             long spent = 0;
@@ -261,8 +259,7 @@ public final class FraudMonitor {
                                     c.prepareStatement(
                                             "SELECT reason, SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END),"
                                                     + " SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), COUNT(*)"
-                                                    + " FROM ledger WHERE currency = 'GOLD' AND created_at >= ? GROUP BY reason ORDER BY reason")) {
-                                ps.setTimestamp(1, since);
+                                                    + " FROM ledger WHERE currency = 'GOLD' AND created_at >= CURRENT_TIMESTAMP(3) - INTERVAL 24 HOUR GROUP BY reason ORDER BY reason")) {
                                 try (ResultSet rs = ps.executeQuery()) {
                                     while (rs.next()) {
                                         long plus = rs.getLong(2);
@@ -295,8 +292,7 @@ public final class FraudMonitor {
                             try (PreparedStatement ps =
                                     c.prepareStatement(
                                             "SELECT s.price, l.ref_price, l.grade, s.held, s.fee FROM auction_sale s"
-                                                    + " JOIN auction_listing l ON l.id = s.listing_id WHERE s.sold_at >= ?")) {
-                                ps.setTimestamp(1, since);
+                                                    + " JOIN auction_listing l ON l.id = s.listing_id WHERE s.sold_at >= CURRENT_TIMESTAMP(3) - INTERVAL 24 HOUR")) {
                                 try (ResultSet rs = ps.executeQuery()) {
                                     while (rs.next()) {
                                         String grade = rs.getString(3);

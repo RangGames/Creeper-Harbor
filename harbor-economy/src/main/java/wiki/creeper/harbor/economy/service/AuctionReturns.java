@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +16,6 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
-import wiki.creeper.harbor.core.item.FishLedger;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
@@ -58,7 +56,7 @@ final class AuctionReturns {
      *     admin or expiry
      * @return the seller (empty if the auction already ended)
      */
-    private static Optional<UUID> returnToSeller(
+    static Optional<UUID> returnToSeller(
             Connection c,
             long id,
             @Nullable UUID seller,
@@ -68,10 +66,12 @@ final class AuctionReturns {
             throws SQLException {
         UUID owner;
         String uid;
+        String itemId;
+        int amount;
         byte[] data;
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT seller, item_uuid, item_data, expires_at FROM auction_listing WHERE id = ? AND state = 'ACTIVE' FOR UPDATE")) {
+                        "SELECT seller, item_uuid, item_data, expires_at <= CURRENT_TIMESTAMP(3), item_id, amount FROM auction_listing WHERE id = ? AND state = 'ACTIVE' FOR UPDATE")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -80,7 +80,9 @@ final class AuctionReturns {
                 owner = UUID.fromString(rs.getString(1));
                 uid = rs.getString(2);
                 data = rs.getBytes(3);
-                if (onlyExpired && rs.getTimestamp(4).toInstant().isAfter(Instant.now())) {
+                itemId = rs.getString(5);
+                amount = rs.getInt(6);
+                if (onlyExpired && !rs.getBoolean(4)) {
                     return Optional.empty();
                 }
             }
@@ -97,25 +99,16 @@ final class AuctionReturns {
                 return Optional.empty();
             }
         }
-        if (uid != null) {
-            var _ =
-                    FishLedger.transition(
-                            c,
-                            UUID.fromString(uid),
-                            FishLedger.State.IN_AUCTION,
-                            FishLedger.State.ACTIVE);
-        }
-        MailManager.insert(
+        AuctionCustody.deliver(
                 c,
                 owner,
                 season,
-                "item",
+                uid == null ? null : UUID.fromString(uid),
+                itemId,
+                amount,
                 data,
-                0,
                 MailManager.SOURCE_AUCTION_RETURN,
-                AuctionHouse.ref(id) + ":return",
-                false,
-                null);
+                AuctionHouse.ref(id) + ":return");
         return Optional.of(owner);
     }
 
@@ -166,11 +159,15 @@ final class AuctionReturns {
                                     }
                                 },
                                 tasks.main())
-                        .exceptionally(
+                        .exceptionallyAsync(
                                 e -> {
                                     log.warn("경매 취소 실패 #{}", id, e);
+                                    if (player.isOnline()) {
+                                        api.messages().send(player, "economy.admin.failed");
+                                    }
                                     return null;
-                                });
+                                },
+                                tasks.main());
     }
 
     /** Admin forced cancellation: the item goes to the seller's mailbox. */
@@ -220,19 +217,23 @@ final class AuctionReturns {
                                         }
                                         return ids;
                                     });
+            int returned = 0;
             for (long id : due) {
                 try {
                     Optional<UUID> owner =
                             api.database()
                                     .tx(c -> returnToSeller(c, id, null, "EXPIRED", season, true));
-                    owner.ifPresent(mail::notifyArrived);
+                    if (owner.isPresent()) {
+                        returned++;
+                        mail.notifyArrived(owner.get());
+                    }
                 } catch (SQLException e) {
                     log.warn("경매 만료 처리 실패 #{}: {}", id, String.valueOf(e.getMessage()));
                 }
             }
-            if (!due.isEmpty()) {
+            if (returned > 0) {
                 listings.invalidate();
-                log.info("경매 {}건 만료 (판매자 우편함으로 반환)", due.size());
+                log.info("경매 {}건 만료 (판매자 우편함으로 반환)", returned);
             }
         } catch (SQLException e) {
             log.warn("경매 만료 조회 실패: {}", String.valueOf(e.getMessage()));

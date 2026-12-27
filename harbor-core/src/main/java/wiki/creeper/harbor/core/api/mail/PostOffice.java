@@ -9,7 +9,6 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -363,18 +362,20 @@ final class PostOffice {
 
     static MailManager.Mail read(ResultSet rs) throws SQLException {
         byte[] data = rs.getBytes(3);
-        Timestamp hold = rs.getTimestamp(8);
-        Timestamp expires = rs.getTimestamp(9);
+        long holdMillis = rs.getLong(8);
+        Instant hold = rs.wasNull() ? null : Instant.ofEpochMilli(holdMillis);
+        long expiryMillis = rs.getLong(9);
+        Instant expires = rs.wasNull() ? null : Instant.ofEpochMilli(expiryMillis);
         return new MailManager.Mail(
                 rs.getLong(1),
                 rs.getString(2),
                 data == null ? null : Base64.getEncoder().encodeToString(data),
                 rs.getLong(4),
                 rs.getString(5),
-                rs.getTimestamp(6).toInstant(),
+                Instant.ofEpochMilli(rs.getLong(6)),
                 "HELD".equals(rs.getString(7)),
-                hold == null ? null : hold.toInstant(),
-                expires == null ? null : expires.toInstant(),
+                hold,
+                expires,
                 rs.getString(10),
                 rs.getString(11));
     }

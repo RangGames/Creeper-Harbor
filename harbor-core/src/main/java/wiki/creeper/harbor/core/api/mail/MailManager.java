@@ -4,8 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -81,8 +79,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     public static final String SOURCE_AUCTION_RETURN = "auction_return";
     public static final String SOURCE_AUCTION_HOLD = "auction_hold";
 
-    static final String SELECT =
-            "SELECT id, kind, item_data, gold, source, created_at, state, hold_until, expires_at, letter_sender, letter_body FROM mailbox";
+    static final String SELECT = MailRows.SELECT;
 
     private final HarborApi api;
     private final Tasks tasks;
@@ -192,30 +189,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
             boolean held,
             @Nullable Instant holdUntil)
             throws SQLException {
-        try (PreparedStatement ps =
-                c.prepareStatement(
-                        "INSERT INTO mailbox (uuid, season, kind, item_data, gold, source, ref_id, state, hold_until)"
-                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id")) {
-            ps.setString(1, player.toString());
-            ps.setInt(2, season);
-            ps.setString(3, kind);
-            if (data == null) {
-                ps.setNull(4, Types.BLOB);
-            } else {
-                ps.setBytes(4, data);
-            }
-            ps.setLong(5, gold);
-            ps.setString(6, source);
-            ps.setString(7, refId);
-            ps.setString(8, held ? "HELD" : "UNCLAIMED");
-            ps.setTimestamp(9, holdUntil == null ? null : Timestamp.from(holdUntil));
-            // The affected row count is 0 when ON DUPLICATE KEY UPDATE changes nothing
-            boolean inserted = ps.executeUpdate() == 1;
-            if (inserted) {
-                MailLog.received(player, kind, data, gold, source, refId, held);
-            }
-            return inserted;
-        }
+        return MailRows.insert(c, player, season, kind, data, gold, source, refId, held, holdUntil);
     }
 
     @Override
@@ -336,35 +310,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     /** Virtual thread: sets mails whose hold expired to UNCLAIMED and notifies the recipients. */
     void releaseExpiredHolds() {
         try {
-            List<UUID> released =
-                    api.database()
-                            .tx(
-                                    c -> {
-                                        List<Long> ids = new ArrayList<>();
-                                        List<UUID> owners = new ArrayList<>();
-                                        try (PreparedStatement ps =
-                                                c.prepareStatement(
-                                                        "SELECT id, uuid FROM mailbox WHERE state = 'HELD'"
-                                                                + " AND hold_until IS NOT NULL AND hold_until <= CURRENT_TIMESTAMP(3)"
-                                                                + " LIMIT 200 FOR UPDATE")) {
-                                            try (ResultSet rs = ps.executeQuery()) {
-                                                while (rs.next()) {
-                                                    ids.add(rs.getLong(1));
-                                                    owners.add(UUID.fromString(rs.getString(2)));
-                                                }
-                                            }
-                                        }
-                                        try (PreparedStatement ps =
-                                                c.prepareStatement(
-                                                        "UPDATE mailbox SET state = 'UNCLAIMED', hold_until = NULL WHERE id = ? AND state = 'HELD'")) {
-                                            for (long id : ids) {
-                                                ps.setLong(1, id);
-                                                ps.addBatch();
-                                            }
-                                            ps.executeBatch();
-                                        }
-                                        return owners;
-                                    });
+            List<UUID> released = api.database().tx(MailRows::releaseExpired);
             released.stream().distinct().forEach(this::notifyArrived);
         } catch (SQLException e) {
             log.warn("보류 우편 해제 실패: {}", String.valueOf(e.getMessage()));
