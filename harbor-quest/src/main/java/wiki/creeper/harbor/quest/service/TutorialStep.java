@@ -15,7 +15,9 @@ enum TutorialStep {
     WEAR(1),
     TOOLS(1),
     DEPART(1),
+    DOCK(1),
     INTRO(2),
+    RESUME(2),
     BAWI(3),
     HANSOL(4),
     CAST(5),
@@ -54,7 +56,23 @@ enum TutorialStep {
     }
 
     // Only the action depends on the current server or a transient fishing session.
-    record Display(TutorialStep milestone, TutorialStep action) {}
+    record Display(TutorialStep milestone, TutorialStep action) {
+        int completed() {
+            return milestone.number - 1;
+        }
+
+        Display atDock() {
+            return milestone == DONE ? this : new Display(milestone, DOCK);
+        }
+
+        Display interrupted() {
+            return action == INTRO ? new Display(milestone, RESUME) : this;
+        }
+    }
+
+    static boolean dedicatedDock(String server, String housing, String mainland) {
+        return server.equals(housing) && !server.equals(mainland);
+    }
 
     static Display resolve(
             @Nullable TutorialStep preparation,
@@ -64,7 +82,11 @@ enum TutorialStep {
             SessionState fishing) {
         TutorialStep milestone = milestone(preparation, drift, caught, sold);
         if (preparation != null && milestone.number > 1 && milestone != DONE) {
-            return new Display(milestone, DEPART);
+            // Starting Reo's optional kit after sailing must not rewind the story or force the
+            // player to depart before finishing the outfit and remaining tools.
+            TutorialStep action =
+                    preparation == WEAR || preparation == TOOLS ? preparation : DEPART;
+            return new Display(milestone, action);
         }
         if (milestone != CAST && milestone != SELL) return new Display(milestone, milestone);
         TutorialStep hint =
@@ -75,6 +97,15 @@ enum TutorialStep {
                     default -> milestone;
                 };
         return new Display(milestone, hint);
+    }
+
+    static boolean greetedGuild(@Nullable QuestEntry before, @Nullable QuestEntry after) {
+        return before != null
+                && before.state() == QuestState.ACTIVE
+                && after != null
+                && after.state() == QuestState.ACTIVE
+                && milestone(null, before, false, false) == BAWI
+                && milestone(null, after, false, false) == HANSOL;
     }
 
     private static TutorialStep milestone(

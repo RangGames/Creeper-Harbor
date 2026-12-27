@@ -139,4 +139,25 @@ class VoyageGuidesTest {
         guides.remove(player);
         assertTrue(guides.start(player, false).shouldPrompt(TutorialStep.WEAR));
     }
+
+    @Test
+    void blockedStartDoesNotSpendAnAttemptOrLoopAfterAnInterruptedScene() {
+        var guide = guides.start(player, false);
+        var intro = new TutorialStep.Display(TutorialStep.INTRO, TutorialStep.INTRO);
+        assertFalse(guide.beginIntro(false, false));
+        assertFalse(guide.beginIntro(true, true));
+        assertTrue(guide.beginIntro(true, false));
+        assertFalse(guide.beginIntro(true, false));
+        guide.interruptIntro();
+        assertFalse(guide.beginIntro(true, false));
+        assertEquals(TutorialStep.RESUME, guide.display(intro).action());
+        assertEquals(TutorialStep.DOCK, guide.display(intro.atDock()).action());
+        assertEquals(1, guide.display(intro).completed());
+        var guild = new TutorialStep.Display(TutorialStep.BAWI, TutorialStep.BAWI);
+        assertEquals(guild, guide.display(guild));
+        guide.resetIntro();
+        assertEquals(intro, guide.display(intro));
+        assertTrue(guide.beginIntro(true, false));
+        assertFalse(guide.beginIntro(true, false));
+    }
 }

@@ -87,7 +87,7 @@ public final class ServerRouter implements Listener {
         return send(player, to, server, reason, _ -> {});
     }
 
-    boolean send(
+    public boolean send(
             Player player,
             Destination to,
             @Nullable String server,

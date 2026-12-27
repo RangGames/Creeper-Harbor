@@ -1,6 +1,9 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
@@ -31,6 +34,7 @@ final class ReoIntro {
     private static final String START = "tutorial/reo_started";
     private static final String DONE = "tutorial/reo_supplied";
     private final QuestEngine engine;
+    private final Map<UUID, Instant> greetings = new HashMap<>();
 
     ReoIntro(QuestEngine engine) {
         this.engine = engine;
@@ -47,6 +51,7 @@ final class ReoIntro {
     /** Replaces the unconditional CMI first-join grant. A mailed kit also counts as supplied. */
     static void onMainArrival(QuestEngine engine, Player player) {
         if (engine.api.infra().role() != ServerRole.MAIN
+                || FirstVoyage.dock(engine)
                 || !engine.tracker().worldId(player.getWorld()).equals("harbor_main")) return;
         UUID id = player.getUniqueId();
         var flags = engine.api.flags();
@@ -111,6 +116,21 @@ final class ReoIntro {
                 flags.hasPlayer(id, DONE));
     }
 
+    // Opening the book or equipping via /보관함 can bypass the speech choice. Retire only
+    // the introductory exchange, leaving other quest offers and ordinary NPC dialog untouched.
+    void closeGreeting(Player p) {
+        Instant started = greetings.remove(p.getUniqueId());
+        if (started == null) return;
+        var dialogs = engine.deps.dialogs();
+        var session = dialogs.session(p).orElse(null);
+        if (session != null && REO.equals(session.npc()) && started.equals(session.openedAt()))
+            dialogs.close(p);
+    }
+
+    void forget(UUID id) {
+        greetings.remove(id);
+    }
+
     void queue(Player p) {
         var _ = engine.tasks.later(1, () -> advance(p, 0));
     }
@@ -158,19 +178,59 @@ final class ReoIntro {
         var definition = engine.def(quest).filter(QuestDef::lobby);
         if (definition.isEmpty()) return false;
         event.setCancelled(true);
-        if (engine.isBusy(hp.uuid()) || engine.payer().completing(hp.uuid(), quest)) return true;
+        if (engine.isBusy(hp.uuid()) || engine.payer().completing(hp.uuid(), quest)) {
+            engine.api.messages().send(p, "quest.error.busy");
+            return true;
+        }
+        // A very fast first click can beat next-tick enrollment. Keep the original interaction,
+        // but never finish it after a move, disconnect, content change, or a second turn-in.
+        if (engine.state(hp.uuid(), quest) == QuestState.AVAILABLE) {
+            var _ =
+                    engine.accept(p, quest)
+                            .thenAcceptAsync(
+                                    ok -> {
+                                        if (!ok
+                                                || !p.isOnline()
+                                                || p.isDead()
+                                                || engine.api.players().frozen(hp.uuid())
+                                                || engine.api
+                                                        .players()
+                                                        .get(hp.uuid())
+                                                        .filter(hp::equals)
+                                                        .isEmpty()
+                                                || step(engine, hp.uuid()) != stage
+                                                || !definition.equals(engine.def(quest))) return;
+                                        if (!engine.deps
+                                                .npcs()
+                                                .isNear(
+                                                        p,
+                                                        REO,
+                                                        engine.balance()
+                                                                .number(
+                                                                        "npc.dialog.option_distance",
+                                                                        6))) return;
+                                        greet(p, hp, stage, definition.get());
+                                    },
+                                    engine.tasks.main());
+        } else greet(p, hp, stage, definition.get());
+        return true;
+    }
+
+    private void greet(Player p, HarborPlayer hp, TutorialStep stage, QuestDef def) {
+        QuestId quest = def.id();
+        if (engine.isBusy(hp.uuid()) || engine.payer().completing(hp.uuid(), quest)) return;
         engine.progressWith(
                 p,
                 "talk",
-                (def, o) ->
-                        def.id().equals(quest)
+                (candidate, o) ->
+                        candidate.id().equals(quest)
                                 && o.node() == null
-                                && QuestEngine.npcOf(def, o).filter(REO::equals).isPresent(),
+                                && QuestEngine.npcOf(candidate, o).filter(REO::equals).isPresent(),
                 1,
                 false);
         if (engine.state(hp.uuid(), quest) != QuestState.READY) {
             queue(p);
-            return true;
+            return;
         }
         TutorialStep next = stage == TutorialStep.MEET ? TutorialStep.WEAR : TutorialStep.DEPART;
         VoyageGuides.Guide guide = engine.tracker().guides.get(hp.uuid());
@@ -186,7 +246,7 @@ final class ReoIntro {
                                     var title = engine.deps.npcs().displayName(p, REO);
                                     var messages = engine.api.messages();
                                     var body =
-                                            definition.get().description().stream()
+                                            def.description().stream()
                                                     .map(
                                                             line ->
                                                                     messages.get(
@@ -234,8 +294,15 @@ final class ReoIntro {
                                                                     .proxy()
                                                                     .requestDepart(hp.uuid());
                                                     });
+                                    engine.deps
+                                            .dialogs()
+                                            .session(p)
+                                            .filter(session -> REO.equals(session.npc()))
+                                            .ifPresent(
+                                                    session ->
+                                                            greetings.put(
+                                                                    hp.uuid(), session.openedAt()));
                                 },
                                 engine.tasks.main());
-        return true;
     }
 }

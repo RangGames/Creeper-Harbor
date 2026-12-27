@@ -45,6 +45,32 @@ class ItemClaimIT {
         if (db != null) db.close();
     }
 
+    @Test
+    void starterMailReportsEachInsertedLineOnceEvenWhenFoundRowsIsEnabled() throws SQLException {
+        UUID owner = UUID.randomUUID();
+        db.txVoid(
+                c -> {
+                    for (int line = 0; line < 3; line++) {
+                        String ref = "q:region/reo_tools:1:once:m" + line + ":0";
+                        assertTrue(
+                                MailManager.insert(
+                                        c, owner, 1, "item", GIFT, 0, "quest", ref, false, null));
+                        assertFalse(
+                                MailManager.insert(
+                                        c, owner, 1, "item", GIFT, 0, "quest", ref, false, null));
+                    }
+                    try (var ps =
+                            c.prepareStatement(
+                                    "SELECT COUNT(*) FROM mailbox WHERE uuid=? AND state='UNCLAIMED'")) {
+                        ps.setString(1, owner.toString());
+                        try (var rows = ps.executeQuery()) {
+                            assertTrue(rows.next());
+                            assertEquals(3, rows.getInt(1));
+                        }
+                    }
+                });
+    }
+
     private static ItemClaim gift() throws SQLException {
         UUID owner = UUID.randomUUID();
         return db.tx(

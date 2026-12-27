@@ -89,6 +89,7 @@ public final class ShipManager implements ShipService, Listener {
     private final ShipCargo cargo;
     private final ShipRepairKit repairKit;
     private final ShipyardService shipyard;
+    private boolean housingOnly;
     private final ShipyardMenu yard;
 
     public ShipManager(WorldKit kit, RegionManager regions, Payments payments) {
@@ -110,7 +111,8 @@ public final class ShipManager implements ShipService, Listener {
         navigator.seaEvents(service);
     }
 
-    public void start() {
+    public void start(boolean housingOnly) {
+        this.housingOnly = housingOnly;
         var _ = kit.tasks().timer(1, 1, navigator::tick);
         var _ = kit.tasks().timer(20, 20, navigator::slowTick);
         for (World world : Bukkit.getWorlds()) {
@@ -206,8 +208,10 @@ public final class ShipManager implements ShipService, Listener {
         WorldBalance b = kit.balance();
         HarborId starterId =
                 HarborId.tryParse(b.starterShip()).orElse(HarborId.parse("ship/rowboat"));
-        Optional<ShipDef> starter = def(starterId).filter(ShipDef::starter);
-        var _ =
+        // A first visit to a private pier uses a different inventory from the mainland.
+        Optional<ShipDef> starter =
+                housingOnly ? Optional.empty() : def(starterId).filter(ShipDef::starter);
+        var loaded =
                 kit.api()
                         .database()
                         .async(
@@ -240,19 +244,19 @@ public final class ShipManager implements ShipService, Listener {
                                     @SuppressWarnings("unchecked")
                                     List<ShipRepository.Row> rows =
                                             (List<ShipRepository.Row>) result[0];
-                                    fleet.setRows(uuid, rows);
-                                    if (Boolean.TRUE.equals(result[1])
-                                            && player.isOnline()
-                                            && starter.isPresent()) {
+                                    if (player.isOnline()) fleet.setRows(uuid, rows);
+                                    if (Boolean.TRUE.equals(result[1]) && starter.isPresent()) {
                                         rows.stream()
                                                 .filter(r -> r.type().equals(starter.get().id()))
                                                 .findFirst()
                                                 .ifPresent(
                                                         r ->
-                                                                giveDeed(
+                                                                shipyard.giveStarter(
                                                                         player,
                                                                         starter.get(),
                                                                         r.shipId()));
+                                        if (!player.isOnline() || kit.api().players().frozen(uuid))
+                                            return;
                                         kit.send(
                                                 player,
                                                 "world.ship.starter",
@@ -260,6 +264,7 @@ public final class ShipManager implements ShipService, Listener {
                                     }
                                 },
                                 kit.tasks().main());
+        if (starter.isPresent()) kit.api().players().holdSession(uuid, loaded);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

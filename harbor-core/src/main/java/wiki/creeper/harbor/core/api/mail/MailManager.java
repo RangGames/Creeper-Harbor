@@ -209,7 +209,45 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     public CompletableFuture<Void> sendItem(
             UUID player, ItemStack item, String source, @Nullable String refId) {
         byte[] data = item.serializeAsBytes();
-        return send(player, "item", data, 0, source, refId);
+        return send(player, "item", data, 0, source, refId).thenApply(inserted -> null);
+    }
+
+    @Override
+    public void sendReward(UUID player, ItemStack item, String source, String refId) {
+        int season = api.infra().season().value();
+        byte[] data = item.serializeAsBytes();
+        var name = item.effectiveName();
+        int count = item.getAmount();
+        var pending = send(player, "item", data, 0, source, refId);
+        api.players().holdSession(player, pending);
+        var _ =
+                pending.whenCompleteAsync(
+                        (inserted, error) -> {
+                            if (error != null) {
+                                // A lost commit response is safe to retry with the same unique
+                                // mailbox key.
+                                log.warn(
+                                        "Reward mail queued for retry: {} {} {}",
+                                        player,
+                                        source,
+                                        refId,
+                                        error);
+                                api.writeBehind()
+                                        .enqueue(
+                                                "player:" + player + ":mail:" + source + ":"
+                                                        + refId,
+                                                c ->
+                                                        insert(
+                                                                c, player, season, "item", data, 0,
+                                                                source, refId, false, null));
+                            } else if (Boolean.TRUE.equals(inserted)) {
+                                Player online = Bukkit.getPlayer(player);
+                                if (online != null)
+                                    ItemReceipt.show(
+                                            api.messages(), online, "receipt.mail", name, count);
+                            }
+                        },
+                        tasks.main());
     }
 
     @Override
@@ -218,10 +256,10 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         if (gold <= 0) {
             throw new IllegalArgumentException("골드는 0보다 커야 합니다");
         }
-        return send(player, "gold", null, gold, source, refId);
+        return send(player, "gold", null, gold, source, refId).thenApply(inserted -> null);
     }
 
-    private CompletableFuture<Void> send(
+    private CompletableFuture<Boolean> send(
             UUID player,
             String kind,
             byte @Nullable [] data,
@@ -231,13 +269,14 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         int season = api.infra().season().value();
         return api.database()
                 .async(c -> insert(c, player, season, kind, data, gold, source, refId, false, null))
-                .thenAccept(
+                .thenApply(
                         inserted -> {
                             if (inserted) {
                                 notifyArrived(player);
                             } else {
                                 log.debug("이미 보낸 우편이라 건너뜁니다: {} {} {}", player, source, refId);
                             }
+                            return inserted;
                         });
     }
 

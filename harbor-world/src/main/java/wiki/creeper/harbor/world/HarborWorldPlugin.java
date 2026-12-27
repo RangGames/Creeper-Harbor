@@ -223,7 +223,7 @@ public final class HarborWorldPlugin extends HarborModule {
         regions.start();
         spots.start();
         new SpotWaypoints(kit, regions, spots).start();
-        ship.start();
+        ship.start(islandOnly);
         env.start();
         amb.start();
         treasure.start();

@@ -19,13 +19,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.QuestId;
-import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.WaypointService;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
-import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.SessionState;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -34,34 +33,23 @@ import wiki.creeper.harbor.quest.service.VoyageGuides.Guide;
 /** A player's first voyage, from the departure queue to a paid sale. Main thread. */
 public final class FirstVoyage implements Listener {
     static final QuestId DRIFT = QuestId.parse("quest/main/ch0_drift");
-    private static final String MODE = "tutorial/voyage";
-    private static final String FISH = "tutorial/rod_catch";
-    private static final String SOLD = "tutorial/first_sale";
     private static final String OWNER = "first_voyage";
+    private final VoyageProgress progress;
     private final QuestEngine engine;
     private final VoyageGuides guides;
 
     public FirstVoyage(QuestEngine engine) {
         this.engine = engine;
+        progress = new VoyageProgress(engine.api.flags(), engine.log);
         this.guides = engine.tracker().guides;
         var _ = engine.tasks.timer(5, 5, this::tick);
     }
 
-    private boolean flag(UUID id, String key) {
-        return engine.api.flags().hasPlayer(id, key);
-    }
-
-    private void save(UUID id, String key, String value) {
-        var _ =
-                engine.api
-                        .flags()
-                        .setPlayer(id, FlagService.Scope.PERM, key, value)
-                        .exceptionally(
-                                error -> {
-                                    engine.log.warn(
-                                            "Tutorial progress save failed for {}", id, error);
-                                    return null;
-                                });
+    static boolean dock(QuestEngine engine) {
+        return TutorialStep.dedicatedDock(
+                engine.api.infra().serverId(),
+                engine.balance().string("world.housing.server").orElse(""),
+                engine.balance().string("world.housing.return_server").orElse("play"));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -69,18 +57,19 @@ public final class FirstVoyage implements Listener {
         Player p = event.getPlayer();
         UUID id = p.getUniqueId();
         var hp = engine.api.players().get(id);
-        if (hp.isEmpty() || flag(id, SOLD)) return;
+        if (hp.isEmpty() || progress.sold(id)) return;
         boolean onboarding = engine.isViewOnly() && ReoIntro.enroll(engine, p, hp.get());
         if (!onboarding && !p.hasPermission("harbor.quest")) return;
-        var mode = engine.api.flags().playerValue(id, MODE);
+        var mode = engine.api.flags().playerValue(id, VoyageProgress.MODE);
         if (mode.isEmpty()) {
+            if (dock(engine)) return;
             if (!onboarding
-                    && (flag(id, "help/welcomed")
+                    && (engine.api.flags().hasPlayer(id, "help/welcomed")
                             || engine.isCompleted(id, DRIFT)
                             || hp.get().playtime().toSeconds()
                                     >= engine.balance().integer("quest.tutorial.new_seconds", 600)))
                 return;
-            save(id, MODE, "on");
+            progress.guide(id, true);
         } else if (!mode.get().equals("on")) return;
         // Lobby quests start on the next tick, before the arrival delay expires.
         Guide pending = guides.start(id, true);
@@ -90,12 +79,11 @@ public final class FirstVoyage implements Listener {
                         () -> {
                             if (!p.isOnline() || guides.get(id) != pending || !pending.waiting)
                                 return;
-                            if (flag(id, SOLD)
-                                    || engine.api
-                                            .flags()
-                                            .playerValue(id, MODE)
-                                            .orElse("on")
-                                            .equals("off")) {
+                            if (engine.api
+                                    .flags()
+                                    .playerValue(id, VoyageProgress.MODE)
+                                    .orElse("on")
+                                    .equals("off")) {
                                 remove(p);
                                 return;
                             }
@@ -103,18 +91,36 @@ public final class FirstVoyage implements Listener {
                         });
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void quit(PlayerQuitEvent e) {
-        remove(e.getPlayer());
+        Player player = e.getPlayer();
+        UUID id = player.getUniqueId();
+        remove(player);
+        // A real disconnect can precede the sale receipt. Transfers already wait on this ticket.
+        if (!progress.caught(id) || progress.sold(id)) return;
+        var guard = engine.api.service(TradeGuard.class).orElse(null);
+        if (guard != null && guard.check(player, "") instanceof HandoffBlocker.Delay delay) {
+            progress.departing(id, delay.until());
+            var _ =
+                    delay.until()
+                            .whenCompleteAsync(
+                                    (value, error) -> {
+                                        // TradeGuard releases its ticket just before Economy fires
+                                        // FishSoldEvent.
+                                        var _ =
+                                                engine.tasks.later(
+                                                        1,
+                                                        () -> progress.settled(id, delay.until()));
+                                    },
+                                    engine.tasks.main());
+        }
     }
 
     private void start(Player p, boolean manual) {
         UUID id = p.getUniqueId();
-        if (flag(id, SOLD)) return;
         Guide g = guides.start(id, false);
         if (manual) engine.tracker().hideGuidedTracking(p);
-        g.caught |= flag(id, FISH);
-        g.attempted = false;
+        g.resetIntro();
         g.manual = manual;
         g.last = null;
     }
@@ -122,34 +128,50 @@ public final class FirstVoyage implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void caught(FishCaughtEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        Guide g = guides.get(id);
-        if (g == null
-                || g.waiting
-                || g.caught
-                || event.source() != CatchSource.ROD
-                || event.released()
-                || !engine.isCompleted(id, DRIFT)) return;
-        g.caught = true;
-        save(id, FISH, "1");
+        progress.catchFish(
+                id, event.source(), event.released(), () -> engine.isCompleted(id, DRIFT));
     }
 
     void sale(UUID id) {
-        Guide g = guides.get(id);
-        if (g == null || g.waiting || !g.caught || g.sold) return;
-        g.sold = true;
-        save(id, SOLD, "1");
+        progress.sale(id);
     }
 
-    private TutorialStep.Display step(Player p, @Nullable Guide g) {
+    private TutorialStep.Display step(Player p) {
         UUID id = p.getUniqueId();
         var entry = engine.data(id).entries().get(DRIFT);
         boolean lobby = engine.isViewOnly();
-        return TutorialStep.resolve(
-                lobby ? ReoIntro.step(engine, id) : null,
-                entry,
-                g == null ? flag(id, FISH) : g.caught,
-                g == null ? flag(id, SOLD) : g.sold,
-                lobby ? SessionState.IDLE : engine.deps.fishing().session(id));
+        boolean dock = dock(engine);
+        var display =
+                TutorialStep.resolve(
+                        lobby ? ReoIntro.step(engine, id) : dock ? TutorialStep.DEPART : null,
+                        entry,
+                        progress.caught(id),
+                        progress.sold(id),
+                        lobby || dock ? SessionState.IDLE : engine.deps.fishing().session(id));
+        if (dock) return display.atDock();
+        Guide guide = guides.get(id);
+        return guide == null ? display : guide.display(display);
+    }
+
+    private void beginStory(Player p, Guide g, boolean ready) {
+        UUID id = p.getUniqueId();
+        QuestState state = engine.state(id, DRIFT);
+        if (state != QuestState.AVAILABLE && state != QuestState.ACTIVE) return;
+        if (!g.beginIntro(ready, engine.isBusy(id))) return;
+        if (state == QuestState.ACTIVE) {
+            engine.def(DRIFT).ifPresent(def -> engine.startCutsceneObjective(p, def));
+            return;
+        }
+        var _ =
+                engine.accept(p, DRIFT)
+                        .whenCompleteAsync(
+                                (ok, error) -> {
+                                    if (guides.get(id) != g || Boolean.TRUE.equals(ok)) return;
+                                    if (engine.state(id, DRIFT) == QuestState.ACTIVE)
+                                        g.resetIntro();
+                                    else g.interruptIntro();
+                                },
+                                engine.tasks.main());
     }
 
     private void tick() {
@@ -167,17 +189,18 @@ public final class FirstVoyage implements Listener {
                 hide(p, g);
                 continue;
             }
-            var display = step(p, g);
+            var display = step(p);
             TutorialStep next = display.action();
-            if (next == TutorialStep.INTRO
-                    && !g.attempted
-                    && ready(p, g.manual)
-                    && engine.state(id, DRIFT) == QuestState.AVAILABLE) {
-                g.attempted = true;
-                var _ = engine.accept(p, DRIFT);
+            if (next == TutorialStep.INTRO) {
+                boolean ready = ready(p, g.manual);
+                beginStory(p, g, ready);
+                if (!ready) {
+                    hide(p, g);
+                    continue;
+                }
             }
             if (next == TutorialStep.DONE) {
-                p.sendMessage(text("complete"));
+                complete(p);
                 p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
                 remove(p);
                 continue;
@@ -210,7 +233,7 @@ public final class FirstVoyage implements Listener {
                                                 "step",
                                                 Integer.toString(display.milestone().number)),
                                         Placeholder.component("goal", goal(display)));
-                float progress = display.milestone().number / 6f;
+                float progress = display.completed() / 6f;
                 BossBar bar = g.bar;
                 if (bar == null)
                     g.bar = engine.api.ui().showBossBar(p, title, progress, BossBar.Color.BLUE);
@@ -242,9 +265,9 @@ public final class FirstVoyage implements Listener {
             at =
                     new Location(
                             p.getWorld(),
-                            b.number("quest.tutorial.pier_x", -6.5),
-                            b.number("quest.tutorial.pier_y", 42),
-                            b.number("quest.tutorial.pier_z", -96.5));
+                            b.number("quest.tutorial.pier_x", -51),
+                            b.number("quest.tutorial.pier_y", 36),
+                            b.number("quest.tutorial.pier_z", -126));
         } else {
             clearMarker(p, g);
             return;
@@ -357,22 +380,25 @@ public final class FirstVoyage implements Listener {
 
     private void pause(Player p) {
         remove(p);
-        save(p.getUniqueId(), MODE, "off");
+        progress.guide(p.getUniqueId(), false);
         p.sendMessage(text("paused"));
     }
 
     private void resume(Player p) {
         UUID id = p.getUniqueId();
-        if (flag(id, SOLD)) {
-            p.sendMessage(text("complete"));
+        if (progress.sold(id)) {
+            complete(p);
             return;
         }
-        save(id, MODE, "on");
+        progress.guide(id, true);
         start(p, true);
-        if (engine.isViewOnly()) return;
-        if (engine.state(id, DRIFT).open()) {
-            engine.def(DRIFT).ifPresent(def -> engine.startCutsceneObjective(p, def));
-        }
+        if (engine.isViewOnly()) engine.intro.queue(p);
+    }
+
+    private void complete(Player p) {
+        var next = QuestId.parse("quest/main/ch1_first_cast");
+        var state = engine.state(p.getUniqueId(), next);
+        p.sendMessage(text(state == QuestState.AVAILABLE ? "complete" : "complete_next"));
     }
 
     private Component text(String key) {
@@ -380,20 +406,37 @@ public final class FirstVoyage implements Listener {
     }
 
     private Component goal(TutorialStep.Display display) {
-        // The lobby offers departure, but shows the same destination as the main server.
-        TutorialStep goal =
-                display.action() == TutorialStep.DEPART ? display.milestone() : display.action();
-        return text("goal." + goal.key());
+        return text("goal." + display.action().key());
+    }
+
+    private void follow(Player p) {
+        UUID id = p.getUniqueId();
+        if (!p.isOnline()
+                || engine.api.players().get(id).isEmpty()
+                || engine.api.players().frozen(id)) return;
+        p.closeInventory();
+        // The menu may have stayed open across a scene, an equip, or a sale.
+        var action = step(p).action();
+        resume(p);
+        switch (action) {
+            case WEAR -> p.performCommand("보관함");
+            case DEPART -> engine.api.proxy().requestDepart(id);
+            case DOCK -> p.performCommand("부두 나가기");
+            case SELL -> p.performCommand("판매");
+            case CAST -> p.performCommand("미끼");
+            default -> {}
+        }
     }
 
     private void book(Player p) {
+        if (engine.isViewOnly()) engine.intro.closeGreeting(p);
         UUID id = p.getUniqueId();
         Guide g = guides.get(id);
-        var display = step(p, g != null && g.waiting ? null : g);
+        var display = step(p);
         TutorialStep now = display.action();
         int stepNumber = display.milestone().number;
         Menu menu = new Menu(text("title"), 4);
-        menu.caption(0, "" + Math.clamp(stepNumber - 1, 0, 6));
+        menu.caption(0, "" + display.completed());
         Material[] icons = {
             Material.OAK_BOAT,
             Material.SPYGLASS,
@@ -420,18 +463,7 @@ public final class FirstVoyage implements Listener {
                             Material.HEART_OF_THE_SEA,
                             text("action." + now.key()),
                             List.of(goal(display))),
-                    e ->
-                            menu.afterClick(
-                                    p,
-                                    () -> {
-                                        p.closeInventory();
-                                        resume(p);
-                                        if (now == TutorialStep.WEAR) p.performCommand("보관함");
-                                        else if (now == TutorialStep.DEPART)
-                                            engine.api.proxy().requestDepart(id);
-                                        else if (now == TutorialStep.SELL) p.performCommand("판매");
-                                        else if (now == TutorialStep.CAST) p.performCommand("미끼");
-                                    }));
+                    e -> menu.afterClick(p, () -> follow(p)));
             if (g != null)
                 menu.button(
                         30,

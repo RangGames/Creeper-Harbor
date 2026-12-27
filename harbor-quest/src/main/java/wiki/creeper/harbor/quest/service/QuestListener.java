@@ -236,6 +236,12 @@ public final class QuestListener implements Listener {
     public void onNpc(NpcInteractEvent event) {
         Player player = event.player();
         var npc = event.npc();
+        UUID id = player.getUniqueId();
+        var before =
+                npc.equals(TutorialStep.BAWI.destination())
+                                && engine.tracker().guides.covers(id, FirstVoyage.DRIFT)
+                        ? engine.data(id).entries().get(FirstVoyage.DRIFT)
+                        : null;
         engine.progressWith(
                 player,
                 "talk",
@@ -256,6 +262,12 @@ public final class QuestListener implements Listener {
                 var _ = engine.turnIn(player, def.id());
             }
         } else if (scenes.open(player, hp, npc)) {
+            event.setCancelled(true);
+        } else if (before != null
+                && TutorialStep.greetedGuild(
+                        before, engine.data(id).entries().get(FirstVoyage.DRIFT))) {
+            // The guided greeting is the entire exchange. The guild's regular menu would hide
+            // Hansol's directions until the player walked out of the conversation.
             event.setCancelled(true);
         }
     }

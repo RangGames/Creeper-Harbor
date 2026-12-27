@@ -41,7 +41,7 @@ public final class LobbyQuestListener implements Listener {
     public LobbyQuestListener(QuestServices services) {
         this.engine = services.engine();
         this.services = services;
-        this.intro = new ReoIntro(engine);
+        this.intro = engine.intro;
         var _ = engine.tasks.timer(20, 20, engine.tracker()::flushBars);
     }
 
@@ -57,6 +57,7 @@ public final class LobbyQuestListener implements Listener {
     @EventHandler
     public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
         visits.remove(event.getPlayer().getUniqueId());
+        intro.forget(event.getPlayer().getUniqueId());
         services.forget(event.getPlayer().getUniqueId());
     }
 
@@ -71,7 +72,10 @@ public final class LobbyQuestListener implements Listener {
     public void onPlayerFlag(PlayerFlagChangedEvent event) {
         Player player = Bukkit.getPlayer(event.player());
         if (player != null) {
+            boolean dressed = event.value() != null && event.flag().equals("tutorial/reo_equipped");
+            if (dressed) intro.closeGreeting(player);
             refresh(player);
+            if (dressed) intro.queue(player);
         }
     }
 

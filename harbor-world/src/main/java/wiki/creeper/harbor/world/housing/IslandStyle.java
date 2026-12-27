@@ -35,6 +35,7 @@ enum IslandStyle {
             PlotStore store,
             Player p,
             PlotInfo plot,
+            DockRequests requests,
             BiConsumer<Player, PlotInfo> move) {
         var msg = kit.api().messages();
         Menu menu = new Menu(msg.get(PREFIX + "title"), 4);
@@ -48,6 +49,7 @@ enum IslandStyle {
                     slots[slotIndex++],
                     Icons.of(style.icon, name, List.of(detail, msg.get(PREFIX + "hint"))),
                     e -> {
+                        var answer = requests.begin(p.getUniqueId());
                         p.closeInventory();
                         kit.api()
                                 .dialogs()
@@ -58,12 +60,12 @@ enum IslandStyle {
                                         msg.get(PREFIX + "yes"),
                                         msg.get(PREFIX + "no"),
                                         ok -> {
-                                            if (!p.isOnline()) return;
+                                            if (!answer.finish() || !p.isOnline()) return;
                                             if (!ok) {
-                                                choose(kit, store, p, plot, move);
+                                                choose(kit, store, p, plot, requests, move);
                                                 return;
                                             }
-                                            settle(kit, store, p, plot, move, id);
+                                            settle(kit, store, p, plot, requests, move, id);
                                         });
                     });
         }
@@ -75,14 +77,16 @@ enum IslandStyle {
             PlotStore store,
             Player player,
             PlotInfo plot,
+            DockRequests requests,
             BiConsumer<Player, PlotInfo> move,
             String id) {
+        var saved = requests.begin(player.getUniqueId());
         var _ =
                 store.settle(plot, id)
                         .whenCompleteAsync(
                                 (result, error) -> {
                                     if (error != null) kit.log().error("섬 테마 저장 실패", error);
-                                    if (!player.isOnline()) return;
+                                    if (!saved.finish() || !player.isOnline()) return;
                                     if (error != null
                                             || result == null
                                             || result.isEmpty()

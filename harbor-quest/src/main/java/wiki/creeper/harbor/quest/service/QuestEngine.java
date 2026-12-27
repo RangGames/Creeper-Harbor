@@ -80,6 +80,7 @@ public final class QuestEngine
     final Tasks tasks;
     final Logger log;
     final Deps deps;
+    final ReoIntro intro = new ReoIntro(this);
 
     private final Map<UUID, CompletableFuture<?>> chains = new HashMap<>();
     private final Set<UUID> busy = new HashSet<>();
@@ -423,11 +424,12 @@ public final class QuestEngine
     }
 
     /**
-     * Whether this quest can be accepted and advanced on this server: everywhere but the lobby, and
-     * there only quests marked lobby (proposed).
+     * Only marked quests run in the lobby. The dedicated housing backend also has the main role,
+     * but has neither the prologue scene nor its NPCs.
      */
     public boolean runsHere(QuestDef def) {
-        return !viewOnly || def.lobby();
+        if (viewOnly) return def.lobby();
+        return !FirstVoyage.DRIFT.equals(def.id()) || !FirstVoyage.dock(this);
     }
 
     /**
@@ -435,6 +437,10 @@ public final class QuestEngine
      * quest.
      */
     private boolean refuse(Player player, QuestId quest) {
+        if (FirstVoyage.DRIFT.equals(quest) && FirstVoyage.dock(this)) {
+            api.messages().send(player, "voyage.tip.dock");
+            return true;
+        }
         boolean refused = viewOnly && !def(quest).map(QuestDef::lobby).orElse(false);
         if (refused) {
             api.messages().send(player, "quest.main_only");

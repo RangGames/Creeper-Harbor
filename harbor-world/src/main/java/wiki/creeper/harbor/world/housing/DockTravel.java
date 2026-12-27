@@ -17,6 +17,7 @@ final class DockTravel {
     private final DockSafety safety;
     private final HousingReturn returns;
     private final ServerRouter router;
+    final DockRequests requests = new DockRequests(System::nanoTime);
 
     DockTravel(
             WorldKit kit,
@@ -33,7 +34,7 @@ final class DockTravel {
 
     void register() {
         if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc"))
-            CutsceneGuard.register(kit, store);
+            CutsceneGuard.register(kit, store, requests);
     }
 
     CompletableFuture<Boolean> prepare(Player player, Location target) {
@@ -82,12 +83,16 @@ final class DockTravel {
     }
 
     private static final class CutsceneGuard {
-        static void register(WorldKit kit, PlotStore store) {
+        static void register(WorldKit kit, PlotStore store, DockRequests requests) {
             var npcs =
                     Bukkit.getServicesManager().load(wiki.creeper.harbor.npc.api.NpcService.class);
             if (npcs != null)
                 npcs.registerBusyCheck(
-                        kit.plugin(), "housing", player -> store.isHousingWorld(player.getWorld()));
+                        kit.plugin(),
+                        "housing",
+                        player ->
+                                store.isHousingWorld(player.getWorld())
+                                        || requests.busy(player.getUniqueId()));
         }
 
         static boolean playing(Player player) {
@@ -107,7 +112,7 @@ final class DockTravel {
         }
         if (plot.theme().equals("default")) {
             if (plot.owner().equals(player.getUniqueId()))
-                IslandStyle.choose(kit, store, player, plot, this::go);
+                IslandStyle.choose(kit, store, player, plot, requests, this::go);
             else kit.send(player, "world.housing.closed");
             return false;
         }
@@ -116,6 +121,11 @@ final class DockTravel {
             returns.remember(player);
         }
         String server = kit.balance().b().string("world.housing.server").orElse(null);
-        return router.send(player, returns.entry(plot), server, "housing");
+        var trip = requests.begin(player.getUniqueId());
+        boolean started =
+                router.send(
+                        player, returns.entry(plot), server, "housing", ignored -> trip.cancel());
+        if (!started) trip.cancel();
+        return started;
     }
 }

@@ -106,6 +106,7 @@ final class ObjectiveProgressor {
             return false;
         }
         QuestDef def = found.get();
+        if (!engine.runsHere(def)) return false;
         Progress progress = entry.progress();
         boolean changed = false;
         List<String> completedKeys = new ArrayList<>();
@@ -304,6 +305,10 @@ final class ObjectiveProgressor {
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     private Optional<HarborId> currentScene(Player player, QuestDef def) {
+        if (!engine.runsHere(def)
+                || (FirstVoyage.DRIFT.equals(def.id())
+                        && !engine.tracker().worldId(player.getWorld()).equals("harbor_main")))
+            return Optional.empty();
         QuestEntry entry = engine.data(player.getUniqueId()).entries().get(def.id());
         if (entry == null || entry.state() != QuestState.ACTIVE) return Optional.empty();
         for (Objective objective : QuestMachine.current(def, entry.progress())) {
@@ -325,6 +330,13 @@ final class ObjectiveProgressor {
                                     || engine.api.players().frozen(uuid)
                                     || currentScene(player, def).filter(id::equals).isEmpty())
                                 return;
+                            var guide = guide(player, def);
+                            // On reconnect the guided prologue must wait for the arrival screen
+                            // too.
+                            if (guide != null && guide.waiting) {
+                                schedule(player, def, id, attempt);
+                                return;
+                            }
                             var scenes = engine.deps.cutscenes();
                             if (scenes.playing(player).filter(id::equals).isPresent()) return;
                             if (player.isDead()
@@ -343,19 +355,41 @@ final class ObjectiveProgressor {
                                                     player, id, saveBeforeScene(uuid, def.id()))
                                             : scenes.play(player, id);
                             var _ =
-                                    playing.thenAccept(
-                                            result -> {
-                                                if (!player.isOnline()) return;
-                                                if (result
+                                    playing.whenCompleteAsync(
+                                            (result, error) -> {
+                                                if (!player.isOnline()
+                                                        || currentScene(player, def)
+                                                                .filter(id::equals)
+                                                                .isEmpty()) return;
+                                                if (error != null) {
+                                                    engine.log.warn(
+                                                            "Quest scene failed for {} {}",
+                                                            uuid,
+                                                            id,
+                                                            error);
+                                                    interrupted(player, def);
+                                                } else if (result
                                                         == wiki.creeper.harbor.npc.api
-                                                                .CutsceneResult.BUSY)
+                                                                .CutsceneResult.BUSY) {
                                                     retry(player, def, id, attempt);
-                                                else if (!result.completed())
-                                                    engine.api
-                                                            .messages()
-                                                            .send(player, "voyage.interrupted");
-                                            });
+                                                } else if (!result.completed()) {
+                                                    interrupted(player, def);
+                                                }
+                                            },
+                                            engine.tasks.main());
                         });
+    }
+
+    private VoyageGuides.@Nullable Guide guide(Player player, QuestDef def) {
+        return FirstVoyage.DRIFT.equals(def.id())
+                ? engine.tracker().guides.get(player.getUniqueId())
+                : null;
+    }
+
+    private void interrupted(Player player, QuestDef def) {
+        var guide = guide(player, def);
+        if (guide != null) guide.interruptIntro();
+        else engine.api.messages().send(player, "voyage.interrupted");
     }
 
     private CompletableFuture<Void> saveBeforeScene(UUID uuid, QuestId quest) {
@@ -388,7 +422,13 @@ final class ObjectiveProgressor {
     private void retry(Player player, QuestDef def, HarborId id, int attempt) {
         if (attempt < engine.balance().integer("quest.tutorial.scene_wait_seconds", 30)) {
             schedule(player, def, id, attempt + 1);
-        } else engine.api.messages().send(player, "voyage.interrupted");
+            return;
+        }
+        // A menu or fishing session can outlive the retry window. The regular guide tick will
+        // check readiness again without repeatedly starting a cutscene or issuing notices.
+        var guide = guide(player, def);
+        if (guide != null) guide.resetIntro();
+        else interrupted(player, def);
     }
 
     void playCutscene(Player player, HarborId cutscene) {

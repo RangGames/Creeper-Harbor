@@ -46,23 +46,7 @@ final class ItemDelivery {
     void sendMail(UUID uuid, ItemStack stack, String ref, @Nullable Location fallback) {
         Optional<wiki.creeper.harbor.core.api.MailService> mail = engine.api.mail();
         if (mail.isPresent()) {
-            var name = stack.effectiveName();
-            int count = stack.getAmount();
-            var _ =
-                    mail.get()
-                            .sendItem(uuid, stack, "quest", ref)
-                            .thenRunAsync(
-                                    () -> {
-                                        Player recipient = Bukkit.getPlayer(uuid);
-                                        if (recipient != null)
-                                            ItemReceipt.show(
-                                                    engine.api.messages(),
-                                                    recipient,
-                                                    "receipt.mail",
-                                                    name,
-                                                    count);
-                                    },
-                                    engine.mainExecutor());
+            mail.get().sendReward(uuid, stack, "quest", ref);
             return;
         }
         if (fallback != null && fallback.getWorld() != null) {

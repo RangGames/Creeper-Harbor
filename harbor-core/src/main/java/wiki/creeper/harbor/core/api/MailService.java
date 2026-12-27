@@ -18,6 +18,12 @@ public interface MailService {
     CompletableFuture<Void> sendItem(
             UUID player, ItemStack item, String source, @Nullable String refId);
 
+    /**
+     * A direct reward that must survive a transfer. Main thread. Every stack in a payout has its
+     * own stable reference. Display a receipt only for a newly committed reward.
+     */
+    void sendReward(UUID player, ItemStack item, String source, String refId);
+
     /** Gold mail: granted to the ledger as MAIL_GOLD when claimed. */
     CompletableFuture<Void> sendGold(UUID player, long gold, String source, @Nullable String refId);
 

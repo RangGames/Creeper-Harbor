@@ -18,6 +18,7 @@ import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ShipState;
 import wiki.creeper.harbor.world.api.UpgradePath;
@@ -41,15 +42,32 @@ final class ShipyardService {
         this.payments = payments;
     }
 
-    void giveDeed(Player player, ShipDef def, long shipId) {
+    private Optional<ItemStack> deed(ShipDef def, long shipId) {
         Optional<ItemDef> item = kit.api().content().snapshot().get(ItemDef.TYPE, def.item().id());
-        if (item.isEmpty()) {
-            return;
-        }
+        if (item.isEmpty()) return Optional.empty();
         ItemStack deed = kit.api().items().create(item.get(), 1);
         deed.editPersistentDataContainer(
                 pdc -> pdc.set(kit.key("ship_id"), PersistentDataType.LONG, shipId));
-        kit.give(player, deed);
+        return Optional.of(deed);
+    }
+
+    void giveDeed(Player player, ShipDef def, long shipId) {
+        deed(def, shipId).ifPresent(stack -> kit.give(player, stack));
+    }
+
+    // A full starter inventory would leave the deed on the beach during the prologue.
+    void giveStarter(Player player, ShipDef def, long shipId) {
+        UUID id = player.getUniqueId();
+        var stack = deed(def, shipId).orElseThrow();
+        if (player.isOnline()
+                && !kit.api().players().frozen(id)
+                && ItemReceipt.insert(kit.api().messages(), player, stack.clone()).isEmpty()) {
+            kit.api().players().saveSoon(id);
+            return;
+        }
+        var mail = kit.api().mail();
+        if (mail.isPresent()) mail.get().sendReward(id, stack, "starter_ship", "deed:" + shipId);
+        else kit.log().error("Starter deed needs reissuing for {} ship {}", id, shipId);
     }
 
     /**

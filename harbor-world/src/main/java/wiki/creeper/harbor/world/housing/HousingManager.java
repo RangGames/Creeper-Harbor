@@ -16,6 +16,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
@@ -262,6 +263,7 @@ public final class HousingManager implements HousingService, Listener {
     /** /부두: my plot (created if missing). */
     public void home(Player player) {
         UUID uuid = player.getUniqueId();
+        var ready = travel.requests.begin(uuid);
         var _ =
                 loadOwner(uuid)
                         .thenCompose(
@@ -269,14 +271,17 @@ public final class HousingManager implements HousingService, Listener {
                                         s.isPresent()
                                                 ? CompletableFuture.completedFuture(s)
                                                 : create(player))
-                        .thenAccept(
-                                s -> {
-                                    if (s.isEmpty()) {
+                        .whenCompleteAsync(
+                                (s, error) -> {
+                                    if (!ready.finish() || !player.isOnline()) return;
+                                    if (error != null) kit.log().error("Dock lookup failed", error);
+                                    if (error != null || s == null || s.isEmpty()) {
                                         kit.send(player, "world.housing.failed");
                                         return;
                                     }
                                     go(player, s.get().info);
-                                });
+                                },
+                                kit.tasks().main());
     }
 
     private CompletableFuture<Optional<PlotState>> create(Player player) {
@@ -565,6 +570,11 @@ public final class HousingManager implements HousingService, Listener {
                                                     error);
                                     return null;
                                 });
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        travel.requests.leave(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

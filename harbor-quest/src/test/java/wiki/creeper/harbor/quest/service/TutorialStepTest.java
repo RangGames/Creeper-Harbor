@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.quest.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -92,5 +94,46 @@ class TutorialStepTest {
         assertEquals(
                 new TutorialStep.Display(TutorialStep.SELL, TutorialStep.REEL),
                 TutorialStep.resolve(null, entry, true, false, SessionState.MINIGAME));
+    }
+
+    @Test
+    void dockUsesTheExitActionAndKeepsTheNumberOfFinishedMilestones() {
+        assertTrue(TutorialStep.dedicatedDock("island", "island", "play"));
+        assertFalse(TutorialStep.dedicatedDock("play", "island", "play"));
+        assertFalse(TutorialStep.dedicatedDock("play", "play", "play"));
+        var before =
+                TutorialStep.resolve(TutorialStep.DEPART, null, false, false, SessionState.IDLE);
+        assertEquals(0, before.atDock().completed());
+        assertEquals(TutorialStep.DOCK, before.atDock().action());
+        var fishing = drift(QuestState.COMPLETED, Map.of());
+        var sale = TutorialStep.resolve(null, fishing, true, false, SessionState.IDLE).atDock();
+        assertEquals(5, sale.completed());
+        assertEquals(TutorialStep.SELL, sale.milestone());
+        assertEquals(TutorialStep.DOCK, sale.action());
+        var done = TutorialStep.resolve(null, fishing, true, true, SessionState.IDLE).atDock();
+        assertEquals(6, done.completed());
+        assertEquals(TutorialStep.DONE, done.action());
+    }
+
+    @Test
+    void lateLobbyVisitCanFinishReosKitWithoutLosingTheHarborMilestone() {
+        var fishing = drift(QuestState.COMPLETED, Map.of());
+        for (var step : java.util.List.of(TutorialStep.WEAR, TutorialStep.TOOLS)) {
+            var back = TutorialStep.resolve(step, fishing, false, false, SessionState.IDLE);
+            assertEquals(TutorialStep.CAST, back.milestone());
+            assertEquals(step, back.action());
+            assertEquals(4, back.completed());
+        }
+    }
+
+    @Test
+    void guildGreetingOnlyReplacesTheDefaultDialogOnFirstProgress() {
+        var wake = drift(QuestState.ACTIVE, Map.of("wake", 1));
+        var guild = drift(QuestState.ACTIVE, Map.of("wake", 1, "meet_bawi", 1));
+        assertTrue(TutorialStep.greetedGuild(wake, guild));
+        assertFalse(TutorialStep.greetedGuild(null, guild));
+        assertFalse(TutorialStep.greetedGuild(wake, null));
+        assertFalse(TutorialStep.greetedGuild(guild, guild));
+        assertFalse(TutorialStep.greetedGuild(wake, wake));
     }
 }

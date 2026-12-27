@@ -32,7 +32,29 @@ final class VoyageGuides {
         private final java.util.EnumSet<TutorialStep> prompted =
                 java.util.EnumSet.noneOf(TutorialStep.class);
         boolean manual;
-        boolean attempted;
+        private boolean attempted;
+        private boolean interrupted;
+
+        void resetIntro() {
+            attempted = false;
+            interrupted = false;
+        }
+
+        boolean beginIntro(boolean ready, boolean busy) {
+            if (attempted || !ready || busy) return false;
+            attempted = true;
+            return true;
+        }
+
+        void interruptIntro() {
+            attempted = true;
+            interrupted = true;
+        }
+
+        TutorialStep.Display display(TutorialStep.Display current) {
+            return interrupted ? current.interrupted() : current;
+        }
+
         @Nullable Location marker;
         private @Nullable Component hint;
         private long nextRefresh;
@@ -49,9 +71,6 @@ final class VoyageGuides {
         void clearHint() {
             hint = null;
         }
-
-        boolean caught;
-        boolean sold;
 
         void dialogPrompt(TutorialStep step) {
             prompted.add(step);
