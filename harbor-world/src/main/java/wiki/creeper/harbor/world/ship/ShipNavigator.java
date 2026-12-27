@@ -45,7 +45,12 @@ import wiki.creeper.harbor.world.region.WorldIndex;
 final class ShipNavigator {
 
     private static final Set<Material> ICE =
-            Set.of(Material.ICE, Material.PACKED_ICE, Material.BLUE_ICE, Material.FROSTED_ICE);
+            Set.of(
+                    Material.ICE,
+                    Material.PACKED_ICE,
+                    Material.BLUE_ICE,
+                    Material.FROSTED_ICE,
+                    Material.BRITTLE_ICE);
 
     // Ship sounds ('15. sound' 4.4)
     private static final String HULL_HIT = "harbor:ship.hull_hit";
@@ -85,7 +90,7 @@ final class ShipNavigator {
         while (!melted.isEmpty()) {
             Melt m = melted.poll();
             Block block = m.at().getBlock();
-            if (block.getType() == Material.WATER) block.setType(m.type());
+            if (block.getType() == Material.WATER) block.setType(m.type(), false);
         }
     }
 
@@ -230,7 +235,7 @@ final class ShipNavigator {
             Block block = m.at().getBlock();
             if (block.getType() != Material.WATER) continue;
             if (!hasBoatAt(m.at())) {
-                block.setType(m.type());
+                block.setType(m.type(), false);
             } else {
                 melted.add(new Melt(m.at(), m.type(), now + 5_000));
             }
@@ -304,30 +309,26 @@ final class ShipNavigator {
             return;
         }
         forward.normalize();
-        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
         long restore = System.currentTimeMillis() + kit.balance().iceRestoreSeconds() * 1000L;
         World world = a.boat.getWorld();
-        for (double ahead = 1.0; ahead <= 2.0; ahead += 1.0) {
-            for (int s = -1; s <= 1; s++) {
-                Location probe =
-                        at.clone()
-                                .add(forward.clone().multiply(ahead))
-                                .add(side.clone().multiply(s));
-                if (!region.get().inArea(iceArea, probe.getX(), probe.getY(), probe.getZ())) {
-                    continue;
-                }
-                for (int dy = -1; dy <= 0; dy++) {
-                    Block block =
-                            world.getBlockAt(
-                                    probe.getBlockX(), probe.getBlockY() + dy, probe.getBlockZ());
-                    if (ICE.contains(block.getType())) {
+        WorldIndex.Entry entry = region.get();
+        IceChannel.ahead(
+                at.getX(),
+                at.getZ(),
+                forward.getX(),
+                forward.getZ(),
+                (x, z) -> {
+                    if (!entry.inArea(iceArea, x + 0.5, at.getY(), z + 0.5)) return;
+                    for (int dy = -1; dy <= 0; dy++) {
+                        Block block = world.getBlockAt(x, at.getBlockY() + dy, z);
                         Material type = block.getType();
-                        block.setType(Material.WATER);
+                        if (!ICE.contains(type)) continue;
+                        // Physics beside blue ice would refreeze the channel immediately.
+                        // Restoring an edge can also freeze the water under a stationary boat.
+                        block.setType(Material.WATER, false);
                         melted.add(new Melt(block.getLocation(), type, restore));
                     }
-                }
-            }
-        }
+                });
     }
 
     /** Every second: storm durability damage. */
