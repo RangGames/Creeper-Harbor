@@ -16,6 +16,7 @@ import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.TreasureHistory;
 
 /** The map UID is the sole payment key. Recovery reads this journal without reissuing rewards. */
 final class TreasureJournal {
@@ -117,6 +118,25 @@ final class TreasureJournal {
             done = done.thenCompose(all -> claim.apply(letter.refId()).thenApply(ok -> all && ok));
         }
         return done;
+    }
+
+    /** Use the same exclusions as the vault and count a mixed barrel tag only once. */
+    static TreasureHistory.Totals totals(Connection connection, UUID player, int season)
+            throws SQLException {
+        try (PreparedStatement p =
+                connection.prepareStatement(
+                        "SELECT COUNT(*), COUNT(CASE WHEN site_id='floating_barrel' OR tier='floating' THEN 1 END) "
+                                + "FROM treasure_claim WHERE uuid=? AND season=?")) {
+            p.setObject(1, player);
+            p.setInt(2, season);
+            try (var rows = p.executeQuery()) {
+                if (!rows.next()) return TreasureHistory.Totals.EMPTY;
+                long barrels = rows.getLong(2);
+                return new TreasureHistory.Totals(
+                        Math.clamp(rows.getLong(1) - barrels, 0, Integer.MAX_VALUE),
+                        Math.clamp(barrels, 0, Integer.MAX_VALUE));
+            }
+        }
     }
 
     static long latest(Connection connection, UUID player, int season) throws SQLException {

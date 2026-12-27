@@ -89,6 +89,7 @@ public final class HarborWorldPlugin extends HarborModule {
         WorldContent.TYPES.forEach(ctx::contentType);
         registerChecks(ctx);
         ctx.playerComponent(RegionManager.COMPONENT);
+        ctx.playerComponent(TreasureManager.HISTORY);
 
         ServicesManager sm = getServer().getServicesManager();
         Objects.requireNonNull(sm.load(JobsService.class), "Harbor-Jobs가 켜져 있어야 합니다");
@@ -190,6 +191,7 @@ public final class HarborWorldPlugin extends HarborModule {
         ctx.listen(new wiki.creeper.harbor.world.tool.WorldTools(kit, regions, sea, bossWatch));
         ctx.handoffBlocker(ship.handoffBlocker());
         ctx.handoffBlocker(ride.handoffBlocker());
+        ctx.handoffBlocker(treasure.handoffBlocker());
         // Decor cleanup right before the save (it has side effects, so last, after the deny checks)
 
         fishing.registerRegionResolver(regions);

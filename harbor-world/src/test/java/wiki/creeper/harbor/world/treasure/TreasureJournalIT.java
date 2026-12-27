@@ -152,6 +152,25 @@ class TreasureJournalIT {
                         }
                     }
                     assertEquals(!barrel && claims > 0, TreasureJournal.latest(c, owner, 1) > 0);
+                    var totals = TreasureJournal.totals(c, owner, 1);
+                    assertEquals(barrel ? 0 : claims, totals.digs());
+                    assertEquals(barrel ? claims : 0, totals.barrels());
+                    var other = TreasureJournal.totals(c, owner, 2);
+                    assertEquals(0, other.digs() + other.barrels());
+                });
+    }
+
+    @Test
+    void aBarrelAndTwoMapsAreCountedSeparatelyEvenWithNoGold() throws SQLException {
+        UUID owner = UUID.randomUUID();
+        settle(owner, UUID.randomUUID(), 0, false, false).join();
+        settle(owner, UUID.randomUUID(), 0, true, false).join();
+        settle(owner, UUID.randomUUID(), 0, false, false).join();
+        db.txVoid(
+                c -> {
+                    var totals = TreasureJournal.totals(c, owner, 1);
+                    assertEquals(2, totals.digs());
+                    assertEquals(1, totals.barrels());
                 });
     }
 

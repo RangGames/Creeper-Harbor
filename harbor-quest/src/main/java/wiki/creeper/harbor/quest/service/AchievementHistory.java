@@ -2,6 +2,7 @@ package wiki.creeper.harbor.quest.service;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +38,7 @@ final class AchievementHistory {
         quests(quests);
         if (engine.plugin.getServer().getPluginManager().isPluginEnabled("Harbor-World")) {
             charts(wiki.creeper.harbor.quest.bridge.AchievementCharts.percentages(uuid));
+            wiki.creeper.harbor.quest.bridge.AchievementCharts.treasure(uuid, this::treasure);
         }
         for (var a : index.of("visit")) {
             var region = a.objective().target().id();
@@ -60,6 +62,17 @@ final class AchievementHistory {
         for (var a : index.gauges) {
             if (!previous.isDone(a.id())
                     && manager.gaugeValue(hp, a.objective()) >= a.objective().count()) mark(a);
+        }
+    }
+
+    void treasure(int digs, int barrels) {
+        // Current-season receipts can prove missing progress but never replace a higher lifetime
+        // count.
+        for (var a : index.of("practice")) {
+            if ("treasure".equals(a.objective().target().raw())) atLeast(a, digs);
+        }
+        for (var a : index.activities.getOrDefault("activity/flotsam", List.of())) {
+            atLeast(a, barrels);
         }
     }
 

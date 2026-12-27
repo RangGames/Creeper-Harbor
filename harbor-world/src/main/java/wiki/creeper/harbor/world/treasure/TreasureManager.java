@@ -40,12 +40,15 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.DialogClicks;
+import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.MailService;
+import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.fishing.api.TreasureDropHook;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.RegionService;
+import wiki.creeper.harbor.world.api.TreasureHistory;
 import wiki.creeper.harbor.world.api.TreasureService;
 import wiki.creeper.harbor.world.api.event.TreasureClaimedEvent;
 import wiki.creeper.harbor.world.content.RegionExt;
@@ -64,10 +67,14 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  * A copied map cannot issue another reward, even after a crash before the first receipt.
  */
 public final class TreasureManager
-        implements TreasureService,
-                TreasureDropHook,
-                Listener,
-                wiki.creeper.harbor.world.api.TreasureHistory {
+        implements TreasureService, TreasureDropHook, Listener, TreasureHistory {
+
+    public static final PlayerComponent<Totals> HISTORY =
+            new PlayerComponent<>(
+                    "treasure_history",
+                    (connection, player, season) ->
+                            TreasureJournal.totals(connection, player, season.value()),
+                    (connection, player, season, totals) -> {});
 
     private static final HarborId MAP_ITEM = HarborId.parse("item/tool/treasure_map");
 
@@ -77,6 +84,7 @@ public final class TreasureManager
     private static final String WAYPOINT_OWNER = "treasure";
 
     private final WorldKit kit;
+    private final TreasureSettlements settlements = new TreasureSettlements();
     private final Set<UUID> digging = new HashSet<>();
     private final TreasureFx fx;
 
@@ -86,6 +94,15 @@ public final class TreasureManager
         barrels = new FloatingBarrels(kit, regions);
         this.kit = kit;
         this.fx = new TreasureFx(kit);
+    }
+
+    @Override
+    public Totals atLogin(UUID player) {
+        return kit.api().players().get(player).map(hp -> hp.get(HISTORY)).orElse(Totals.EMPTY);
+    }
+
+    public HandoffBlocker handoffBlocker() {
+        return (player, destination) -> settlements.check(player.getUniqueId());
     }
 
     @Override
@@ -508,6 +525,7 @@ public final class TreasureManager
                                     return CompletableFuture.allOf(progress, delivery);
                                 },
                                 kit.tasks().main());
+        settlements.track(uuid, settled);
         kit.api().players().holdSession(uuid, settled);
         var _ =
                 settled.exceptionally(

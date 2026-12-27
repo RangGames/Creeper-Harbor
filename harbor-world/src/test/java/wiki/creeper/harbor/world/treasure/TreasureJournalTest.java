@@ -9,9 +9,29 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
 
 class TreasureJournalTest {
+    @Test
+    void oneCompletedReceiptCannotReleaseAnotherPendingSettlement() {
+        var gate = new TreasureSettlements();
+        var id = UUID.randomUUID();
+        var a = new CompletableFuture<Void>();
+        var b = new CompletableFuture<Void>();
+        gate.track(id, a);
+        gate.track(id, b);
+        assertSame(HandoffBlocker.ALLOW, gate.check(UUID.randomUUID()));
+        a.complete(null);
+        var delay = assertInstanceOf(HandoffBlocker.Delay.class, gate.check(id));
+        assertFalse(delay.until().isDone());
+        b.complete(null);
+        assertTrue(delay.until().isDone());
+        assertSame(HandoffBlocker.ALLOW, gate.check(id));
+        gate.track(id, CompletableFuture.failedFuture(new IllegalStateException("rolled back")));
+        assertSame(HandoffBlocker.ALLOW, gate.check(id));
+    }
+
     @Test
     void onlyTheFirstCommittedMapCountsEvenWhenTheRecipientHasLeft() {
         var flags = new Flags();

@@ -197,6 +197,30 @@ class AchievementCatalogTest {
     }
 
     @Test
+    void restoringCommittedDigsIsIdempotentAndIndependentFromBarrelsAndTraps() {
+        var old = AchievementData.EMPTY.withCount("dig_50", 1);
+        var first = new AchievementHistory(index, old);
+        first.treasure(2, 0);
+        var data = first.finish();
+        assertTrue(data.isDone("dig_1"));
+        assertEquals(2, data.count("dig_10"));
+        assertEquals(2, data.count("dig_50"));
+        assertFalse(data.isDone("flotsam_1"));
+        assertFalse(data.isDone("trap_1"));
+        var more = new AchievementHistory(index, data);
+        more.treasure(1, 5);
+        var merged = more.finish();
+        assertEquals(2, merged.count("dig_10"));
+        assertTrue(merged.isDone("flotsam_1"));
+        assertEquals(5, merged.count("flotsam_30"));
+        var replay = new AchievementHistory(index, merged);
+        replay.treasure(2, 5);
+        assertEquals(merged, replay.finish());
+        assertTrue(replay.earned().isEmpty());
+        assertTrue(replay.counts().isEmpty());
+    }
+
+    @Test
     void onlyKnownClearsAndBestChartValuesAreMergedOnce() {
         var old = AchievementData.EMPTY.withCount("quests_50", 32).withDone("first_catch", 1);
         var history = new AchievementHistory(index, old);
