@@ -29,7 +29,16 @@ import wiki.creeper.harbor.quest.logic.Requirements;
 final class QuestAvailability {
 
     private final QuestEngine engine;
-    private final Map<UUID, Map<QuestId, QuestEngine.Avail>> availCache = new HashMap<>();
+
+    // Administrative corrections can move the level in either direction without a level-up
+    // event. Never apply an old prerequisite decision to another level or job tier.
+    private record CachedAvailability(int level, int tier, Map<QuestId, QuestEngine.Avail> states) {
+        boolean matches(HarborPlayer player) {
+            return level == player.level() && tier == player.jobTier().level();
+        }
+    }
+
+    private final Map<UUID, CachedAvailability> availCache = new HashMap<>();
     private final Map<UUID, Map<String, List<QuestId>>> index = new HashMap<>();
     private final Map<String, Instant> abandonCooldown = new HashMap<>();
 
@@ -49,8 +58,12 @@ final class QuestAvailability {
 
     /** Computed state (cached). */
     QuestEngine.Avail avail(HarborPlayer hp, QuestDef def) {
-        Map<QuestId, QuestEngine.Avail> cache =
-                availCache.computeIfAbsent(hp.uuid(), u -> new HashMap<>());
+        var snapshot = availCache.get(hp.uuid());
+        if (snapshot == null || !snapshot.matches(hp)) {
+            snapshot = new CachedAvailability(hp.level(), hp.jobTier().level(), new HashMap<>());
+            availCache.put(hp.uuid(), snapshot);
+        }
+        var cache = snapshot.states();
         QuestEngine.Avail cached = cache.get(def.id());
         if (cached != null && cached.lockedWeek() == 0) {
             return cached;

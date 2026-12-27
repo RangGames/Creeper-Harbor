@@ -42,12 +42,17 @@ final class OptionalBridges implements Listener {
     static final String CHART = "wiki.creeper.harbor.world.api.event.ChartProgressEvent";
 
     private final QuestEngine engine;
+    private final CatfishQuestCredit catfish;
 
     OptionalBridges(QuestEngine engine) {
         this.engine = engine;
+        this.catfish = new CatfishQuestCredit(engine);
     }
 
     void register(Plugin plugin) {
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Boss")) {
+            Bukkit.getPluginManager().registerEvents(catfish, plugin);
+        }
         bind(plugin, "Harbor-Boss", BOSS_END, this::onBossEnd);
         bind(plugin, "Harbor-World", REGION_ENTER, this::onRegionEnter);
         bind(plugin, "Harbor-World", CHART, this::onChart);
@@ -95,7 +100,14 @@ final class OptionalBridges implements Listener {
             return;
         }
         Optional<HarborId> boss = id(call(event, "boss", "bossId"));
-        for (Player player : players(call(event, "participants", "members", "players"))) {
+        var participants = call(event, "participants", "members", "players");
+        if (CatfishQuestCredit.BOSS.equals(boss.orElse(null))
+                && participants instanceof Collection<?> ids) {
+            for (Object id : ids) {
+                if (id instanceof UUID uuid) catfish.captured(uuid);
+            }
+        }
+        for (Player player : players(participants)) {
             engine.progress(
                     player, "boss", o -> Matchers.matchesId(o, boss.orElse(null)), 1, false);
         }

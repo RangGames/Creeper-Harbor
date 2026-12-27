@@ -31,10 +31,13 @@ final class EncounterStarter {
     private final EncounterManager mgr;
     private final PartyManager parties;
     private final Map<UUID, Long> summonCooldown = new HashMap<>();
+    private final Map<UUID, Long> raftDialogCooldown = new HashMap<>();
+    final RaftWaters waters;
 
     EncounterStarter(EncounterManager mgr, PartyManager parties) {
         this.mgr = mgr;
         this.parties = parties;
+        this.waters = new RaftWaters(mgr);
     }
 
     List<Player> partyPlayers(Player leader) {
@@ -76,8 +79,8 @@ final class EncounterStarter {
      * Quest or dialog start without a summon bait ('3. item list' 3: "the first main chapter 2
      * encounter is summoned by the quest directly"; also the chapter 6 story fight). The player's
      * party (or the player alone) is moved to the free slot nearest to them; party size min and the
-     * arena radius are not checked (max still applies). Uses the same per-leader cooldown as summon
-     * bait (summon.cooldown, otherwise balance.yml boss.scripted_cooldown_seconds).
+     * arena radius are not checked. A free chapter-two attempt uses the dialogue timer, never the
+     * crafted bait timer. Other story encounters retain their original cooldown rules.
      */
     StartResult tryScripted(Player leader, BossDef def) {
         if (def.arena().mode() != BossDef.ArenaMode.FIELD) {
@@ -86,18 +89,19 @@ final class EncounterStarter {
         if (!parties.isLeader(leader.getUniqueId())) {
             return StartResult.NOT_LEADER;
         }
-        Long until = summonCooldown.get(leader.getUniqueId());
-        if (until != null && until > mgr.now()) {
+        boolean raft = RaftSea.matches(def);
+        var cooldown = raft ? raftDialogCooldown : summonCooldown;
+        if (cooldown.getOrDefault(leader.getUniqueId(), 0L) > mgr.now()) {
             return StartResult.COOLDOWN;
         }
         StartResult r = startField(def, leader, partyPlayers(leader), null, FieldStart.SCRIPTED);
         if (r == StartResult.STARTED) {
             BossDef.Summon summon = def.summon();
             long seconds =
-                    summon != null
+                    !raft && summon != null
                             ? summon.cooldownSeconds()
                             : mgr.balance().scriptedCooldownSeconds();
-            summonCooldown.put(leader.getUniqueId(), mgr.now() + seconds * 20L);
+            cooldown.put(leader.getUniqueId(), mgr.now() + seconds * 20L);
         }
         return r;
     }
@@ -117,6 +121,25 @@ final class EncounterStarter {
         boolean forced = source != FieldStart.SUMMON;
         Location near = BossItems.loc(leader);
         BossBalance bb = mgr.balance();
+        boolean raft = RaftSea.matches(def);
+        if (raft && source != FieldStart.ADMIN) {
+            var rejected =
+                    RaftSea.checkCrew(
+                            leader.getUniqueId(),
+                            parties.ordered(leader.getUniqueId()),
+                            party.stream().map(Player::getUniqueId).toList(),
+                            def.party().min(),
+                            def.party().max());
+            if (rejected != null) return rejected;
+            for (Player p : party) {
+                if (!p.getWorld().equals(leader.getWorld())) return StartResult.OUT_OF_RANGE;
+                if (!p.isOnline()
+                        || p.isDead()
+                        || mgr.api().players().frozen(p.getUniqueId())
+                        || p.getGameMode() == org.bukkit.GameMode.SPECTATOR)
+                    return StartResult.BUSY;
+            }
+        }
         if (!forced && (party.size() < def.party().min() || party.size() > def.party().max())) {
             return StartResult.PARTY_SIZE;
         }
@@ -140,7 +163,6 @@ final class EncounterStarter {
             return forced ? StartResult.WRONG_SERVER : StartResult.OUT_OF_RANGE;
         }
         // Check the public summon radius even if another crew already uses that entrance.
-        boolean raft = def.id().id().path().equals("boss/swamp_catfish");
         World destination = world.get();
         // Nearest public entrance for rafts, nearest free field slot otherwise.
         int best = -1;
@@ -177,7 +199,8 @@ final class EncounterStarter {
             if (sea == null) return StartResult.WRONG_SERVER;
             int cell =
                     wiki.creeper.harbor.boss.logic.RaftCells.firstFree(
-                            bb.maxFieldEncounters(), i -> slotBusy(def.id(), i));
+                            bb.maxFieldEncounters(),
+                            i -> slotBusy(def.id(), i) || !waters.available(sea, i));
             if (cell < 0) return StartResult.NO_SLOT;
             best = cell;
             destination = sea;
@@ -362,5 +385,6 @@ final class EncounterStarter {
     /** Clears expired summon cooldowns (every minute). */
     void purgeCooldowns(long now) {
         summonCooldown.values().removeIf(t -> t < now);
+        raftDialogCooldown.values().removeIf(t -> t < now);
     }
 }

@@ -40,7 +40,7 @@ final class SwampCatfish {
     }
 
     boolean enabled() {
-        return e.def.id().id().path().equals("boss/swamp_catfish");
+        return RaftSea.matches(e.def);
     }
 
     void spawn() {
@@ -301,11 +301,17 @@ final class SwampCatfish {
         }
     }
 
+    void finishCapture() {
+        if (closing() && !e.finished()) {
+            e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
+        }
+    }
+
     void tick(long now) {
         if (now % 5 == 0) crewHud.update(now);
         if (closing()) {
             if (state().left(now) == 0) {
-                e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
+                finishCapture();
                 return;
             }
             e.camera.tick(now);

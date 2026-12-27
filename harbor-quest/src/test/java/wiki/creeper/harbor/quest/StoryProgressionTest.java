@@ -18,6 +18,7 @@ import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.npc.content.DialogDef;
 import wiki.creeper.harbor.quest.content.ProgressRules;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -75,6 +76,73 @@ class StoryProgressionTest {
             ContentSnapshot snapshot, String path, Veteran veteran) {
         var q = snapshot.get(QuestDef.TYPE, HarborId.parse("quest/" + path)).orElseThrow();
         return Requirements.evaluate(q.requires(), veteran);
+    }
+
+    @Test
+    void catfishSummonRequiresThreeRodCatchesAndOnlyCreditsTheRightBossOnce() {
+        var quest =
+                shipped()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/main/ch2_the_thing"))
+                        .orElseThrow();
+        var progress = Progress.start(0, "once", Progress.Snapshot.NONE, 0);
+        var bait = QuestMachine.current(quest, progress).getFirst();
+        var region = RegionId.parse("region/harbor");
+        var fish = FishId.parse("fish/celebration_red_snapper");
+        assertFalse(
+                Matchers.matchesFish(
+                        bait, CatchFacts.fish(fish, Grade.COMMON, region, 1, 34, false)));
+        assertFalse(
+                Matchers.matchesFish(
+                        bait, CatchFacts.fish(fish, Grade.UNCOMMON, region, 1, 34, true)));
+        assertTrue(
+                Matchers.matchesFish(
+                        bait, CatchFacts.fish(fish, Grade.UNCOMMON, region, 1, 34, false)));
+        for (int count = 0; count < 3; count++) {
+            assertEquals(List.of(bait), QuestMachine.current(quest, progress));
+            assertFalse(QuestMachine.add(quest, progress, "boss", 1).changed());
+            progress = QuestMachine.add(quest, progress, bait.key(), 1).progress();
+        }
+
+        progress = QuestMachine.migrate(quest, Progress.fromJson(progress.toJson()));
+        var boss = QuestMachine.current(quest, progress).getFirst();
+        assertEquals("boss", boss.key());
+        assertTrue(Matchers.matchesId(boss, HarborId.parse("boss/swamp_catfish")));
+        assertFalse(Matchers.matchesId(boss, HarborId.parse("boss/trench_lord_story")));
+        assertFalse(QuestMachine.ready(quest, progress));
+        progress = QuestMachine.add(quest, progress, boss.key(), 1).progress();
+        assertTrue(QuestMachine.ready(quest, progress));
+        assertTrue(QuestMachine.current(quest, progress).isEmpty());
+        assertFalse(QuestMachine.add(quest, progress, boss.key(), 1).changed());
+    }
+
+    @Test
+    void everyHermitGreetingOffersTheFreeSummonOnlyDuringTheBossObjective() {
+        var loader = new ContentLoader();
+        loader.register(DialogDef.TYPE);
+        var tree =
+                loader.load(Path.of("../content"))
+                        .orThrow()
+                        .get(DialogDef.TYPE, HarborId.parse("dialog/hermit"))
+                        .orElseThrow();
+        assertEquals(3, tree.entries().size());
+        for (var entry : tree.entries()) {
+            var summon =
+                    tree.nodes().get(entry.node()).options().stream()
+                            .filter(option -> option.label().equals("npc.dialog.option.lure_gnome"))
+                            .toList();
+            assertEquals(1, summon.size(), entry.node());
+            var option = summon.getFirst();
+            assertEquals(1, option.conditions().size());
+            var guard = option.conditions().getFirst();
+            assertEquals("quest:state", guard.key());
+            assertEquals("quest/main/ch2_the_thing", guard.args().string("quest").orElseThrow());
+            assertEquals("active", guard.args().string("state").orElseThrow());
+            assertEquals("boss", guard.args().string("objective").orElseThrow());
+            assertEquals(1, option.actions().size());
+            var action = option.actions().getFirst();
+            assertEquals("boss:start", action.key());
+            assertEquals("boss/swamp_catfish", action.args().string("boss").orElseThrow());
+        }
     }
 
     @Test

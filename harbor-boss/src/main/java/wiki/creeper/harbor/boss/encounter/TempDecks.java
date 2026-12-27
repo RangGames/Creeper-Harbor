@@ -151,6 +151,18 @@ final class TempDecks {
 
     /** The encounter ended: its deck is removed after keep_seconds (players get off first). */
     void release(Encounter e) {
+        // Raft crews leave their private sea immediately. A subsequent group must see
+        // clear water, including after aborts, before any new structure can be claimed.
+        if (e.catfish.enabled()) {
+            decks.values()
+                    .removeIf(
+                            d -> {
+                                if (d.owner != e) return false;
+                                restore(d);
+                                return true;
+                            });
+            return;
+        }
         for (Deck d : decks.values()) {
             if (d.owner == e) {
                 d.owner = null;

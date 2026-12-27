@@ -160,7 +160,7 @@
   objectives:
     - {key: pier, type: visit, target: "point:harbor_main,960,29,-934,10", waypoint: "harbor_main,960,29,-934", text: 늪지 선착장에서 첫 마디 확인 · 검은 점 두 개}
     - {key: hut, type: visit, target: "point:harbor_main,1200,29,-1100,16", waypoint: "harbor_main,1200,29,-1100", text: 북동쪽 침수 오두막 터 수면에서 뒷장 찾기 · 빈 동그라미 하나}
-    - {key: answer, type: talk, target: npc/hermit, node: reed_song, waypoint: npc/hermit, text: 항구 은둔자와 대화해 물에 잠긴 악보 연주하기}
+    - {key: answer, type: talk, target: npc/hermit, node: reed_song, waypoint: npc/hermit, text: 항구의 늪지 은둔자와 대화해 물에 잠긴 악보 연주하기}
   rewards: {gold: 310}
 
 - id: quest/main/ch2_the_thing
@@ -173,8 +173,8 @@
   start_npc: npc/hermit
   end_npc: npc/hermit
   objectives:
-    - {key: bait, type: catch, target: "grade:uncommon+", count: 3, text: 고급 이상 3마리를 낚고 항구 은둔자에게 돌아가기}
-    - {key: boss, type: boss, target: boss/swamp_catfish, count: 1, waypoint: npc/hermit, text: 은둔자에게 그놈을 불러 달라고 한 뒤 포획한다}
+    - {key: bait, type: catch, target: "grade:uncommon+", count: 3, text: 낚싯대로 고급 이상 물고기 3마리 낚기}
+    - {key: boss, type: boss, target: boss/swamp_catfish, count: 1, waypoint: npc/hermit, text: 항구의 늪지 은둔자에게 그놈을 불러 달라고 한 뒤 포획하기}
   rewards:
     gold: 1500
     exp: 400

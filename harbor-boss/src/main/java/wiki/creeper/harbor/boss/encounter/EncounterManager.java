@@ -129,17 +129,14 @@ public final class EncounterManager implements BossService {
             var sea = wiki.creeper.harbor.boss.instance.InstanceWorld.ensure(RaftSea.NAME, log);
             if (sea != null) {
                 sea.setTime(1000);
-                log.info("그놈 전용 해역 {} 준비 완료", sea.getName());
+                starter.waters.prepare(sea, balance().maxFieldEncounters());
             }
         }
         var _ = tasks.timer(1, 1, this::tick);
         recorder.recover();
     }
 
-    /**
-     * Encounter event listener (harpoon throw, summon, click, input, falling into water, join,
-     * quit, reload). Registered by the plugin.
-     */
+    /** Encounter event listener registered by the plugin. */
     public Listener listener() {
         return listener;
     }
@@ -337,16 +334,19 @@ public final class EncounterManager implements BossService {
         return starter.trySummon(leader, def);
     }
 
-    /**
-     * Quest or dialog start without a summon bait (dialog action boss:start). The player's party
-     * goes to the nearest free slot.
-     */
+    /** Starts a scripted party encounter without consuming bait. */
     public StartResult startScripted(BossId bossId, Player leader) {
         Optional<BossDef> def = definition(bossId);
         if (def.isEmpty()) {
             return StartResult.UNKNOWN_BOSS;
         }
         return starter.tryScripted(leader, def.get());
+    }
+
+    /** A role or difficulty dialog is already open when scripted entry returns. */
+    public boolean awaitingPreparationChoice(UUID player) {
+        Encounter e = byPlayer.get(player);
+        return e != null && e.member(player).filter(m -> !m.ready()).isPresent();
     }
 
     /** Instance server: starts a raid with the arrived party (InstanceManager). */
@@ -410,7 +410,7 @@ public final class EncounterManager implements BossService {
 
     // Offline members keep their destination until their next join on this server.
     boolean returnAfterFieldFight(Player player) {
-        if (RaftSea.restore(player)) return true;
+        if (RaftSea.restore(this, player)) return true;
         Location destination = adminReturns.remove(player.getUniqueId());
         if (destination == null) {
             return false;

@@ -72,7 +72,10 @@ public final class BossDialogActions {
                         }
                         StartResult r = encounters.startScripted(boss.get(), ctx.player());
                         if (r == StartResult.STARTED) {
-                            return ActionResult.CLOSE;
+                            // Closing the NPC dialog would also dismiss the new difficulty prompt.
+                            return encounters.awaitingPreparationChoice(ctx.player().getUniqueId())
+                                    ? ActionResult.HANDOFF
+                                    : ActionResult.CLOSE;
                         }
                         return ActionResult.failMessage(
                                 "boss.start." + r.name().toLowerCase(Locale.ROOT));

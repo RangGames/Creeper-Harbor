@@ -135,8 +135,9 @@ final class DeckGround {
     /** Keep the crew in roster order even if the leader disconnects during the opening shot. */
     Location landing(UUID player) {
         BossDef.ArenaMode mode = e.def.arena().mode();
-        if (mode != BossDef.ArenaMode.INSTANCE && mode != BossDef.ArenaMode.DUNGEON)
-            return landing();
+        if (!e.catfish.enabled()
+                && mode != BossDef.ArenaMode.INSTANCE
+                && mode != BossDef.ArenaMode.DUNGEON) return landing();
         Location center = spawn();
         if (!platform) return landing();
         int rank = 0;
@@ -144,7 +145,8 @@ final class DeckGround {
             if (member.equals(player)) break;
             rank++;
         }
-        boolean moving = e.ship.active();
+        // The raft tilts visually but the collision deck and stations remain level.
+        boolean moving = e.ship.active() && !e.catfish.enabled();
         Location base = moving ? e.ship.level(center) : center;
         int x = (int) Math.floor(base.getX() + 1e-6);
         int y = (int) Math.floor(base.getY() + 1e-6);

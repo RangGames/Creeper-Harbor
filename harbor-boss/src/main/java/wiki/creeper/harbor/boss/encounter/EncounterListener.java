@@ -285,6 +285,12 @@ public final class EncounterListener implements Listener {
         UUID uuid = event.getPlayer().getUniqueId();
         Encounter e = of(uuid);
         if (e != null) {
+            // The last winch click secured the catch. Publish the result before Core saves
+            // the departing player instead of losing their quest credit during the outro.
+            if (e.catfish.closing()) {
+                e.catfish.finishCapture();
+                return;
+            }
             e.quit(event.getPlayer());
             EncounterManager.InstanceHooks hooks = mgr.instanceHooks();
             if (hooks != null && e.def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
