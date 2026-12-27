@@ -22,6 +22,10 @@ import wiki.creeper.harbor.common.content.type.Balance;
 public final class LobbySuperJump implements Listener {
     private static final int REARM_TICKS = 8;
 
+    // Blend from a normal takeoff to a dive between 30 and 45 degrees below the horizon.
+    private static final double DIVE_START = Math.sin(Math.toRadians(30));
+    private static final double DIVE_FULL = Math.sin(Math.toRadians(45));
+
     private record Launch(Player player, Vector direction, boolean water) {}
 
     private final Map<UUID, Launch> pending = new HashMap<>();
@@ -91,11 +95,8 @@ public final class LobbySuperJump implements Listener {
         if (last != null && now >= last && now - last < REARM_TICKS) return;
         Vector impulse = velocity(balance.get(), direction);
         if (water && impulse.getY() > 0) {
-            // Compensate for drag along the aim vector without pulling shallow dives upward.
-            double speed = impulse.length();
-            double boosted =
-                    waterSpeed(speed, direction.getY(), depth(player), player.isSprinting());
-            impulse.multiply(boosted / speed);
+            // Only compensate ascent. Depth must not increase forward speed.
+            impulse.setY(waterSpeed(impulse.getY(), depth(player), player.isSprinting()));
         }
         lastLaunch.put(id, now);
         player.setFallDistance(0);
@@ -121,17 +122,23 @@ public final class LobbySuperJump implements Listener {
         return Math.min(10, top - feet);
     }
 
-    static double waterSpeed(double speed, double rise, double depth, boolean sprinting) {
-        // Water removes a fraction of speed per block travelled, including the exit tick.
+    static double waterSpeed(double lift, double depth, boolean sprinting) {
+        // Fade the drag allowance near a dive so a shallow rise stays shallow.
         double loss = sprinting ? .10 : .20;
-        return Math.min(3.89, speed + loss * (depth + .85) * rise);
+        return Math.min(3.89, lift + loss * (depth + .85) * Math.clamp(lift, 0, 1));
     }
 
     static Vector velocity(Balance balance, Vector direction) {
-        double up = speed(balance, "lobby.super_jump.vertical", 1.31);
+        double up = speed(balance, "lobby.super_jump.vertical", 1.975);
+        double level = Math.min(up, speed(balance, "lobby.super_jump.level_lift", 1.665));
         double forward = speed(balance, "lobby.super_jump.forward", 1.31);
-        return new Vector(
-                direction.getX() * forward, direction.getY() * up, direction.getZ() * forward);
+        double rise = direction.getY();
+        double lift = level + Math.max(0, rise) * (up - level);
+        if (rise < -DIVE_START) {
+            double dive = Math.min(1, (-rise - DIVE_START) / (DIVE_FULL - DIVE_START));
+            lift += (rise * forward - lift) * dive;
+        }
+        return new Vector(direction.getX() * forward, lift, direction.getZ() * forward);
     }
 
     private static double speed(Balance balance, String path, double fallback) {
