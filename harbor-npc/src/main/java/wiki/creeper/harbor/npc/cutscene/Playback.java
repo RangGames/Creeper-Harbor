@@ -43,7 +43,7 @@ final class Playback {
     boolean timeRelative;
     long timeOffset;
     @Nullable WeatherType weather;
-    int untrackedTicks;
+    final CameraTracking tracking = new CameraTracking();
     int tick;
     int moveIndex;
     int lineIndex;

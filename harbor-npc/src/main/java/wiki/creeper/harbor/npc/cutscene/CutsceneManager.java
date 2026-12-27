@@ -431,11 +431,22 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         if (pb.finished) {
             return;
         }
+        playFrames(pb);
+    }
+
+    /** Reschedule only the frames held during camera recovery, including a held final frame. */
+    private void playFrames(Playback pb) {
+        if (pb.finished) return;
+        int remaining = pb.def.duration() + 1 - pb.tick;
+        if (remaining <= 0) {
+            finish(pb, CutsceneResult.FINISHED);
+            return;
+        }
+        var frames = Sequence.of(plugin, pb.player);
+        if (pb.handle == null) frames.waitTicks(1);
         pb.handle =
-                Sequence.of(plugin, player)
-                        .waitTicks(1)
-                        .repeat(def.duration() + 1, 1, p -> ticker.step(pb))
-                        .onComplete(p -> finish(pb, CutsceneResult.FINISHED))
+                frames.repeat(remaining, 1, p -> ticker.step(pb))
+                        .onComplete(p -> playFrames(pb))
                         .onCancel(p -> finish(pb, pb.cancelResult))
                         .start();
     }

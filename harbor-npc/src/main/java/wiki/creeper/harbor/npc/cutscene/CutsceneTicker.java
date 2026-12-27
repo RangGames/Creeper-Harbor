@@ -44,9 +44,6 @@ final class CutsceneTicker {
         return new NpcBalance(api.content().snapshot().single(Balance.TYPE));
     }
 
-    /** Maximum wait for the client to start tracking the camera (proposed, ticks). */
-    private static final int TRACKING_TIMEOUT = 40;
-
     static Location location(World world, Spot spot) {
         return new Location(world, spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
     }
@@ -55,38 +52,57 @@ final class CutsceneTicker {
         return fx;
     }
 
-    private void attach(Playback pb, ItemDisplay camera, int t) {
+    /** Hold the same frame until the viewer can follow it. Never spin teleports each tick. */
+    private boolean attached(Playback pb, ItemDisplay camera, int t) {
         if (t < pb.attachAfter) {
-            return;
+            return true; // CameraPlan already holds the landing frame after a hard cut.
         }
         Player player = pb.player;
-        if (!camera.getTrackedBy().contains(player)) {
-            if (++pb.untrackedTicks >= TRACKING_TIMEOUT || t == pb.def.duration()) {
-                throw new IllegalStateException("컷씬 카메라 추적 실패");
+        var action =
+                pb.tracking.next(
+                        camera.getTrackedBy().contains(player),
+                        camera.equals(player.getSpectatorTarget()));
+        return switch (action) {
+            case ADVANCE -> true;
+            case WAIT -> false;
+            case TIMEOUT -> {
+                plugin.getSLF4JLogger()
+                        .warn("컷씬 카메라 연결 대기 시간 초과 ({} {})", player.getName(), pb.def.id());
+                var handle = pb.handle;
+                if (handle != null) handle.cancel();
+                yield false;
             }
-            return;
-        }
-        if (pb.untrackedTicks > 0 || !camera.equals(player.getSpectatorTarget())) {
-            pb.changingTarget = true;
-            try {
-                // The client may have dropped the camera even if the server still targets it.
-                if (pb.untrackedTicks > 0 && camera.equals(player.getSpectatorTarget())) {
-                    player.setSpectatorTarget(null);
+            case RECENTER, ATTACH -> {
+                reconnect(pb, camera, action);
+                // Confirm the new target on the next tick before moving the camera.
+                yield false;
+            }
+        };
+    }
+
+    private void reconnect(Playback pb, ItemDisplay camera, CameraTracking.Action action) {
+        Player player = pb.player;
+        pb.changingTarget = true;
+        try {
+            if (player.getSpectatorTarget() != null) {
+                player.setSpectatorTarget(null);
+            }
+            if (pb.finished) return;
+            if (action == CameraTracking.Action.RECENTER) {
+                if (!player.teleport(camera.getLocation())) {
+                    throw new IllegalStateException("컷씬 카메라 위치 복구 실패");
                 }
+            } else {
                 player.setSpectatorTarget(camera);
-                if (!camera.equals(player.getSpectatorTarget())) {
-                    throw new IllegalStateException("컷씬 카메라 연결 실패");
-                }
-                pb.untrackedTicks = 0;
-            } finally {
-                pb.changingTarget = false;
             }
+        } finally {
+            pb.changingTarget = false;
         }
     }
 
     /** Advances one tick (camera · actors · lines · titles · sounds). */
     void step(Playback pb) {
-        int t = pb.tick++;
+        int t = pb.tick;
         Player player = pb.player;
         CutsceneDef def = pb.def;
         ItemDisplay camera = pb.camera;
@@ -97,10 +113,10 @@ final class CutsceneTicker {
             throw new IllegalStateException("컷씬 카메라 또는 관전 상태가 유효하지 않습니다");
         }
         World world = camera.getWorld();
-        attach(pb, camera, t);
-        if (pb.finished) {
+        if (!attached(pb, camera, t) || pb.finished) {
             return;
         }
+        pb.tick++;
         // Send interpolation metadata one tick before each move.
         while (pb.moveIndex < pb.moves.size() && pb.moves.get(pb.moveIndex).tick() <= t) {
             CameraPlan.Move move = pb.moves.get(pb.moveIndex);
