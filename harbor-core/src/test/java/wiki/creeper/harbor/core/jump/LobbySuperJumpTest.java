@@ -3,6 +3,7 @@ package wiki.creeper.harbor.core.jump;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import io.papermc.paper.block.fluid.FluidData;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -23,25 +24,39 @@ import wiki.creeper.harbor.common.content.type.Balance;
 class LobbySuperJumpTest {
     private static final Balance DEFAULTS = Balance.of(Map.of());
 
-    @Test
-    void reachesThePlazaHeightWithASmallForwardPush() {
-        var v = LobbySuperJump.velocity(DEFAULTS, 0);
-        // The first vanilla jump step is already on its way when the server sees takeoff.
-        double y = .42, peak = y, z = 0, dy = v.getY(), dz = v.getZ();
-        for (int i = 0; i < 100 && y > 0; i++) {
-            y += dy;
-            z += dz;
-            peak = Math.max(peak, y);
-            dy = (dy - .08) * .98;
-            dz *= .91;
-        }
-        assertTrue(y <= 0);
-        assertEquals(10, peak, .1);
-        assertEquals(2, z, .05);
+    private static Vector aim(float yaw, float pitch) {
+        return new Location(null, 0, 0, 0, yaw, pitch).getDirection();
     }
 
     @Test
-    void followsYawAndKeepsTheSameLiftInEveryDirection() {
+    void lookingStraightUpStillReachesThePlazaHeight() {
+        var v = LobbySuperJump.velocity(DEFAULTS, aim(0, -90));
+        // The first vanilla jump step is already on its way when the server sees takeoff.
+        double y = .42, peak = y, dy = v.getY();
+        for (int i = 0; i < 100 && y > 0; i++) {
+            y += dy;
+            peak = Math.max(peak, y);
+            dy = (dy - .08) * .98;
+        }
+        assertTrue(y <= 0);
+        assertEquals(10, peak, .1);
+        assertEquals(0, v.getZ(), 1e-9);
+    }
+
+    @Test
+    void followsTheFullLookDirectionWithoutExtraSpeedOnDiagonals() {
+        for (int yaw = -360; yaw <= 360; yaw += 15) {
+            for (int pitch = -90; pitch <= 90; pitch += 15) {
+                var direction = aim(yaw, pitch);
+                var v = LobbySuperJump.velocity(DEFAULTS, direction);
+                assertEquals(1.31, v.length(), 1e-9);
+                assertEquals(1.31, v.dot(direction), 1e-9);
+            }
+        }
+    }
+
+    @Test
+    void allowsIndependentHorizontalAndVerticalTuning() {
         var custom =
                 Balance.of(
                         Map.of(
@@ -49,14 +64,10 @@ class LobbySuperJumpTest {
                                 "1.1",
                                 "lobby.super_jump.forward",
                                 "0.5"));
-        for (int yaw = -360; yaw <= 360; yaw += 15) {
-            var v = LobbySuperJump.velocity(custom, yaw);
-            assertEquals(1.1, v.getY(), 1e-9);
-            assertEquals(.5, Math.hypot(v.getX(), v.getZ()), 1e-9);
-        }
-        assertEquals(-.5, LobbySuperJump.velocity(custom, 90).getX(), 1e-9);
-        assertEquals(.5, LobbySuperJump.velocity(custom, -90).getX(), 1e-9);
-        assertEquals(-.5, LobbySuperJump.velocity(custom, 180).getZ(), 1e-9);
+        var v = LobbySuperJump.velocity(custom, aim(-90, 45));
+        assertEquals(.5 / Math.sqrt(2), v.getX(), 1e-9);
+        assertEquals(-1.1 / Math.sqrt(2), v.getY(), 1e-9);
+        assertEquals(0, v.getZ(), 1e-9);
     }
 
     @Test
@@ -69,7 +80,9 @@ class LobbySuperJumpTest {
                                     invalid,
                                     "lobby.super_jump.forward",
                                     invalid));
-            assertEquals(LobbySuperJump.velocity(DEFAULTS, 40), LobbySuperJump.velocity(data, 40));
+            assertEquals(
+                    LobbySuperJump.velocity(DEFAULTS, aim(40, -30)),
+                    LobbySuperJump.velocity(data, aim(40, -30)));
         }
     }
 
@@ -88,7 +101,69 @@ class LobbySuperJumpTest {
         assertTrue(impulses.isEmpty());
 
         jump(handler, plaza, true, true, impulses);
-        assertEquals(List.of(LobbySuperJump.velocity(balance, 90)), impulses);
+        assertEquals(List.of(new Vector(-1.31, 0, 0)), impulses);
+    }
+
+    @Test
+    void groundLaunchUsesTheTakeoffPitchAndYawEvenWhenAimingDown() {
+        var person = new Swimmer();
+        person.wet = false;
+        person.input = keys(true, true);
+        person.pitch = 45;
+        person.yaw = -45;
+        person.ground(new LobbySuperJump(person.world, id -> false, () -> DEFAULTS));
+        var v = person.impulses.getFirst();
+        assertEquals(1.31 / 2, v.getX(), 1e-9);
+        assertEquals(-1.31 / Math.sqrt(2), v.getY(), 1e-9);
+        assertEquals(1.31 / 2, v.getZ(), 1e-9);
+    }
+
+    @Test
+    void launchWaitsForVanillaJumpAndKeepsTheTakeoffAim() {
+        var person = new Swimmer();
+        person.wet = false;
+        person.input = keys(true, true);
+        var handler = new LobbySuperJump(person.world, id -> false, () -> DEFAULTS);
+        person.pitch = 90;
+        person.takeOff(handler);
+        assertTrue(person.impulses.isEmpty());
+        person.pitch = -90;
+        person.endTick(handler);
+        person.tick += 20;
+        person.endTick(handler);
+        assertEquals(List.of(new Vector(0, -1.31, 0)), person.impulses);
+    }
+
+    @Test
+    void discardsPendingLaunchesOnWorldChangeOrQuit() {
+        var person = new Swimmer();
+        person.wet = false;
+        person.input = keys(true, true);
+        UUID plaza = person.world;
+        var handler = new LobbySuperJump(plaza, id -> false, () -> DEFAULTS);
+        person.takeOff(handler);
+        person.world = UUID.randomUUID();
+        person.endTick(handler);
+        person.world = plaza;
+        person.takeOff(handler);
+        person.quit(handler);
+        person.endTick(handler);
+        assertTrue(person.impulses.isEmpty());
+    }
+
+    @Test
+    void waterPreservesAimAndOnlyBoostsUpwardLaunches() {
+        for (int pitch : new int[] {-45, 0, 5, 45, 90}) {
+            var swim = new Swimmer();
+            swim.feet = 90;
+            swim.pitch = pitch;
+            swim.yaw = 135;
+            swim.press(new LobbySuperJump(swim.world, id -> false, () -> DEFAULTS), true, true);
+            var v = swim.impulses.getFirst();
+            assertEquals(v.length(), v.dot(aim(swim.yaw, pitch)), 1e-9);
+            if (pitch < 0) assertTrue(v.length() > 1.31);
+            else assertEquals(1.31, v.length(), 1e-9);
+        }
     }
 
     @Test
@@ -96,7 +171,7 @@ class LobbySuperJumpTest {
         for (boolean sprinting : new boolean[] {false, true}) {
             for (int i = 1; i <= 100; i++) {
                 double depth = i / 10.0;
-                double speed = LobbySuperJump.waterLift(1.31, depth, sprinting);
+                double speed = LobbySuperJump.waterSpeed(1.31, 1, depth, sprinting);
                 assertTrue(speed > 1.31 && speed < 3.9);
                 double y = 0;
                 while (speed > 0) {
@@ -107,13 +182,14 @@ class LobbySuperJumpTest {
                 assertEquals(10, y - depth, 2);
             }
         }
-        assertEquals(0, LobbySuperJump.waterLift(0, 10, false));
-        assertEquals(3.89, LobbySuperJump.waterLift(3.8, 10, false));
+        assertEquals(0, LobbySuperJump.waterSpeed(0, 0, 10, false));
+        assertEquals(3.89, LobbySuperJump.waterSpeed(3.8, 1, 10, false));
     }
 
     @Test
     void waterUsesTheNewCombinationOnceIncludingWhenSneakIsPressedLast() {
         var swim = new Swimmer();
+        swim.pitch = -90;
         var handler = new LobbySuperJump(swim.world, id -> false, () -> DEFAULTS);
         swim.press(handler, false, true);
         assertTrue(swim.impulses.isEmpty());
@@ -135,11 +211,7 @@ class LobbySuperJumpTest {
         swim.press(handler, true, false);
         swim.press(handler, true, true);
         assertEquals(2, swim.impulses.size());
-        handler.onQuit(
-                new PlayerQuitEvent(
-                        swim.player,
-                        (net.kyori.adventure.text.Component) null,
-                        PlayerQuitEvent.QuitReason.DISCONNECTED));
+        swim.quit(handler);
         swim.press(handler, true, false);
         swim.press(handler, true, true);
         assertEquals(3, swim.impulses.size());
@@ -190,6 +262,8 @@ class LobbySuperJumpTest {
         int tick = 100;
         boolean wet = true;
         double feet = 99.6;
+        float yaw = 90;
+        float pitch;
         final List<Vector> impulses = new java.util.ArrayList<>();
         final World level =
                 stub(
@@ -216,7 +290,8 @@ class LobbySuperJumpTest {
                                     case "getGameMode" -> GameMode.SURVIVAL;
                                     case "getTicksLived" -> tick;
                                     case "isInWater", "isSwimming" -> wet;
-                                    case "getYaw" -> 90f;
+                                    case "getLocation" ->
+                                            new Location(level, 0, feet, 0, yaw, pitch);
                                     case "getX", "getZ" -> 0.0;
                                     case "getY" -> feet;
                                     case "isDead",
@@ -238,11 +313,29 @@ class LobbySuperJumpTest {
             Input next = keys(sneak, jump);
             handler.onInput(new PlayerInputEvent(player, next));
             input = next;
+            endTick(handler);
+        }
+
+        void quit(LobbySuperJump handler) {
+            handler.onQuit(
+                    new PlayerQuitEvent(
+                            player,
+                            (net.kyori.adventure.text.Component) null,
+                            PlayerQuitEvent.QuitReason.DISCONNECTED));
+        }
+
+        void endTick(LobbySuperJump handler) {
+            handler.onTickEnd(new ServerTickEndEvent(tick, 0, 0));
         }
 
         void ground(LobbySuperJump handler) {
+            takeOff(handler);
+            endTick(handler);
+        }
+
+        void takeOff(LobbySuperJump handler) {
             var from = new Location(level, 0, 100, 0);
-            var to = new Location(level, 0, 100.42, 0, 90, 90);
+            var to = new Location(level, 0, 100.42, 0, yaw, pitch);
             handler.onJump(new PlayerJumpEvent(player, from, to));
         }
     }

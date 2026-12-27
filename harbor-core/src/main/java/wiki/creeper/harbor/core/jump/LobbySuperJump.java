@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.core.jump;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +21,10 @@ import wiki.creeper.harbor.common.content.type.Balance;
 /** Crouch jumps on land and in water. The lobby's fall protection stays in charge of landings. */
 public final class LobbySuperJump implements Listener {
     private static final int REARM_TICKS = 8;
+
+    private record Launch(Player player, Vector direction, boolean water) {}
+
+    private final Map<UUID, Launch> pending = new HashMap<>();
     private final Map<UUID, Integer> lastLaunch = new HashMap<>();
     private final UUID plaza;
     private final Predicate<UUID> frozen;
@@ -31,14 +36,14 @@ public final class LobbySuperJump implements Listener {
         this.balance = balance;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onJump(PlayerJumpEvent event) {
         var player = event.getPlayer();
         if (!player.isSneaking()
                 || !combo(player.getCurrentInput())
                 || player.isInWater()
                 || player.isSwimming()) return;
-        launch(player, event.getTo().getYaw(), false);
+        queue(player, event.getTo().getDirection(), false);
     }
 
     @EventHandler
@@ -47,14 +52,29 @@ public final class LobbySuperJump implements Listener {
         var player = event.getPlayer();
         if (!combo(event.getInput()) || !player.isInWater() || combo(player.getCurrentInput()))
             return;
-        launch(player, player.getYaw(), true);
+        var location = player.getLocation();
+        if (location != null) queue(player, location.getDirection(), true);
+    }
+
+    private void queue(Player player, Vector direction, boolean water) {
+        if (plaza.equals(player.getWorld().getUID())) {
+            pending.putIfAbsent(player.getUniqueId(), new Launch(player, direction, water));
+        }
+    }
+
+    @EventHandler
+    public void onTickEnd(ServerTickEndEvent event) {
+        // Vanilla clamps vertical speed to at least jump power after PlayerJumpEvent returns.
+        if (pending.isEmpty()) return;
+        for (Launch jump : pending.values()) launch(jump.player(), jump.direction(), jump.water());
+        pending.clear();
     }
 
     private static boolean combo(Input input) {
         return input.isSneak() && input.isJump();
     }
 
-    private void launch(Player player, float yaw, boolean water) {
+    private void launch(Player player, Vector direction, boolean water) {
         UUID id = player.getUniqueId();
         if (!plaza.equals(player.getWorld().getUID())
                 || player.isDead()
@@ -69,8 +89,14 @@ public final class LobbySuperJump implements Listener {
         int now = player.getTicksLived();
         Integer last = lastLaunch.get(id);
         if (last != null && now >= last && now - last < REARM_TICKS) return;
-        Vector impulse = velocity(balance.get(), yaw);
-        if (water) impulse.setY(waterLift(impulse.getY(), depth(player), player.isSprinting()));
+        Vector impulse = velocity(balance.get(), direction);
+        if (water && impulse.getY() > 0) {
+            // Compensate for drag along the aim vector without pulling shallow dives upward.
+            double speed = impulse.length();
+            double boosted =
+                    waterSpeed(speed, direction.getY(), depth(player), player.isSprinting());
+            impulse.multiply(boosted / speed);
+        }
         lastLaunch.put(id, now);
         player.setFallDistance(0);
         player.setVelocity(impulse);
@@ -78,7 +104,9 @@ public final class LobbySuperJump implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastLaunch.remove(event.getPlayer().getUniqueId());
+        UUID id = event.getPlayer().getUniqueId();
+        pending.remove(id);
+        lastLaunch.remove(id);
     }
 
     private static double depth(Player player) {
@@ -93,17 +121,17 @@ public final class LobbySuperJump implements Listener {
         return Math.min(10, top - feet);
     }
 
-    static double waterLift(double up, double depth, boolean sprinting) {
+    static double waterSpeed(double speed, double rise, double depth, boolean sprinting) {
         // Water removes a fraction of speed per block travelled, including the exit tick.
         double loss = sprinting ? .10 : .20;
-        return up == 0 ? 0 : Math.min(3.89, up + loss * (depth + .85));
+        return Math.min(3.89, speed + loss * (depth + .85) * rise);
     }
 
-    static Vector velocity(Balance balance, float yaw) {
+    static Vector velocity(Balance balance, Vector direction) {
         double up = speed(balance, "lobby.super_jump.vertical", 1.31);
-        double forward = speed(balance, "lobby.super_jump.forward", .19);
-        double angle = Math.toRadians(yaw);
-        return new Vector(-Math.sin(angle) * forward, up, Math.cos(angle) * forward);
+        double forward = speed(balance, "lobby.super_jump.forward", 1.31);
+        return new Vector(
+                direction.getX() * forward, direction.getY() * up, direction.getZ() * forward);
     }
 
     private static double speed(Balance balance, String path, double fallback) {
