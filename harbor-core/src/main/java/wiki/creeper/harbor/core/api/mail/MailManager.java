@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -22,19 +21,18 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.ledger.LedgerEntry;
-import wiki.creeper.harbor.common.ledger.LedgerError;
-import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.MailService;
+import wiki.creeper.harbor.core.inventory.InventorySync;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
- * Mailbox (proposed, docs 20 7.4). Claiming sets state to CLAIMED in a transaction, then pays out
- * on the main thread. If there is not enough room the mail is left unclaimed. Recipients on other
+ * Mailbox (proposed, docs 20 7.4). Item claims commit with the inventory snapshot and gold claims
+ * commit with the ledger. Items that do not fit stay in the original mail. Recipients on other
  * servers are notified via harbor:mail.
  *
  * <ul>
@@ -97,6 +95,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     private final TradeGuard guard;
     private final java.util.function.Predicate<UUID> inventoryReady;
 
+    private final MailDeliveries deliveries;
     final PostOffice post;
 
     HarborApi api() {
@@ -114,6 +113,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         this.tasks = tasks;
         this.log = log;
         this.guard = guard;
+        deliveries = new MailDeliveries(api, tasks, log, inventoryReady);
         post = new PostOffice(this, tasks, log);
     }
 
@@ -132,7 +132,17 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         post.remind(event.getPlayer());
     }
 
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
+    public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        deliveries.quit(event.getPlayer());
+    }
+
+    public InventorySync.@Nullable Attachment attachment(Player player) {
+        return deliveries.attachment(player);
+    }
+
     public void start() {
+        deliveries.start();
         api.bus()
                 .subscribe(
                         CHANNEL,
@@ -406,8 +416,8 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     /**
      * Claim all (proposed): claims non-held mails one by one, oldest first (same CLAIMED
-     * transaction). Items are claimed only while there is an empty slot and left otherwise. When
-     * finished, reports the claimed and remaining counts and reopens the mailbox. Main thread.
+     * transaction). A gift must fit in full, including existing stacks. When finished, reports the
+     * claimed and remaining counts and reopens the mailbox. Main thread.
      */
     public void claimAll(Player player) {
         var _ =
@@ -416,7 +426,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     }
 
     private void claimNext(Player player, java.util.Iterator<Mail> it, int got, int left) {
-        if (!player.isOnline()) {
+        if (!MailDeliveries.current(player)) {
             return;
         }
         if (guard.busy(player.getUniqueId()) || api.players().frozen(player.getUniqueId())) {
@@ -428,7 +438,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
             if (mail.held()
                     || (mail.itemData() != null
                             && (!inventoryReady.test(player.getUniqueId())
-                                    || player.getInventory().firstEmpty() < 0))) {
+                                    || !InventorySync.fits(player, mail.item())))) {
                 left++;
                 continue;
             }
@@ -478,11 +488,11 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                                 })
                         .thenAcceptAsync(
                                 mail -> {
-                                    if (mail.isEmpty() || !player.isOnline()) {
+                                    if (mail.isEmpty() || !MailDeliveries.current(player)) {
                                         return;
                                     }
                                     ItemStack item = mail.get().item();
-                                    if (item != null && player.getInventory().firstEmpty() < 0) {
+                                    if (item != null && !InventorySync.fits(player, item)) {
                                         ItemReceipt.show(
                                                 api.messages(),
                                                 player,
@@ -504,17 +514,30 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
      */
     CompletableFuture<Boolean> claim(Player player, Mail mail, boolean reopen, boolean notify) {
         UUID uuid = player.getUniqueId();
+        if (!MailDeliveries.current(player) || api.players().frozen(uuid)) {
+            return CompletableFuture.completedFuture(false);
+        }
         if (mail.held()) {
             api.messages().send(player, "economy.mail.held");
             return CompletableFuture.completedFuture(false);
         }
         ItemStack item = mail.item();
+        boolean valid =
+                switch (mail.kind()) {
+                    case "gold" -> mail.gold() > 0 && item == null;
+                    case "item" -> item != null && !item.isEmpty();
+                    default -> false;
+                };
+        if (!valid) {
+            if (notify) api.messages().send(player, "economy.mail.failed");
+            return CompletableFuture.completedFuture(false);
+        }
         if (item != null && !inventoryReady.test(uuid)) {
             if (notify) api.messages().send(player, "economy.mail.sync_pending");
             return CompletableFuture.completedFuture(false);
         }
-        if (item != null && player.getInventory().firstEmpty() < 0) {
-            api.messages().send(player, "economy.mail.full");
+        if (item != null && !InventorySync.fits(player, item)) {
+            if (notify) api.messages().send(player, "economy.mail.full");
             return CompletableFuture.completedFuture(false);
         }
         Optional<TradeGuard.Ticket> ticket = guard.begin(uuid);
@@ -534,65 +557,12 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                                                     mail.gold(),
                                                     LedgerReason.MAIL_GOLD,
                                                     "mail:" + mail.id())),
-                                    c -> {
-                                        try (PreparedStatement ps =
-                                                c.prepareStatement(LetterStore.CLAIM)) {
-                                            ps.setLong(1, mail.id());
-                                            ps.setString(2, uuid.toString());
-                                            if (ps.executeUpdate() != 1) {
-                                                throw new LedgerException(
-                                                        LedgerError.REJECTED,
-                                                        "이미 받은 우편: " + mail.id());
-                                            }
-                                        }
-                                    })
+                                    c -> LetterStore.claimGold(c, uuid, mail.id(), mail.gold()))
                             .thenApply(r -> r.isOk());
+        } else if (item != null) {
+            claimed = deliveries.claim(player, mail, item);
         } else {
-            claimed =
-                    api.database()
-                            .async(
-                                    c -> {
-                                        try (PreparedStatement ps =
-                                                c.prepareStatement(LetterStore.CLAIM)) {
-                                            ps.setLong(1, mail.id());
-                                            ps.setString(2, uuid.toString());
-                                            return ps.executeUpdate() == 1;
-                                        }
-                                    })
-                            .thenApplyAsync(
-                                    ok -> {
-                                        if (ok && item != null) {
-                                            // After the server-move snapshot was taken, inventory
-                                            // additions are not saved, so return it to the mailbox
-                                            if (player.isOnline() && !api.players().frozen(uuid)) {
-                                                ItemReceipt.withDrop(
-                                                                api.messages(),
-                                                                player,
-                                                                item.clone())
-                                                        .values()
-                                                        .forEach(
-                                                                left ->
-                                                                        player.getWorld()
-                                                                                .dropItem(
-                                                                                        Objects
-                                                                                                .requireNonNull(
-                                                                                                        player
-                                                                                                                .getLocation()),
-                                                                                        left));
-                                            } else {
-                                                // If the player left during the commit or is
-                                                // moving servers, return it to the mailbox
-                                                var _ =
-                                                        sendItem(
-                                                                uuid,
-                                                                item,
-                                                                "mail_return",
-                                                                "mail:" + mail.id());
-                                            }
-                                        }
-                                        return ok;
-                                    },
-                                    tasks.main());
+            claimed = CompletableFuture.completedFuture(false);
         }
         return ticket.get()
                 .track(claimed)
@@ -604,19 +574,17 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                 .thenApplyAsync(
                         ok -> {
                             boolean done = Boolean.TRUE.equals(ok);
-                            if (done) {
-                                MailLog.claimed(uuid, mail, item);
-                            }
-                            if (!player.isOnline()) {
+                            if (done && item == null) MailLog.claimed(uuid, mail, null);
+                            if (!MailDeliveries.current(player) || api.players().frozen(uuid))
                                 return done;
-                            }
-                            if (notify && (!done || item == null)) {
+                            if (notify && !done) {
+                                boolean full = item != null && !InventorySync.fits(player, item);
                                 api.messages()
                                         .send(
                                                 player,
-                                                done
-                                                        ? "economy.mail.claimed"
-                                                        : "economy.mail.failed");
+                                                full ? "economy.mail.full" : "economy.mail.failed");
+                            } else if (notify && item == null) {
+                                api.messages().send(player, "economy.mail.claimed");
                             }
                             if (reopen) {
                                 open(player);

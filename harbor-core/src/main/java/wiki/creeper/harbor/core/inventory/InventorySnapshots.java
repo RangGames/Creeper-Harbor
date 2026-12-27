@@ -178,6 +178,30 @@ final class InventorySnapshots {
      */
     private static final int STORAGE_SLOTS = 36;
 
+    static boolean fits(Player player, ItemStack item) {
+        int remaining = item.getAmount();
+        int limit = item.getMaxStackSize();
+        for (ItemStack slot : player.getInventory().getStorageContents()) {
+            if (slot == null || slot.isEmpty()) remaining -= limit;
+            else if (slot.isSimilar(item)) remaining -= Math.max(0, limit - slot.getAmount());
+            if (remaining <= 0) return true;
+        }
+        return false;
+    }
+
+    /** Use the exact same stacking rules as the detached snapshot. Never drop a late overflow. */
+    static int deliver(Player player, ItemStack item) {
+        var inventory = player.getInventory();
+        var slots = copy(nonNull(inventory.getStorageContents()));
+        ItemStack overflow = place(slots, slots.length, item.clone());
+        if (!overflow.isEmpty()) {
+            wiki.creeper.harbor.core.api.DockBag.defer(
+                    player.getPersistentDataContainer(), List.of(overflow));
+        }
+        inventory.setStorageContents(slots);
+        return item.getAmount() - (overflow.isEmpty() ? 0 : overflow.getAmount());
+    }
+
     private static ItemStack[] copy(ItemStack[] items) {
         ItemStack[] out = new ItemStack[items.length];
         for (int i = 0; i < items.length; i++) {

@@ -439,6 +439,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         TradeGuard guard = new TradeGuard(playerManager::saveSoon, playerManager::frozen);
         var _ = playerManager.addHandoffBlocker(guard);
         MailManager mail = new MailManager(api, tasks, log, guard, inventorySync::isSynced);
+        inventorySync.attachments(mail::attachment);
         var services = Bukkit.getServicesManager();
         services.register(TradeGuard.class, guard, this, org.bukkit.plugin.ServicePriority.Normal);
         services.register(MailManager.class, mail, this, org.bukkit.plugin.ServicePriority.Normal);

@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.ledger.LedgerError;
+import wiki.creeper.harbor.common.ledger.LedgerException;
 
 final class LetterStore {
     private LetterStore() {}
@@ -12,6 +14,19 @@ final class LetterStore {
     static final String CLAIM =
             "UPDATE mailbox SET state = 'CLAIMED', claimed_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND uuid = ? AND state = 'UNCLAIMED'"
                     + LIVE;
+
+    static void claimGold(Connection c, UUID owner, long id, long expected) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        CLAIM + " AND kind='gold' AND item_data IS NULL AND gold=? AND gold>0")) {
+            ps.setLong(1, id);
+            ps.setString(2, owner.toString());
+            ps.setLong(3, expected);
+            if (ps.executeUpdate() != 1) {
+                throw new LedgerException(LedgerError.REJECTED, "우편 금액이나 수령 상태가 바뀌었습니다: " + id);
+            }
+        }
+    }
 
     static void deliver(
             Connection c,

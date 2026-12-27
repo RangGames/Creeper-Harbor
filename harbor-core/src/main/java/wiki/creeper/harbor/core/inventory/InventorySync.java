@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -29,6 +30,7 @@ import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.db.WriteBehindQueue;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -67,7 +69,28 @@ public final class InventorySync implements Listener {
      *
      * @param data current state in the DB (null if none = player never synced yet)
      */
-    public record Synced(@Nullable InventoryData data) {}
+    public record Synced(@Nullable InventoryData data, @Nullable SqlConsumer receipt) {
+        public Synced(@Nullable InventoryData data) {
+            this(data, null);
+        }
+    }
+
+    /** A detached grant, acknowledged by the very same SQL write as its inventory. */
+    public record Attachment(ItemStack item, SqlConsumer receipt) {}
+
+    private Function<Player, @Nullable Attachment> attachments = player -> null;
+
+    public void attachments(Function<Player, @Nullable Attachment> provider) {
+        this.attachments = provider;
+    }
+
+    public static boolean fits(Player player, @Nullable ItemStack item) {
+        return item != null && !item.isEmpty() && InventorySnapshots.fits(player, item);
+    }
+
+    public static int applyDelivery(Player player, ItemStack item) {
+        return InventorySnapshots.deliver(player, item);
+    }
 
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("MM-dd HH:mm:ss").withZone(ZoneId.of("Asia/Seoul"));
@@ -116,6 +139,8 @@ public final class InventorySync implements Listener {
                             InventoryData data = value.data();
                             if (data != null) {
                                 InventoryRepository.save(c, uuid, server, data.encode());
+                                SqlConsumer receipt = value.receipt();
+                                if (receipt != null) receipt.accept(c);
                             }
                         });
     }
@@ -259,8 +284,13 @@ public final class InventorySync implements Listener {
         // Otherwise they would be lost if the server died meanwhile. When leaving, windows were
         // already closed above and the items returned to the inventory
         List<ItemStack> outside = leaving ? List.of() : outside(player);
+        Attachment delivery = attachments.apply(player);
+        if (delivery != null) {
+            outside = new ArrayList<>(outside);
+            outside.add(0, delivery.item());
+        }
         InventoryData data = InventorySnapshots.capture(player, outside);
-        hp.set(component, new Synced(data));
+        hp.set(component, new Synced(data, delivery == null ? null : delivery.receipt()));
         if (leaving) {
             byte[] encoded = data.encode();
             int keep = keep();
@@ -317,7 +347,7 @@ public final class InventorySync implements Listener {
 
     /** Whether this player is being synced on this server. */
     public boolean isSynced(UUID uuid) {
-        return synced.contains(uuid);
+        return enabled() && synced.contains(uuid);
     }
 
     /** Applies a record to an online player and saves immediately (restore). Main thread. */
