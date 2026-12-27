@@ -33,7 +33,10 @@ class TournamentSettlementIT {
             Map.of(
                     "weekly",
                     new SeaEventDef.Tournament(
-                            Map.of(), 0.25, "tournament", List.of(new SeaEventDef.Reward(1, 1, 5000))));
+                            Map.of(),
+                            0.25,
+                            "tournament",
+                            List.of(new SeaEventDef.Reward(1, 1, 5000))));
 
     @BeforeAll
     static void schema() throws Exception {
@@ -62,7 +65,8 @@ class TournamentSettlementIT {
         return c;
     }
 
-    private static void seed(Connection c, String run, int season, String state) throws SQLException {
+    private static void seed(Connection c, String run, int season, String state)
+            throws SQLException {
         try (var ps =
                 c.prepareStatement(
                         "INSERT INTO sea_event_log (run_id, event_id, run_season, state, ends_at)"

@@ -3,8 +3,11 @@ package wiki.creeper.harbor.core.inventory;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -17,7 +20,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -33,6 +38,7 @@ import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.db.WriteBehindQueue;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.InventoryLink;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.event.CurrencyChangedEvent;
@@ -109,6 +115,51 @@ public final class InventorySync implements Listener {
 
     /** Players with an applied snapshot or an authoritative local inventory. */
     private final Set<UUID> synced = new HashSet<>();
+
+    private final Links links = new Links();
+
+    /** Main thread only. Each queued write closes over an isolated snapshot, never a live view. */
+    static final class Links {
+        private final Map<UUID, Map<String, SqlConsumer>> sessions = new HashMap<>();
+
+        void capture(UUID player, InventoryLink link) {
+            if (!player.equals(link.owner())) return;
+            sessions.computeIfAbsent(player, _ -> new LinkedHashMap<>())
+                    .put(link.storageKey(), link.capture());
+        }
+
+        @Nullable SqlConsumer receipt(UUID player, @Nullable SqlConsumer delivery) {
+            var session = sessions.get(player);
+            if (session == null) return delivery;
+            var writes = List.copyOf(session.values());
+            return c -> {
+                for (SqlConsumer write : writes) write.accept(c);
+                if (delivery != null) delivery.accept(c);
+            };
+        }
+
+        void forget(UUID player) {
+            sessions.remove(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLinkedOpen(InventoryOpenEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof InventoryLink link)) return;
+        UUID viewer = event.getPlayer().getUniqueId();
+        if (!viewer.equals(link.owner()) || !isSynced(viewer) || players.frozen(viewer)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onLinkedClose(InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof InventoryLink link)) return;
+        UUID viewer = event.getPlayer().getUniqueId();
+        if (!viewer.equals(link.owner()) || !isSynced(viewer) || players.frozen(viewer)) return;
+        links.capture(viewer, link);
+        players.saveSoon(viewer);
+    }
 
     public InventorySync(
             PlayerManager players,
@@ -211,6 +262,7 @@ public final class InventorySync implements Listener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
         synced.remove(uuid);
+        links.forget(uuid);
         if (!enabled()) {
             return;
         }
@@ -257,6 +309,7 @@ public final class InventorySync implements Listener {
                         () -> {
                             if (Bukkit.getPlayer(uuid) == null) {
                                 synced.remove(uuid);
+                                links.forget(uuid);
                             }
                         });
     }
@@ -267,6 +320,11 @@ public final class InventorySync implements Listener {
         UUID uuid = player.getUniqueId();
         if (!enabled() || !synced.contains(uuid)) {
             return;
+        }
+        // Capture before a forced close too: the module's close listener may be gone on shutdown.
+        if (player.getOpenInventory().getTopInventory().getHolder(false)
+                instanceof InventoryLink link) {
+            links.capture(uuid, link);
         }
         boolean leaving =
                 reason == PlayerManager.SaveReason.QUIT
@@ -290,7 +348,10 @@ public final class InventorySync implements Listener {
             outside.add(0, delivery.item());
         }
         InventoryData data = InventorySnapshots.capture(player, outside);
-        hp.set(component, new Synced(data, delivery == null ? null : delivery.receipt()));
+        hp.set(
+                component,
+                new Synced(
+                        data, links.receipt(uuid, delivery == null ? null : delivery.receipt())));
         if (leaving) {
             byte[] encoded = data.encode();
             int keep = keep();

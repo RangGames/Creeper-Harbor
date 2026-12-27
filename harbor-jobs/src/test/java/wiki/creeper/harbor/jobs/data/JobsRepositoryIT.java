@@ -5,8 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +23,8 @@ import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.common.time.HarborTime;
+import wiki.creeper.harbor.jobs.api.CapstoneState;
 import wiki.creeper.harbor.jobs.api.Practice;
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -96,6 +102,76 @@ class JobsRepositoryIT {
                         0, PracticeTotals.load(c, player, new SeasonId(2)).units(Practice.ROD));
             }
         }
+    }
+
+    @Test
+    void oldPreseasonLedgerWinsOverMissingOrReusedTimestamps() throws SQLException {
+        var config = new HikariConfig();
+        config.setJdbcUrl(DB.getJdbcUrl());
+        config.setUsername(DB.getUsername());
+        config.setPassword(DB.getPassword());
+        var season = new SeasonId(1);
+        var player = UUID.randomUUID();
+        var start = Instant.parse("2026-12-27T15:00:00Z");
+        var time = weekAt(start);
+        var next = weekAt(start.plus(Duration.ofDays(7)));
+        int week = CapstoneState.weekKey(time);
+        try (var pool = new HikariDataSource(config)) {
+            for (String module : List.of("common", "core", "jobs")) {
+                Migrations.migrate(pool, module, getClass().getClassLoader());
+            }
+            try (var c = pool.getConnection();
+                    var sale =
+                            c.prepareStatement(
+                                    "INSERT INTO ledger"
+                                            + " (uuid,currency,delta,balance_after,reason,ref_id,created_at)"
+                                            + " VALUES (?,'GOLD',608,608,'BIG_DEAL_SELL',?,FROM_UNIXTIME(?))")) {
+                sale.setString(1, player.toString());
+                sale.setString(2, "bigdeal:" + player + ":1:0");
+                sale.setLong(3, start.getEpochSecond());
+                sale.executeUpdate();
+                // The old payout could commit without any jobs_state row.
+                var missing = JobsRepository.loadForPlay(c, player, season, time);
+                assertEquals(week, missing.capstoneWeek());
+                assertEquals(1, missing.capstoneWeekUses());
+                assertNull(missing.capstoneUsedAt());
+                assertEquals(
+                        JobsData.EMPTY,
+                        JobsRepository.loadForPlay(c, player, new SeasonId(2), time));
+                JobsRepository.saveUse(
+                        c, player, season, JobsData.EMPTY.withCapstoneUse(start, 0, 1));
+                JobsRepository.changeLine(c, player, season, start.plusSeconds(1));
+                var cleared = JobsRepository.loadForPlay(c, player, season, time);
+                assertNull(cleared.capstoneUsedAt());
+                assertEquals(week, cleared.capstoneWeek());
+                JobsRepository.saveUse(
+                        c, player, season, cleared.withCapstoneUse(next.now().toInstant(), 0, 1));
+                var later = JobsRepository.loadForPlay(c, player, season, next);
+                assertNotEquals(CapstoneState.weekKey(next), later.capstoneWeek());
+                assertEquals(next.now().toInstant(), later.capstoneUsedAt());
+                UUID other = UUID.randomUUID();
+                JobsRepository.saveUse(
+                        c, other, season, JobsData.EMPTY.withCapstoneUse(start, 0, 1));
+                assertEquals(
+                        week, JobsRepository.loadForPlay(c, other, season, time).capstoneWeek());
+                assertNotEquals(
+                        CapstoneState.weekKey(next),
+                        JobsRepository.loadForPlay(c, other, season, next).capstoneWeek());
+                JobsRepository.saveUse(c, player, season, missing);
+            }
+            try (var c = pool.getConnection()) {
+                assertEquals(
+                        week, JobsRepository.loadForPlay(c, player, season, next).capstoneWeek());
+            }
+        }
+    }
+
+    private static HarborTime weekAt(Instant at) {
+        return new HarborTime(
+                Clock.fixed(at, HarborTime.DEFAULT_ZONE),
+                LocalTime.MIDNIGHT,
+                DayOfWeek.MONDAY,
+                LocalDate.of(2027, 5, 3));
     }
 
     @Test

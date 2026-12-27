@@ -22,13 +22,21 @@ final class PendingLogins<T> {
     private record Entry<T>(T state, BooleanSupplier connected, long created) {}
 
     private final Set<UUID> reserved = ConcurrentHashMap.newKeySet();
+    // A local reservation alone is not proof of Redis ownership. Cover the slow load as well
+    // as configuration, but only after the successful claim and until join or async release.
+    private final Set<UUID> claimed = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Entry<T>> waiting = new ConcurrentHashMap<>();
 
     boolean reserve(UUID uuid) {
         return reserved.add(uuid);
     }
 
+    void claimed(UUID uuid) {
+        claimed.add(uuid);
+    }
+
     void cancel(UUID uuid) {
+        claimed.remove(uuid);
         reserved.remove(uuid);
     }
 
@@ -41,7 +49,7 @@ final class PendingLogins<T> {
     }
 
     Set<UUID> players() {
-        return waiting.keySet();
+        return claimed;
     }
 
     // Called on the main thread after QuitTracker has marked the player online.

@@ -142,6 +142,35 @@ class SessionLocksIT {
     }
 
     @Test
+    void delayedRefreshNeverReclaimsReleasedTransferredOrExpiredKeys() {
+        UUID own = UUID.randomUUID();
+        UUID away = UUID.randomUUID();
+        UUID moving = UUID.randomUUID();
+        UUID gone = UUID.randomUUID();
+        UUID expired = UUID.randomUUID();
+        var snapshot = List.of(own, away, moving, gone, expired);
+        for (UUID player : snapshot) {
+            assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main"));
+        }
+        assertTrue(locks.beginHandoff(away, "main", "lobby", "taken"));
+        assertEquals(ClaimResult.HANDOFF_CLAIMED, locks.claim(away, "lobby"));
+        assertTrue(locks.beginHandoff(moving, "main", "lobby", "pending"));
+        assertTrue(locks.release(gone, "main"));
+        assertTrue(redis.sessions().pexpire(SessionLocks.key(expired), 0));
+        for (UUID player : List.of(own, away, moving)) {
+            assertTrue(redis.sessions().pexpire(SessionLocks.key(player), 10_000));
+        }
+        assertEquals(1, locks.refresh(snapshot, "main"));
+        assertTrue(redis.sessions().pttl(SessionLocks.key(own)) > 10_000);
+        assertTrue(redis.sessions().pttl(SessionLocks.key(away)) <= 10_000);
+        assertTrue(redis.sessions().pttl(SessionLocks.key(moving)) <= 10_000);
+        assertEquals(Optional.of(new LockState.Owned("lobby")), locks.inspect(away));
+        assertEquals(Optional.of(new LockState.Handoff("lobby", "pending")), locks.inspect(moving));
+        assertTrue(locks.inspect(gone).isEmpty());
+        assertTrue(locks.inspect(expired).isEmpty());
+    }
+
+    @Test
     void distributedLockIsExclusive() {
         DistributedLock lock = new DistributedLock(redis);
         var first = lock.tryAcquire("harbor:test:lock", Duration.ofSeconds(5));

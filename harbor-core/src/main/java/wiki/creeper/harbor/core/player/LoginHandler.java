@@ -71,6 +71,7 @@ record LoginHandler(
                     claim == ClaimResult.BUSY ? busy(uuid) : messages.get("session.unavailable"));
             return false;
         }
+        pending.claimed(uuid);
         try {
             PlayerState state = loader.load(uuid, event.getName());
             var connection = event.getConnection();

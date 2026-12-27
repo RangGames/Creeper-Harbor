@@ -102,7 +102,11 @@ final class QuestLifecycle {
                                 return false;
                             }
                             if (result != QuestRepository.AcceptResult.OK) {
-                                engine.api.messages().send(player, "quest.error.already");
+                                String message =
+                                        result == QuestRepository.AcceptResult.PENDING_REWARD
+                                                ? "quest.error.reward_pending"
+                                                : "quest.error.already";
+                                engine.api.messages().send(player, message);
                                 return false;
                             }
                             if (def.type().board() && !cycle.equals(engine.cycleOf(def))) {

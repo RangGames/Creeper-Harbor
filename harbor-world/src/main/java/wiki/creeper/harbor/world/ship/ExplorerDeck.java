@@ -148,17 +148,14 @@ final class ExplorerDeck {
     // through the player's feet causes the client to fall through all six tiles.
     static Pose stablePose(Pose old, Pose next) {
         if (Math.abs(next.y() - old.y()) > 1.0 / 16) return next;
-        return travelling(old, next)
-                ? new Pose(next.x(), old.y(), next.z(), next.yaw())
-                : old;
+        return travelling(old, next) ? new Pose(next.x(), old.y(), next.z(), next.yaw()) : old;
     }
 
     static boolean standing(boolean grounded, double height, double velocity) {
         // A server-side carry can clear onGround until the next client movement packet.
         // Accept only a stationary foot at the tile top, accounting for the contracted
         // collision box. Do not follow jumpers, falling players, or walkers off the edge.
-        return grounded
-                || (Math.abs(height) <= 1.0 / 256 && velocity <= 0 && velocity >= -0.08);
+        return grounded || (Math.abs(height) <= 1.0 / 256 && velocity <= 0 && velocity >= -0.08);
     }
 
     void clear() {

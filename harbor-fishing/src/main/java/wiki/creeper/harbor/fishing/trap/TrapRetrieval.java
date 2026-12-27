@@ -10,7 +10,6 @@ import java.util.concurrent.CompletionException;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
 import org.slf4j.Logger;
-import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MailService;
@@ -126,18 +125,7 @@ final class TrapRetrieval {
     }
 
     private void prepare(MailService mail, TrapRow row, List<SqlConsumer> letters) {
-        ItemDef trap =
-                api.content()
-                        .snapshot()
-                        .get(ItemDef.TYPE, row.item().id())
-                        .orElseThrow(() -> new IllegalStateException("Unknown trap " + row.item()));
-        List<ItemStack> extras = new ArrayList<>();
-        extras.add(api.items().create(trap, 1));
-        List<ItemStack> bait = harvest.refundBaitItems(row.bait());
-        if (bait.stream().mapToInt(ItemStack::getAmount).sum() != row.bait()) {
-            throw new IllegalStateException("Missing bait refund");
-        }
-        extras.addAll(bait);
+        var extras = harvest.boxItems(row);
         var owner =
                 new wiki.creeper.harbor.common.model.PlayerRef(
                         row.owner(),
@@ -148,16 +136,16 @@ final class TrapRetrieval {
             if (stack == null) {
                 throw new IllegalStateException("Unknown catch " + entry.fish());
             }
-            String ref = "trap:" + row.id() + ":" + entry.uid();
-            letters.add(mail.sendItemInTx(row.owner(), stack, "trap_retrieve", ref));
+            String ref = TrapPayout.fishRef(row.id(), entry);
+            letters.add(mail.sendItemInTx(row.owner(), stack, TrapPayout.SOURCE, ref));
         }
         for (int i = 0; i < extras.size(); i++) {
             letters.add(
                     mail.sendItemInTx(
                             row.owner(),
                             extras.get(i),
-                            "trap_retrieve",
-                            "trapbox:" + row.id() + ":" + i));
+                            TrapPayout.SOURCE,
+                            TrapPayout.boxRef(row.id(), i)));
         }
     }
 }

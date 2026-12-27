@@ -88,8 +88,7 @@ public final class TournamentManager implements Listener {
             if (cfg.isEmpty()) {
                 continue;
             }
-            int points =
-                    score(cfg.get(), event.fish().grade(), event.item().quality().stars());
+            int points = score(cfg.get(), event.fish().grade(), event.item().quality().stars());
             if (points <= 0) {
                 continue;
             }
@@ -97,10 +96,7 @@ public final class TournamentManager implements Listener {
             String name = player.getName();
             int season = kit.season();
             String runId = run.runId();
-            var saved =
-                    kit.api()
-                            .database()
-                            .async(c -> add(c, runId, uuid, season, name, points));
+            var saved = kit.api().database().async(c -> add(c, runId, uuid, season, name, points));
             // Never retry an uncertain commit: adding the same catch twice would change the ranks.
             // Retain only IDs until completion, not the player, item or catch event.
             var _ =
@@ -117,8 +113,11 @@ public final class TournamentManager implements Listener {
                                 }
                             },
                             error ->
-                                    kit.log().warn(
-                                            "대회 점수 기록 실패 {}: {}", runId, String.valueOf(error)));
+                                    kit.log()
+                                            .warn(
+                                                    "대회 점수 기록 실패 {}: {}",
+                                                    runId,
+                                                    String.valueOf(error)));
         }
     }
 
@@ -185,7 +184,8 @@ public final class TournamentManager implements Listener {
                 c.prepareStatement(
                         "INSERT INTO tournament_score (run_id, uuid, season, name, score, catches)"
                                 + " SELECT run_id, ?, run_season, ?, ?, 1 FROM sea_event_log"
-                                + " WHERE run_id = ? AND ends_at > " + CUTOFF
+                                + " WHERE run_id = ? AND ends_at > "
+                                + CUTOFF
                                 + " ON DUPLICATE KEY UPDATE score = score + VALUES(score),"
                                 + " catches = catches + 1, name = VALUES(name)")) {
             ps.setObject(1, uuid);
@@ -251,8 +251,8 @@ public final class TournamentManager implements Listener {
     record Settlement(String runId, SeaEventDef.Tournament cfg, List<Row> rows) {}
 
     /**
-     * Resume after shutdown, including a crash between the last ledger credit and the marker.
-     * The log is authoritative: manual cancellations and previous seasons must never pay.
+     * Resume after shutdown, including a crash between the last ledger credit and the marker. The
+     * log is authoritative: manual cancellations and previous seasons must never pay.
      */
     static List<Settlement> due(
             Connection c, int season, Map<String, SeaEventDef.Tournament> definitions)
@@ -314,7 +314,8 @@ public final class TournamentManager implements Listener {
                                 (ignored, error) -> {
                                     checking = false;
                                     if (error != null) {
-                                        kit.log().warn("대회 보상 지급 재시도 예정: {}", String.valueOf(error));
+                                        kit.log()
+                                                .warn("대회 보상 지급 재시도 예정: {}", String.valueOf(error));
                                     }
                                 },
                                 kit.tasks().main());

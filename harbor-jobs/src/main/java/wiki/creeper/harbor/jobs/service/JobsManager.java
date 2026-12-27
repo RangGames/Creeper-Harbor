@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.jobs.service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -22,11 +24,17 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.id.SkillId;
+import wiki.creeper.harbor.common.ledger.LedgerEntry;
+import wiki.creeper.harbor.common.ledger.LedgerError;
+import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.Modifier;
@@ -41,6 +49,7 @@ import wiki.creeper.harbor.jobs.api.InvestResult;
 import wiki.creeper.harbor.jobs.api.JobState;
 import wiki.creeper.harbor.jobs.api.JobsService;
 import wiki.creeper.harbor.jobs.api.SkillNodeInfo;
+import wiki.creeper.harbor.jobs.api.event.CapstoneUsedEvent;
 import wiki.creeper.harbor.jobs.content.JobLineDef;
 import wiki.creeper.harbor.jobs.content.JobsBalance;
 import wiki.creeper.harbor.jobs.content.SkillNode;
@@ -55,7 +64,11 @@ import wiki.creeper.harbor.jobs.data.JobsRepository;
 public final class JobsManager implements JobsService, Listener {
 
     public static final PlayerComponent<JobsData> COMPONENT =
-            new PlayerComponent<>("jobs", JobsRepository::load, JobsRepository::saveState);
+            new PlayerComponent<>(
+                    "jobs",
+                    (c, uuid, season) ->
+                            JobsRepository.loadForPlay(c, uuid, season, Harbor.api().time()),
+                    JobsRepository::saveState);
 
     static final StatKey EXP_GAIN = StatKey.of("exp_gain");
 
@@ -397,6 +410,59 @@ public final class JobsManager implements JobsService, Listener {
         return capstones == null
                 ? new CapstoneState(Optional.empty(), Duration.ZERO, -1)
                 : capstones.state(player);
+    }
+
+    @Override
+    public CompletableFuture<Result<List<Long>, LedgerError>> postWeeklyUse(
+            SkillId node, int week, LedgerEntry payment, SqlConsumer extra) {
+        UUID uuid = payment.player();
+        var player = api.players().get(uuid);
+        CapstoneState state = capstone(uuid);
+        if (player.isEmpty()
+                || state.node().filter(node::equals).isEmpty()
+                || state.weeklyUsesLeft() <= 0
+                || week != CapstoneState.weekKey(api.time())
+                || api.players().frozen(uuid)
+                || !busy.add(uuid)) {
+            return CompletableFuture.completedFuture(Result.err(LedgerError.REJECTED));
+        }
+        HarborPlayer hp = player.get();
+        var season = hp.season();
+        Instant now = Instant.now();
+        var end = week < 0 ? api.time().nextWeeklyReset() : null;
+        JobsData next = CapstoneService.nextUse(data(hp), now, week, true, false);
+        CompletableFuture<Result<List<Long>, LedgerError>> write;
+        try {
+            write =
+                    api.currency()
+                            .atomic(
+                                    List.of(payment),
+                                    c -> {
+                                        // An older server could have settled week zero after login.
+                                        if (end != null
+                                                && JobsRepository.legacyBigDealUsed(
+                                                        c, uuid, season, end, null)) {
+                                            throw new LedgerException(
+                                                    LedgerError.DUPLICATE, "이미 사용한 주간 거래");
+                                        }
+                                        extra.accept(c);
+                                        JobsRepository.saveUse(c, uuid, season, next);
+                                    });
+        } catch (RuntimeException e) {
+            busy.remove(uuid);
+            throw e;
+        }
+        api.players().holdSession(uuid, write);
+        return write.whenComplete(
+                (result, error) -> {
+                    busy.remove(uuid);
+                    if (error != null
+                            || result == null
+                            || !result.isOk()
+                            || !hp.equals(api.players().get(uuid).orElse(null))) return;
+                    hp.set(COMPONENT, CapstoneService.nextUse(data(hp), now, week, true, false));
+                    Bukkit.getPluginManager().callEvent(new CapstoneUsedEvent(uuid, node));
+                });
     }
 
     @Override

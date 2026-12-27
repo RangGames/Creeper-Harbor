@@ -7,10 +7,14 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.id.SkillId;
+import wiki.creeper.harbor.common.ledger.LedgerEntry;
+import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.common.util.Result;
 
 /**
  * Harbor-Jobs public API (docs 20 2.2). Other modules only look at the modifier values Jobs
@@ -49,6 +53,15 @@ public interface JobsService {
 
     /** Uses a weekly capstone (big spender deal) once. False if no uses are left (Economy). */
     CompletableFuture<Boolean> consumeWeeklyUse(UUID player);
+
+    /**
+     * Pays a weekly skill reward and records its use in one transaction. Older services must reject
+     * the whole sale when they cannot persist a weekly use atomically.
+     */
+    default CompletableFuture<Result<List<Long>, LedgerError>> postWeeklyUse(
+            SkillId node, int week, LedgerEntry payment, SqlConsumer extra) {
+        return CompletableFuture.completedFuture(Result.err(LedgerError.REJECTED));
+    }
 
     // ------------------------------------------------------------------ Skills
 

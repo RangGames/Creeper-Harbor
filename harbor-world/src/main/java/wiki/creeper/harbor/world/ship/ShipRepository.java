@@ -212,13 +212,25 @@ public final class ShipRepository {
         }
     }
 
-    public static void updateCargo(Connection c, long shipId, byte @Nullable [] cargo)
+    public static void updateCargo(Connection c, long shipId, UUID owner, byte[] cargo)
             throws SQLException {
         try (PreparedStatement ps =
-                c.prepareStatement("UPDATE ships SET cargo = ? WHERE ship_id = ?")) {
+                c.prepareStatement("UPDATE ships SET cargo = ? WHERE ship_id = ? AND owner = ?")) {
             ps.setBytes(1, cargo);
             ps.setLong(2, shipId);
-            ps.executeUpdate();
+            ps.setObject(3, owner);
+            if (ps.executeUpdate() == 1) return;
+        }
+        // With useAffectedRows a matching row whose cargo is unchanged also returns zero.
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT 1 FROM ships WHERE ship_id = ? AND owner = ? AND cargo = ?")) {
+            ps.setLong(1, shipId);
+            ps.setObject(2, owner);
+            ps.setBytes(3, cargo);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("선박 화물 저장 대상이 없습니다: " + shipId);
+            }
         }
     }
 

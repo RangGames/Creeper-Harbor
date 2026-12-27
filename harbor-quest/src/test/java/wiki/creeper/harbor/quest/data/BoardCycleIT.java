@@ -67,7 +67,9 @@ class BoardCycleIT {
         assertFalse(Cycles.matches("w2-0", now, RESET));
         assertFalse(Cycles.matches(previous, now, RESET));
 
-        var old = Progress.start(1, "w1-0", Progress.Snapshot.NONE, RESET);
+        var old =
+                Progress.start(1, "w1-0", Progress.Snapshot.NONE, RESET)
+                        .withPaid(Progress.PAID_DONE);
         var replacement = Progress.start(1, now, Progress.Snapshot.NONE, RESET + 1);
         try (var db = pool();
                 var c = db.getConnection()) {
@@ -110,6 +112,87 @@ class BoardCycleIT {
     }
 
     @Test
+    void pendingDailySurvivesResetRetryAndReconnectUntilSettled() throws SQLException {
+        UUID player = UUID.randomUUID();
+        var reserved =
+                Progress.start(
+                                1,
+                                BEFORE.cycle(),
+                                new Progress.Snapshot(500, 2, 3, 10, "region/harbor"),
+                                RESET - 1)
+                        .withMailed(0, 4)
+                        .withPaid(Progress.PAID_GRANT);
+        try (var db = pool()) {
+            try (var c = db.getConnection()) {
+                QuestRepository.upsert(c, player, 1, QUEST, QuestState.READY, reserved);
+                assertTrue(QuestRepository.complete(c, player, 1, QUEST, reserved));
+                assertEquals(
+                        QuestRepository.AcceptResult.ALREADY,
+                        QuestRepository.accept(c, player, 1, QUEST, BEFORE));
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    assertEquals(
+                            QuestRepository.AcceptResult.PENDING_REWARD,
+                            QuestRepository.accept(c, player, 1, QUEST, AFTER));
+                }
+                var row = QuestRepository.load(c, player, SEASON).entries().get(QUEST);
+                assertEquals(QuestState.COMPLETED, row.state());
+                assertEquals(reserved, row.progress());
+                assertTrue(QuestRepository.savePaid(c, player, row, reserved.releaseGrant()));
+            }
+            try (var c = db.getConnection()) {
+                var pending = QuestRepository.load(c, player, SEASON).entries().get(QUEST);
+                assertEquals(reserved.releaseGrant(), pending.progress());
+                assertEquals(
+                        QuestRepository.AcceptResult.PENDING_REWARD,
+                        QuestRepository.accept(c, player, 1, QUEST, AFTER));
+                assertTrue(QuestRepository.savePaid(c, player, pending, reserved));
+                var paid = reserved.withPaid(Progress.PAID_DONE);
+                assertTrue(
+                        QuestRepository.savePaid(c, player, pending.withProgress(reserved), paid));
+                assertEquals(
+                        QuestRepository.AcceptResult.OK,
+                        QuestRepository.accept(c, player, 1, QUEST, AFTER));
+                assertFalse(QuestRepository.savePaid(c, player, pending, reserved));
+                assertEquals(
+                        AFTER,
+                        QuestRepository.load(c, player, SEASON).entries().get(QUEST).progress());
+            }
+        }
+    }
+
+    @Test
+    void legacyWeekZeroPayoutKeepsOriginalCompletionWeek() throws SQLException {
+        UUID player = UUID.randomUUID();
+        var old = Progress.start(1, "w1-0", Progress.Snapshot.NONE, RESET - 1);
+        var next =
+                Progress.start(1, Cycles.weekly(1, 0, clock(RESET)), Progress.Snapshot.NONE, RESET);
+        try (var db = pool();
+                var c = db.getConnection()) {
+            QuestRepository.upsert(c, player, 1, QUEST, QuestState.COMPLETED, old);
+            try (var ps =
+                    c.prepareStatement(
+                            "UPDATE quest_progress SET updated_at = FROM_UNIXTIME(?) WHERE uuid"
+                                + " = ?")) {
+                ps.setLong(1, RESET / 1000 - 1);
+                ps.setString(2, player.toString());
+                assertEquals(1, ps.executeUpdate());
+            }
+            assertEquals(
+                    QuestRepository.AcceptResult.PENDING_REWARD,
+                    QuestRepository.accept(c, player, 1, QUEST, next));
+            var pending = QuestRepository.load(c, player, SEASON).entries().get(QUEST);
+            assertTrue(
+                    QuestRepository.savePaid(c, player, pending, old.withPaid(Progress.PAID_DONE)));
+            var paid = QuestRepository.load(c, player, SEASON).entries().get(QUEST);
+            assertEquals(pending.updatedAt(), paid.updatedAt());
+            assertFalse(paid.current(next.cycle()));
+            assertEquals(
+                    QuestRepository.AcceptResult.OK,
+                    QuestRepository.accept(c, player, 1, QUEST, next));
+        }
+    }
+
+    @Test
     void staleSaveAndReportCannotOverwriteNewDaily() throws SQLException {
         UUID player = UUID.randomUUID();
         try (var db = pool()) {
@@ -117,7 +200,9 @@ class BoardCycleIT {
                 assertEquals(
                         QuestRepository.AcceptResult.OK,
                         QuestRepository.accept(c, player, 1, QUEST, BEFORE));
-                assertTrue(QuestRepository.complete(c, player, 1, QUEST, BEFORE));
+                assertTrue(
+                        QuestRepository.complete(
+                                c, player, 1, QUEST, BEFORE.withPaid(Progress.PAID_DONE)));
                 assertFalse(QuestRepository.complete(c, player, 1, QUEST, BEFORE));
                 assertEquals(
                         QuestRepository.AcceptResult.ALREADY,
@@ -133,7 +218,12 @@ class BoardCycleIT {
                 assertEquals(QuestState.ACTIVE, entry.state());
                 assertFalse(QuestRepository.complete(c, player, 1, QUEST, BEFORE));
                 assertTrue(QuestRepository.complete(c, player, 1, QUEST, AFTER));
-                QuestRepository.savePaid(c, player, 1, QUEST, BEFORE.withPaid("stale"));
+                assertFalse(
+                        QuestRepository.savePaid(
+                                c,
+                                player,
+                                new QuestEntry(QUEST, 1, QuestState.COMPLETED, BEFORE),
+                                BEFORE.withPaid("stale")));
                 assertEquals(
                         AFTER,
                         QuestRepository.load(c, player, SEASON).entries().get(QUEST).progress());

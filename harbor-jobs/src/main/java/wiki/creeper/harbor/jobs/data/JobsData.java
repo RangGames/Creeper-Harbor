@@ -10,7 +10,7 @@ import wiki.creeper.harbor.common.id.SkillId;
  * Player job data (PlayerComponent, immutable). Tier, line, level and EXP live in Core's
  * HarborPlayer (player_season); only skill investments and jobs_state are kept here.
  *
- * @param capstoneWeek season week in which weekly uses were counted
+ * @param capstoneWeek official season week or negative preseason reset key (zero for legacy data)
  * @param lineChangedAt last line change (7-day cooldown, docs 20 2.8), null if never this season
  * @param joinBonusGiven the season first-join mulbineul was granted (proposed column, the ledger
  *     reference ID still guards against double grants)
@@ -111,7 +111,7 @@ public record JobsData(
                 joinBonusGiven);
     }
 
-    public JobsData withCapstoneUse(Instant at, int week, int weekUses) {
+    public JobsData withCapstoneUse(@Nullable Instant at, int week, int weekUses) {
         return new JobsData(
                 skills,
                 invested,

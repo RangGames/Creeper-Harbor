@@ -92,8 +92,7 @@ class TournamentManagerTest {
         assertTrue(TournamentManager.credited(Result.ok(5000L)));
         for (LedgerError error : LedgerError.values()) {
             assertEquals(
-                    error == LedgerError.DUPLICATE,
-                    TournamentManager.credited(Result.err(error)));
+                    error == LedgerError.DUPLICATE, TournamentManager.credited(Result.err(error)));
         }
     }
 

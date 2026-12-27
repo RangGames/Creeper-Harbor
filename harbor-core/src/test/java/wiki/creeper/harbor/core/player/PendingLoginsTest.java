@@ -17,10 +17,27 @@ class PendingLoginsTest {
     private final ArrayList<UUID> released = new ArrayList<>();
 
     @Test
+    void renewalBeginsOnlyAfterClaimAndEndsOnJoinOrFailedLoad() {
+        assertTrue(logins.reserve(id));
+        assertTrue(logins.players().isEmpty());
+        logins.claimed(id);
+        assertTrue(logins.players().contains(id));
+        logins.cancel(id);
+        assertTrue(logins.players().isEmpty());
+        assertTrue(logins.reserve(id));
+        logins.claimed(id);
+        logins.loaded(id, "joined", () -> true, 0);
+        assertTrue(logins.players().contains(id));
+        assertEquals("joined", logins.join(id));
+        assertTrue(logins.players().isEmpty());
+    }
+
+    @Test
     void rejectedOrDisconnectedLoginReleasesOnceBeforeRetry() {
         AtomicBoolean connected = new AtomicBoolean(true);
         assertTrue(logins.reserve(id));
         assertFalse(logins.reserve(id));
+        logins.claimed(id);
         logins.loaded(id, "first", connected::get, 0);
         connected.set(false);
         logins.cleanup(1, tasks::add, released::add);
@@ -29,7 +46,9 @@ class PendingLoginsTest {
         assertTrue(logins.isEmpty());
         assertNull(logins.join(id));
         assertFalse(logins.reserve(id));
+        assertTrue(logins.players().contains(id));
         tasks.getFirst().run();
+        assertTrue(logins.players().isEmpty());
         assertEquals(java.util.List.of(id), released);
         assertTrue(logins.reserve(id));
         logins.loaded(id, "second", () -> true, 3);

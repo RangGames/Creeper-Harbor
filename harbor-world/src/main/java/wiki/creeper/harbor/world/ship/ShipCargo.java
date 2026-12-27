@@ -13,25 +13,48 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.db.SqlConsumer;
+import wiki.creeper.harbor.core.api.InventoryLink;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.content.ShipDef;
 
 /**
- * Cargo hold. Opened as a chest GUI (opening a chest boat or /선박 화물) and saved write-behind on
- * close. Main thread only.
+ * Cargo hold. Opened as a chest GUI (opening a chest boat or /선박 화물) and saved with the owner's
+ * inventory. Main thread only.
  */
 final class ShipCargo {
 
     /** Cargo GUI. */
-    private static final class Cargo implements InventoryHolder {
+    private static final class Cargo implements InventoryHolder, InventoryLink {
         final long shipId;
         final UUID owner;
         @Nullable Inventory inventory;
-        boolean closed;
+        byte @Nullable [] closed;
 
         Cargo(long shipId, UUID owner) {
             this.shipId = shipId;
             this.owner = owner;
+        }
+
+        @Override
+        public UUID owner() {
+            return owner;
+        }
+
+        @Override
+        public String storageKey() {
+            return "world:cargo:" + shipId;
+        }
+
+        @Override
+        public SqlConsumer capture() {
+            long id = shipId;
+            UUID player = owner;
+            byte[] bytes = closed;
+            if (bytes == null)
+                bytes = ItemStack.serializeItemsAsBytes(getInventory().getContents());
+            byte[] snapshot = bytes;
+            return c -> ShipRepository.updateCargo(c, id, player, snapshot);
         }
 
         @Override
@@ -159,9 +182,9 @@ final class ShipCargo {
         if (!(event.getInventory().getHolder(false) instanceof Cargo cargo)) {
             return;
         }
-        if (cargo.closed) return;
-        cargo.closed = true;
+        if (cargo.closed != null || !cargo.owner.equals(event.getPlayer().getUniqueId())) return;
         byte[] bytes = ItemStack.serializeItemsAsBytes(event.getInventory().getContents());
+        cargo.closed = bytes;
         Afloat a = fleet.afloat(cargo.shipId);
         if (a != null) {
             a.row = a.row.withCargo(bytes);
@@ -172,19 +195,6 @@ final class ShipCargo {
                     .findFirst()
                     .ifPresent(r -> fleet.replace(r.withCargo(bytes)));
         }
-        long id = cargo.shipId;
-        kit.api()
-                .writeBehind()
-                .enqueue(
-                        "player:" + cargo.owner + ":world:cargo:" + id,
-                        c -> ShipRepository.updateCargo(c, id, bytes));
-        // Write the cargo and the inventory together (same player: key, so for the owner flushNow
-        // carries the cargo too). If the server dies with only one side written, moved items are
-        // duplicated or lost
-        UUID closer = event.getPlayer().getUniqueId();
-        kit.api().players().saveSoon(closer);
-        if (!closer.equals(cargo.owner)) {
-            kit.api().players().saveSoon(cargo.owner);
-        }
+        // Core's close listener captures these bytes with the next inventory snapshot.
     }
 }

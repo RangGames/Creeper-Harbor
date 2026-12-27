@@ -2296,6 +2296,7 @@ quest:
   error:
     unknown: "<red>없는 퀘스트입니다."
     already: "<gray>이미 진행 중이거나 이번 주기에 완료한 퀘스트입니다."
+    reward_pending: "<yellow>지난 의뢰의 보상 지급이 끝나면 다시 수락할 수 있어요. 계속 기다려도 보상이 들어오지 않으면 다시 접속해 주세요."
     completed: "<gray>이미 완료한 퀘스트입니다."
     failed: "<gray>기간이 끝난 퀘스트입니다."
     busy: "<gray>처리 중입니다. 잠시 후 다시 시도하세요."

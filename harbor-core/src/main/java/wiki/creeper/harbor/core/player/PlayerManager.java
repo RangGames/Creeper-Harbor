@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -70,7 +71,7 @@ import wiki.creeper.harbor.core.task.Tasks;
 public final class PlayerManager implements PlayerService, Listener {
 
     private static final long AUTOSAVE_TICKS = 5 * 60 * 20L;
-    private static final long LOCK_REFRESH_TICKS = 10 * 20L;
+    private static final long QUIT_RETRY_TICKS = 10 * 20L;
 
     // Modified on the main thread, but frozen() also reads it from other threads
     private final Map<UUID, PlayerState> online = new ConcurrentHashMap<>();
@@ -88,6 +89,7 @@ public final class PlayerManager implements PlayerService, Listener {
     private final QuitTracker quits;
     private final HandoffHandler handoffs;
     private final LoginHandler logins;
+    private final SessionRenewal renewal = new SessionRenewal();
     private final Set<UUID> saveSoonPending = ConcurrentHashMap.newKeySet();
     private volatile LongSupplier saveSoonDelay = () -> 10;
     private final SessionHolds holds = new SessionHolds();
@@ -165,7 +167,8 @@ public final class PlayerManager implements PlayerService, Listener {
 
     public void start() {
         var _ = tasks.timer(AUTOSAVE_TICKS, AUTOSAVE_TICKS, this::autosave);
-        var _ = tasks.timer(LOCK_REFRESH_TICKS, LOCK_REFRESH_TICKS, this::refreshLocks);
+        renewal.start(SessionLocks.TTL.dividedBy(3), this::refreshLocks);
+        var _ = tasks.timer(QUIT_RETRY_TICKS, QUIT_RETRY_TICKS, quits::retryUnsavedQuits);
         var _ =
                 tasks.timer(
                         20L,
@@ -340,7 +343,7 @@ public final class PlayerManager implements PlayerService, Listener {
                                 locks.release(uuid, infra.serverId());
                             } catch (SQLException e) {
                                 // Still in the queue. Keep extending the lock until it is saved so
-                                // other servers can't read unsaved data, and refreshLocks retries
+                                // other servers can't read unsaved data, and QuitTracker retries
                                 // the write (previously the lock expired after 30 seconds, another
                                 // server read stale data, and the late retry overwrote that
                                 // session)
@@ -541,6 +544,13 @@ public final class PlayerManager implements PlayerService, Listener {
     /** Server shutdown: block new logins → save online players → the caller flushes the queue. */
     public void shutdown() {
         acceptingLogins = false;
+        // Keep remaining owners alive while saves drain. Stop before Core closes Redis.
+        try (renewal) {
+            saveOnShutdown();
+        }
+    }
+
+    private void saveOnShutdown() {
         List<UUID> players = new ArrayList<>(online.keySet());
         for (PlayerState state : online.values()) {
             if (!state.handoffSaved()) {
@@ -559,26 +569,13 @@ public final class PlayerManager implements PlayerService, Listener {
         online.clear();
     }
 
+    /** Off-thread: copy concurrent UUID views in lifecycle order. Never read PlayerState here. */
     private void refreshLocks() {
-        Set<UUID> unsavedQuits = quits.unsavedQuits();
-        if (!unsavedQuits.isEmpty()) {
-            quits.retryUnsavedQuits();
-        }
-        if (online.isEmpty() && unsavedQuits.isEmpty() && pending.isEmpty()) {
-            return;
-        }
-        List<UUID> owned = new ArrayList<>(unsavedQuits);
-        // Loaded but not joined yet (e.g. still downloading the resource packs): the lock is
-        // this server's until cleanup gives it up, so it must not expire meanwhile
-        owned.addAll(pending.players());
-        for (PlayerState state : online.values()) {
-            // Still extended while waiting on a handoff blocker delay: the lock still belongs to
-            // this server (owned)
-            if (!state.handoffSaved()) {
-                owned.add(state.uuid());
-            }
-        }
-        var _ = tasks.async(() -> locks.refresh(owned, infra.serverId()));
+        Set<UUID> owned = new HashSet<>(pending.players());
+        quits.addLockHolders(owned);
+        // The ownership check and PEXPIRE are atomic. A concurrent release, handoff or
+        // destination claim cannot turn this stale snapshot into a new claim.
+        locks.refresh(owned, infra.serverId());
     }
 
     static String prefix(UUID uuid) {

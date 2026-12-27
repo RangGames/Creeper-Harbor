@@ -181,7 +181,7 @@ class BaitChargeIT {
             try (var ps =
                     c.prepareStatement(
                             "INSERT INTO boss_participation (encounter_id, uuid, season, role,"
-                                + " rewarded) VALUES (?, ?, 1, 'anchor', 1)")) {
+                                    + " rewarded) VALUES (?, ?, 1, 'anchor', 1)")) {
                 ps.setString(1, charge.encounter().toString());
                 ps.setString(2, UUID.randomUUID().toString());
                 ps.executeUpdate();

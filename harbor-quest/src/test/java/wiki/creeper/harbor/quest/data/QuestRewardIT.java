@@ -170,8 +170,13 @@ class QuestRewardIT {
                 }
             }
             assertEquals(1, wins);
+            var completed = load(c);
+            assertTrue(completed.updatedAt() > CLAIM.acceptedAt());
+            assertEquals(
+                    new QuestEntry(QUEST, 1, QuestState.COMPLETED, CLAIM, completed.updatedAt()),
+                    completed);
             QuestRepository.saveProgress(c, id, 1, QUEST, QuestState.READY, READY);
-            assertEquals(new QuestEntry(QUEST, 1, QuestState.COMPLETED, CLAIM), load(c));
+            assertEquals(completed, load(c));
             letter(c, 0);
             letter(c, 1);
             assertEquals(2, count(c));
@@ -220,6 +225,7 @@ class QuestRewardIT {
     void failedSecondLetterRollsBackBothCompletionAndFirstLetter() throws Exception {
         try (var c = open()) {
             QuestRepository.upsert(c, id, 1, QUEST, QuestState.ACTIVE, START);
+            var beforeFailure = load(c);
             c.setAutoCommit(false);
             assertTrue(QuestRepository.complete(c, id, 1, QUEST, CLAIM));
             letter(c, 0);
@@ -232,10 +238,13 @@ class QuestRewardIT {
                         }
                     });
             c.rollback();
+            assertEquals(beforeFailure, load(c));
             QuestRepository.saveProgress(c, id, 1, QUEST, QuestState.READY, READY);
             c.commit();
             assertEquals(0, count(c));
-            assertEquals(new QuestEntry(QUEST, 1, QuestState.READY, READY), load(c));
+            var ready = load(c);
+            assertTrue(ready.updatedAt() >= beforeFailure.updatedAt());
+            assertEquals(new QuestEntry(QUEST, 1, QuestState.READY, READY, ready.updatedAt()), ready);
             assertTrue(QuestRepository.complete(c, id, 1, QUEST, CLAIM));
             c.commit();
         }

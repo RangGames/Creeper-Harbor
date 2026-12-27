@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +18,8 @@ import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.common.time.HarborTime;
+import wiki.creeper.harbor.jobs.api.CapstoneState;
 
 /** skill_alloc · jobs_state SQL. Callers open transactions. */
 public final class JobsRepository {
@@ -71,6 +74,42 @@ public final class JobsRepository {
                         rs.getBoolean(9));
             }
         }
+    }
+
+    /** Resolve legacy week zero in memory without saving a stale login snapshot. */
+    public static JobsData loadForPlay(Connection c, UUID uuid, SeasonId season, HarborTime time)
+            throws SQLException {
+        JobsData data = load(c, uuid, season);
+        if (data.capstoneWeek() != 0) return data;
+        int week = CapstoneState.weekKey(time);
+        if (week >= 0) return data;
+        Instant fallback = data.capstoneWeekUses() > 0 ? data.capstoneUsedAt() : null;
+        if (!legacyBigDealUsed(c, uuid, season, time.nextWeeklyReset(), fallback)) return data;
+        return data.withCapstoneUse(
+                data.capstoneUsedAt(), week, Math.max(1, data.capstoneWeekUses()));
+    }
+
+    /**
+     * Line resets clear the timestamp. The paid sale is authoritative even if saving uses failed.
+     */
+    public static boolean legacyBigDealUsed(
+            Connection c, UUID uuid, SeasonId season, ZonedDateTime end, @Nullable Instant fallback)
+            throws SQLException {
+        Instant paid = fallback;
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT UNIX_TIMESTAMP(created_at) * 1000 FROM ledger"
+                                + " WHERE uuid = ? AND currency = 'GOLD' AND reason = 'BIG_DEAL_SELL'"
+                                + " AND ref_id = ?")) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, CapstoneState.bigDealRef(uuid, season.value(), 0));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) paid = Instant.ofEpochMilli(rs.getLong(1));
+            }
+        }
+        return paid != null
+                && !paid.isBefore(end.minusWeeks(1).toInstant())
+                && paid.isBefore(end.toInstant());
     }
 
     /** Never overwrite transactional fields from an older quit or auto-save snapshot. */

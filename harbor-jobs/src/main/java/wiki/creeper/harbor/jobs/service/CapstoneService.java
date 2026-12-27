@@ -102,7 +102,7 @@ public final class CapstoneService implements Listener {
         return new CapstoneState(
                 Optional.of(cap.get().node()),
                 cooldownLeft(data, cap.get(), Instant.now()),
-                weeklyLeft(data, cap.get(), api.time().seasonWeek()));
+                weeklyLeft(data, cap.get(), CapstoneState.weekKey(api.time())));
     }
 
     static Duration cooldownLeft(JobsData data, JobLineDef.Capstone cap, Instant now) {
@@ -122,10 +122,7 @@ public final class CapstoneService implements Listener {
         return Math.max(0, cap.weeklyUses() - used);
     }
 
-    /**
-     * Weekly capstone (big spender deal): Economy calls it after committing a sale. The use record
-     * is saved immediately.
-     */
+    /** Standalone weekly use. Paid deals use JobsService.postWeeklyUse for atomic settlement. */
     public CompletableFuture<Boolean> consumeWeeklyUse(UUID uuid) {
         Optional<HarborPlayer> found = api.players().get(uuid);
         if (found.isEmpty()) {
@@ -133,7 +130,8 @@ public final class CapstoneService implements Listener {
         }
         HarborPlayer hp = found.get();
         Optional<JobLineDef.Capstone> cap = owned(hp);
-        if (cap.isEmpty() || weeklyLeft(jobs.data(hp), cap.get(), api.time().seasonWeek()) <= 0) {
+        if (cap.isEmpty()
+                || weeklyLeft(jobs.data(hp), cap.get(), CapstoneState.weekKey(api.time())) <= 0) {
             return CompletableFuture.completedFuture(false);
         }
         return persistUse(hp, cap.get(), false);
@@ -145,7 +143,7 @@ public final class CapstoneService implements Listener {
         if (api.players().frozen(uuid) || !jobs.busy().add(uuid)) {
             return CompletableFuture.completedFuture(false);
         }
-        int week = api.time().seasonWeek();
+        int week = CapstoneState.weekKey(api.time());
         Instant now = Instant.now();
         JobsData next = nextUse(jobs.data(hp), now, week, cap.weeklyUses() > 0, clear);
         SeasonId season = hp.season();

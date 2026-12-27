@@ -303,7 +303,9 @@ public final class TrapManager implements TrapService, Listener {
             }
             target = clicked.getRelative(event.getBlockFace());
         }
-        var _ = placement.place(player, hand, player.getInventory().getHeldItemSlot(), def.get(), target);
+        var _ =
+                placement.place(
+                        player, hand, player.getInventory().getHeldItemSlot(), def.get(), target);
     }
 
     @EventHandler
@@ -332,7 +334,13 @@ public final class TrapManager implements TrapService, Listener {
             if (player.getGameMode() != GameMode.SPECTATOR
                     && hand.getType() == Material.BARREL
                     && def.isPresent()) {
-                var _ = placement.place(player, hand, player.getInventory().getHeldItemSlot(), def.get(), water);
+                var _ =
+                        placement.place(
+                                player,
+                                hand,
+                                player.getInventory().getHeldItemSlot(),
+                                def.get(),
+                                water);
             }
             return;
         }
@@ -451,8 +459,11 @@ public final class TrapManager implements TrapService, Listener {
             var storage = owner.getInventory().getStorageContents();
             for (int i = 0; i < storage.length; i++) {
                 ItemStack stack = storage[i];
-                if (stack != null && !ItemProtection.locked(stack)
-                        && fishingItem(stack).filter(d -> d.id().equals(def.get().id())).isPresent()) {
+                if (stack != null
+                        && !ItemProtection.locked(stack)
+                        && fishingItem(stack)
+                                .filter(d -> d.id().equals(def.get().id()))
+                                .isPresent()) {
                     hand = stack;
                     sourceSlot = i;
                     break;

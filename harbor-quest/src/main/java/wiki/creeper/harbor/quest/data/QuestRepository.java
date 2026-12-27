@@ -37,7 +37,9 @@ public final class QuestRepository {
     public enum AcceptResult {
         OK,
         /** Already in progress or completed in the same cycle. */
-        ALREADY
+        ALREADY,
+        /** The prior cycle still owns this row until its final payment is recorded. */
+        PENDING_REWARD
     }
 
     /** One line of the admin command /harbor quest info. */
@@ -108,7 +110,8 @@ public final class QuestRepository {
 
     /**
      * Accept: locks the row and refuses if it is in progress or was completed in the same cycle.
-     * Completed rows of another cycle and failed rows are overwritten with new progress.
+     * Replace only settled completions of a past cycle. Recovery needs the previous snapshot,
+     * grant reservation and mail offsets until all rewards have been paid.
      */
     public static AcceptResult accept(
             Connection c, UUID uuid, int season, QuestId quest, Progress progress)
@@ -127,6 +130,9 @@ public final class QuestRepository {
                                     && Cycles.matches(old.cycle(), progress.cycle(), rs.getLong(3));
                     if (open || sameCycle) {
                         return AcceptResult.ALREADY;
+                    }
+                    if (state.equals("COMPLETED") && !old.paid(Progress.PAID_DONE)) {
+                        return AcceptResult.PENDING_REWARD;
                     }
                 }
             }
@@ -246,9 +252,11 @@ public final class QuestRepository {
                 }
             }
         }
+        // Legacy week-zero rows use the completion timestamp to identify their week.
+        // Settling a reward after Monday must not move that completion into the new week.
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "UPDATE quest_progress SET progress = ?"
+                        "UPDATE quest_progress SET progress = ?, updated_at = updated_at"
                                 + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state = 'COMPLETED'"
                                 + SAME_ACCEPTANCE)) {
             ps.setString(1, progress.toJson());

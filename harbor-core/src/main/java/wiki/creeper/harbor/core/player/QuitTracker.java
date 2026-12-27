@@ -132,9 +132,11 @@ final class QuitTracker {
         unsavedQuits.add(uuid);
     }
 
-    /** Live view of players whose quit save failed (their locks are still extended). */
-    Set<UUID> unsavedQuits() {
-        return unsavedQuits;
+    /** Enter each next set before leaving the previous one. Read them in the same order. */
+    void addLockHolders(Set<UUID> holders) {
+        holders.addAll(onlineIds);
+        holders.addAll(quitting.keySet());
+        holders.addAll(unsavedQuits);
     }
 
     /**
@@ -144,6 +146,7 @@ final class QuitTracker {
      * ("owned:this server"), which would be removed. It expires within 30 seconds.
      */
     void retryUnsavedQuits() {
+        if (unsavedQuits.isEmpty()) return;
         List<UUID> targets = List.copyOf(unsavedQuits);
         var _ =
                 tasks.async(

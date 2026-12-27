@@ -15,7 +15,8 @@ class EncounterRosterTest {
         for (int min : List.of(2, 4)) {
             var crew =
                     IntStream.range(0, min)
-                            .mapToObj(i -> new Member(new UUID(0, i), "crew", BossRole.ANCHOR, true))
+                            .mapToObj(
+                                    i -> new Member(new UUID(0, i), "crew", BossRole.ANCHOR, true))
                             .toList();
             UUID leader = crew.getFirst().uuid;
             assertTrue(EncounterRoster.enoughCrew(crew, leader, min, ignored -> true));
@@ -34,7 +35,8 @@ class EncounterRosterTest {
         Member a = new Member(new UUID(0, 2), "a", BossRole.ANCHOR, true);
         Member b = new Member(new UUID(0, 3), "b", BossRole.ANCHOR, true);
         List<Member> crew = List.of(leader, a, b);
-        assertFalse(EncounterRoster.enoughCrew(crew, leader.uuid, 2, id -> !id.equals(leader.uuid)));
+        assertFalse(
+                EncounterRoster.enoughCrew(crew, leader.uuid, 2, id -> !id.equals(leader.uuid)));
         assertFalse(EncounterRoster.enoughCrew(crew, leader.uuid, 2, id -> !id.equals(a.uuid)));
         assertTrue(EncounterRoster.enoughCrew(crew, leader.uuid, 2, ignored -> true));
     }

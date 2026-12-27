@@ -25,6 +25,7 @@ import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -250,7 +251,7 @@ public final class SellService {
                 total,
                 LedgerReason.FISH_SELL,
                 "sell:" + UUID.randomUUID(),
-                false,
+                null,
                 false);
     }
 
@@ -274,7 +275,7 @@ public final class SellService {
                         total,
                         LedgerReason.FISH_SELL,
                         "sell:" + UUID.randomUUID(),
-                        false,
+                        null,
                         true);
         return started != null
                 ? started
@@ -367,7 +368,7 @@ public final class SellService {
                         total,
                         LedgerReason.FISH_SELL,
                         "sell:" + UUID.randomUUID(),
-                        false,
+                        null,
                         true);
     }
 
@@ -385,8 +386,9 @@ public final class SellService {
             long total,
             LedgerReason reason,
             String ref,
-            boolean bigDeal,
+            @Nullable Integer bigDealWeek,
             boolean fromInventory) {
+        boolean bigDeal = bigDealWeek != null;
         UUID uuid = player.getUniqueId();
         Optional<TradeGuard.Ticket> ticket = guard.begin(uuid);
         if (ticket.isEmpty()) {
@@ -421,20 +423,29 @@ public final class SellService {
                     }
                     MarketEngine.recordSales(c, MarketEngine.currentHour(), volume);
                 };
+        LedgerEntry payment = new LedgerEntry(uuid, Currency.GOLD, total, reason, ref);
+        CompletableFuture<Result<List<Long>, LedgerError>> sale;
+        if (bigDealWeek == null) {
+            sale = api.currency().atomic(List.of(payment), ledger);
+        } else {
+            sale =
+                    api.service(JobsService.class)
+                            .map(jobs -> jobs.postWeeklyUse(BIG_DEAL, bigDealWeek, payment, ledger))
+                            .orElseGet(
+                                    () ->
+                                            CompletableFuture.completedFuture(
+                                                    Result.err(LedgerError.REJECTED)));
+        }
         return ticket.get()
-                .track(
-                        api.currency()
-                                .atomic(
-                                        List.of(
-                                                new LedgerEntry(
-                                                        uuid, Currency.GOLD, total, reason, ref)),
-                                        ledger))
+                .track(sale)
                 .thenApply(
                         result -> {
                             LedgerError error = Tx.error(result);
                             if (error != null) {
                                 log.warn("판매 실패 {} ({}): {}", player.getName(), ref, error);
-                                mail.giveOrMail(uuid, custody, "sell_return", ref);
+                                // Each failed attempt holds different stacks, even in one week.
+                                String refund = bigDeal ? "sell:" + UUID.randomUUID() : ref;
+                                mail.giveOrMail(uuid, custody, "sell_return", refund);
                                 if (player.isOnline()) {
                                     api.messages()
                                             .send(
@@ -461,13 +472,6 @@ public final class SellService {
                                     count(lines),
                                     total,
                                     ref);
-                            if (bigDeal) {
-                                api.service(JobsService.class)
-                                        .ifPresent(
-                                                jobs -> {
-                                                    var _ = jobs.consumeWeeklyUse(uuid);
-                                                });
-                            }
                             Bukkit.getPluginManager()
                                     .callEvent(new FishSoldEvent(uuid, sold, total));
                             api.service(JobsService.class)
@@ -564,13 +568,10 @@ public final class SellService {
                                 api.messages().send(player, "economy.sell.requote");
                                 return;
                             }
+                            int week = CapstoneState.weekKey(api.time());
                             String ref =
-                                    "bigdeal:"
-                                            + uuid
-                                            + ":"
-                                            + api.infra().season().value()
-                                            + ":"
-                                            + api.time().seasonWeek();
+                                    CapstoneState.bigDealRef(
+                                            uuid, api.infra().season().value(), week);
                             var _ =
                                     commit(
                                             player,
@@ -578,7 +579,7 @@ public final class SellService {
                                             recheck,
                                             LedgerReason.BIG_DEAL_SELL,
                                             ref,
-                                            true,
+                                            week,
                                             true);
                         });
     }
