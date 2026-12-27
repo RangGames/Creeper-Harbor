@@ -110,8 +110,8 @@ public final class QuestRepository {
 
     /**
      * Accept: locks the row and refuses if it is in progress or was completed in the same cycle.
-     * Replace only settled completions of a past cycle. Recovery needs the previous snapshot,
-     * grant reservation and mail offsets until all rewards have been paid.
+     * Replace only settled completions of a past cycle. Recovery needs the previous snapshot, grant
+     * reservation and mail offsets until all rewards have been paid.
      */
     public static AcceptResult accept(
             Connection c, UUID uuid, int season, QuestId quest, Progress progress)

@@ -122,6 +122,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
     private @Nullable MessageBus bus;
     private @Nullable WriteBehindQueue queue;
     private @Nullable PlayerManager players;
+    private @Nullable MailManager mailbox;
     private @Nullable MessageManager messages;
     private @Nullable RigManager rigs;
     private @Nullable WaypointManager waypoints;
@@ -440,6 +441,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         TradeGuard guard = new TradeGuard(playerManager::saveSoon, playerManager::frozen);
         var _ = playerManager.addHandoffBlocker(guard);
         MailManager mail = new MailManager(api, tasks, log, guard, inventorySync::isSynced);
+        mailbox = mail;
         inventorySync.attachments(mail::attachment);
         var services = Bukkit.getServicesManager();
         services.register(TradeGuard.class, guard, this, org.bukkit.plugin.ServicePriority.Normal);
@@ -692,6 +694,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         if (breakSpeeds != null) {
             breakSpeeds.shutdown();
         }
+        // Hand unfinished reward inserts to the queue before the first player flush.
+        if (mailbox != null) mailbox.prepareShutdown();
         try {
             if (players != null) {
                 players.shutdown();

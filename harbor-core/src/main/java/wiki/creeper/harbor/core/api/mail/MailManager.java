@@ -91,7 +91,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     private final Logger log;
     private final TradeGuard guard;
     private final java.util.function.Predicate<UUID> inventoryReady;
-
+    private final RewardMail rewards;
     private final MailDeliveries deliveries;
     final PostOffice post;
 
@@ -110,6 +110,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         this.tasks = tasks;
         this.log = log;
         this.guard = guard;
+        rewards = new RewardMail(api.writeBehind());
         deliveries = new MailDeliveries(api, tasks, log, inventoryReady);
         post = new PostOffice(this, tasks, log);
     }
@@ -199,7 +200,6 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         return c -> insert(c, player, season, "item", data, 0, source, refId, false, null);
     }
 
-    /** Notifies the recipient after commit (including on other servers). */
     @Override
     public void notifyArrived(UUID player) {
         api.bus().publish(CHANNEL, new MailNotice(player));
@@ -214,40 +214,11 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     @Override
     public void sendReward(UUID player, ItemStack item, String source, String refId) {
-        int season = api.infra().season().value();
-        byte[] data = item.serializeAsBytes();
-        var name = item.effectiveName();
-        int count = item.getAmount();
-        var pending = send(player, "item", data, 0, source, refId);
-        api.players().holdSession(player, pending);
-        var _ =
-                pending.whenCompleteAsync(
-                        (inserted, error) -> {
-                            if (error != null) {
-                                // A lost commit response is safe to retry with the same unique
-                                // mailbox key.
-                                log.warn(
-                                        "Reward mail queued for retry: {} {} {}",
-                                        player,
-                                        source,
-                                        refId,
-                                        error);
-                                api.writeBehind()
-                                        .enqueue(
-                                                "player:" + player + ":mail:" + source + ":"
-                                                        + refId,
-                                                c ->
-                                                        insert(
-                                                                c, player, season, "item", data, 0,
-                                                                source, refId, false, null));
-                            } else if (Boolean.TRUE.equals(inserted)) {
-                                Player online = Bukkit.getPlayer(player);
-                                if (online != null)
-                                    ItemReceipt.show(
-                                            api.messages(), online, "receipt.mail", name, count);
-                            }
-                        },
-                        tasks.main());
+        rewards.send(this, player, item, source, refId);
+    }
+
+    public void prepareShutdown() {
+        rewards.prepareShutdown();
     }
 
     @Override

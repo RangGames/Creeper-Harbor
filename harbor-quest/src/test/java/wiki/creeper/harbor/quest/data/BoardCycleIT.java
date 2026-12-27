@@ -172,7 +172,7 @@ class BoardCycleIT {
             try (var ps =
                     c.prepareStatement(
                             "UPDATE quest_progress SET updated_at = FROM_UNIXTIME(?) WHERE uuid"
-                                + " = ?")) {
+                                    + " = ?")) {
                 ps.setLong(1, RESET / 1000 - 1);
                 ps.setString(2, player.toString());
                 assertEquals(1, ps.executeUpdate());

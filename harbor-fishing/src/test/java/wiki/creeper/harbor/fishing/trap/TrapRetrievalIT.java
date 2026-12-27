@@ -135,7 +135,7 @@ class TrapRetrievalIT {
             try (var statement = c.createStatement()) {
                 statement.execute(
                         "CREATE TEMPORARY TABLE manual_mail(ref_id VARCHAR(96) PRIMARY KEY)"
-                            + " ENGINE=InnoDB");
+                                + " ENGINE=InnoDB");
             }
             long id =
                     TrapRepository.insert(

@@ -8,8 +8,12 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,6 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mariadb.MariaDBContainer;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.Migrations;
+import wiki.creeper.harbor.common.db.WriteBehindQueue;
 
 @Testcontainers(disabledWithoutDocker = true)
 class PendingMailIT {
@@ -98,6 +103,155 @@ class PendingMailIT {
                         ps.executeUpdate();
                     }
                     assertTrue(MailManager.pendingItem(c, owner, source, ref).isEmpty());
+                });
+    }
+
+    @Test
+    void rewardRetryIsQueuedBeforeReleaseEvenWithTheMainThreadPaused() throws SQLException {
+        UUID owner = UUID.randomUUID();
+        String source = "quest", ref = "test:1";
+        try (var queue = new WriteBehindQueue(db, Duration.ofHours(1), 100)) {
+            var rewards = new RewardMail(queue);
+            var fail = new AtomicBoolean(true);
+            var write = new CompletableFuture<Boolean>();
+            var stored =
+                    rewards.submit(
+                            owner,
+                            source,
+                            ref,
+                            () -> write,
+                            c -> {
+                                if (fail.get()) throw new SQLException("Temporary row failure");
+                                MailRows.insert(
+                                        c,
+                                        owner,
+                                        1,
+                                        "item",
+                                        new byte[] {3},
+                                        0,
+                                        source,
+                                        ref,
+                                        false,
+                                        null);
+                            });
+            var main = new ArrayList<Runnable>();
+            var receipt = stored.thenAcceptAsync(added -> assertFalse(added), main::add);
+            var observed = stored.thenApply(added -> queue.pendingCount());
+            assertFalse(stored.isDone());
+            write.completeExceptionally(new SQLException("First insert failed"));
+            assertEquals(1, observed.join());
+            assertFalse(receipt.isDone());
+            queue.flush();
+            assertEquals(1, queue.pendingCount());
+            assertEquals(0, queue.stats().dropped());
+            fail.set(false);
+            queue.flushNow("player:" + UUID.randomUUID() + ":");
+            assertEquals(1, queue.pendingCount());
+            queue.flushNow("player:" + owner + ":");
+            assertEquals(0, queue.pendingCount());
+            assertEquals(1, count(owner, source, ref));
+            assertFalse(receipt.isDone());
+            main.getFirst().run();
+            receipt.join();
+        }
+    }
+
+    @Test
+    void shutdownQueuesInflightAndLateRewardsWithoutWaitingForTheMainThread() throws SQLException {
+        UUID owner = UUID.randomUUID();
+        var write = new CompletableFuture<Boolean>();
+        CompletableFuture<Boolean> stored;
+        try (var queue = new WriteBehindQueue(db, Duration.ofHours(1), 100)) {
+            var rewards = new RewardMail(queue);
+            var insert = letter(owner, "starter_ship", "deed:1");
+            stored = rewards.submit(owner, "starter_ship", "deed:1", () -> write, insert);
+            assertFalse(
+                    rewards.submit(owner, "starter_ship", "deed:1", () -> fail("Duplicate"), insert)
+                            .join());
+            rewards.prepareShutdown();
+            assertEquals(1, queue.pendingCount());
+            assertFalse(
+                    rewards.submit(
+                                    owner,
+                                    "quest",
+                                    "deed:1",
+                                    () -> fail("Cannot start a new insert during shutdown"),
+                                    letter(owner, "quest", "deed:1"))
+                            .join());
+            assertEquals(2, queue.pendingCount());
+            db.txVoid(insert);
+        }
+        write.completeExceptionally(new SQLException("Lost acknowledgement"));
+        assertFalse(stored.join());
+        assertEquals(1, count(owner, "starter_ship", "deed:1"));
+        assertEquals(1, count(owner, "quest", "deed:1"));
+    }
+
+    @Test
+    void committedRewardHasOneReceiptAndARejectedDispatchIsRetryable() throws SQLException {
+        UUID owner = UUID.randomUUID();
+        try (var queue = new WriteBehindQueue(db, Duration.ofHours(1), 100)) {
+            var rewards = new RewardMail(queue);
+            var insert = letter(owner, "quest", "key");
+            for (boolean expected : List.of(true, false)) {
+                var result =
+                        rewards.submit(
+                                owner,
+                                "quest",
+                                "key",
+                                () ->
+                                        db.async(
+                                                c ->
+                                                        MailRows.insert(
+                                                                c,
+                                                                owner,
+                                                                1,
+                                                                "item",
+                                                                new byte[] {1},
+                                                                0,
+                                                                "quest",
+                                                                "key",
+                                                                false,
+                                                                null)),
+                                insert);
+                assertEquals(expected, result.join());
+            }
+            assertEquals(0, queue.pendingCount());
+            assertFalse(
+                    rewards.submit(
+                                    owner,
+                                    "quest",
+                                    "key",
+                                    () -> {
+                                        throw new java.util.concurrent.RejectedExecutionException();
+                                    },
+                                    insert)
+                            .join());
+            assertEquals(1, queue.pendingCount());
+            queue.flushNow("player:" + owner + ":");
+            assertEquals(1, count(owner, "quest", "key"));
+        }
+    }
+
+    private static WriteBehindQueue.Durable letter(UUID owner, String source, String ref) {
+        return c ->
+                MailRows.insert(c, owner, 1, "item", new byte[] {1}, 0, source, ref, false, null);
+    }
+
+    private static int count(UUID owner, String source, String ref) throws SQLException {
+        return db.tx(
+                c -> {
+                    try (var ps =
+                            c.prepareStatement(
+                                    "SELECT COUNT(*) FROM mailbox WHERE uuid=? AND source=? AND ref_id=?")) {
+                        ps.setString(1, owner.toString());
+                        ps.setString(2, source);
+                        ps.setString(3, ref);
+                        try (var rs = ps.executeQuery()) {
+                            assertTrue(rs.next());
+                            return rs.getInt(1);
+                        }
+                    }
                 });
     }
 }

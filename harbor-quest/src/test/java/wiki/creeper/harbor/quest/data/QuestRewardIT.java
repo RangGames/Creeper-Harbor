@@ -244,7 +244,8 @@ class QuestRewardIT {
             assertEquals(0, count(c));
             var ready = load(c);
             assertTrue(ready.updatedAt() >= beforeFailure.updatedAt());
-            assertEquals(new QuestEntry(QUEST, 1, QuestState.READY, READY, ready.updatedAt()), ready);
+            assertEquals(
+                    new QuestEntry(QUEST, 1, QuestState.READY, READY, ready.updatedAt()), ready);
             assertTrue(QuestRepository.complete(c, id, 1, QUEST, CLAIM));
             c.commit();
         }
