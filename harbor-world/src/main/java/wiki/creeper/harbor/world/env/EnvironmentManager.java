@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityAirChangeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
@@ -146,6 +147,11 @@ public final class EnvironmentManager implements Listener {
             if (cold != state.cold() || oxygen != state.oxygen()) {
                 hp.get().set(RegionManager.COMPONENT, state.withGauges(cold, oxygen));
             }
+            // Breathing effects can suppress vanilla air loss, so also update the display here.
+            if (oxygenZone && player.isUnderWater()) {
+                int air = airTicks(oxygen, b.oxygenMax(), player.getMaximumAir());
+                if (player.getRemainingAir() != air) player.setRemainingAir(air);
+            }
             border(
                     player,
                     (coldZone && cold >= b.coldMax())
@@ -211,6 +217,38 @@ public final class EnvironmentManager implements Listener {
             }
         }
         return false;
+    }
+
+    /**
+     * The trench has a single oxygen budget. Without this, the normal 300 air ticks run out while
+     * the diving helmet still has over a minute of oxygen. At zero, hold the air value at zero so
+     * only the environment tick deals damage. Leave other waters and game modes alone.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAirChange(EntityAirChangeEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+                || !player.isUnderWater()
+                || player.isDead()
+                || (player.getGameMode() != GameMode.SURVIVAL
+                        && player.getGameMode() != GameMode.ADVENTURE)) return;
+        // Check the actual position, including a move between two environment ticks.
+        Location at = WorldKit.loc(player);
+        WorldIndex.Entry region = regions.entryAt(at).orElse(null);
+        if (region == null) return;
+        for (RegionExt.Env env : region.ext().env()) {
+            if (env.type() != RegionExt.EnvType.OXYGEN
+                    || !region.inArea(env.area(), at.getX(), at.getY(), at.getZ())) continue;
+            HarborPlayer hp = kit.api().players().get(player.getUniqueId()).orElse(null);
+            if (hp == null) return;
+            double remaining = hp.get(RegionManager.COMPONENT).oxygen();
+            event.setAmount(airTicks(remaining, kit.balance().oxygenMax(), player.getMaximumAir()));
+            return;
+        }
+    }
+
+    static int airTicks(double remaining, double capacity, int maximum) {
+        if (remaining < 0 || capacity <= 0) return maximum;
+        return (int) Math.ceil(Math.min(1, remaining / capacity) * maximum);
     }
 
     private double oxygen(
