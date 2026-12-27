@@ -62,6 +62,10 @@ public final class WriteBehindQueue implements AutoCloseable {
                         this::flushQuietly, millis, millis, TimeUnit.MILLISECONDS);
     }
 
+    /** Critical snapshots may be replaced by newer values, but never silently dropped. */
+    @FunctionalInterface
+    public interface Durable extends SqlConsumer {}
+
     /** Schedules a write. If the key is already queued, replaces it with the new value. */
     public void enqueue(String key, SqlConsumer write) {
         if (closed) {
@@ -197,17 +201,28 @@ public final class WriteBehindQueue implements AutoCloseable {
                 if (isConnectionProblem(e)) {
                     connectionDown = true;
                     requeue(entry.getKey(), entry.getValue());
+                } else if (entry.getValue() instanceof Durable) {
+                    retry(entry, e);
                 } else {
                     dropped.incrementAndGet();
                     LOG.log(Level.ERROR, "지연 쓰기 실패로 버립니다: " + entry.getKey(), e);
                 }
             } catch (RuntimeException e) {
+                if (entry.getValue() instanceof Durable) {
+                    retry(entry, e);
+                    continue;
+                }
                 // Data error in that entry: retrying gives the same result, so drop only that entry
                 // and keep writing the rest
                 dropped.incrementAndGet();
                 LOG.log(Level.ERROR, "지연 쓰기 오류로 버립니다: " + entry.getKey(), e);
             }
         }
+    }
+
+    private void retry(Map.Entry<String, SqlConsumer> entry, Exception error) {
+        requeue(entry.getKey(), entry.getValue());
+        LOG.log(Level.ERROR, "필수 저장 실패, 다음 저장 때 재시도합니다: " + entry.getKey(), error);
     }
 
     /**

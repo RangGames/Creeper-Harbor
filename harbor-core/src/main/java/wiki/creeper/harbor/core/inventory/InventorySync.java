@@ -148,7 +148,7 @@ public final class InventorySync implements Listener {
     /** Registers the component and save hook (before players join). */
     public void register() {
         players.register(component);
-        players.addSaveHook(this::beforeSave);
+        players.addSaveHook((PlayerManager.InventoryHook) this::beforeSave);
         var _ =
                 tasks.timer(
                         20,

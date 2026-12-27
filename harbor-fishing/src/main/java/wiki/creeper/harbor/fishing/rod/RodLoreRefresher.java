@@ -71,6 +71,7 @@ public final class RodLoreRefresher implements Listener {
             inv.setItem(slot, stack);
         ItemLore before = stack.getData(DataComponentTypes.LORE);
         if (RodParts.isRod(stack)) {
+            if (rods.clearLegacyCharge(stack)) inv.setItem(slot, stack);
             // Preserve custom lore on third-party rods.
             if (before != null
                     && !before.lines().isEmpty()

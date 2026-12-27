@@ -280,12 +280,12 @@ public final class CrabAreas implements Listener {
         int now = Bukkit.getCurrentTick();
         Integer last = swings.get(p.getUniqueId());
         if (last != null && now - last < weapon.hitTicks()) return;
-        swings.put(p.getUniqueId(), now);
         if (!StarterTools.ready(api, p, item.id())) return;
         int damage =
                 crab.motion.incoming(
                         p, CrabMotion.Settings.read(balance), crab.hp, weapon.attack());
         if (damage <= 0) return;
+        swings.put(p.getUniqueId(), now);
         damage = Math.min(damage, crab.hp);
         crab.hp -= damage;
         StarterTools.wear(api, p, item.id());

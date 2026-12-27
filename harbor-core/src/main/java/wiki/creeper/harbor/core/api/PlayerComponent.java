@@ -32,6 +32,9 @@ public record PlayerComponent<T>(String id, Loader<T> loader, Saver<T> saver) {
         T load(Connection connection, UUID player, SeasonId season) throws SQLException;
     }
 
+    /** Values spent on inventory items. Save them in the same queue entry as the bag. */
+    public interface InventoryBound {}
+
     /** Called from the write-behind queue or the immediate save on quit. */
     @FunctionalInterface
     public interface Saver<T> {

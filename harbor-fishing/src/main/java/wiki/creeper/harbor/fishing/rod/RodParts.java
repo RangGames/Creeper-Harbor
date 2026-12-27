@@ -73,6 +73,7 @@ public final class RodParts {
         ContentSnapshot snapshot = api.content().snapshot();
         PersistentDataContainerView pdc = rod.getPersistentDataContainer();
         for (ItemDef.Type slot : SLOTS) {
+            if (!pdc.has(partKey(slot), PersistentDataType.STRING)) continue;
             String raw = pdc.get(partKey(slot), PersistentDataType.STRING);
             if (raw == null) {
                 continue;
@@ -90,8 +91,14 @@ public final class RodParts {
         if (!isRod(rod)) {
             return Optional.empty();
         }
-        String raw = rod.getPersistentDataContainer().get(partKey(slot), PersistentDataType.STRING);
-        return raw == null ? Optional.empty() : HarborId.tryParse(raw).map(ItemId::new);
+        var data = rod.getPersistentDataContainer();
+        if (!data.has(partKey(slot), PersistentDataType.STRING)) return Optional.empty();
+        String raw = data.get(partKey(slot), PersistentDataType.STRING);
+        return raw == null
+                ? Optional.empty()
+                : HarborId.tryParse(raw)
+                        .filter(id -> id.path().startsWith(ItemId.PREFIX))
+                        .map(ItemId::new);
     }
 
     /** Enchant levels (file order of fishing/rod.yml, only levels above 0). */
@@ -137,9 +144,44 @@ public final class RodParts {
 
     /** Sets or clears a slot and refreshes the lore. */
     public void setPart(ItemStack rod, ItemDef.Type slot, @Nullable ItemId part) {
+        setPart(rod, slot, part, null);
+    }
+
+    private NamespacedKey partData(ItemDef.Type slot) {
+        return new NamespacedKey(plugin, "rod_" + slot.key() + "_stack");
+    }
+
+    boolean occupied(ItemStack rod, ItemDef.Type slot) {
+        var data = rod.getPersistentDataContainer();
+        return data.has(partKey(slot)) || data.has(partData(slot));
+    }
+
+    /**
+     * Legacy parts and unchanged items need only their definition. Preserve custom stacks exactly.
+     */
+    @Nullable ItemStack original(ItemStack rod, ItemDef def) {
+        var key = partData(def.type());
+        var data = rod.getPersistentDataContainer();
+        if (!data.has(key)) return api.items().create(def, 1);
+        if (!data.has(key, PersistentDataType.BYTE_ARRAY)) return null;
+        byte[] bytes = data.get(key, PersistentDataType.BYTE_ARRAY);
+        if (bytes == null) return null;
+        try {
+            ItemStack stack = ItemStack.deserializeBytes(bytes);
+            return stack.getAmount() == 1 && rodDef(stack).filter(def::equals).isPresent()
+                    ? stack
+                    : null;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    void setPart(ItemStack rod, ItemDef.Type slot, @Nullable ItemId part, byte @Nullable [] data) {
         NamespacedKey key = partKey(slot);
         rod.editPersistentDataContainer(
                 pdc -> {
+                    if (data == null) pdc.remove(partData(slot));
+                    else pdc.set(partData(slot), PersistentDataType.BYTE_ARRAY, data);
                     if (part == null) {
                         pdc.remove(key);
                     } else {
@@ -149,8 +191,17 @@ public final class RodParts {
         refreshLore(rod);
     }
 
+    /** Old failed charges wrote a nonce directly on the rod. No current transaction uses it. */
+    boolean clearLegacyCharge(ItemStack rod) {
+        NamespacedKey key = new NamespacedKey(plugin, "rod_enchant_pending");
+        if (!rod.getPersistentDataContainer().has(key)) return false;
+        rod.editPersistentDataContainer(pdc -> pdc.remove(key));
+        return true;
+    }
+
     /** Sets an enchant level and refreshes the lore and glint. */
     public void setLevel(ItemStack rod, String enchant, int level) {
+        clearLegacyCharge(rod);
         NamespacedKey key = enchantKey(enchant);
         rod.editPersistentDataContainer(
                 pdc -> {

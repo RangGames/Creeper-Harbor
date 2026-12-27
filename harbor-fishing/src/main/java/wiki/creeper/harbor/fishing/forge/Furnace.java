@@ -124,10 +124,17 @@ final class Furnace {
     }
 
     boolean insert() {
-        if (practice() || step != -1 || ore < 1) return false;
+        if (!unlocked || practice() || step != -1 || ore < 1) return false;
         ore--;
         step = 0;
         found |= 1;
+        return true;
+    }
+
+    boolean retrieve() {
+        if (!unlocked || practice() || step != 0 || ore == Integer.MAX_VALUE) return false;
+        ore++;
+        step = -1;
         return true;
     }
 
@@ -187,6 +194,25 @@ final class Furnace {
         essence += pure(b, i);
     }
 
+    static boolean socketLevel(int i) {
+        return i == 5 || i == 8 || i == 9 || i == 10;
+    }
+
+    /** Negative socket values denote bound minerals and must stay bound when removed. */
+    java.util.OptionalInt exchangeSocket(int old, int replacement) {
+        if ((old != 0 && !socketLevel(Math.abs(old)))
+                || (replacement != 0 && !socketLevel(replacement))
+                || Math.abs(old) == replacement
+                || (old > 0 && gems[old] == Integer.MAX_VALUE)
+                || (old < 0 && recycled[-old] == Integer.MAX_VALUE))
+            return java.util.OptionalInt.empty();
+        boolean bound = replacement > 0 && recycled[replacement] > 0;
+        if (replacement != 0 && !consume(replacement)) return java.util.OptionalInt.empty();
+        if (old > 0) gems[old]++;
+        if (old < 0) recycled[-old]++;
+        return java.util.OptionalInt.of(bound ? -replacement : replacement);
+    }
+
     boolean consume(int i) {
         if (recycled[i] > 0) {
             recycled[i]--;
@@ -209,8 +235,12 @@ final class Furnace {
 
     Cost costFor(int next, Balance b) {
         int price = price(b, next);
-        int use = next == 1 ? Math.min(gift, price) : 0;
+        int use = next == 1 ? Math.clamp(gift, 0, price) : 0;
         return new Cost(use, price - use, next == 10 ? 1 : 0, requiresGem(next) ? next : 0);
+    }
+
+    boolean enhance(int level, int cap, Balance b) {
+        return level >= 0 && level < cap && cap <= 10 && improve(level + 1, b);
     }
 
     boolean improve(int next, Balance b) {

@@ -1,6 +1,5 @@
 package wiki.creeper.harbor.core.player;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -31,7 +30,6 @@ import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.WriteBehindQueue;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.PlayerRef;
-import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.SaveAll;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.TransferAbort;
@@ -112,6 +110,10 @@ public final class PlayerManager implements PlayerService, Listener {
     public interface SaveHook {
         void beforeSave(Player player, HarborPlayer data, SaveReason reason);
     }
+
+    /** Failed inventory captures must also withhold any materials spent on those items. */
+    @FunctionalInterface
+    public interface InventoryHook extends SaveHook {}
 
     private final List<SaveHook> saveHooks = new CopyOnWriteArrayList<>();
 
@@ -428,7 +430,9 @@ public final class PlayerManager implements PlayerService, Listener {
             // could overwrite the destination's data
             return CompletableFuture.completedFuture(null);
         }
-        enqueueSave(state, false, SaveReason.NOW);
+        if (!enqueueSave(state, false, SaveReason.NOW)) {
+            return CompletableFuture.failedFuture(new IllegalStateException("인벤토리 저장 준비 실패"));
+        }
         return tasks.supplyAsync(
                 () -> {
                     try {
@@ -512,7 +516,8 @@ public final class PlayerManager implements PlayerService, Listener {
     }
 
     /** Main thread: runs the save hooks, then copies the state into the write-behind queue. */
-    private void enqueueSave(PlayerState state, boolean allComponents, SaveReason reason) {
+    private boolean enqueueSave(PlayerState state, boolean allComponents, SaveReason reason) {
+        boolean inventoryFailed = false;
         UUID uuid = state.uuid();
         Player player = Bukkit.getPlayer(uuid);
         if (player != null) {
@@ -520,29 +525,17 @@ public final class PlayerManager implements PlayerService, Listener {
                 try {
                     hook.beforeSave(player, state, reason);
                 } catch (RuntimeException e) {
-                    log.error("저장 훅 오류 (무시하고 저장): {} {}", uuid, reason, e);
+                    if (hook instanceof InventoryHook) inventoryFailed = true;
+                    log.error("저장 훅 오류: {} {}", uuid, reason, e);
                 }
             }
         }
-        SeasonId season = state.season();
         PlayerState.BaseSnapshot base = state.snapshotBase();
         queue.enqueue(prefix(uuid) + "base", c -> PlayerRepository.saveBase(c, base));
         state.clearBaseDirty();
-        for (String id : state.drainDirtyComponents(allComponents)) {
-            PlayerComponent<?> component = components.get(id);
-            Object value = state.component(id);
-            if (component == null || value == null) {
-                continue;
-            }
-            queue.enqueue(prefix(uuid) + "c:" + id, c -> save(component, c, uuid, season, value));
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> void save(
-            PlayerComponent<T> component, Connection c, UUID uuid, SeasonId season, Object value)
-            throws SQLException {
-        component.saver().save(c, uuid, season, (T) value);
+        ComponentWrites.enqueue(
+                queue::enqueue, prefix(uuid), state, components, allComponents, inventoryFailed);
+        return !inventoryFailed;
     }
 
     /** Server shutdown: block new logins → save online players → the caller flushes the queue. */

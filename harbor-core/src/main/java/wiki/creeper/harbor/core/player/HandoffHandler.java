@@ -46,7 +46,7 @@ final class HandoffHandler {
     private final Tasks tasks;
     private final Logger log;
     private final Map<UUID, PlayerState> online;
-    private final Consumer<PlayerState> saveForHandoff;
+    private final java.util.function.Predicate<PlayerState> saveForHandoff;
 
     /** Blocking wait for the player's session holds (async task only). */
     private final Consumer<UUID> awaitHolds;
@@ -62,7 +62,7 @@ final class HandoffHandler {
             Tasks tasks,
             Logger log,
             Map<UUID, PlayerState> online,
-            Consumer<PlayerState> saveForHandoff,
+            java.util.function.Predicate<PlayerState> saveForHandoff,
             Consumer<UUID> awaitHolds) {
         this.infra = infra;
         this.queue = queue;
@@ -167,7 +167,13 @@ final class HandoffHandler {
     private void beginTransfer(TransferPrepare request, PlayerState state) {
         UUID uuid = request.player();
         Sequence.cancelAll(uuid);
-        saveForHandoff.accept(state);
+        if (!saveForHandoff.test(state)) {
+            state.setHandoffRequest(null);
+            bus.publish(
+                    ProxyMessages.toProxy(TransferReady.class),
+                    new TransferReady(request.requestId(), uuid, false, "save_failed"));
+            return;
+        }
         // Block actions from the snapshot on (HandoffFreeze). On cancel or failure clearHandoff
         // releases it
         state.markHandoffSaved();

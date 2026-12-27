@@ -31,6 +31,7 @@ import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.common.yaml.YamlDefaults;
 import wiki.creeper.harbor.core.admin.AdminLog;
+import wiki.creeper.harbor.core.api.EquipmentPayments;
 import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MailService;
@@ -442,6 +443,11 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         inventorySync.attachments(mail::attachment);
         var services = Bukkit.getServicesManager();
         services.register(TradeGuard.class, guard, this, org.bukkit.plugin.ServicePriority.Normal);
+        var payments =
+                new EquipmentPayments(api, guard, inventorySync::isSynced, tasks.main(), log);
+        services.register(
+                EquipmentPayments.class, payments, this, org.bukkit.plugin.ServicePriority.Normal);
+        pm.registerEvents(payments, this);
         services.register(MailManager.class, mail, this, org.bukkit.plugin.ServicePriority.Normal);
         services.register(MailService.class, mail, this, org.bukkit.plugin.ServicePriority.Normal);
         pm.registerEvents(mail, this);

@@ -106,9 +106,7 @@ public final class HarborFishingPlugin extends HarborModule {
         FishingManager f = fishing;
         ctx.listen(new RodLoreRefresher(api, f.rods(), ctx.tasks()));
         RodMenu rodMenu = new RodMenu(api, f.rods(), f::busy);
-        RodEnchanter enchanter =
-                new RodEnchanter(
-                        this, api, f.rods(), f::busy, ctx.tasks().main(), getSLF4JLogger());
+        RodEnchanter enchanter = new RodEnchanter(api, f.rods(), f::busy);
         var forge = new wiki.creeper.harbor.fishing.forge.Forge(ctx, f::busy, f.rods());
         var npc = getServer().getPluginManager().getPlugin("Harbor-Npc");
         if (!lobby && npc != null && npc.isEnabled()) {

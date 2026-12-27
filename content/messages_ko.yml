@@ -833,6 +833,8 @@ fishing:
     busy: "<gray>낚시 중에는 낚싯대를 손볼 수 없습니다."
     changed: "<gray>손에 든 낚싯대가 바뀌어 취소했습니다."
     no_part: "<gray>가방에 그 부품이 없습니다."
+    return_pending: "<yellow>가방이 가득 차서 <name> 부품을 보관했어요. 빈칸이 생기면 자동으로 돌려드려요."
+    invalid_part: "<yellow>기존 부품을 확인할 수 없어 교체를 멈췄어요. 낚싯대와 부품은 그대로예요."
     attached: "<name><gray>을(를) <slot> 자리에 달았습니다."
     detached: "<gray><name> 부품을 분리했습니다."
     slot:
@@ -5797,6 +5799,13 @@ fish_show:
   now: "<aqua>진행 중 <white>· 이번 대회 <score>점, <count>마리"
   record: "<green>개인 도전 성공! <white>이번 대회가 끝나면 새 목표를 확인해 보세요."
   soon: "<gray>대회가 시작되면 이곳에서 실시간 점수를 확인할 수 있어요."
+
+equipment:
+  locked: "<yellow>잠긴 장비는 손볼 수 없어요. 손에 들고 /잠금 으로 풀어 주세요."
+  busy: "<yellow>지금은 장비를 변경할 수 없어요. 거래나 이동을 마친 뒤 다시 시도해 주세요."
+  refunded: "<yellow>장비 변경이 취소되어 결제한 골드를 돌려드렸어요."
+  pending: "<yellow>장비 저장 상태를 확인하고 있어요. 재접속 시 처리되지 않은 결제는 자동으로 돌려드려요."
+  failed: "<red>장비를 변경하지 못했어요. 잠시 후 다시 시도해 주세요."
 
 forge:
   title: "<gold>항구의 제련소"

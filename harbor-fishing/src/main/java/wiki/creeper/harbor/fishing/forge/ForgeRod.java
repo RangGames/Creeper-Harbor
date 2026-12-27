@@ -17,7 +17,10 @@ public final class ForgeRod {
     private ForgeRod() {}
 
     private static int read(ItemStack rod, NamespacedKey key) {
-        return rod.getPersistentDataContainer().getOrDefault(key, PersistentDataType.INTEGER, 0);
+        var data = rod.getPersistentDataContainer();
+        return data.has(key, PersistentDataType.INTEGER)
+                ? data.getOrDefault(key, PersistentDataType.INTEGER, 0)
+                : 0;
     }
 
     public static int level(ItemStack rod) {
@@ -25,7 +28,21 @@ public final class ForgeRod {
     }
 
     public static int socket(ItemStack rod, int cycle) {
-        return read(rod, SEASON) == cycle ? read(rod, SOCKET) : 0;
+        int value = read(rod, SOCKET);
+        return level(rod) >= 8 && read(rod, SEASON) == cycle && Furnace.socketLevel(Math.abs(value))
+                ? value
+                : 0;
+    }
+
+    /** Refuse to overwrite a damaged or unknown socket with a seemingly empty slot. */
+    static boolean valid(ItemStack rod, int cycle, boolean net) {
+        var data = rod.getPersistentDataContainer();
+        for (var key : new NamespacedKey[] {LEVEL, SOCKET, SEASON})
+            if (data.has(key) && !data.has(key, PersistentDataType.INTEGER)) return false;
+        if (read(rod, LEVEL) != level(rod)) return false;
+        if (!data.has(SOCKET)) return true;
+        int season = read(rod, SEASON);
+        return (season > 0 && season < cycle) || (!net && socket(rod, cycle) != 0);
     }
 
     static void set(ItemStack rod, int level, int socket, int cycle) {

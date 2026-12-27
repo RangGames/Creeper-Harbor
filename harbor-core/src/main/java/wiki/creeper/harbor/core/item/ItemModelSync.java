@@ -33,7 +33,9 @@ public final class ItemModelSync implements Listener {
     public void onDamage(PlayerItemDamageEvent event) {
         if (event.getDamage() <= 0
                 || !(items.read(event.getItem()).orElse(null) instanceof HarborItem.Plain item)
-                || (!StarterTools.isStarter(item.id()) && !RpgWeapon.isNet(item.id()))) return;
+                || (!StarterTools.isStarter(item.id())
+                        && !RpgWeapon.isNet(item.id())
+                        && event.getItem().getType() != org.bukkit.Material.FISHING_ROD)) return;
         int allowed = StarterTools.limit(event.getItem(), event.getDamage());
         if (allowed == 0) event.setCancelled(true);
         else event.setDamage(allowed);
