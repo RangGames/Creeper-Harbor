@@ -1,19 +1,22 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.core.api.ItemReceipt;
 
 /**
- * Delivers reward and returned items: the mailbox when the inventory is full, at the player's feet
- * without a mailbox. Main thread only.
+ * Direct arrival kits and items returned from a failed delivery. Main thread only. Quest reward
+ * overflow uses the completion transaction in RewardItems.
  */
 final class ItemDelivery {
 
@@ -23,10 +26,7 @@ final class ItemDelivery {
         this.engine = engine;
     }
 
-    /**
-     * Mailbox when the inventory is full (Core api MailService, implemented by Economy). Dropped at
-     * the player's feet without a mailbox.
-     */
+    /** Direct starter tool on first arrival. */
     void deliverItem(Player player, ItemStack stack, String ref) {
         if (engine.api.players().frozen(player.getUniqueId())) {
             // the server-move snapshot has already been taken, so items put in the inventory would
@@ -54,7 +54,7 @@ final class ItemDelivery {
                             .thenRunAsync(
                                     () -> {
                                         Player recipient = Bukkit.getPlayer(uuid);
-                                        if (recipient != null && !ref.equals("quest_return"))
+                                        if (recipient != null)
                                             ItemReceipt.show(
                                                     engine.api.messages(),
                                                     recipient,
@@ -80,22 +80,44 @@ final class ItemDelivery {
         }
     }
 
-    /** Returns items taken by a failed turn-in (mailbox if offline). */
-    void giveBack(UUID uuid, List<ItemStack> removed) {
+    /**
+     * Return every removed stack. A later failed report is a separate refund, even for the same
+     * quest.
+     */
+    CompletableFuture<Void> giveBack(UUID uuid, List<ItemStack> removed) {
         Player player = Bukkit.getPlayer(uuid);
-        // after the server-move snapshot is taken, items put in the inventory are not saved, so
-        // mail them
-        boolean frozen = player != null && engine.api.players().frozen(uuid);
-        for (ItemStack stack : removed) {
-            if (player != null && !frozen) {
-                player.getInventory()
-                        .addItem(stack)
-                        .values()
-                        .forEach(
-                                rest -> sendMail(uuid, rest, "quest_return", player.getLocation()));
-            } else {
-                sendMail(uuid, stack, "quest_return", null);
-            }
+        List<ItemStack> post = new ArrayList<>();
+        if (player != null && player.isOnline() && !engine.api.players().frozen(uuid)) {
+            for (var stack : removed) post.addAll(player.getInventory().addItem(stack).values());
+            if (!removed.isEmpty()) engine.api.players().saveSoon(uuid);
+        } else post.addAll(removed);
+        if (post.isEmpty()) return CompletableFuture.completedFuture(null);
+
+        var mail = engine.api.mail().orElseThrow();
+        String refund = "return:" + UUID.randomUUID();
+        var letters = new ArrayList<SqlConsumer>();
+        for (var item : post) {
+            letters.add(mail.sendItemInTx(uuid, item, "quest", refund + ":" + letters.size()));
         }
+        SqlConsumer batch =
+                c -> {
+                    for (var letter : letters) letter.accept(c);
+                };
+        return engine.api
+                .database()
+                .asyncVoid(batch)
+                .whenComplete(
+                        (v, error) -> {
+                            if (error == null) {
+                                mail.notifyArrived(uuid);
+                            } else {
+                                // Retry the same keys, including on quit, if the database
+                                // temporarily went away.
+                                engine.api
+                                        .writeBehind()
+                                        .enqueue("player:" + uuid + ":quest:" + refund, batch);
+                                engine.log.warn("납품 반환 우편 저장 재시도: {} {}", uuid, refund, error);
+                            }
+                        });
     }
 }

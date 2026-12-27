@@ -76,6 +76,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     private final Map<UUID, Playback> playing = new HashMap<>();
     private final CutsceneRestore restore;
     private final CutsceneTicker ticker;
+    private final SceneChunks chunks;
 
     public CutsceneManager(
             Plugin plugin, HarborApi api, Tasks tasks, Worlds worlds, NpcManager npcs, Logger log) {
@@ -87,6 +88,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         this.log = log;
         this.restore = new CutsceneRestore(api, worlds, log);
         this.ticker = new CutsceneTicker(plugin, api, npcs);
+        this.chunks = new SceneChunks(plugin, tasks, worlds, log);
     }
 
     private NpcBalance balance() {
@@ -164,16 +166,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         Runnable launch =
                 () -> {
                     if (launched.compareAndSet(false, true)) {
-                        for (Playback pb : started) {
-                            try {
-                                begin(pb);
-                            } catch (RuntimeException | LinkageError e) {
-                                // Thrown from a future callback it would vanish and leave the
-                                // player stuck as "playing" (BUSY for every later cutscene)
-                                log.error("컷씬 {} 시작 실패", cutscene, e);
-                                finish(pb, CutsceneResult.CANCELLED);
-                            }
-                        }
+                        prepare(started);
                     }
                 };
         var _ =
@@ -259,6 +252,35 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         }
     }
 
+    private void prepare(List<Playback> started) {
+        CompletableFuture<Void> ready;
+        try {
+            ready = chunks.prepare(started, balance().cameraStepTicks());
+        } catch (RuntimeException | LinkageError e) {
+            ready = CompletableFuture.failedFuture(e);
+        }
+        var _ =
+                ready.whenCompleteAsync(
+                        (ignored, error) -> {
+                            if (error != null) {
+                                log.error("컷씬 {} 구역 로드 실패", started.getFirst().def.id(), error);
+                                started.forEach(pb -> finish(pb, CutsceneResult.CANCELLED));
+                                return;
+                            }
+                            for (Playback pb : started) {
+                                try {
+                                    begin(pb);
+                                } catch (RuntimeException | LinkageError e) {
+                                    // Always release the busy guard, even if setup fails in a
+                                    // future callback.
+                                    log.error("컷씬 {} 시작 실패", pb.def.id(), e);
+                                    finish(pb, CutsceneResult.CANCELLED);
+                                }
+                            }
+                        },
+                        tasks.main());
+    }
+
     /** Step 3 (setup) + step 4 (start playback). */
     private void begin(Playback pb) {
         Player player = pb.player;
@@ -327,7 +349,6 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                 pb.entities.add(body.entity());
                 player.showEntity(plugin, body.entity());
             }
-            pb.moves = CameraPlan.plan(def.camera(), balance.cameraStepTicks());
             pb.moveIndex = 1; // index 0 is the spawn position
             if (pb.moves.size() > 1) {
                 camera.setTeleportDuration(Math.clamp(pb.moves.get(1).duration(), 0, 59));

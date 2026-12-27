@@ -1,14 +1,13 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
-import wiki.creeper.harbor.common.content.type.ItemDef;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
@@ -41,16 +40,159 @@ final class RewardGrants {
     }
 
     /**
-     * Steps 3~4.
-     *
-     * @param fresh just completed (gives the grant bundle). On recovery it is given only if grant
-     *     has not been recorded
+     * Fresh completions already own the grant reservation. On recovery only an unreserved row may
+     * claim the non-repeatable bundle. The caller holds the session through the final write.
      */
-    CompletableFuture<?> pay(UUID uuid, QuestDef def, QuestEntry entry, boolean fresh) {
+    CompletableFuture<Void> pay(
+            Player player, QuestDef def, QuestEntry entry, @Nullable RewardItems fresh) {
+        UUID uuid = player.getUniqueId();
+        String ref = RefIds.reward(def.id(), entry.season(), entry.progress().cycle());
+        CompletableFuture<QuestEntry> grant;
+        if (fresh != null) {
+            grant = deliver(player, def, entry, fresh, ref);
+        } else if (entry.progress().paid(Progress.PAID_GRANT)) {
+            grant = CompletableFuture.completedFuture(entry);
+        } else {
+            RewardItems items = new RewardItems(engine, player, def, entry);
+            RewardItems.Plan plan =
+                    items.pack(player, entry.progress().withPaid(Progress.PAID_GRANT), false);
+            grant =
+                    store(uuid, entry, plan.progress(), plan)
+                            .thenCompose(reserved -> deliver(player, def, reserved, items, ref));
+        }
+        List<CompletableFuture<Boolean>> idempotent = repeatable(uuid, def, entry, ref);
+        if (fresh != null) {
+            var _ =
+                    grant.whenCompleteAsync(
+                            (state, error) -> {
+                                var effects = engine.payer().effects();
+                                effects.afterComplete(
+                                        uuid,
+                                        def,
+                                        entry,
+                                        effects.summary(
+                                                def, entry.progress().snap(), fresh.names()));
+                            },
+                            engine.tasks.main());
+        }
+        CompletableFuture<Void> other =
+                CompletableFuture.allOf(idempotent.toArray(CompletableFuture[]::new));
+        return CompletableFuture.allOf(grant, other)
+                .thenComposeAsync(
+                        v -> {
+                            QuestEntry applied = grant.getNow(entry);
+                            if (!applied.progress().paid(Progress.PAID_GRANT)) {
+                                // This session ended before delivery. The next join will reserve
+                                // the remainder.
+                                return CompletableFuture.completedFuture(null);
+                            }
+                            if (idempotent.stream()
+                                    .anyMatch(f -> !Boolean.TRUE.equals(f.getNow(false)))) {
+                                engine.log.warn(
+                                        "퀘스트 보상 일부를 주지 못했습니다 (다음 접속 때 다시 시도): {} {}",
+                                        uuid,
+                                        def.id());
+                                return CompletableFuture.completedFuture(null);
+                            }
+                            return store(
+                                            uuid,
+                                            applied,
+                                            applied.progress().withPaid(Progress.PAID_DONE),
+                                            null)
+                                    .thenApply(ignore -> null);
+                        },
+                        engine.tasks.main());
+    }
+
+    /** Only change the exact completed row that this callback reserved, in SQL and in memory. */
+    private CompletableFuture<QuestEntry> store(
+            UUID uuid, QuestEntry expected, Progress next, RewardItems.@Nullable Plan plan) {
+        return engine.serial(
+                        uuid,
+                        c -> {
+                            if (!QuestRepository.savePaid(c, uuid, expected, next))
+                                throw new SQLException("Stale quest payout: " + expected.quest());
+                            if (plan != null) plan.write(c);
+                            return expected.withProgress(next);
+                        })
+                .thenApply(
+                        saved -> {
+                            engine.api
+                                    .players()
+                                    .get(uuid)
+                                    .ifPresent(
+                                            hp -> {
+                                                var data = hp.get(QuestEngine.COMPONENT);
+                                                if (expected.equals(
+                                                        data.entries().get(expected.quest())))
+                                                    hp.set(QuestEngine.COMPONENT, data.with(saved));
+                                            });
+                            if (plan != null) plan.notifyPosted(engine, uuid);
+                            return saved;
+                        });
+    }
+
+    /** The quit flush also retries a failed release. A newer payout makes that retry a no-op. */
+    private CompletableFuture<QuestEntry> release(UUID uuid, QuestEntry entry) {
+        var pending = entry.progress().releaseGrant();
+        return store(uuid, entry, pending, null)
+                .whenComplete(
+                        (saved, error) -> {
+                            if (error == null) return;
+                            String key =
+                                    QuestEngine.queueKey(uuid, entry.quest())
+                                            + ":release:"
+                                            + pending.acceptedAt();
+                            engine.api
+                                    .writeBehind()
+                                    .enqueue(
+                                            key,
+                                            c -> QuestRepository.savePaid(c, uuid, entry, pending));
+                        });
+    }
+
+    /**
+     * No async gap between the final inventory check and insertion. A second disconnect during
+     * recovery releases the reservation too. Already mailed quantities always stay recorded.
+     */
+    @SuppressWarnings("ReferenceEquality") // A reconnected player must recover in the new session.
+    private CompletableFuture<QuestEntry> deliver(
+            Player player, QuestDef def, QuestEntry entry, RewardItems items, String ref) {
+        var uuid = player.getUniqueId();
+        if (!player.isOnline()
+                || Bukkit.getPlayer(uuid) != player
+                || engine.api.players().get(uuid).isEmpty()
+                || engine.api.players().frozen(uuid)) {
+            return release(uuid, entry);
+        }
+        var plan = items.pack(player, entry.progress(), true);
+        if (!plan.mail().isEmpty()) {
+            // Another pickup occupied a slot during SQL. Nothing has been inserted yet.
+            return store(uuid, entry, plan.progress(), plan)
+                    .exceptionallyComposeAsync(
+                            error -> {
+                                engine.log.warn("추가 보상 우편 저장 실패: {} {}", uuid, def.id(), error);
+                                return release(uuid, entry);
+                            },
+                            engine.tasks.main())
+                    .thenCompose(
+                            next ->
+                                    next.progress().paid(Progress.PAID_GRANT)
+                                            ? deliver(player, def, next, items, ref)
+                                            : CompletableFuture.completedFuture(next));
+        }
+        grant(player, def, entry.progress(), ref);
+        // Keep the session until story inventory and experience have been saved before "done".
+        if (def.main()) return engine.api.players().saveNow(uuid).thenApply(v -> entry);
+        engine.api.players().saveSoon(uuid);
+        return CompletableFuture.completedFuture(entry);
+    }
+
+    private List<CompletableFuture<Boolean>> repeatable(
+            UUID uuid, QuestDef def, QuestEntry entry, String ref) {
         Progress progress = entry.progress();
         Progress.Snapshot snap = progress.snap();
         Rewards rewards = def.rewards();
-        String ref = RefIds.reward(def.id(), entry.season(), progress.cycle());
         List<CompletableFuture<Boolean>> idempotent = new ArrayList<>();
         // step 3: currency (ledger reference ID unique key)
         if (snap.gold() > 0) {
@@ -72,7 +214,6 @@ final class RewardGrants {
                                     ref)
                             .thenApply(r -> r.isOk() || isDuplicate(r)));
         }
-        Player player = Bukkit.getPlayer(uuid);
         // step 4: idempotent rewards (reputation refId, flags, titles, chronicle)
         if (snap.reputation() > 0) {
             idempotent.add(
@@ -118,115 +259,7 @@ final class RewardGrants {
         if (piece != null) {
             idempotent.add(engine.chronicle().award(uuid, piece));
         }
-        // grant bundle: experience, affinity, hints, items
-        List<String> itemNames = new ArrayList<>();
-        boolean grantNow = fresh || !progress.paid(Progress.PAID_GRANT);
-        CompletableFuture<Boolean> grantDone;
-        if (!grantNow) {
-            grantDone = CompletableFuture.completedFuture(true);
-        } else if (player == null) {
-            // quit after the completion transaction: clear the grant record so it is given on the
-            // next join
-            Progress undo =
-                    new Progress(
-                            progress.version(),
-                            progress.counts(),
-                            progress.index(),
-                            progress.cycle(),
-                            progress.snap(),
-                            progress.paid().stream()
-                                    .filter(p -> !p.equals(Progress.PAID_GRANT))
-                                    .toList(),
-                            progress.acceptedAt());
-            grantDone =
-                    engine.serial(
-                            uuid,
-                            c -> {
-                                QuestRepository.savePaid(c, uuid, entry.season(), def.id(), undo);
-                                return false;
-                            });
-        } else if (!fresh) {
-            // recovery: commit the grant record first, then give (prevents duplication)
-            Progress marked = progress.withPaid(Progress.PAID_GRANT);
-            grantDone =
-                    engine.serial(
-                                    uuid,
-                                    c -> {
-                                        QuestRepository.savePaid(
-                                                c, uuid, entry.season(), def.id(), marked);
-                                        return true;
-                                    })
-                            .thenApply(
-                                    ok -> {
-                                        if (player.isOnline()) {
-                                            grant(player, def, progress, ref, itemNames);
-                                        }
-                                        return true;
-                                    });
-        } else {
-            grant(player, def, progress, ref, itemNames);
-            grantDone = CompletableFuture.completedFuture(true);
-        }
-        idempotent.add(grantDone);
-        var _ =
-                CompletableFuture.allOf(idempotent.toArray(CompletableFuture[]::new))
-                        .handleAsync(
-                                (v, error) -> {
-                                    boolean all =
-                                            error == null
-                                                    && idempotent.stream()
-                                                            .allMatch(
-                                                                    f ->
-                                                                            Boolean.TRUE.equals(
-                                                                                    f.getNow(
-                                                                                            false)));
-                                    if (all) {
-                                        Progress paid =
-                                                progress.withPaid(Progress.PAID_GRANT)
-                                                        .withPaid(Progress.PAID_DONE);
-                                        QuestEntry finished = entry.withProgress(paid);
-                                        engine.api
-                                                .players()
-                                                .get(uuid)
-                                                .ifPresent(
-                                                        p ->
-                                                                p.set(
-                                                                        QuestEngine.COMPONENT,
-                                                                        p.get(QuestEngine.COMPONENT)
-                                                                                .with(finished)));
-                                        var _ =
-                                                engine.serial(
-                                                        uuid,
-                                                        c -> {
-                                                            QuestRepository.savePaid(
-                                                                    c,
-                                                                    uuid,
-                                                                    entry.season(),
-                                                                    def.id(),
-                                                                    paid);
-                                                            return true;
-                                                        });
-                                    } else {
-                                        engine.log.warn(
-                                                "퀘스트 보상 일부를 주지 못했습니다 (다음 접속 때 다시 시도): {} {}",
-                                                uuid,
-                                                def.id());
-                                    }
-                                    return null;
-                                },
-                                engine.tasks.main());
-        if (fresh) {
-            engine.payer()
-                    .effects()
-                    .afterComplete(
-                            uuid,
-                            def,
-                            entry,
-                            engine.payer().effects().summary(def, snap, itemNames));
-        }
-        // session-critical write (the grant undo when the player already left); callers hold the
-        // session until it finishes
-        return grantDone;
+        return idempotent;
     }
 
     private static boolean isDuplicate(Result<Long, LedgerError> r) {
@@ -234,8 +267,8 @@ final class RewardGrants {
                 && err.error() == LedgerError.DUPLICATE;
     }
 
-    /** Experience, affinity, hints and items (main thread, online). */
-    void grant(Player player, QuestDef def, Progress progress, String ref, List<String> itemNames) {
+    /** Experience, affinity and hints (main thread, online). */
+    private void grant(Player player, QuestDef def, Progress progress, String ref) {
         UUID uuid = player.getUniqueId();
         Rewards rewards = def.rewards();
         var snap = progress.snap();
@@ -266,33 +299,6 @@ final class RewardGrants {
                                                 RefIds.fit(ref + ":h" + i));
                     }
                 }
-            }
-        }
-        for (Rewards.ItemReward item : rewards.items()) {
-            // The two arrival routes share one starter rod and one net.
-            if (ReoIntro.skipStarter(engine, player, def.id(), item.item())) continue;
-            Optional<ItemDef> idef = engine.snapshot().get(ItemDef.TYPE, item.item().id());
-            if (idef.isEmpty()) {
-                engine.log.warn("보상 아이템 정의가 없습니다: {}", item.item());
-                continue;
-            }
-            ItemStack stack = engine.api.items().create(idef.get(), item.amount());
-            itemNames.add(item.item() + " x" + item.amount());
-            engine.payer().delivery().deliverItem(player, stack, ref);
-        }
-        for (Rewards.FurnitureReward f : rewards.furniture()) {
-            Optional<ItemStack> piece = engine.api.furniture().furnitureItem(f.furniture());
-            if (piece.isEmpty()) {
-                engine.log.warn("보상 가구 정의가 없습니다: {}", f.furniture());
-                continue;
-            }
-            ItemStack stack = piece.get();
-            stack.setAmount(Math.min(f.amount(), stack.getMaxStackSize()));
-            itemNames.add(f.furniture() + " x" + f.amount());
-            for (int left = f.amount(); left > 0; left -= stack.getAmount()) {
-                ItemStack part = stack.clone();
-                part.setAmount(Math.min(left, stack.getAmount()));
-                engine.payer().delivery().deliverItem(player, part, ref);
             }
         }
     }

@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  * [paid entries]}, a: accept time (ms)}}. Immutable.
  *
  * @param paid payout record: {@code grant} (experience, affinity, hints and items were given;
- *     written together with the completion transaction), {@code done} (all rewards processed)
+ *     reserved in the completion transaction), {@code mail:<line>:<count>} (cumulative amount
+ *     already posted for a reward line), {@code done} (all rewards processed)
  */
 public record Progress(
         int version,
@@ -73,6 +74,36 @@ public record Progress(
         }
         List<String> next = new ArrayList<>(paid);
         next.add(item);
+        return new Progress(version, counts, index, cycle, snap, next, acceptedAt);
+    }
+
+    /** A disconnected player still owns every letter committed with the reservation. */
+    public Progress releaseGrant() {
+        return new Progress(
+                version,
+                counts,
+                index,
+                cycle,
+                snap,
+                paid.stream().filter(p -> !p.equals(PAID_GRANT)).toList(),
+                acceptedAt);
+    }
+
+    public int mailed(int line) {
+        String prefix = "mail:" + line + ":";
+        for (String token : paid) {
+            if (token.startsWith(prefix)) return Integer.parseInt(token.substring(prefix.length()));
+        }
+        return 0;
+    }
+
+    /** Replace, never decrease, a line's cumulative mailed amount. */
+    public Progress withMailed(int line, int total) {
+        if (total <= mailed(line)) return this;
+        String prefix = "mail:" + line + ":";
+        List<String> next = new ArrayList<>(paid);
+        next.removeIf(p -> p.startsWith(prefix));
+        next.add(prefix + total);
         return new Progress(version, counts, index, cycle, snap, next, acceptedAt);
     }
 

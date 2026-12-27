@@ -2,9 +2,11 @@ package wiki.creeper.harbor.quest.service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -12,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.collection.api.AquariumDelivery;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
@@ -39,7 +42,7 @@ import wiki.creeper.harbor.quest.logic.Progress;
  * <ol>
  *   <li>Main: check READY, recheck and remove deliver items, COMPLETING
  *   <li>Virtual thread (one transaction): unique-ID registry state change + quest_progress
- *       COMPLETED (paid = [grant])
+ *       COMPLETED, grant reservation and overflow mail
  *   <li>Currency: CurrencyService.give(QUEST_REWARD, reference ID) — the ledger unique key blocks
  *       duplicates
  *   <li>Main: experience, affinity, hints and items (grant), reputation, flags, titles and
@@ -47,16 +50,16 @@ import wiki.creeper.harbor.quest.logic.Progress;
  *   <li>QuestCompletedEvent, sound, cutscene_at: complete cutscene
  * </ol>
  *
- * If step 2 fails, the items are returned and the quest goes back to READY. If the server stops
- * between steps 3 and 4, only the idempotent rewards of completed rows without done are given again
- * on the next join. The grant bundle is recorded in the completion transaction because "recorded
- * but not given" (admin recovery) is safer than "given but not recorded" (duplication).
+ * If step 2 fails, the items are returned and the quest goes back to READY. If the player
+ * disconnects before delivery, release only the grant reservation. Committed letters remain
+ * credited. Recovery checks the exact completed row before reserving anything again.
  */
 public final class RewardPayer {
 
     private final QuestEngine engine;
-    private final Map<String, CompletableFuture<Boolean>> completing = new HashMap<>();
+    private final Set<String> completing = new HashSet<>();
 
+    private final Map<String, CompletableFuture<Void>> settling = new HashMap<>();
     private final RewardGrants grants;
     private final ItemDelivery delivery;
     private final CompletionEffects effects;
@@ -83,7 +86,7 @@ public final class RewardPayer {
     }
 
     public boolean completing(UUID uuid, QuestId quest) {
-        return completing.containsKey(key(uuid, quest));
+        return completing.contains(key(uuid, quest));
     }
 
     /**
@@ -92,8 +95,8 @@ public final class RewardPayer {
      */
     HandoffBlocker.Verdict handoff(Player player) {
         String prefix = player.getUniqueId() + "|";
-        List<CompletableFuture<Boolean>> pending = new ArrayList<>();
-        completing.forEach(
+        List<CompletableFuture<Void>> pending = new ArrayList<>();
+        settling.forEach(
                 (k, f) -> {
                     if (k.startsWith(prefix)) {
                         pending.add(f);
@@ -179,7 +182,8 @@ public final class RewardPayer {
     }
 
     CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
-        HarborPlayer hp = engine.api.players().get(player);
+        HarborPlayer hp = engine.api.players().get(player.getUniqueId()).orElse(null);
+        if (hp == null || !current(player, hp)) return CompletableFuture.completedFuture(false);
         Optional<QuestDef> found = engine.def(quest);
         QuestEntry entry = hp.get(QuestEngine.COMPONENT).entries().get(quest);
         if (found.isEmpty() || entry == null) {
@@ -187,7 +191,7 @@ public final class RewardPayer {
             return CompletableFuture.completedFuture(false);
         }
         QuestDef def = found.get();
-        if (completing(hp.uuid(), quest)) {
+        if (completing(hp.uuid(), quest) || settling.containsKey(key(hp.uuid(), quest))) {
             return CompletableFuture.completedFuture(false);
         }
         if (entry.state() != QuestState.READY) {
@@ -243,7 +247,11 @@ public final class RewardPayer {
                             engine.api.messages().get("quest.deliver.yes"),
                             engine.api.messages().get("quest.deliver.no"),
                             ok -> {
-                                if (ok) {
+                                if (ok
+                                        && current(player, hp)
+                                        && entry.equals(
+                                                hp.get(QuestEngine.COMPONENT).entries().get(quest))
+                                        && engine.def(quest).filter(def::equals).isPresent()) {
                                     var _ =
                                             complete(player, def, true)
                                                     .whenComplete(
@@ -279,6 +287,51 @@ public final class RewardPayer {
         }
     }
 
+    @SuppressWarnings("ReferenceEquality") // A new session can compare equal by UUID.
+    private boolean current(Player player, HarborPlayer hp) {
+        return player.isOnline()
+                && Bukkit.getPlayer(hp.uuid()) == player
+                && engine.api.players().get(hp.uuid()).orElse(null) == hp
+                && !engine.api.players().frozen(hp.uuid());
+    }
+
+    /** Keep both quit saves and cross-server moves behind pending payments, including recovery. */
+    private CompletableFuture<Void> hold(UUID uuid, QuestId quest) {
+        String id = key(uuid, quest);
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        settling.put(id, future);
+        engine.api.players().holdSession(uuid, future);
+        var _ =
+                future.whenCompleteAsync(
+                        (v, e) -> settling.remove(id, future), engine.tasks.main());
+        return future;
+    }
+
+    private void settle(
+            Player player,
+            QuestDef def,
+            QuestEntry entry,
+            @Nullable RewardItems fresh,
+            CompletableFuture<Void> hold) {
+        try {
+            var _ =
+                    grants.pay(player, def, entry, fresh)
+                            .whenComplete(
+                                    (v, error) -> {
+                                        if (error != null)
+                                            engine.log.error(
+                                                    "퀘스트 보상 정산 실패: {} {}",
+                                                    player.getUniqueId(),
+                                                    def.id(),
+                                                    error);
+                                        hold.complete(null);
+                                    });
+        } catch (RuntimeException ex) {
+            engine.log.error("퀘스트 보상 처리 실패: {} {}", player.getUniqueId(), def.id(), ex);
+            hold.complete(null);
+        }
+    }
+
     /**
      * Completion (steps 1~5).
      *
@@ -289,7 +342,11 @@ public final class RewardPayer {
         UUID uuid = hp.uuid();
         QuestId quest = def.id();
         QuestEntry entry = hp.get(QuestEngine.COMPONENT).entries().get(quest);
-        if (entry == null || !entry.state().open() || completing(uuid, quest)) {
+        if (entry == null
+                || !entry.state().open()
+                || !current(player, hp)
+                || completing(uuid, quest)
+                || settling.containsKey(key(uuid, quest))) {
             return CompletableFuture.completedFuture(false);
         }
         // step 1: recheck and remove deliver items
@@ -336,7 +393,7 @@ public final class RewardPayer {
                 batch = aquarium.prepareDelivery(player, removed);
             } catch (RuntimeException ex) {
                 engine.log.warn("수족관 납품 준비 실패: {}", quest, ex);
-                delivery.giveBack(uuid, removed);
+                var _ = delivery.giveBack(uuid, removed);
                 engine.api.messages().send(player, "quest.error.complete_failed");
                 return CompletableFuture.completedFuture(false);
             }
@@ -353,23 +410,31 @@ public final class RewardPayer {
                         return () -> {};
                     };
         }
+        RewardItems items;
+        RewardItems.Plan parcel;
+        try {
+            items = reward ? new RewardItems(engine, player, def, entry) : null;
+            Progress reserved = entry.progress().withPaid(Progress.PAID_GRANT);
+            parcel =
+                    items == null
+                            ? new RewardItems.Plan(
+                                    reserved.withPaid(Progress.PAID_DONE), List.of(), List.of())
+                            : items.pack(player, reserved, false);
+        } catch (RuntimeException error) {
+            engine.log.warn("퀘스트 보상 준비 실패: {}", quest, error);
+            var _ = delivery.giveBack(uuid, removed);
+            engine.api.messages().send(player, "quest.error.complete_failed");
+            return CompletableFuture.completedFuture(false);
+        }
         CompletableFuture<Boolean> done = new CompletableFuture<>();
-        completing.put(key(uuid, quest), done);
-        // Hold the session (quit save / server move) until the completion and any grant undo are
-        // committed. Otherwise a player who quits mid-completion can load on another server before
-        // the undo lands, the new server sees the grant as paid, and the grant bundle is lost.
-        CompletableFuture<Void> sessionWrites = new CompletableFuture<>();
-        engine.api.players().holdSession(uuid, sessionWrites);
+        completing.add(key(uuid, quest));
+        CompletableFuture<Void> sessionWrites = hold(uuid, quest);
         engine.invalidate(uuid);
-        engine.cancelPending(uuid, quest);
-        Progress finished =
-                reward
-                        ? entry.progress().withPaid(Progress.PAID_GRANT)
-                        : entry.progress()
-                                .withPaid(Progress.PAID_GRANT)
-                                .withPaid(Progress.PAID_DONE);
+        // Keep the queued last objective until it is durable. saveProgress only updates open
+        // rows, so it cannot overwrite a successful completion, even on an immediate quit.
+        Progress finished = parcel.progress();
         int rowSeason = entry.season();
-        // The inventory and all SQL changes succeed or roll back as a single delivery.
+        // Commit the fish registry, completion and overflow letters in one transaction.
         var _ =
                 engine.serial(
                                 uuid,
@@ -379,6 +444,7 @@ public final class RewardPayer {
                                             c, uuid, rowSeason, quest, finished)) {
                                         throw new java.sql.SQLException("이미 완료되었거나 진행 중이 아닌 퀘스트");
                                     }
+                                    parcel.write(c);
                                     return afterCommit;
                                 })
                         .whenCompleteAsync(
@@ -391,13 +457,17 @@ public final class RewardPayer {
                                                 uuid,
                                                 quest,
                                                 String.valueOf(error.getMessage()));
-                                        delivery.giveBack(uuid, removed);
+                                        var _ =
+                                                delivery.giveBack(uuid, removed)
+                                                        .whenComplete(
+                                                                (v, ex) ->
+                                                                        sessionWrites.complete(
+                                                                                null));
                                         if (player.isOnline()) {
                                             engine.api
                                                     .messages()
                                                     .send(player, "quest.error.complete_failed");
                                         }
-                                        sessionWrites.complete(null);
                                         done.complete(false);
                                         return;
                                     }
@@ -407,14 +477,19 @@ public final class RewardPayer {
                                                     rowSeason,
                                                     QuestState.COMPLETED,
                                                     finished);
-                                    var _ = engine.setCompletionFlag(uuid, def);
                                     Optional<HarborPlayer> online = engine.api.players().get(uuid);
-                                    online.ifPresent(
-                                            p ->
-                                                    engine.put(
-                                                            p,
-                                                            p.get(QuestEngine.COMPONENT)
-                                                                    .with(completed)));
+                                    online.filter(
+                                                    p ->
+                                                            entry.equals(
+                                                                    p.get(QuestEngine.COMPONENT)
+                                                                            .entries()
+                                                                            .get(quest)))
+                                            .ifPresent(
+                                                    p ->
+                                                            engine.put(
+                                                                    p,
+                                                                    p.get(QuestEngine.COMPONENT)
+                                                                            .with(completed)));
                                     Bukkit.getPluginManager()
                                             .callEvent(
                                                     new QuestStateChangedEvent(
@@ -429,49 +504,67 @@ public final class RewardPayer {
                                         // quest reward here.
                                         engine.log.error("수족관 납품 알림 실패: {}", quest, ex);
                                     }
-                                    if (reward) {
+                                    if (items != null) {
+                                        parcel.notifyPosted(engine, uuid);
+                                        settle(player, def, completed, items, sessionWrites);
+                                    } else {
                                         var _ =
-                                                grants.pay(uuid, def, completed, true)
+                                                engine.setCompletionFlag(uuid, def)
                                                         .whenComplete(
-                                                                (v, e) ->
+                                                                (v, ex) ->
                                                                         sessionWrites.complete(
                                                                                 null));
-                                    } else {
-                                        sessionWrites.complete(null);
                                         effects.afterComplete(
                                                 uuid,
                                                 def,
                                                 completed,
                                                 effects.summary(def, finished.snap(), List.of()));
                                     }
-                                    // the completed row and registry are committed: also save soon
-                                    // the inventory that lost the delivered items and received
-                                    // rewards. If the server dies,
-                                    // the delivered items come back while the completion remains,
-                                    // causing duplication (a currency-only reward is already saved,
-                                    // but item and experience rewards
-                                    // are not)
-                                    engine.api.players().saveSoon(uuid);
+                                    // The normal grant saves its own inventory. A forced completion
+                                    // may still have removed delivery items.
+                                    if (items == null && !removed.isEmpty())
+                                        engine.api.players().saveSoon(uuid);
                                     done.complete(true);
                                 },
                                 engine.tasks.main());
         return done;
     }
 
-    /** On the next join: gives the remaining rewards of completed rows without done. */
+    /** A slow completion can outlive the session hold timeout. A rejoin can still see READY. */
     void recover(Player player) {
         HarborPlayer hp = engine.api.players().get(player);
-        for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
-            if (e.state() == QuestState.COMPLETED && !e.progress().paid(Progress.PAID_DONE)) {
-                engine.def(e.quest())
-                        .filter(engine::runsHere)
-                        .ifPresent(
-                                d -> {
-                                    engine.log.info("미지급 보상 복구: {} {}", player.getName(), d.id());
-                                    var _ = grants.pay(hp.uuid(), d, e, false);
-                                });
+        for (QuestEntry entry : hp.get(QuestEngine.COMPONENT).entries().values()) {
+            var id = key(hp.uuid(), entry.quest());
+            var prior = settling.get(id);
+            if (prior == null) {
+                recover(player, hp, entry);
+                continue;
             }
+            // Wait for the old session to record what it actually handed out. Do not use this
+            // join's stale snapshot or send its remaining items to a later connection.
+            var _ =
+                    prior.thenRunAsync(
+                            () -> {
+                                settling.remove(id, prior);
+                                if (!current(player, hp) || settling.containsKey(id)) return;
+                                hp.get(QuestEngine.COMPONENT)
+                                        .entry(entry.quest())
+                                        .ifPresent(latest -> recover(player, hp, latest));
+                            },
+                            engine.tasks.main());
         }
+    }
+
+    private void recover(Player player, HarborPlayer hp, QuestEntry entry) {
+        if (entry.state() != QuestState.COMPLETED || entry.progress().paid(Progress.PAID_DONE))
+            return;
+        engine.def(entry.quest())
+                .filter(engine::runsHere)
+                .ifPresent(
+                        def -> {
+                            engine.log.info("미지급 보상 복구: {} {}", player.getName(), def.id());
+                            settle(player, def, entry, null, hold(hp.uuid(), def.id()));
+                        });
     }
 
     // ------------------------------------------------------------------ deliver

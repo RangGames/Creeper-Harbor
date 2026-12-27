@@ -25,6 +25,11 @@ public final class RefIds {
         return fit("q:" + path + ":" + season + ":" + cycle);
     }
 
+    /** One stable mailbox key per reward line and split stack, including a later overflow. */
+    public static String mail(String reward, int line, int offset) {
+        return fit(reward + ":m" + line + ":" + offset);
+    }
+
     /** Title (Season TitleService, idempotent): {@code q:<quest path>}. */
     public static String title(QuestId quest) {
         String path = quest.id().path();

@@ -148,7 +148,7 @@ public final class QuestRepository {
     /**
      * Progress save from the write-behind queue. Only changes in-progress (ACTIVE, READY) rows, so
      * stale progress never overwrites a state written immediately in the meantime (complete,
-     * abandon, expire).
+     * abandon, expire) or the next acceptance of a repeatable quest.
      */
     public static void saveProgress(
             Connection c, UUID uuid, int season, QuestId quest, QuestState state, Progress progress)
@@ -156,12 +156,16 @@ public final class QuestRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "UPDATE quest_progress SET state = ?, progress = ?"
-                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state IN ('ACTIVE', 'READY')")) {
+                                + " WHERE uuid = ? AND season = ? AND quest_id = ? AND state IN ('ACTIVE', 'READY')"
+                                + " AND COALESCE(JSON_VALUE(progress, '$.a'), 0) = ?"
+                                + " AND COALESCE(JSON_VALUE(progress, '$.cycle'), 'once') = ?")) {
             ps.setString(1, state.name());
             ps.setString(2, progress.toJson());
             ps.setString(3, uuid.toString());
             ps.setInt(4, season);
             ps.setString(5, quest.toString());
+            ps.setLong(6, progress.acceptedAt());
+            ps.setString(7, progress.cycle());
             ps.executeUpdate();
         }
     }
@@ -173,6 +177,19 @@ public final class QuestRepository {
     public static boolean complete(
             Connection c, UUID uuid, int season, QuestId quest, Progress progress)
             throws SQLException {
+        // The last objective may still be queued, but a different acceptance must not be paid.
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT progress FROM quest_progress WHERE uuid = ? AND season = ? AND quest_id = ?"
+                                + " AND state IN ('ACTIVE','READY') FOR UPDATE")) {
+            bindKey(ps, uuid, season, quest);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return false;
+                Progress saved = Progress.fromJson(rs.getString(1));
+                if (saved.acceptedAt() != progress.acceptedAt()
+                        || !saved.cycle().equals(progress.cycle())) return false;
+            }
+        }
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "UPDATE quest_progress SET state = 'COMPLETED', progress = ?"
@@ -185,10 +202,22 @@ public final class QuestRepository {
         }
     }
 
-    /** Updates the payout record (completed row). */
-    public static void savePaid(
-            Connection c, UUID uuid, int season, QuestId quest, Progress progress)
+    /** Do not let a stale recovery, quit callback, or previous cycle overwrite a newer payout. */
+    public static boolean savePaid(Connection c, UUID uuid, QuestEntry expected, Progress progress)
             throws SQLException {
+        int season = expected.season();
+        QuestId quest = expected.quest();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT progress FROM quest_progress WHERE uuid = ? AND season = ? AND quest_id = ?"
+                                + " AND state = 'COMPLETED' FOR UPDATE")) {
+            bindKey(ps, uuid, season, quest);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || !expected.progress().equals(Progress.fromJson(rs.getString(1)))) {
+                    return false;
+                }
+            }
+        }
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "UPDATE quest_progress SET progress = ?"
@@ -198,6 +227,7 @@ public final class QuestRepository {
             ps.setInt(3, season);
             ps.setString(4, quest.toString());
             ps.executeUpdate();
+            return true;
         }
     }
 
