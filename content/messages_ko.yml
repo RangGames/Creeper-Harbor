@@ -380,7 +380,6 @@ command:
       post: "우편 전송·지급"
       tp: "플레이어 순간이동"
       tphere: "플레이어 불러오기"
-      jumpzone: "점프 구역 관리"
       npc: "NPC 관리"
       quest: "퀘스트 관리"
       season: "시즌 관리"
@@ -5961,14 +5960,6 @@ inn_book:
   clear: "맑음"
   rain: "비·눈"
   storm: "폭풍"
-
-jumpzone:
-  help: "<gold>/harbor admin jumpzone [높이 1~24] [전진 0~18]</gold> <gray>바라보는 방향으로 설치합니다. 웅크린 채 원 안에서 다시 설정하거나 /harbor admin jumpzone delete 로 삭제하세요."
-  ground: "<yellow>바닥에 서거나 물에 들어가서 설치해 주세요."
-  set: "<aqua>점프존을 저장했습니다. <white>높이 <height> · 전진 <forward> 블록 <gray>원에서 나갔다가 밟으면 발동합니다."
-  overlap: "<yellow>다른 점프존과 겹칩니다. 원 안에서 수정하거나 조금 더 떨어져 설치해 주세요."
-  deleted: "<green>점프존을 삭제했습니다."
-  missing: "<yellow>발밑에 점프존이 없습니다. 웅크리고 원 안으로 들어가세요."
 
 voyage_evidence:
   retry: "다시 생각한다"

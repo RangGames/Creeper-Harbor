@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -67,7 +68,7 @@ import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
 import wiki.creeper.harbor.core.item.ItemManager;
 import wiki.creeper.harbor.core.item.ItemModelSync;
-import wiki.creeper.harbor.core.jump.JumpZones;
+import wiki.creeper.harbor.core.jump.LobbySuperJump;
 import wiki.creeper.harbor.core.ledger.LedgerAuditJob;
 import wiki.creeper.harbor.core.message.DialogManager;
 import wiki.creeper.harbor.core.message.MessageManager;
@@ -576,7 +577,24 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         items.syncModels(player.getEnderChest());
                     }
                 });
+        // Discard only the retired pad list, leaving all other world metadata intact.
+        var oldPads = new NamespacedKey(this, "jumpzones_v1");
+        for (var world : getServer().getWorlds()) {
+            var data = world.getPersistentDataContainer();
+            if (data.has(oldPads)) {
+                data.remove(oldPads);
+                log.info("기존 점프 구역 데이터 정리 완료 · {}", world.getName());
+            }
+        }
         if (infra.role() == ServerRole.LOBBY) {
+            var plaza = getServer().getWorlds().getFirst();
+            pm.registerEvents(
+                    new LobbySuperJump(
+                            plaza.getUID(),
+                            playerManager::frozen,
+                            () -> content.snapshot().single(Balance.TYPE)),
+                    this);
+            log.info("로비 슈퍼점프 활성화 · {}", plaza.getName());
             pm.registerEvents(
                     new ResourcePacks(infra, packManager, messageBus, msg, dialogs, r, tasks),
                     this);
@@ -600,15 +618,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             HarborMinimap.start(this, tasks, fxManager, msg, flags);
         }
 
-        JumpZones jumpZones = new JumpZones(this, msg, playerManager::frozen);
-        pm.registerEvents(jumpZones, this);
-        tasks.timer(1, 1, jumpZones::tick);
-
         command.addDedicatedCommand(gold.adminCommand());
         command.addDedicatedCommand(mail.postCommand());
         command.addDedicatedCommand(teleport.adminCommand());
         command.addDedicatedCommand(teleport.bringCommand());
-        command.addDedicatedCommand(jumpZones.adminCommand());
 
         var adminActions =
                 new wiki.creeper.harbor.core.admin.AdminActions(api, tasks, log, balanceStore);

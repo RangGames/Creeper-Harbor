@@ -383,6 +383,10 @@ command_relay:
 # 로비 배경음 (로비 서버만, 추가 제안). 로비에 있는 동안 곡이 끝날 때마다 다시 낸다 (팩의 곡 길이, 없으면 sounds.yml loop).
 # 접속할 때와 리소스팩을 다 받았을 때 처음부터 다시 낸다. 비우면 끔
 lobby:
+  # 웅크리기 + 점프 속도 (블록/틱). 로비 기본 월드에서만 적용
+  super_jump:
+    vertical: 1.31
+    forward: 0.19
   music: "harbor:music.lobby"
   # 로비 셰이더 분위기 (추가 제안): world/ambience.yml에서 쓸 지역 ID. 연출을 켠 플레이어만 보인다 (셰이더 값만, 소리·파티클은 안 냄). 비우면 없음
   ambience: region/harbor

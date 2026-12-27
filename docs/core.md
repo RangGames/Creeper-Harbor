@@ -20,6 +20,7 @@
 - **잠수 시 로비로:** 본 서버(main)에서 움직임·시점·입력·채팅·명령·클릭이 없으면 경고 뒤 로비로 보낸다. 자리는 유예된다 (`harbor.afk.exempt` 제외).
 - **가구·커스텀 블록:** 가구 아이템을 들고 블록을 우클릭하면 놓이고, 웅크리고 우클릭하면 회수한다. 앉을 수 있는 가구도 있다.
 - **리소스팩:** 로비 접속 때 필수 리소스팩을 받는다.
+- **로비 슈퍼점프** 로비 광장에서 웅크린 채 지면에서 점프하면 바라보는 방향으로 높게 뛰어오른다. 기본 조작은 Shift + Space다. 부두와 미니게임 월드에서는 발동하지 않는다. `balance.yml`의 `lobby.super_jump.vertical`과 `forward`로 위쪽과 전방 속도(블록/틱)를 조절한다.
 - **로비 배경음:** 로비에 있는 동안 balance.yml `lobby.music`(기본 `harbor:music.harbor`)을 곡이 끝날 때마다 다시 낸다. 접속할 때와 리소스팩을 다 받았을 때 처음부터 낸다.
 
 모듈에 제공하는 것 (`wiki.creeper.harbor.core.api`, 진입점 `Harbor.api()`):
@@ -74,7 +75,6 @@
 | `/harbor admin stat <플레이어> <스탯>` | `harbor.admin.stat` | 보정자 적용 결과 확인 |
 | `/harbor admin player <플레이어>` | `harbor.admin.player` | 플레이어 데이터 요약 |
 | `/harbor admin currency <플레이어> give\|take gold\|mulbineul <양>` | `harbor.admin.currency` | 재화 지급·회수 (원장 `ADMIN_GRANT`·`ADMIN_TAKE`) |
-| `/harbor admin jumpzone [높이] [전진]` · `delete` | `harbor.admin.jumpzone` | 점프 구역 관리 |
 | `/harbor admin post 전송\|지급\|골드 …` | `harbor.admin.mail` | 우편함 관리. 지급과 골드는 메인 서버에서 사용 |
 | `/harbor admin debug` | `harbor.admin.debug` | DB 풀·지연 쓰기 큐·접속자·스레드 |
 | `/harbor admin inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
