@@ -22,11 +22,15 @@ import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
+import wiki.creeper.harbor.core.api.SeaLevel;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ShipSkinProvider;
 import wiki.creeper.harbor.world.api.ShipState;
 import wiki.creeper.harbor.world.api.event.ShipSummonEvent;
+import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.content.ShipDef;
+import wiki.creeper.harbor.world.content.WorldBalance;
+import wiki.creeper.harbor.world.region.WorldIndex;
 
 /**
  * Ship summoning. Handles the cooldown, finding nearby water, and spawning the boat entity and
@@ -104,7 +108,7 @@ final class ShipSummoner {
             kit.send(player, "world.ship.none");
             return false;
         }
-        Location water = findWater(WorldKit.loc(player), kit.balance().summonWaterRadius());
+        Location water = findWater(WorldKit.loc(player), kit.balance(), kit.index());
         if (water == null) {
             kit.send(player, "world.ship.no_water");
             return false;
@@ -222,31 +226,35 @@ final class ShipSummoner {
         return cached;
     }
 
-    private static @Nullable Location findWater(Location center, double radius) {
+    private static @Nullable Location findWater(
+            Location center, WorldBalance balance, WorldIndex index) {
         World world = center.getWorld();
         if (world == null) return null;
-        int r = (int) Math.ceil(Math.clamp(radius, 0, 16));
-        double best = radius * radius;
-        Location result = null;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                int x = center.getBlockX() + dx;
-                int z = center.getBlockZ() + dz;
-                double horizontal =
-                        Math.pow(x + 0.5 - center.getX(), 2) + Math.pow(z + 0.5 - center.getZ(), 2);
-                if (horizontal > best) continue;
-                for (int dy = -2; dy <= 1; dy++) {
-                    int y = center.getBlockY() + dy;
-                    double distance = horizontal + Math.pow(y + 1 - center.getY(), 2);
-                    if (distance > best || (result != null && distance == best)) continue;
-                    if (clearBerth(world, x, y, z)) {
-                        result = new Location(world, x + 0.5, y + 1.0, z + 0.5);
-                        best = distance;
-                    }
-                }
-            }
-        }
-        return result;
+        // The lava and void piers each enclose a pool one block above the navigable sea.
+        // Keep the local height search on private islands and away from public piers.
+        double radius = balance.summonWaterRadius();
+        boolean pier =
+                index.at(balance.worldAlias(world.getName()), center.getX(), center.getZ()).stream()
+                        .flatMap(region -> region.ext().docks().stream())
+                        .anyMatch(
+                                d ->
+                                        d.kind() == RegionExt.DockKind.PIER
+                                                && Math.hypot(
+                                                                d.at().x() - center.getX(),
+                                                                d.at().z() - center.getZ())
+                                                        <= 24 + radius);
+        Integer sea = pier ? SeaLevel.aboveWater(world, balance.b()) : null;
+        var berth =
+                LaunchSearch.nearest(
+                        center.getX(),
+                        center.getY(),
+                        center.getZ(),
+                        radius,
+                        sea,
+                        (x, surface, z) -> clearBerth(world, x, surface - 1, z));
+        return berth == null
+                ? null
+                : new Location(world, berth.x() + .5, berth.y(), berth.z() + .5);
     }
 
     /** Keep the full hull and passenger volume clear. Never load a chunk to launch a ship. */
