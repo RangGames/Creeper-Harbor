@@ -20,6 +20,17 @@ class CourseTest {
                                     new Point(-32, 32))));
 
     @Test
+    void unvisitedCoordinatesDisappearWhenNavigationEnds() {
+        var preview = new Course(-35, 7, 3);
+        var target = new Course(-50, 10, 1);
+        assertNull(Course.visibleTarget(false, preview, null));
+        assertEquals(target, Course.visibleTarget(false, preview, target));
+        assertNull(Course.visibleTarget(false, preview, null));
+        assertEquals(preview, Course.visibleTarget(true, preview, null));
+        assertNull(Course.visibleTarget(true, null, null));
+    }
+
+    @Test
     void helmUsesMinecraftYaw() {
         var east = new Course(1, 0, -1);
         assertEquals("←", east.arrow(0, 0, 0));

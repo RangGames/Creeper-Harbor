@@ -5,6 +5,12 @@ import org.jspecify.annotations.Nullable;
 
 /** Horizontal course geometry. Never queries the world or loads chunks. */
 record Course(double x, double z, int cell) {
+    /** Only the selected route may reveal an unvisited destination. */
+    static @Nullable Course visibleTarget(
+            boolean visited, @Nullable Course preview, @Nullable Course active) {
+        return active != null ? active : visited ? preview : null;
+    }
+
     double distance(double fromX, double fromZ) {
         return Math.hypot(x - fromX, z - fromZ);
     }

@@ -180,17 +180,14 @@ final class SailingMap implements Listener {
                 if (!SeaGuide.visible(s, java.time.Instant.now()) || i >= 45) continue;
                 var label = msg("bank" + s.kind());
                 var sea = new SeaGuide(kit);
-                var where = sea.position(p, s);
+                var details = new ArrayList<Component>();
+                if (visited(p, region)) details.add(sea.position(p, s));
+                details.add(sea.radius());
+                details.add(bankFish(region, s.kind()));
+                details.add(msg("sail"));
                 menu.button(
                         i++,
-                        MenuIcons.of(
-                                Material.TROPICAL_FISH,
-                                label,
-                                List.of(
-                                        where,
-                                        sea.radius(),
-                                        bankFish(region, s.kind()),
-                                        msg("sail"))),
+                        MenuIcons.of(Material.TROPICAL_FISH, label, details),
                         e -> {
                             p.closeInventory();
                             if (!SeaGuide.visible(s, java.time.Instant.now())

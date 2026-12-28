@@ -100,7 +100,14 @@ public final class VoyageGuide implements Listener {
         var status = regions.unlockStatus(player, region.id());
         if (!status.allowed()) lines.add(messages.get("world.sail.locked"));
         else {
-            var course = destination(player, region, at);
+            var trip = trips.get(player.getUniqueId());
+            var active =
+                    trip != null && !trip.survey && !trip.waypoint && trip.region.equals(region)
+                            ? trip.target
+                            : null;
+            var course = active != null ? active : destination(player, region, at);
+            var visible = Course.visibleTarget(visited, course, active);
+            if (visible != null) lines.add(coordinates(visible));
             if (course != null)
                 lines.add(
                         messages.get(
@@ -118,6 +125,15 @@ public final class VoyageGuide implements Listener {
                             .line("live", event.name(), event.region(), event.endsAt()));
         }
         return lines;
+    }
+
+    private Component coordinates(Course course) {
+        return kit.api()
+                .messages()
+                .get(
+                        "world.atlas.approx",
+                        Placeholder.unparsed("x", Integer.toString((int) Math.floor(course.x()))),
+                        Placeholder.unparsed("z", Integer.toString((int) Math.floor(course.z()))));
     }
 
     private @Nullable Course destination(Player player, WorldIndex.Entry region, Location at) {
@@ -243,6 +259,7 @@ public final class VoyageGuide implements Listener {
                 p,
                 trip.survey ? "world.sail.survey" : "world.sail.begin",
                 Placeholder.component("name", trip.label));
+        if (!trip.survey && !trip.waypoint) p.sendMessage(coordinates(trip.target));
         update(trip);
     }
 
