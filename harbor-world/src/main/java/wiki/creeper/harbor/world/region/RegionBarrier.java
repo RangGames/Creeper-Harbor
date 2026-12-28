@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -26,6 +27,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.UnlockStatus;
 import wiki.creeper.harbor.world.api.event.RegionBlockedEvent;
@@ -35,6 +37,7 @@ import wiki.creeper.harbor.world.api.event.RegionBlockedEvent;
  * chat and blocks teleport/portal bypasses (split out of {@link RegionManager}). Main thread only.
  */
 public final class RegionBarrier implements Listener {
+    private static final Pattern STORY_CHAPTER = Pattern.compile("story/ch([0-9]+)_done");
 
     private static final Set<String> CHECKED_CAUSES =
             Set.of("ENDER_PEARL", "COMMAND", "CHORUS_FRUIT", "CONSUMABLE_EFFECT", "SPECTATE");
@@ -119,18 +122,26 @@ public final class RegionBarrier implements Listener {
                                 "world.unlock.header",
                                 Placeholder.parsed("name", region.def().name())));
         for (UnlockStatus.Requirement r : status.missing()) {
-            body.add(
-                    kit.api()
-                            .messages()
-                            .get(
-                                    "world.unlock.req."
-                                            + r.kind().name().toLowerCase(java.util.Locale.ROOT),
-                                    Placeholder.unparsed("detail", r.detail()),
-                                    Placeholder.unparsed("have", String.valueOf(r.have())),
-                                    Placeholder.unparsed("need", String.valueOf(r.need()))));
+            body.add(requirement(kit.api().messages(), r));
         }
         player.sendMessage(
                 Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), body));
+    }
+
+    static Component requirement(MessageService messages, UnlockStatus.Requirement r) {
+        if (r.kind() == UnlockStatus.Kind.FLAG) {
+            var chapter = STORY_CHAPTER.matcher(r.detail());
+            return chapter.matches()
+                    ? messages.get(
+                            "world.unlock.req.chapter",
+                            Placeholder.unparsed("chapter", chapter.group(1)))
+                    : messages.get("world.unlock.req.flag");
+        }
+        return messages.get(
+                "world.unlock.req." + r.kind().name().toLowerCase(java.util.Locale.ROOT),
+                Placeholder.unparsed("detail", r.detail()),
+                Placeholder.unparsed("have", String.valueOf(r.have())),
+                Placeholder.unparsed("need", String.valueOf(r.need())));
     }
 
     // ------------------------------------------------------------------ bypass blocking

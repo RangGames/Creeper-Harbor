@@ -3789,7 +3789,8 @@ world:
       level: "<gray> - 레벨 <red><have></red> / <white><need>"
       job_tier: "<gray> - 직업 <red><have>차</red> / <white><need>차 전직"
       quest: "<gray> - 퀘스트 완료: <white><detail>"
-      flag: "<gray> - 메인 스토리 진행 <dark_gray>(<detail>)"
+      chapter: "<gray> - 메인 스토리 <white><chapter>장</white> 완료"
+      flag: "<gray> - 메인 스토리 진행 필요"
       item: "<gray> - 필요한 장비: <white><detail>"
       vehicle: "<gray> - 첫 항해는 <white><detail></white>을(를) 타고"
   route:
