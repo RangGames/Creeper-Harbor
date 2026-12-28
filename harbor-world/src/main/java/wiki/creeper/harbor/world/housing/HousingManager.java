@@ -395,10 +395,6 @@ public final class HousingManager implements HousingService, Listener {
         menu.hub(player);
     }
 
-    public void browse(Player player, String sort) {
-        browse(player, sort, 1);
-    }
-
     public void browse(Player player, String sort, int page) {
         menu.browse(player, ProfileRepository.Sort.parse(sort), page - 1);
     }

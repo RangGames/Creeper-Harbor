@@ -88,7 +88,8 @@ final class HousingArgs {
                         .then(name("차단해제", (p, n) -> housing.ban(p, n, false)))
                         .then(
                                 Commands.literal("방문")
-                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "인기")))
+                                        .executes(
+                                                ctx -> player(ctx, p -> housing.browse(p, "인기", 1)))
                                         .then(
                                                 playerName()
                                                         .executes(
@@ -140,7 +141,7 @@ final class HousingArgs {
     private static LiteralArgumentBuilder<CommandSourceStack> list(
             String command, String sort, HousingManager housing) {
         return Commands.literal(command)
-                .executes(ctx -> player(ctx, p -> housing.browse(p, sort)))
+                .executes(ctx -> player(ctx, p -> housing.browse(p, sort, 1)))
                 .then(
                         Commands.argument("page", IntegerArgumentType.integer(1))
                                 .executes(

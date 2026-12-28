@@ -125,7 +125,7 @@ final class HousingMenu extends DockMenuBase {
                     3,
                     2,
                     icon(Material.NETHER_STAR, "ranking"),
-                    e -> housing.browse(player, "성장"));
+                    e -> housing.browse(player, "성장", 1));
             menu.area(
                     51,
                     3,
@@ -213,7 +213,7 @@ final class HousingMenu extends DockMenuBase {
                 3,
                 1,
                 icon(Material.GOLDEN_HELMET, "ranking"),
-                e -> housing.browse(player, "성장"));
+                e -> housing.browse(player, "성장", 1));
         menu.open(player);
     }
 
@@ -331,7 +331,11 @@ final class HousingMenu extends DockMenuBase {
             menu.area(39, 6, 1, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
         }
         menu.area(
-                27, 3, 1, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장"));
+                27,
+                3,
+                1,
+                icon(Material.NETHER_STAR, "ranking"),
+                e -> housing.browse(player, "성장", 1));
         // Middle row: what a visitor can do here
         menu.area(9, 3, 2, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
         menu.area(12, 3, 2, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
@@ -400,9 +404,10 @@ final class HousingMenu extends DockMenuBase {
     }
 
     private void shortcuts(PortMenu menu, Player player) {
-        menu.area(36, 3, 1, icon(Material.BRICKS, "team"), e -> housing.browse(player, "협업"));
-        menu.area(39, 3, 1, icon(Material.CLOCK, "recent"), e -> housing.browse(player, "최근"));
-        menu.area(42, 3, 1, icon(Material.PINK_TULIP, "liked"), e -> housing.browse(player, "추천"));
+        menu.area(36, 3, 1, icon(Material.BRICKS, "team"), e -> housing.browse(player, "협업", 1));
+        menu.area(39, 3, 1, icon(Material.CLOCK, "recent"), e -> housing.browse(player, "최근", 1));
+        menu.area(
+                42, 3, 1, icon(Material.PINK_TULIP, "liked"), e -> housing.browse(player, "추천", 1));
     }
 
     private DockProgress progressOf(PlotState own) {
@@ -478,7 +483,8 @@ final class HousingMenu extends DockMenuBase {
                         }
                     });
         }
-        menu.button(31, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장"));
+        menu.button(
+                31, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장", 1));
         menu.button(40, icon(Material.ARROW, "back"), e -> hub(player));
         menu.open(player);
     }
