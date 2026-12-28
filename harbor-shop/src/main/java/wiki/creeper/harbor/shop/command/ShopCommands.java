@@ -98,7 +98,7 @@ public final class ShopCommands {
         commands.register(
                 player("선물", "harbor.shop", p -> rt.api().messages().send(p, "shop.gift.usage"))
                         .then(
-                                Commands.argument("target", StringArgumentType.word())
+                                Commands.argument("받는사람", StringArgumentType.word())
                                         .executes(
                                                 ctx ->
                                                         run(
@@ -109,7 +109,7 @@ public final class ShopCommands {
                                                                                 StringArgumentType
                                                                                         .getString(
                                                                                                 ctx,
-                                                                                                "target"))))
+                                                                                                "받는사람"))))
                                         .suggests(
                                                 (c, b) -> {
                                                     String prefix = b.getRemainingLowerCase();
@@ -127,7 +127,7 @@ public final class ShopCommands {
                                                     return b.buildFuture();
                                                 })
                                         .then(
-                                                CommandSupport.cosmeticArgument(rt, this::giftable)
+                                                GiftNames.argument(rt, this::giftable)
                                                         .executes(
                                                                 ctx ->
                                                                         run(
@@ -138,11 +138,11 @@ public final class ShopCommands {
                                                                                                 StringArgumentType
                                                                                                         .getString(
                                                                                                                 ctx,
-                                                                                                                "target"),
+                                                                                                                "받는사람"),
                                                                                                 StringArgumentType
                                                                                                         .getString(
                                                                                                                 ctx,
-                                                                                                                "cosmetic"))))))
+                                                                                                                "상품명"))))))
                         .build(),
                 "코스메틱 선물하기",
                 List.of());
@@ -333,7 +333,8 @@ public final class ShopCommands {
             rt.api().messages().send(sender, "shop.gift.disabled");
             return;
         }
-        Optional<CosmeticDef> def = CommandSupport.cosmetic(rt, rawCosmetic);
+        Optional<CosmeticDef> def =
+                GiftNames.resolve(rt.snapshot().all(CosmeticDef.TYPE), rawCosmetic);
         if (def.isEmpty()) {
             rt.api().messages().send(sender, "shop.error.unknown_cosmetic");
             return;

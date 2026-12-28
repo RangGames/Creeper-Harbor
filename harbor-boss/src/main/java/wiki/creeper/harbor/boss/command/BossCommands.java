@@ -13,6 +13,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -36,8 +37,6 @@ import wiki.creeper.harbor.boss.encounter.CameraToggle;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
-import wiki.creeper.harbor.common.id.BossId;
-import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
@@ -52,6 +51,8 @@ public final class BossCommands {
 
     private final HarborApi api;
     private final EncounterManager encounters;
+    private final BossArguments arguments;
+    private final BossLabels labels;
     private final BossRecordService records;
     private final WorldBossManager world;
     private final InstanceManager instances;
@@ -64,6 +65,8 @@ public final class BossCommands {
             InstanceManager instances) {
         this.api = api;
         this.encounters = encounters;
+        this.arguments = new BossArguments(encounters);
+        this.labels = new BossLabels(api, encounters);
         this.records = records;
         this.world = world;
         this.instances = instances;
@@ -76,25 +79,15 @@ public final class BossCommands {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("보스")
                         .requires(src -> src.getSender().hasPermission("harbor.boss"))
-                        .executes(
-                                ctx -> {
-                                    api.messages()
-                                            .send(ctx.getSource().getSender(), "boss.cmd.usage");
-                                    return Command.SINGLE_SUCCESS;
-                                })
-                        .then(Commands.literal("정보").then(bossArg().executes(this::info)))
+                        .executes(this::usage)
+                        .then(
+                                Commands.literal("정보")
+                                        .executes(this::usage)
+                                        .then(arguments.playerBoss(false).executes(this::info)))
                         .then(
                                 Commands.literal("기록")
-                                        .then(
-                                                bossArg()
-                                                        .executes(ctx -> records(ctx, false))
-                                                        .then(
-                                                                Commands.literal("전체")
-                                                                        .executes(
-                                                                                ctx ->
-                                                                                        records(
-                                                                                                ctx,
-                                                                                                true)))))
+                                        .executes(this::usage)
+                                        .then(arguments.playerBoss(true).executes(this::records)))
                         .then(
                                 Commands.literal("보상")
                                         .requires(BossCommands::isPlayer)
@@ -123,31 +116,14 @@ public final class BossCommands {
         return src.getExecutor() instanceof Player;
     }
 
-    private RequiredArgumentBuilder<CommandSourceStack, String> bossArg() {
-        return Commands.argument("boss", StringArgumentType.word())
-                .suggests(
-                        (ctx, b) -> {
-                            for (BossDef d : encounters.definitions()) {
-                                b.suggest(d.id().id().name());
-                            }
-                            return b.buildFuture();
-                        });
-    }
-
-    /** Accepts a boss name (swamp_catfish), boss/swamp_catfish and harbor:boss/swamp_catfish. */
-    private Optional<BossDef> boss(CommandContext<CommandSourceStack> ctx) {
-        String raw = StringArgumentType.getString(ctx, "boss");
-        try {
-            HarborId id = HarborId.parse(raw.contains("/") ? raw : BossId.PREFIX + raw);
-            return encounters.definition(new BossId(id));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+    private int usage(CommandContext<CommandSourceStack> ctx) {
+        api.messages().send(ctx.getSource().getSender(), "boss.cmd.usage");
+        return Command.SINGLE_SUCCESS;
     }
 
     private int info(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
-        Optional<BossDef> def = boss(ctx);
+        Optional<BossDef> def = arguments.byName(StringArgumentType.getString(ctx, "보스명"));
         if (def.isEmpty()) {
             api.messages().send(sender, "boss.cmd.unknown_boss");
             return 0;
@@ -205,9 +181,12 @@ public final class BossCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int records(CommandContext<CommandSourceStack> ctx, boolean all) {
+    private int records(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
-        Optional<BossDef> def = boss(ctx);
+        String input = StringArgumentType.getString(ctx, "보스명").strip();
+        String query = EntryNames.recordName(input);
+        boolean all = !query.equals(input);
+        Optional<BossDef> def = arguments.byName(query);
         if (def.isEmpty()) {
             api.messages().send(sender, "boss.cmd.unknown_boss");
             return 0;
@@ -239,14 +218,17 @@ public final class BossCommands {
 
     private void sendRecord(CommandSender sender, int rank, BossRecord r) {
         List<UUID> members = r.members();
-        String leader = members.isEmpty() ? "?" : name(members.getFirst());
+        Component leader =
+                (members.isEmpty() ? Optional.<String>empty() : name(members.getFirst()))
+                        .<Component>map(Component::text)
+                        .orElseGet(() -> api.messages().get("boss.cmd.unknown_leader"));
         api.messages()
                 .send(
                         sender,
                         "boss.cmd.record_line",
                         Placeholder.unparsed("rank", String.valueOf(rank)),
                         Placeholder.unparsed("time", formatMs(r.durationMs())),
-                        Placeholder.unparsed("leader", leader),
+                        Placeholder.component("leader", leader),
                         Placeholder.unparsed("count", String.valueOf(members.size())),
                         Placeholder.unparsed("season", String.valueOf(r.season())),
                         Placeholder.unparsed(
@@ -258,10 +240,10 @@ public final class BossCommands {
         return String.format("%d:%02d.%d", s / 60, s % 60, (ms % 1000) / 100);
     }
 
-    private static String name(UUID u) {
+    private static Optional<String> name(UUID u) {
         OfflinePlayer op = Bukkit.getOfflinePlayer(u);
         String n = op.getName();
-        return n == null ? u.toString().substring(0, 8) : n;
+        return Optional.ofNullable(n);
     }
 
     private int claim(CommandContext<CommandSourceStack> ctx) {
@@ -308,7 +290,8 @@ public final class BossCommands {
                 .then(
                         perm(Commands.literal("start"), "start")
                                 .then(
-                                        bossArg()
+                                        arguments
+                                                .bossArg()
                                                 .executes(ctx -> start(ctx, false))
                                                 .then(
                                                         Commands.argument(
@@ -336,7 +319,10 @@ public final class BossCommands {
                         perm(Commands.literal("world"), "world")
                                 .then(
                                         Commands.literal("start")
-                                                .then(bossArg().executes(this::worldStart)))
+                                                .then(
+                                                        arguments
+                                                                .bossArg()
+                                                                .executes(this::worldStart)))
                                 .then(Commands.literal("resume").executes(this::worldResume))
                                 .then(Commands.literal("stop").executes(this::worldStop))
                                 .then(Commands.literal("status").executes(this::worldStatus)))
@@ -385,7 +371,7 @@ public final class BossCommands {
     private int start(CommandContext<CommandSourceStack> ctx, boolean other)
             throws CommandSyntaxException {
         CommandSender sender = ctx.getSource().getSender();
-        Optional<BossDef> def = boss(ctx);
+        Optional<BossDef> def = arguments.boss(ctx);
         if (def.isEmpty()) {
             api.messages().send(sender, "boss.cmd.unknown_boss");
             return 0;
@@ -404,7 +390,13 @@ public final class BossCommands {
         }
         BossService.StartResult r = encounters.forceStart(def.get().id(), leader);
         api.messages()
-                .send(sender, "boss.admin.start_result", Placeholder.unparsed("result", r.name()));
+                .send(
+                        sender,
+                        "boss.admin.start_result",
+                        Placeholder.component(
+                                "result",
+                                api.messages()
+                                        .get("boss.start." + r.name().toLowerCase(Locale.ROOT))));
         log(sender, "start", leader.getUniqueId().toString(), def.get().id() + " " + r);
         return r == BossService.StartResult.STARTED ? Command.SINGLE_SUCCESS : 0;
     }
@@ -429,7 +421,7 @@ public final class BossCommands {
 
     private int worldStart(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
-        Optional<BossDef> def = boss(ctx);
+        Optional<BossDef> def = arguments.boss(ctx);
         if (def.isEmpty()) {
             api.messages().send(sender, "boss.cmd.unknown_boss");
             return 0;
@@ -448,7 +440,11 @@ public final class BossCommands {
 
     private void worldResult(CommandSender sender, WorldBossService.StartResult r) {
         api.messages()
-                .send(sender, "boss.admin.world_result", Placeholder.unparsed("result", r.name()));
+                .send(
+                        sender,
+                        "boss.admin.world_result",
+                        Placeholder.component(
+                                "result", api.messages().get(BossLabels.worldResultKey(r))));
     }
 
     private int worldStop(CommandContext<CommandSourceStack> ctx) {
@@ -470,13 +466,15 @@ public final class BossCommands {
                 .send(
                         sender,
                         "boss.admin.world_status",
-                        Placeholder.unparsed("boss", s.get().boss().toString()),
+                        Placeholder.component("boss", labels.bossLabel(s.get().boss())),
                         Placeholder.unparsed("stage", String.valueOf(s.get().stage())),
                         Placeholder.unparsed("percent", String.valueOf(s.get().percent())),
                         Placeholder.unparsed(
                                 "participants", String.valueOf(s.get().participants())),
                         Placeholder.unparsed("server", s.get().server()),
-                        Placeholder.unparsed("state", s.get().state().name()));
+                        Placeholder.component(
+                                "state",
+                                api.messages().get("boss.admin.state." + s.get().state().key())));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -554,9 +552,11 @@ public final class BossCommands {
                     .send(
                             sender,
                             "boss.admin.list_line",
-                            Placeholder.unparsed("id", e.id().toString()),
-                            Placeholder.unparsed("boss", e.boss().toString()),
-                            Placeholder.unparsed("state", e.state().name()),
+                            Placeholder.component("id", labels.encounterLabel(sender, e.id())),
+                            Placeholder.component("boss", labels.bossLabel(e.boss())),
+                            Placeholder.component(
+                                    "state",
+                                    api.messages().get("boss.admin.state." + e.state().key())),
                             Placeholder.unparsed("members", String.valueOf(e.members().size())),
                             Placeholder.unparsed(
                                     "hp", String.valueOf(Math.round(e.hpRatio() * 100))));

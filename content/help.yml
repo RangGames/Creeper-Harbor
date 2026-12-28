@@ -98,8 +98,8 @@ sections:
       - {command: "던전 갈림길", text: "왕궁 탐사 중 갈림길 선택 다시 열기"}
       - {command: "던전 나가기", text: "탐사를 그만두고 원래 위치로 돌아가기"}
       - {command: "보스 입장", text: "군주의 분노 · 레이드 준비 조건과 입장 확인"}
-      - {command: "보스 정보 <보스>", text: "보스 정보"}
-      - {command: "보스 기록 <보스>", text: "보스전 기록 (끝에 전체를 붙이면 전체 순위)"}
+      - {command: "보스 정보 <보스>", text: "예시 /보스 정보 그놈 · Tab으로 이름 선택"}
+      - {command: "보스 기록 <보스>", text: "시즌 순위 · 역대 순위는 /보스 기록 그놈 전체"}
       - {command: "보스 보상", text: "보스전 보상 받기"}
       - {command: "파티", text: "파티원 위치와 전투 역할 · 다른 서버에서도 사용 가능"}
       - {command: "파티 도움말", text: "파티 관리 · !내용 또는 /파티 채팅 내용은 파티원에게만 전달"}
@@ -120,7 +120,7 @@ sections:
       - {command: "진주", text: "진주 잔액 · 내역"}
       - {command: "보물함", text: "진주 보물함"}
       - {command: "축제", text: "항구 축제"}
-      - {command: "선물 <플레이어> <상품ID>", text: "치장 선물 · 예시 /선물 SeaWind rod_coral · Tab으로 상품 선택"}
+      - {command: "선물 <플레이어> <상품명>", text: "치장 선물 · 예시 /선물 SeaWind 산호 낚싯대 · Tab으로 상품 선택"}
       - {command: "닉네임 <이름>", text: "표시 이름 변경 · 예시 /닉네임 바다별"}
 
   - title: "<light_purple>친구·소통"

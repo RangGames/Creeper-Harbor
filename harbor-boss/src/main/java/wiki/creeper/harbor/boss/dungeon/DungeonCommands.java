@@ -87,12 +87,11 @@ public final class DungeonCommands {
 
     /** Player commands can accept an unquoted display name including spaces. */
     private RequiredArgumentBuilder<CommandSourceStack, String> playerArg() {
-        return Commands.argument("dungeon", StringArgumentType.greedyString())
+        return Commands.argument("던전명", StringArgumentType.greedyString())
                 .suggests(
                         (ctx, b) -> {
                             for (DungeonDef def : mgr.definitions()) {
-                                b.suggest(EntryNames.plain(def.name()));
-                                b.suggest(def.id().name());
+                                EntryNames.suggest(b, def.id(), def.name(), false);
                             }
                             return b.buildFuture();
                         });
@@ -110,10 +109,14 @@ public final class DungeonCommands {
     }
 
     private Optional<DungeonDef> dungeon(CommandContext<CommandSourceStack> ctx) {
-        if (ctx.getNodes().stream().noneMatch(n -> n.getNode().getName().equals("dungeon"))) {
+        boolean playerName =
+                ctx.getNodes().stream().anyMatch(n -> n.getNode().getName().equals("던전명"));
+        if (!playerName
+                && ctx.getNodes().stream()
+                        .noneMatch(n -> n.getNode().getName().equals("dungeon"))) {
             return mgr.definition(DungeonGuide.PALACE);
         }
-        String input = StringArgumentType.getString(ctx, "dungeon");
+        String input = StringArgumentType.getString(ctx, playerName ? "던전명" : "dungeon");
         return mgr.definitions().stream()
                 .filter(d -> EntryNames.matches(input, d.id(), d.name()))
                 .findFirst();

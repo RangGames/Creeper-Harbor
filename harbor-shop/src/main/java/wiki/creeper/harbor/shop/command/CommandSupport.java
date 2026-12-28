@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -27,19 +26,13 @@ final class CommandSupport {
     private CommandSupport() {}
 
     static RequiredArgumentBuilder<CommandSourceStack, String> cosmeticArgument(ShopRuntime rt) {
-        return cosmeticArgument(rt, ignored -> true);
-    }
-
-    static RequiredArgumentBuilder<CommandSourceStack, String> cosmeticArgument(
-            ShopRuntime rt, Predicate<CosmeticDef> include) {
         return Commands.argument("cosmetic", StringArgumentType.word())
                 .suggests(
                         (ctx, builder) -> {
                             String typed = builder.getRemainingLowerCase();
                             for (var id : rt.snapshot().ids(CosmeticDef.TYPE.name())) {
                                 String name = id.path().substring(CosmeticDef.PREFIX.length());
-                                if (name.startsWith(typed)
-                                        && rt.cosmetic(id).filter(include).isPresent()) {
+                                if (name.startsWith(typed)) {
                                     builder.suggest(name);
                                 }
                             }

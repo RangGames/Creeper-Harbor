@@ -14,22 +14,21 @@ final class PartyCommands {
     private PartyCommands() {}
 
     static RequiredArgumentBuilder<CommandSourceStack, String> roleArg() {
-        return Commands.argument("role", StringArgumentType.greedyString())
+        return Commands.argument("역할명", StringArgumentType.greedyString())
                 .suggests(
                         (ctx, b) -> {
                             for (BossRole r : BossRole.values()) {
                                 String prefix = b.getRemainingLowerCase();
                                 String label = PartyRoles.label(r.partyRole());
-                                if (label.startsWith(prefix)) b.suggest(label);
-                                if (!prefix.isEmpty() && r.key().startsWith(prefix))
-                                    b.suggest(r.key());
+                                if (label.startsWith(prefix) || r.key().startsWith(prefix))
+                                    b.suggest(label);
                             }
                             return b.buildFuture();
                         });
     }
 
     static Optional<BossRole> role(CommandContext<CommandSourceStack> ctx) {
-        return PartyRoles.parse(StringArgumentType.getString(ctx, "role").strip())
+        return PartyRoles.parse(StringArgumentType.getString(ctx, "역할명").strip())
                 .flatMap(BossRole::fromPartyRole);
     }
 }

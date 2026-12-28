@@ -21,13 +21,12 @@ record RaidEntryCommand(HarborApi api, EncounterManager encounters, InstanceMana
     private static final BossId LORD = BossId.parse("boss/trench_lord_raid");
 
     RequiredArgumentBuilder<CommandSourceStack, String> argument() {
-        return Commands.argument("boss", StringArgumentType.greedyString())
+        return Commands.argument("보스명", StringArgumentType.greedyString())
                 .suggests(
                         (ctx, b) -> {
                             for (BossDef def : encounters.definitions()) {
                                 if (def.arena().mode() != BossDef.ArenaMode.INSTANCE) continue;
-                                b.suggest(def.id().id().name());
-                                b.suggest(EntryNames.plain(def.name()));
+                                EntryNames.suggest(b, def.id().id(), def.name(), false);
                             }
                             return b.buildFuture();
                         });
@@ -83,13 +82,13 @@ record RaidEntryCommand(HarborApi api, EncounterManager encounters, InstanceMana
 
     int enter(CommandContext<CommandSourceStack> ctx) {
         if (!(ctx.getSource().getExecutor() instanceof Player player)) return 0;
-        String raw = StringArgumentType.getString(ctx, "boss");
+        String raw = StringArgumentType.getString(ctx, "보스명");
         var match =
                 encounters.definitions().stream()
                         .filter(d -> EntryNames.matches(raw, d.id().id(), d.name()))
                         .findFirst();
         if (match.isEmpty()) {
-            api.messages().send(player, "boss.cmd.unknown_boss");
+            api.messages().send(player, "boss.instance.not_raid");
             return 0;
         }
         var def = match.get();
