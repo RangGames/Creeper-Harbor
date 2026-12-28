@@ -25,6 +25,7 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.db.Database;
@@ -331,7 +332,10 @@ public final class PlayerManager implements PlayerService, Listener {
             state.setHandoffRequest(null);
         }
         // Enqueue before removing from the list so save hooks can snapshot Bukkit state
-        enqueueSave(state, false, SaveReason.QUIT);
+        // The quit event still owns the player even if Bukkit has removed it from the lookup.
+        if (!enqueueSave(state, false, SaveReason.QUIT, event.getPlayer())) {
+            log.error("퇴장 시 가방과 연결된 보관함의 최신 사본을 만들지 못했습니다. 이전 사본을 유지합니다. 플레이어 {}", uuid);
+        }
         online.remove(uuid);
         quits.trackQuit(
                 uuid,
@@ -520,9 +524,14 @@ public final class PlayerManager implements PlayerService, Listener {
 
     /** Main thread: runs the save hooks, then copies the state into the write-behind queue. */
     private boolean enqueueSave(PlayerState state, boolean allComponents, SaveReason reason) {
-        boolean inventoryFailed = false;
+        return enqueueSave(state, allComponents, reason, Bukkit.getPlayer(state.uuid()));
+    }
+
+    private boolean enqueueSave(
+            PlayerState state, boolean allComponents, SaveReason reason, @Nullable Player player) {
+        boolean inventoryFailed =
+                player == null && saveHooks.stream().anyMatch(InventoryHook.class::isInstance);
         UUID uuid = state.uuid();
-        Player player = Bukkit.getPlayer(uuid);
         if (player != null) {
             for (SaveHook hook : saveHooks) {
                 try {
@@ -553,8 +562,9 @@ public final class PlayerManager implements PlayerService, Listener {
     private void saveOnShutdown() {
         List<UUID> players = new ArrayList<>(online.keySet());
         for (PlayerState state : online.values()) {
-            if (!state.handoffSaved()) {
-                enqueueSave(state, false, SaveReason.SHUTDOWN);
+            if (!state.handoffSaved() && !enqueueSave(state, false, SaveReason.SHUTDOWN)) {
+                log.error(
+                        "종료 시 가방과 연결된 보관함의 최신 사본을 만들지 못했습니다. 이전 사본을 유지합니다. 플레이어 {}", state.uuid());
             }
         }
         for (UUID uuid : players) {

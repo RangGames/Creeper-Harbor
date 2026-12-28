@@ -1649,6 +1649,7 @@ chat:
 
 inventory:
   bag_maintenance: "<yellow>개인 가방 확장 중이에요. 잠시 후 다시 열어 주세요."
+  link_pending: "<yellow>보관함을 다시 저장하고 있어요. 잠시 후 열어 주세요. 계속 열리지 않으면 운영진에게 알려 주세요."
   apply_failed: "<red>인벤토리를 불러오지 못했습니다. 이번 접속에서는 저장되지 않으니 운영진에게 알려 주세요."
   unknown_player: "<red>플레이어를 찾지 못했습니다: <player>"
   not_found: "<red>인벤토리 기록이 없습니다."

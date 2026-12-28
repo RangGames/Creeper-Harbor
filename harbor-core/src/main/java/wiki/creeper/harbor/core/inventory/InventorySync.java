@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -118,20 +119,60 @@ public final class InventorySync implements Listener {
 
     private final Links links = new Links();
 
+    /** Only retry the read. Replaying window close callbacks can move cursor items twice. */
+    static <T> T snapshot(Supplier<T> read) {
+        try {
+            return read.get();
+        } catch (RuntimeException first) {
+            try {
+                return read.get();
+            } catch (RuntimeException retry) {
+                if (!retry.equals(first)) retry.addSuppressed(first);
+                throw retry;
+            }
+        }
+    }
+
     /** Main thread only. Each queued write closes over an isolated snapshot, never a live view. */
     static final class Links {
-        private final Map<UUID, Map<String, SqlConsumer>> sessions = new HashMap<>();
+        private static final class Capture {
+            private @Nullable InventoryLink pending;
+            private @Nullable SqlConsumer saved;
+
+            Capture(InventoryLink link) {
+                pending = link;
+            }
+
+            SqlConsumer read() {
+                if (saved == null) {
+                    saved = snapshot(Objects.requireNonNull(pending)::capture);
+                    pending = null;
+                }
+                return saved;
+            }
+        }
+
+        private final Map<UUID, Map<String, Capture>> sessions = new HashMap<>();
 
         void capture(UUID player, InventoryLink link) {
             if (!player.equals(link.owner())) return;
+            var latest = new Capture(link);
+            // Invalidate the old receipt before serializing so a failed close cannot pair a
+            // stale chest with an updated bag. Future saves retry this exact holder.
             sessions.computeIfAbsent(player, _ -> new LinkedHashMap<>())
-                    .put(link.storageKey(), link.capture());
+                    .put(link.storageKey(), latest);
+            latest.read();
+        }
+
+        boolean pending(UUID player, String key) {
+            var latest = sessions.getOrDefault(player, Map.of()).get(key);
+            return latest != null && latest.pending != null;
         }
 
         @Nullable SqlConsumer receipt(UUID player, @Nullable SqlConsumer delivery) {
             var session = sessions.get(player);
             if (session == null) return delivery;
-            var writes = List.copyOf(session.values());
+            var writes = session.values().stream().map(Capture::read).toList();
             return c -> {
                 for (SqlConsumer write : writes) write.accept(c);
                 if (delivery != null) delivery.accept(c);
@@ -149,6 +190,11 @@ public final class InventorySync implements Listener {
         UUID viewer = event.getPlayer().getUniqueId();
         if (!viewer.equals(link.owner()) || !isSynced(viewer) || players.frozen(viewer)) {
             event.setCancelled(true);
+        } else if (links.pending(viewer, link.storageKey())) {
+            // This window was populated from a stale fleet cache. Only open a fresh one.
+            event.setCancelled(true);
+            players.saveSoon(viewer);
+            messages.send(event.getPlayer(), "inventory.link_pending");
         }
     }
 
@@ -157,8 +203,14 @@ public final class InventorySync implements Listener {
         if (!(event.getInventory().getHolder(false) instanceof InventoryLink link)) return;
         UUID viewer = event.getPlayer().getUniqueId();
         if (!viewer.equals(link.owner()) || !isSynced(viewer) || players.frozen(viewer)) return;
-        links.capture(viewer, link);
-        players.saveSoon(viewer);
+        try {
+            links.capture(viewer, link);
+        } catch (RuntimeException error) {
+            log.error("보관함을 다시 저장합니다. 플레이어 {} 보관함 {}", viewer, link.storageKey(), error);
+            messages.send(event.getPlayer(), "inventory.link_pending");
+        } finally {
+            players.saveSoon(viewer);
+        }
     }
 
     public InventorySync(
@@ -347,7 +399,8 @@ public final class InventorySync implements Listener {
             outside = new ArrayList<>(outside);
             outside.add(0, delivery.item());
         }
-        InventoryData data = InventorySnapshots.capture(player, outside);
+        var detached = outside;
+        InventoryData data = snapshot(() -> InventorySnapshots.capture(player, detached));
         hp.set(
                 component,
                 new Synced(

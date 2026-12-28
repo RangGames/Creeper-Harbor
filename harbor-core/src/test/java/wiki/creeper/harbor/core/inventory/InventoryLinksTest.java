@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.core.api.InventoryLink;
@@ -67,6 +69,72 @@ final class InventoryLinksTest {
         links.forget(first);
         Objects.requireNonNull(links.receipt(second, null)).accept(tx);
         assertEquals(List.of("second"), writes);
+    }
+
+    @Test
+    void aTransientReadRetriesOnceAndPersistentFailureKeepsBothCauses() {
+        var reads = new AtomicInteger();
+        String value =
+                InventorySync.snapshot(
+                        () -> {
+                            if (reads.incrementAndGet() == 1)
+                                throw new IllegalStateException("busy");
+                            return "latest";
+                        });
+        assertEquals("latest", value);
+        assertEquals(2, reads.get());
+        var error =
+                assertThrows(
+                        IllegalStateException.class,
+                        () ->
+                                InventorySync.snapshot(
+                                        () -> {
+                                            throw new IllegalStateException(
+                                                    "failed " + reads.incrementAndGet());
+                                        }));
+        assertEquals("failed 4", error.getMessage());
+        assertEquals("failed 3", error.getSuppressed()[0].getMessage());
+        assertEquals(4, reads.get());
+    }
+
+    @Test
+    void failedCloseNeverPairsNewInventoryWithOldCargo() throws SQLException {
+        links.capture(first, hold(first, "ship:1", "old"));
+        var prior = Objects.requireNonNull(links.receipt(first, null));
+        var broken = new AtomicBoolean(true);
+        InventoryLink latest =
+                new InventoryLink() {
+                    @Override
+                    public UUID owner() {
+                        return first;
+                    }
+
+                    @Override
+                    public String storageKey() {
+                        return "ship:1";
+                    }
+
+                    @Override
+                    public SqlConsumer capture() {
+                        if (broken.get()) throw new IllegalStateException("serializer busy");
+                        return c -> writes.add("latest");
+                    }
+                };
+        assertThrows(IllegalStateException.class, () -> links.capture(first, latest));
+        org.junit.jupiter.api.Assertions.assertTrue(links.pending(first, "ship:1"));
+        org.junit.jupiter.api.Assertions.assertFalse(links.pending(second, "ship:1"));
+        assertThrows(
+                IllegalStateException.class, () -> links.receipt(first, c -> writes.add("mail")));
+        prior.accept(tx);
+        assertEquals(List.of("old"), writes);
+        broken.set(false);
+        var next = Objects.requireNonNull(links.receipt(first, c -> writes.add("mail")));
+        org.junit.jupiter.api.Assertions.assertFalse(links.pending(first, "ship:1"));
+        broken.set(true);
+        next.accept(tx);
+        assertEquals(List.of("old", "latest", "mail"), writes);
+        Objects.requireNonNull(links.receipt(first, null)).accept(tx);
+        assertEquals(List.of("old", "latest", "mail", "latest"), writes);
     }
 
     @Test

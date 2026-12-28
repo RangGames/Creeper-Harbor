@@ -25,11 +25,12 @@ import wiki.creeper.harbor.world.content.ShipDef;
 final class ShipCargo {
 
     /** Cargo GUI. */
-    private static final class Cargo implements InventoryHolder, InventoryLink {
+    private final class Cargo implements InventoryHolder, InventoryLink {
         final long shipId;
         final UUID owner;
         @Nullable Inventory inventory;
         byte @Nullable [] closed;
+        boolean closing;
 
         Cargo(long shipId, UUID owner) {
             this.shipId = shipId;
@@ -50,11 +51,19 @@ final class ShipCargo {
         public SqlConsumer capture() {
             long id = shipId;
             UUID player = owner;
-            byte[] bytes = closed;
-            if (bytes == null)
-                bytes = ItemStack.serializeItemsAsBytes(getInventory().getContents());
-            byte[] snapshot = bytes;
+            byte[] snapshot = bytes();
             return c -> ShipRepository.updateCargo(c, id, player, snapshot);
+        }
+
+        private byte[] bytes() {
+            if (closed != null) return closed;
+            byte[] bytes = ItemStack.serializeItemsAsBytes(getInventory().getContents());
+            // The Core close listener can retry a failed read. Refresh the fleet on that path too.
+            if (closing) {
+                remember(this, bytes);
+                closed = bytes;
+            }
+            return bytes;
         }
 
         @Override
@@ -183,8 +192,11 @@ final class ShipCargo {
             return;
         }
         if (cargo.closed != null || !cargo.owner.equals(event.getPlayer().getUniqueId())) return;
-        byte[] bytes = ItemStack.serializeItemsAsBytes(event.getInventory().getContents());
-        cargo.closed = bytes;
+        cargo.closing = true;
+        cargo.bytes();
+    }
+
+    private void remember(Cargo cargo, byte[] bytes) {
         Afloat a = fleet.afloat(cargo.shipId);
         if (a != null) {
             a.row = a.row.withCargo(bytes);

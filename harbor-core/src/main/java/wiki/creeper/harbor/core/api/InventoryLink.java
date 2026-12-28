@@ -14,6 +14,9 @@ public interface InventoryLink {
     /** Unique within the player's session, including the module namespace. */
     String storageKey();
 
-    /** Return an idempotent SQL write over immutable data, with no references to Bukkit objects. */
+    /**
+     * Capture on the main thread. A failed capture can be retried, even after the window closed.
+     * Return an idempotent SQL write over immutable data, with no references to Bukkit objects.
+     */
     SqlConsumer capture();
 }
