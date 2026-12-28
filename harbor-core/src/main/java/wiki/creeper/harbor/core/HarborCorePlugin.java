@@ -650,6 +650,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                                 new wiki.creeper.harbor.core.relay.LobbyDocks(
                                                 commandRelay, database, groups)
                                         .register(event.registrar());
+                            if (infra.role() == ServerRole.LOBBY)
+                                commandRelay.registerLobby(event.registrar(), contentRoot);
                             fxSettings.register(event.registrar());
                         });
 

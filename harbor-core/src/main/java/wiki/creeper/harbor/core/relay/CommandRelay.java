@@ -3,6 +3,7 @@ package wiki.creeper.harbor.core.relay;
 import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.SetArgs;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -195,7 +196,46 @@ public final class CommandRelay implements Listener {
             return;
         }
         event.message(null);
-        String command = line;
+        offer(player, target, label, line);
+    }
+
+    public void registerLobby(
+            io.papermc.paper.command.brigadier.Commands commands, java.nio.file.Path root) {
+        if (infra.role() != ServerRole.LOBBY || !balance.get().bool("command_relay.enabled", true))
+            return;
+        RouteNames names = RouteNames.load(root);
+        for (String label : LobbyRoutes.LABELS) {
+            var tree =
+                    new LobbyRoutes<io.papermc.paper.command.brigadier.CommandSourceStack>(
+                            ctx -> {
+                                if (!(ctx.getSource().getSender() instanceof Player player))
+                                    return 0;
+                                String[] parts = ctx.getInput().strip().split(" +", 2);
+                                String line = parts.length == 1 ? label : label + " " + parts[1];
+                                if (line.length() > MAX_LINE
+                                        || line.chars().anyMatch(Character::isISOControl)
+                                        || !balance.get().bool("command_relay.enabled", true)) {
+                                    messages.send(player, "relay.unknown");
+                                    return 0;
+                                }
+                                if (fromLobbyToDock(player, line)) return 1;
+                                if (!directory.knows(label, ServerRole.MAIN, balance.get())) {
+                                    schedule.request();
+                                    messages.send(player, "relay.unavailable");
+                                    return 0;
+                                }
+                                offer(player, ServerRole.MAIN, label, line);
+                                return 1;
+                            },
+                            names);
+            commands.register(
+                    tree.root(label).requires(s -> s.getSender() instanceof Player).build(),
+                    label,
+                    List.of());
+        }
+    }
+
+    private void offer(Player player, ServerRole target, String label, String command) {
         if (auto(label)) {
             // No button: typing the command is the request to move
             go(player, target, label, command);
