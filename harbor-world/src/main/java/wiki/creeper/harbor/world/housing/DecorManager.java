@@ -17,7 +17,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
@@ -30,12 +29,7 @@ import wiki.creeper.harbor.world.bridge.Payments;
 import wiki.creeper.harbor.world.content.DecorDef;
 
 /**
- * Housing decor (docs 20 8.4 'decor shop' · 'personal aquarium'). Buying from the decor shop
- * (housing_decor.yml) updates the ledger (HOUSING_DECOR) and the owned count (housing_decor_owned)
- * in one transaction (ShopService.charge if Economy is present). Bought decor accumulates as a
- * count rather than inventory items and is taken out from the palette inside a plot to place it.
- * Breaking it drops the item for the plot owner (others return it to the owner's count), and
- * leaving the housing world packs carried decor into the synced player snapshot.
+ * Purchases go directly to the dock bag. Only legacy and interrupted deliveries use SQL.
  *
  * <p>Placed block decor is recorded in the chunk PDC as position → decor ID. Placing tank decor
  * creates a personal aquarium slot (DisplayAnchor, housing_anchor) and notifies Collection via
@@ -46,7 +40,7 @@ public final class DecorManager implements Listener {
 
     private final WorldKit kit;
     private final HousingManager housing;
-    private final Map<UUID, Map<HarborId, Integer>> owned = new HashMap<>();
+    private final Set<UUID> claiming = new HashSet<>();
     private final DecorShop shop;
     private final DecorCatalogue catalogue;
     private final DecorPlacement placement;
@@ -88,7 +82,11 @@ public final class DecorManager implements Listener {
                                         boolean inside = housing.isHousingWorld(player.getWorld());
                                         if (inside != DockBag.active(player))
                                             switchBag(player, inside);
-                                        if (inside) DockBag.sort(player);
+                                        if (inside) {
+                                            DockBag.sort(player);
+                                            if (player.getInventory().firstEmpty() >= 0)
+                                                carry.transfer(player, true);
+                                        }
                                     }
                                 });
     }
@@ -101,7 +99,7 @@ public final class DecorManager implements Listener {
         return kit.api().content().snapshot().get(DecorDef.TYPE, id);
     }
 
-    /** A decor item as the palette hands it out (tagged, so it can be placed and returned). */
+    /** A decor item as the shop hands it out (tagged, so it can be placed and returned). */
     ItemStack item(DecorDef d, int amount) {
         return shop.item(d, amount);
     }
@@ -136,29 +134,124 @@ public final class DecorManager implements Listener {
         }
     }
 
-    public int count(UUID player, HarborId decor) {
-        return owned.getOrDefault(player, Map.of()).getOrDefault(decor, 0);
-    }
-
+    /** Drain legacy balances in bounded batches. Unknown items remain untouched. */
     private void load(Player player) {
         UUID uuid = player.getUniqueId();
-        var _ =
+        if (!player.isOnline()
+                || player.isDead()
+                || kit.api().players().frozen(uuid)
+                || !claiming.add(uuid)) return;
+        var task =
                 kit.api()
                         .database()
                         .async(c -> HousingRepository.decor(c, uuid))
-                        .thenAcceptAsync(
-                                map -> {
-                                    if (player.isOnline()) owned.put(uuid, new HashMap<>(map));
+                        .thenComposeAsync(
+                                counts -> {
+                                    if (!player.isOnline()
+                                            || player.isDead()
+                                            || kit.api().players().frozen(uuid))
+                                        return CompletableFuture.<Void>completedFuture(null);
+                                    Map<HarborId, Integer> amounts =
+                                            new java.util.TreeMap<>(
+                                                    java.util.Comparator.comparing(
+                                                            HarborId::toString));
+                                    Map<HarborId, ItemStack> stacks =
+                                            new java.util.LinkedHashMap<>();
+                                    for (var entry : counts.entrySet()) {
+                                        var d = def(entry.getKey()).orElse(null);
+                                        if (d == null) continue;
+                                        var stack = item(d, 1);
+                                        int amount =
+                                                Math.min(entry.getValue(), stack.getMaxStackSize());
+                                        stack.setAmount(amount);
+                                        if (!DockBag.fits(player, stack)) continue;
+                                        amounts.put(entry.getKey(), amount);
+                                        stacks.put(entry.getKey(), stack);
+                                        if (stacks.size() == 36) break;
+                                    }
+                                    if (stacks.isEmpty()) {
+                                        if (!counts.isEmpty()) retry(player);
+                                        return CompletableFuture.<Void>completedFuture(null);
+                                    }
+                                    return kit.api()
+                                            .database()
+                                            .asyncVoid(
+                                                    c -> {
+                                                        for (var entry : amounts.entrySet())
+                                                            HousingRepository.takeDecor(
+                                                                    c,
+                                                                    uuid,
+                                                                    entry.getKey(),
+                                                                    entry.getValue());
+                                                    })
+                                            .thenComposeAsync(
+                                                    _ -> {
+                                                        if (!player.isOnline()
+                                                                || player.isDead()
+                                                                || kit.api()
+                                                                        .players()
+                                                                        .frozen(uuid)) {
+                                                            return kit.api()
+                                                                    .database()
+                                                                    .asyncVoid(
+                                                                            c -> {
+                                                                                for (var entry :
+                                                                                        amounts
+                                                                                                .entrySet())
+                                                                                    HousingRepository
+                                                                                            .addDecor(
+                                                                                                    c,
+                                                                                                    uuid,
+                                                                                                    entry
+                                                                                                            .getKey(),
+                                                                                                    entry
+                                                                                                            .getValue());
+                                                                            });
+                                                        }
+                                                        for (var stack : stacks.values())
+                                                            wiki.creeper.harbor.core.api
+                                                                    .DockDelivery.give(
+                                                                    kit.api(), player, stack);
+                                                        if (!amounts.equals(counts)) retry(player);
+                                                        return CompletableFuture
+                                                                .<Void>completedFuture(null);
+                                                    },
+                                                    kit.tasks().main());
                                 },
                                 kit.tasks().main());
+        kit.api().players().holdSession(uuid, task);
+        var _ =
+                task.whenCompleteAsync(
+                        (_, error) -> {
+                            claiming.remove(uuid);
+                            if (error != null) {
+                                kit.log().error("Dock recovery failed: {}", uuid, error);
+                                retry(player);
+                            }
+                        },
+                        kit.tasks().main());
+    }
+
+    private void retry(Player player) {
+        var _ = kit.tasks().later(100, () -> load(player));
+    }
+
+    @EventHandler
+    public void respawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        var _ = kit.tasks().later(1, () -> load(event.getPlayer()));
+    }
+
+    private void recover(UUID uuid) {
+        Player p = Bukkit.getPlayer(uuid);
+        if (p != null) retry(p);
     }
 
     void addCount(UUID uuid, HarborId decor, int amount) {
-        owned.computeIfAbsent(uuid, u -> new HashMap<>()).merge(decor, amount, Integer::sum);
         var _ =
                 kit.api()
                         .database()
-                        .asyncVoid(c -> HousingRepository.addDecor(c, uuid, decor, amount));
+                        .asyncVoid(c -> HousingRepository.addDecor(c, uuid, decor, amount))
+                        .thenRunAsync(() -> recover(uuid), kit.tasks().main());
     }
 
     /** Recovered decor waiting for the world save (owner → decor → count). Main thread only. */
@@ -166,46 +259,23 @@ public final class DecorManager implements Listener {
 
     private final Set<UUID> worldSavePending = new HashSet<>();
 
-    /**
-     * Returns decor removed from the world (blocks, furniture entities) to storage. The removal is
-     * saved with the chunk, so writing the count to the DB right away would, if the server died
-     * before the chunk was saved, leave the decor both revived in the world and in storage. The
-     * in-memory count goes up at once, and the DB is written on the next tick after saving that
-     * world (at most one save per tick however many are removed, proposed). The housing world only
-     * has chunks near plots loaded, so the save is cheap.
-     */
+    /** Offline returns become recoverable only after the removal is saved. */
     void creditAfterWorldSave(World world, UUID owner, HarborId decor, int amount) {
-        owned.computeIfAbsent(owner, u -> new HashMap<>()).merge(decor, amount, Integer::sum);
         unsavedCredits
                 .computeIfAbsent(owner, u -> new HashMap<>())
                 .merge(decor, amount, Integer::sum);
         scheduleWorldSave(world);
     }
 
-    /**
-     * Puts recovered decor straight into the player's inventory; what does not fit goes to their
-     * storage (crafted items wait for a free dock slot). The world is saved on the next tick,
-     * before the inventory's write-behind save, so a crash in between can lose the item but never
-     * leave it both in the world and the inventory.
-     */
+    /** Preserve actual items (including crafted metadata) even if the bag filled up. */
     void give(Player player, ItemStack item, World world) {
-        UUID uuid = player.getUniqueId();
-        boolean stored = false;
-        for (ItemStack rest : player.getInventory().addItem(item).values()) {
-            Optional<DecorDef> d = def(rest);
-            if (d.isPresent()) {
-                creditAfterWorldSave(world, uuid, d.get().id(), rest.getAmount());
-                stored = true;
-                continue;
-            }
-            // Keep the actual crafted output, even for recipes costing fractions of a block.
-            DockBag.defer(player.getPersistentDataContainer(), java.util.List.of(rest));
-            kit.actionBar(player, "world.decor.craft_pending");
-        }
-        kit.api().players().saveSoon(uuid);
-        if (stored) {
+        var leftovers = player.getInventory().addItem(item);
+        if (!leftovers.isEmpty()) {
+            DockBag.defer(
+                    player.getPersistentDataContainer(), java.util.List.copyOf(leftovers.values()));
             kit.actionBar(player, "world.decor.inventory_full");
         }
+        kit.api().players().saveSoon(player.getUniqueId());
         scheduleWorldSave(world);
     }
 
@@ -247,7 +317,13 @@ public final class DecorManager implements Listener {
                     }
                 };
         if (!blocking) {
-            var _ = kit.api().database().asyncVoid(write);
+            var _ =
+                    kit.api()
+                            .database()
+                            .asyncVoid(write)
+                            .thenRunAsync(
+                                    () -> batch.keySet().forEach(this::recover),
+                                    kit.tasks().main());
             return;
         }
         // Shutting down: the DB connection closes soon, so write and wait
@@ -256,16 +332,6 @@ public final class DecorManager implements Listener {
         } catch (java.sql.SQLException e) {
             kit.log().error("장식 회수분 저장 실패 (종료 중): {}", batch, e);
         }
-    }
-
-    /** Adjusts the in-memory owned count only (the caller writes the DB). Main thread only. */
-    void adjustOwned(UUID uuid, HarborId decor, int delta) {
-        owned.computeIfAbsent(uuid, u -> new HashMap<>()).merge(decor, delta, Integer::sum);
-    }
-
-    /** In-memory owned counts of a player (decor → count). Main thread only. */
-    Map<HarborId, Integer> ownedOf(UUID uuid) {
-        return owned.getOrDefault(uuid, Map.of());
     }
 
     /** Placement/removal listener; register it alongside this manager. */
@@ -359,17 +425,6 @@ public final class DecorManager implements Listener {
         shop.openShop(player, true, active);
     }
 
-    // ------------------------------------------------------------------ palette
-
-    /**
-     * Decor palette (/부두 장식): only inside a plot the player may build in. Click for 1, shift-click
-     * for 16.
-     */
-    public void openPalette(Player player) {
-        resume(player);
-        shop.openPalette(player);
-    }
-
     // ------------------------------------------------------------------ leaving the housing world
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -398,7 +453,7 @@ public final class DecorManager implements Listener {
         kit.api().players().saveSoon(player.getUniqueId());
         player.sendActionBar(
                 net.kyori.adventure.text.Component.text(
-                        inside ? "부두 전용 가방 · /부두 장식" : "일반 가방으로 돌아왔습니다."));
+                        inside ? "부두 전용 가방 · /부두 상점" : "일반 가방으로 돌아왔습니다."));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -425,100 +480,5 @@ public final class DecorManager implements Listener {
         if (!DockBag.active(event.getEntity())) return;
         event.setKeepInventory(true);
         event.getDrops().clear();
-    }
-
-    // Leave both bags untouched during handoff, quit or cancellation. Core saves them together.
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        owned.remove(event.getPlayer().getUniqueId());
-    }
-
-    void deposit(Player player, boolean includeCrafted) {
-        ItemStack[] contents = player.getInventory().getContents();
-        Map<HarborId, Integer> totals =
-                new java.util.TreeMap<>(java.util.Comparator.comparing(HarborId::toString));
-        boolean moved = false;
-        Map<HarborId, Double> crafted = new HashMap<>();
-        for (int i = 0; i < contents.length; i++) {
-            ItemStack stack = contents[i];
-            if (stack == null) {
-                continue;
-            }
-            Optional<DecorDef> d = def(stack);
-            if (d.isPresent()) {
-                totals.merge(d.get().id(), stack.getAmount(), Integer::sum);
-                player.getInventory().setItem(i, null);
-                moved = true;
-                continue;
-            }
-            if (!includeCrafted) continue;
-            Map<HarborId, Double> share = crafting.share(stack);
-            if (!share.isEmpty()) {
-                int amount = stack.getAmount();
-                share.forEach((id, v) -> crafted.merge(id, v * amount, Double::sum));
-                player.getInventory().setItem(i, null);
-                moved = true;
-            }
-        }
-        crafted.forEach(
-                (id, v) -> {
-                    int n = DecorCrafting.whole(v);
-                    if (n > 0) {
-                        totals.merge(id, n, Integer::sum);
-                    }
-                });
-        if (moved) {
-            returnToPalette(player.getUniqueId(), totals);
-            kit.api().players().saveSoon(player.getUniqueId());
-        }
-    }
-
-    /** Batch a return in one transaction, just like a multi-stack withdrawal. */
-    void returnToPalette(UUID uuid, Map<HarborId, Integer> totals) {
-        totals.forEach((id, n) -> adjustOwned(uuid, id, n));
-        var _ =
-                kit.api()
-                        .database()
-                        .asyncVoid(
-                                c -> {
-                                    for (var entry : totals.entrySet()) {
-                                        HousingRepository.addDecor(
-                                                c, uuid, entry.getKey(), entry.getValue());
-                                    }
-                                })
-                        .whenCompleteAsync(
-                                (v, error) -> {
-                                    if (error == null) return;
-                                    kit.log().error("장식 보관 실패: {} {}", uuid, totals, error);
-                                    Player player = Bukkit.getPlayer(uuid);
-                                    if (player != null && canBuild(player)) {
-                                        totals.forEach(
-                                                (id, n) -> {
-                                                    adjustOwned(uuid, id, -n);
-                                                    def(id).ifPresent(
-                                                                    d -> {
-                                                                        int left = n;
-                                                                        while (left > 0) {
-                                                                            ItemStack stack =
-                                                                                    item(d, 1);
-                                                                            int amount =
-                                                                                    Math.min(
-                                                                                            left,
-                                                                                            stack
-                                                                                                    .getMaxStackSize());
-                                                                            stack.setAmount(amount);
-                                                                            give(
-                                                                                    player,
-                                                                                    stack,
-                                                                                    player
-                                                                                            .getWorld());
-                                                                            left -= amount;
-                                                                        }
-                                                                    });
-                                                });
-                                        kit.api().players().saveSoon(uuid);
-                                    }
-                                },
-                                kit.tasks().main());
     }
 }

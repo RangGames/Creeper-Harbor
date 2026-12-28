@@ -114,12 +114,6 @@ final class HousingArgs {
                         .then(
                                 Commands.literal("도구")
                                         .executes(ctx -> player(ctx, decor::buildingTool)))
-                        .then(
-                                Commands.literal("보관함")
-                                        .executes(ctx -> player(ctx, decor::openPalette)))
-                        .then(
-                                Commands.literal("장식")
-                                        .executes(ctx -> player(ctx, decor::openPalette)))
                         .then(Commands.literal("상점").executes(ctx -> player(ctx, decor::openShop)))
                         .then(Commands.literal("나가기").executes(ctx -> player(ctx, housing::leave)))
                         .then(visitors(kit, housing))

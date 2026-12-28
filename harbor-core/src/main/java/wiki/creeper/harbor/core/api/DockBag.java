@@ -147,6 +147,59 @@ public final class DockBag {
         return true;
     }
 
+    /** Check capacity without mutating either inventory, including while the dock bag is packed. */
+    public static boolean fits(Player p, ItemStack item) {
+        return insertDock(p, item, false);
+    }
+
+    /** Insert a complete stack into the dock inventory or leave both inventories untouched. */
+    public static boolean deliver(Player p, ItemStack item) {
+        return insertDock(p, item, true);
+    }
+
+    private static boolean insertDock(Player p, ItemStack item, boolean commit) {
+        if (empty(item) || !building(item)) return false;
+        var inv = p.getInventory();
+        boolean live = active(p);
+        var data = p.getPersistentDataContainer();
+        ItemStack[] slots =
+                live ? inv.getStorageContents() : read(data, DOCK, inv.getContents().length);
+        int storage = inv.getStorageContents().length;
+        if (!pack(slots, storage, item)) return false;
+        if (commit) {
+            if (live) inv.setStorageContents(slots);
+            else
+                data.set(
+                        DOCK,
+                        PersistentDataType.BYTE_ARRAY,
+                        ItemStack.serializeItemsAsBytes(slots));
+        }
+        return true;
+    }
+
+    /** Work on a copy so even a preflight check cannot mutate a live stack. */
+    public static boolean pack(ItemStack[] slots, int storage, ItemStack item) {
+        int left = item.getAmount();
+        int max = item.getMaxStackSize();
+        var next = slots.clone();
+        for (int i = 0; i < storage && left > 0; i++) {
+            var old = next[i];
+            if (empty(old) || !old.isSimilar(item) || old.getAmount() >= max) continue;
+            int add = Math.min(left, max - old.getAmount());
+            next[i] = old.asQuantity(old.getAmount() + add);
+            left -= add;
+        }
+        for (int i = 0; i < storage && left > 0; i++) {
+            if (!empty(next[i])) continue;
+            int add = Math.min(left, max);
+            next[i] = item.asQuantity(add);
+            left -= add;
+        }
+        if (left > 0) return false;
+        System.arraycopy(next, 0, slots, 0, storage);
+        return true;
+    }
+
     public static void switchTo(Player p, boolean dock) {
         if (dock == active(p)) return;
         var inv = p.getInventory();

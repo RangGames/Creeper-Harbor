@@ -169,10 +169,11 @@ public final class HousingManager implements HousingService, Listener {
         expansion.usePayments(payments);
     }
 
-    /** Decor palette and shop for the /부두 메뉴 buttons. */
+    /** Building tool and shop for the /부두 메뉴 buttons. */
     public void useDecor(
-            java.util.function.Consumer<Player> palette, java.util.function.Consumer<Player> shop) {
-        menu.useDecor(palette, shop);
+            java.util.function.Consumer<Player> buildingTool,
+            java.util.function.Consumer<Player> shop) {
+        menu.useDecor(buildingTool, shop);
     }
 
     private CompletableFuture<Boolean> prepareArrival(Player player, Location target) {

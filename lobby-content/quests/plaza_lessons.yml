@@ -9,7 +9,7 @@
   description:
     - "레오가 접은 종이배가 우리 가게까지 날아왔어. 돛에 뭔가 적혀 있는데…"
     - "잠깐 벤치에 올려 둘까? 가구에 마우스를 올리면 가격이 보여. 구경만 해도 돼."
-    - "네 부두에선 /부두 장식으로 산 가구를 꺼내. 저 글씨는 옆집 루아가 알 거야."
+    - "산 가구는 부두에 가면 가방에 있을 거야. 저 글씨는 옆집 루아가 알 거야."
   objectives:
     - {key: furniture, type: talk, target: npc/plaza_naru, waypoint: npc/plaza_naru, text: "나루를 우클릭해 가구 상점을 열고 루아에게 가세요."}
   rewards: {flags: [lobby/plaza/naru]}

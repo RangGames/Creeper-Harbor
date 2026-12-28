@@ -17,7 +17,6 @@ final class CatalogPanels {
                     "DockDirectory#showBrowse",
                     "DockPeople#visitorsMenu",
                     "DecorShop#openShop",
-                    "DecorShop#openPalette",
                     "SailingMap#open",
                     "CollectionMenu#open",
                     "AquariumMenu#open",
@@ -325,7 +324,6 @@ final class CatalogPanels {
                 c.arrows();
             }
             case "DecorShop#openShop",
-                    "DecorShop#openPalette",
                     "ShopManager#open",
                     "LobbyStores#open",
                     "ShopMenus#openShop",
@@ -344,10 +342,7 @@ final class CatalogPanels {
                 }
                 c.grid(departments ? 9 : 0, b - 1);
                 c.arrows();
-                if (key.equals("DecorShop#openPalette")) {
-                    c.btn(b + 3, 34, "a", "모두 꺼내기");
-                    c.btn(b + 5, 34, "b", "모두 넣기");
-                } else if (c.count(b + 1, b + 7) == 0 && !c.value(0, "").isBlank())
+                if (c.count(b + 1, b + 7) == 0 && !c.value(0, "").isBlank())
                     c.bandCenter(b + 4, c.value(0, ""));
             }
             default -> {

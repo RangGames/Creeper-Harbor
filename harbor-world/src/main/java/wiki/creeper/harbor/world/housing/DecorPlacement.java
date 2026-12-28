@@ -465,12 +465,13 @@ public final class DecorPlacement implements Listener {
         box.remove();
         HarborId.tryParse(decorId)
                 .ifPresent(
-                        id ->
-                                creditAfterWorldSave(
-                                        world,
-                                        plot.get().info.recoveryOwner(player.getUniqueId()),
-                                        id,
-                                        1));
+                        id -> {
+                            UUID owner = plot.get().info.recoveryOwner(player.getUniqueId());
+                            var definition = decor.def(id).orElse(null);
+                            if (owner.equals(player.getUniqueId()) && definition != null)
+                                decor.give(player, decor.item(definition, 1), world);
+                            else creditAfterWorldSave(world, owner, id, 1);
+                        });
         kit.actionBar(player, "world.decor.furniture_removed");
     }
 }

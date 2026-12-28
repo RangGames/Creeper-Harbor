@@ -1,5 +1,5 @@
 # 하우징 장식 상점 (docs 20 8.4 '장식 상점', '12. 월드 · 하우징 · 통발' 4장, 추가 제안 형식). 시즌이 바뀌어도 남는 후반 골드 소모처.
-# 산 장식은 인벤토리가 아니라 housing_decor_owned에 개수로 쌓이고, 플롯 안 팔레트(/부두 장식)에서 꺼내 설치한다.
+# 구입한 장식은 부두 전용 인벤토리에 바로 지급한다.
 #   kind       block (블록 하나: material 바닐라 블록 또는 block: block/<id> 커스텀 블록)
 #              · furniture (furniture: furniture/<id> = furniture/furniture.yml 가구. 예전 방식 model만 적어도 됨)
 #              · tank (개인 어항 수조 = Collection 전시 칸 자리)

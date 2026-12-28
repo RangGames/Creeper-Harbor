@@ -949,7 +949,7 @@
   name: "벽에 남길 한 장"
   type: "region"
   description:
-    - "고래를 본 네 이야기를 부두에 걸어 두면 어때? /부두 상점과 /부두 장식에서 살펴봐."
+    - "고래를 본 네 이야기를 부두에 걸어 두면 어때? /부두 상점에서 살펴봐."
     - "/부두 통계와 /부두 순위로 손님이 얼마나 왔는지도 알 수 있어. 구매하지 않아도 돼."
   requires: {quests: [quest/main/ch7_void_whale]}
   start_npc: "npc/dockkeeper"

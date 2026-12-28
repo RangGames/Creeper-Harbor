@@ -264,7 +264,7 @@ public final class HousingRepository {
         }
     }
 
-    // ------------------------------------------------------------------ owned decor counts
+    // ------------------------------------------------------------------ unclaimed deliveries
 
     public static Map<HarborId, Integer> decor(Connection c, UUID uuid) throws SQLException {
         Map<HarborId, Integer> result = new HashMap<>();
@@ -283,7 +283,7 @@ public final class HousingRepository {
         return result;
     }
 
-    /** Adds to the count (purchase, recovery). */
+    /** Record an offline return. */
     public static void addDecor(Connection c, UUID uuid, HarborId decor, int amount)
             throws SQLException {
         try (PreparedStatement ps =
@@ -296,7 +296,7 @@ public final class HousingRepository {
         }
     }
 
-    /** Subtracts from the count (taken out from the palette). REJECTED if insufficient. */
+    /** Claim a pending delivery. REJECTED if insufficient. */
     public static void takeDecor(Connection c, UUID uuid, HarborId decor, int amount)
             throws SQLException {
         try (PreparedStatement ps =

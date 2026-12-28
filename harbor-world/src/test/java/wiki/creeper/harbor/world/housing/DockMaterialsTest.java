@@ -114,25 +114,16 @@ class DockMaterialsTest {
                         .forRole("main");
         assertEquals(3, menu.columns());
         assertEquals(
-                List.of(
-                        "부두",
-                        "부두 보관함",
-                        "부두 상점",
-                        "부두 도구",
-                        "부두 방문",
-                        "항구수첩 친구와교류",
-                        "부두 나가기",
-                        "로비",
-                        "설정"),
+                List.of("부두", "부두 상점", "부두 도구", "부두 방문", "항구수첩 친구와교류", "부두 나가기", "로비", "설정"),
                 menu.buttons().stream().map(QuickMenu.Button::command).toList());
-        assertEquals(9, menu.buttons().stream().map(QuickMenu.Button::icon).distinct().count());
+        assertEquals(8, menu.buttons().stream().map(QuickMenu.Button::icon).distinct().count());
         var common = QuickMenu.load(Path.of("../content/quick_menu.yml"), null).orElseThrow();
         var depart =
                 common.forRole("lobby").buttons().stream()
                         .filter(b -> b.command().equals("출항"))
                         .findFirst()
                         .orElseThrow();
-        var leave = menu.buttons().get(6);
+        var leave = menu.buttons().get(5);
         assertEquals(depart.skin(), leave.skin());
         assertEquals(depart.icon(), leave.icon());
         assertEquals(depart.width(), leave.width());

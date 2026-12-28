@@ -52,6 +52,16 @@ record DockCheck(WorldKit kit, DecorManager decor, DecorCrafting crafting) {
                 return "Dock check failed: fence";
             var data = ItemStack.of(Material.PAPER).getItemMeta().getPersistentDataContainer();
             var normal = ItemStack.of(Material.FISHING_ROD);
+            var check = new ItemStack[] {stairs.asQuantity(63), null, normal};
+            var first = check[0];
+            if (DockBag.pack(check, 1, stairs.asQuantity(2))
+                    || !first.equals(check[0])
+                    || check[1] != null) return "Dock check failed: full inventory mutated";
+            if (!DockBag.pack(check, 2, stairs.asQuantity(2))
+                    || check[0].getAmount() != 64
+                    || check[1].getAmount() != 1
+                    || !normal.equals(check[2])
+                    || first.getAmount() != 63) return "Dock check failed: purchase packing";
             var dock = DockBag.exchange(data, new ItemStack[] {normal}, 0, true);
             dock.items()[0] = stairs;
             var back = DockBag.exchange(data, dock.items(), 0, false);
@@ -67,7 +77,7 @@ record DockCheck(WorldKit kit, DecorManager decor, DecorCrafting crafting) {
                 + blocks
                 + " glass="
                 + glass
-                + " logTypes=3 recipes=15 mixedRejected=3 bagRoundTrips=3";
+                + " logTypes=3 recipes=15 mixedRejected=3 bagRoundTrips=3 purchasePacking=3";
     }
 
     ItemStack craft(ItemStack... ingredients) {

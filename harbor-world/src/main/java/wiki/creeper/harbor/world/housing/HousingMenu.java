@@ -30,7 +30,7 @@ final class HousingMenu extends DockMenuBase {
     private final PlotPresence presence;
     private final PlotGuestbook guestbook;
     private final PlotExpansion expansion;
-    private Consumer<Player> palette = p -> {};
+    private Consumer<Player> buildingTool = p -> {};
     private Consumer<Player> shop = p -> {};
 
     HousingMenu(
@@ -53,8 +53,8 @@ final class HousingMenu extends DockMenuBase {
         this.expansion = expansion;
     }
 
-    void useDecor(Consumer<Player> palette, Consumer<Player> shop) {
-        this.palette = palette;
+    void useDecor(Consumer<Player> buildingTool, Consumer<Player> shop) {
+        this.buildingTool = buildingTool;
         this.shop = shop;
     }
 
@@ -193,7 +193,12 @@ final class HousingMenu extends DockMenuBase {
                                         "price", String.valueOf(expansion.price(next)))),
                 next < 0 ? null : e -> close(player, expansion::ask));
         // Row 2: decor and guestbook
-        menu.area(18, 3, 1, icon(Material.CHEST, "palette"), e -> palette.accept(player));
+        menu.area(
+                18,
+                3,
+                1,
+                icon(Material.IRON_PICKAXE, "building_tool"),
+                e -> close(player, buildingTool));
         menu.area(21, 3, 1, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
         menu.area(24, 3, 1, icon(Material.FEATHER, "guestbook"), e -> guestbook.open(player));
 
@@ -327,7 +332,12 @@ final class HousingMenu extends DockMenuBase {
                         "");
         menu.area(0, 9, 1, infoIcon(here), null);
         if (builder) {
-            menu.area(36, 3, 1, icon(Material.CHEST, "palette"), e -> palette.accept(player));
+            menu.area(
+                    36,
+                    3,
+                    1,
+                    icon(Material.IRON_PICKAXE, "building_tool"),
+                    e -> close(player, buildingTool));
             menu.area(39, 6, 1, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
         }
         menu.area(

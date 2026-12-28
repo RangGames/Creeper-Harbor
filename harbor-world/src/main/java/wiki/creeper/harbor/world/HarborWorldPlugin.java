@@ -118,7 +118,7 @@ public final class HarborWorldPlugin extends HarborModule {
         HousingManager housing = new HousingManager(kit, router, bestTier);
         DecorManager decor = new DecorManager(kit, housing, payments, bestTier);
         this.decorManager = decor;
-        housing.useDecor(decor::openPalette, decor::openShop);
+        housing.useDecor(decor::buildingTool, decor::openShop);
         housing.usePayments(payments);
         RideManager ride =
                 new RideManager(kit, regions, npc ? NpcBridge::location : id -> Optional.empty());

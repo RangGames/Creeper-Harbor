@@ -11,6 +11,8 @@ import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.DockBag;
+import wiki.creeper.harbor.core.api.DockDelivery;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.gui.MenuIcons;
@@ -21,7 +23,7 @@ import wiki.creeper.harbor.npc.api.ActionResult;
 import wiki.creeper.harbor.npc.api.DialogService;
 import wiki.creeper.harbor.npc.api.ReputationService;
 
-/** Lobby counters. Furniture goes straight to the shared dock palette, never a lobby inventory. */
+/** Lobby counters. Furniture goes straight to the inactive dock bag. */
 public final class LobbyStores {
     private final HarborApi api;
     private final ShopService shops;
@@ -100,7 +102,7 @@ public final class LobbyStores {
                 4,
                 MenuIcons.of(
                         Material.CHEST,
-                        msg.get("world.decor.palette_title"),
+                        msg.get("world.decor.delivery_title"),
                         List.of(msg.get("plaza.furniture.delivery"))),
                 e -> {});
         menu.show(player, 0);
@@ -171,34 +173,53 @@ public final class LobbyStores {
             return;
         }
         UUID uuid = player.getUniqueId();
-        // Match HousingRepository.addDecor in the same transaction as the gold debit.
-        var work =
-                shops.charge(
-                        player,
-                        d.price(),
-                        LedgerReason.HOUSING_DECOR,
-                        ref,
-                        connection -> {
-                            try (var ps =
-                                    connection.prepareStatement(
-                                            "INSERT INTO housing_decor_owned (uuid, decor_id, count) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE count = count + VALUES(count)")) {
-                                ps.setObject(1, uuid);
-                                ps.setString(2, d.id().toString());
-                                ps.setInt(3, d.amount());
-                                ps.executeUpdate();
-                            }
-                        });
-        api.players().holdSession(uuid, work);
+        var stack = api.furniture().furnitureItem(d.furniture().orElseThrow()).orElse(null);
+        if (stack == null || player.isDead()) {
+            api.messages().send(player, "world.pay.rejected");
+            return;
+        }
+        stack.setData(
+                io.papermc.paper.datacomponent.DataComponentTypes.ITEM_NAME,
+                Component.text(d.name()));
+        stack.setAmount(d.amount());
+        stack.editPersistentDataContainer(
+                data ->
+                        data.set(
+                                new org.bukkit.NamespacedKey("harbor-world", "decor"),
+                                org.bukkit.persistence.PersistentDataType.STRING,
+                                d.id().toString()));
+        if (!DockBag.fits(player, stack)) {
+            api.messages().send(player, "world.decor.no_space");
+            return;
+        }
+        var work = shops.charge(player, d.price(), LedgerReason.HOUSING_DECOR, ref, null);
+        var delivery =
+                work.thenCompose(
+                        result ->
+                                result.isOk()
+                                        ? DockDelivery.paid(api, player, d.id(), stack)
+                                        : java.util.concurrent.CompletableFuture
+                                                .<Void>completedFuture(null));
+        api.players().holdSession(uuid, delivery);
         var _ =
-                work.thenAccept(
-                        result -> {
-                            if (!player.isOnline()) return;
+                delivery.whenComplete(
+                        (_, error) -> {
+                            if (error != null) {
+                                org.bukkit.Bukkit.getLogger()
+                                        .log(
+                                                java.util.logging.Level.SEVERE,
+                                                "Lobby decor delivery failed: " + ref,
+                                                error);
+                                return;
+                            }
+                            if (!player.isOnline() || api.players().frozen(uuid)) return;
+                            var result = work.join();
                             if (result
-                                    instanceof Result.Err<Long, LedgerError>(LedgerError error)) {
+                                    instanceof Result.Err<Long, LedgerError>(LedgerError failure)) {
                                 api.messages()
                                         .send(
                                                 player,
-                                                switch (error) {
+                                                switch (failure) {
                                                     case INSUFFICIENT_FUNDS -> "world.pay.no_gold";
                                                     case DUPLICATE, REJECTED ->
                                                             "world.pay.rejected";
