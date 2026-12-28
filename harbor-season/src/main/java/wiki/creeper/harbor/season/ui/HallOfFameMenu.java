@@ -15,6 +15,7 @@ import wiki.creeper.harbor.season.api.HallOfFameEntry;
 import wiki.creeper.harbor.season.content.HallOfFameCategory;
 import wiki.creeper.harbor.season.hof.HallOfFameManager;
 import wiki.creeper.harbor.season.hof.HofMath;
+import wiki.creeper.harbor.season.hof.RecordLabels;
 
 /**
  * Hall of fame screen (/명예의전당, docs 20 11.4 display). Chest GUI (season and category tabs);
@@ -133,11 +134,13 @@ public final class HallOfFameMenu {
                                     "date", Formats.date(e.recordedAt(), api.infra().zone()))));
             lore.add(msg.get(e.finalized() ? "season.hof.final" : "season.hof.provisional"));
             for (var d : e.detail().entrySet()) {
-                lore.add(
-                        msg.get(
-                                "season.hof.detail.extra",
-                                Placeholder.unparsed("key", d.getKey()),
-                                Placeholder.unparsed("value", d.getValue())));
+                String value = RecordLabels.detail(d.getKey(), d.getValue());
+                if (!value.isEmpty()) {
+                    lore.add(
+                            msg.get(
+                                    "season.hof.detail." + d.getKey(),
+                                    Placeholder.unparsed("value", value)));
+                }
             }
             String subject = hof.subjectName(e.subject());
             Component name =
@@ -145,7 +148,10 @@ public final class HallOfFameMenu {
                             subject.isEmpty() ? "season.hof.entry_plain" : "season.hof.entry",
                             Placeholder.unparsed("rank", String.valueOf(e.rank())),
                             Placeholder.unparsed("subject", subject),
-                            Placeholder.unparsed("player", e.nameAtTime()));
+                            Placeholder.unparsed(
+                                    "player",
+                                    RecordLabels.player(
+                                            api.messages(), e.player(), e.nameAtTime())));
             menu.button(
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, entries.size() - p * PER_PAGE, 1, 4, COLUMNS),

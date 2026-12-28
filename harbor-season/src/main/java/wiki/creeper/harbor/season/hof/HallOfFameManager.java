@@ -179,7 +179,12 @@ public final class HallOfFameManager implements HallOfFameService {
                                 "season.hof.announce",
                                 Placeholder.parsed("category", cat.name()),
                                 Placeholder.unparsed("subject", subjectName(entry.subject())),
-                                Placeholder.unparsed("player", entry.nameAtTime()),
+                                Placeholder.unparsed(
+                                        "player",
+                                        RecordLabels.player(
+                                                api.messages(),
+                                                entry.player(),
+                                                entry.nameAtTime())),
                                 Placeholder.unparsed("rank", String.valueOf(entry.rank())),
                                 Placeholder.unparsed(
                                         "value", HofMath.format(entry.value(), cat.unit())));
@@ -198,23 +203,29 @@ public final class HallOfFameManager implements HallOfFameService {
                                         null));
     }
 
-    /** Subject display name: the species name for fish, otherwise the last segment of the ID. */
+    /** Never use the stored subject as a visible label. */
     public String subjectName(String subject) {
-        if (subject.equals(HallOfFameEntry.NO_SUBJECT)) {
-            return "";
-        }
-        Optional<HarborId> id = HarborId.tryParse(subject);
-        if (id.isEmpty()) {
-            return subject;
-        }
-        if (id.get().hasPrefix("fish/")) {
-            for (FishDef fish : content.snapshot().all(FishDef.TYPE).values()) {
-                if (fish.id().id().equals(id.get())) {
-                    return fish.name();
-                }
-            }
-        }
-        return id.get().name();
+        var id = HarborId.tryParse(subject);
+        if (id.isEmpty()) return "";
+        var snap = content.snapshot();
+        var key = id.get();
+        return switch (key.category()) {
+            case "fish" ->
+                    snap.get(FishDef.TYPE, key)
+                            .map(FishDef::name)
+                            .map(MiniMessage.miniMessage()::stripTags)
+                            .filter(n -> !n.isBlank())
+                            .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
+            case "boss" ->
+                    snap.entry("boss", key)
+                            .filter(HallOfFameEntry.NamedSubject.class::isInstance)
+                            .map(HallOfFameEntry.NamedSubject.class::cast)
+                            .map(HallOfFameEntry.NamedSubject::name)
+                            .map(MiniMessage.miniMessage()::stripTags)
+                            .filter(n -> !n.isBlank())
+                            .orElseGet(() -> api.messages().plainText("display_fallback.boss"));
+            default -> "";
+        };
     }
 
     // ------------------------------------------------------------------ derived entries

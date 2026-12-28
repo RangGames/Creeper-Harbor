@@ -16,6 +16,7 @@ import wiki.creeper.harbor.core.api.BareScreen;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.season.hof.RecordLabels;
 import wiki.creeper.harbor.season.ranking.HarborRanks;
 import wiki.creeper.harbor.season.ranking.HarborRanks.Board;
 import wiki.creeper.harbor.season.ranking.HarborRanks.Kind;
@@ -183,7 +184,9 @@ public final class HarborRankMenu {
                 .get(
                         "season.ranking.entry",
                         unparsed("rank", Integer.toString(i + 1)),
-                        unparsed("player", row.name()))
+                        unparsed(
+                                "player",
+                                RecordLabels.player(api.messages(), row.id(), row.name())))
                 .append(Component.space())
                 .append(value(board, row));
     }
@@ -202,7 +205,9 @@ public final class HarborRankMenu {
                         .get(
                                 "season.ranking.entry",
                                 unparsed("rank", Integer.toString(i + 1)),
-                                unparsed("player", row.name()));
+                                unparsed(
+                                        "player",
+                                        RecordLabels.player(api.messages(), row.id(), row.name())));
         ItemStack head = Icons.head(row.id(), name, List.of(value(board, row)));
         if (i >= 3) head.setData(DataComponentTypes.ITEM_MODEL, Key.key("harbor:ui/rank_head"));
         menu.button(slot(i + 1), head, null);

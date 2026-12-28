@@ -17,6 +17,7 @@ import wiki.creeper.harbor.season.api.RankEntry;
 import wiki.creeper.harbor.season.api.RankingBoard;
 import wiki.creeper.harbor.season.api.RankingService;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
+import wiki.creeper.harbor.season.hof.RecordLabels;
 
 /**
  * Ranking screen (/랭킹, docs 20 11.5). Reads only the cache, so there is no DB access. The page is
@@ -221,7 +222,8 @@ public final class RankingMenu {
                 msg.get(
                         "season.ranking.entry",
                         Placeholder.unparsed("rank", String.valueOf(e.rank())),
-                        Placeholder.unparsed("player", e.name())),
+                        Placeholder.unparsed(
+                                "player", RecordLabels.player(api.messages(), e.uuid(), e.name()))),
                 lore);
     }
 

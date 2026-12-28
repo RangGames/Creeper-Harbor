@@ -44,17 +44,24 @@ final class FortuneText {
     // ------------------------------------------------------------------ words
 
     Component gradeName(String gradeId) {
-        FortuneRules.Grade g = rules().grade(gradeId).orElseThrow();
+        FortuneRules.Grade g = rules().grade(gradeId).orElse(null);
+        if (g == null || g.name().isBlank()) return Component.text("-");
         TextColor color = TextColor.fromHexString(g.color());
         return Component.text(g.name(), color != null ? color : TextColor.color(0xF3EEE4));
     }
 
     String gradePlain(String gradeId) {
-        return rules().grade(gradeId).map(FortuneRules.Grade::name).orElse(gradeId);
+        return rules().grade(gradeId)
+                .map(FortuneRules.Grade::name)
+                .filter(n -> !n.isBlank())
+                .orElse("-");
     }
 
     String fieldName(String fieldId) {
-        return rules().field(fieldId).map(FortuneRules.Field::name).orElse(fieldId);
+        return rules().field(fieldId)
+                .map(FortuneRules.Field::name)
+                .filter(n -> !n.isBlank())
+                .orElse("-");
     }
 
     static String stars(int n) {

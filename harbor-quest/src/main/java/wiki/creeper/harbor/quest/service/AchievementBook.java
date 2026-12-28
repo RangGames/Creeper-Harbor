@@ -90,7 +90,11 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
         for (int i = (page - 1) * SIZE; i < Math.min(size, page * SIZE); i++) {
             if (query.overview()) {
                 var tab = index.def.tabs().get(i);
-                String label = index.tabs.getOrDefault(tab.id(), tab.id());
+                String label =
+                        index.tabs.getOrDefault(
+                                tab.id(),
+                                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                                        .stripTags(tab.title()));
                 var entries = index.byTab.getOrDefault(tab.id(), List.of());
                 player.sendMessage(
                         line(
@@ -120,11 +124,17 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
         var data = hp.get(AchievementManager.COMPONENT);
         boolean done = data.isDone(a.id());
         if (!done && a.hidden()) return line("secret");
-        var name = Placeholder.unparsed("name", index.names.getOrDefault(a.id(), a.id()));
+        var name =
+                Placeholder.unparsed(
+                        "name",
+                        index.names.getOrDefault(
+                                a.id(),
+                                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                                        .stripTags(a.title())));
         var hint =
                 line(
                         "hint",
-                        Placeholder.unparsed("section", index.tabs.getOrDefault(a.tab(), a.tab())),
+                        Placeholder.unparsed("section", index.tabs.getOrDefault(a.tab(), "-")),
                         Placeholder.unparsed(
                                 "condition", index.descriptions.getOrDefault(a.id(), "")));
         if (done) return line("finished", name).hoverEvent(hint);

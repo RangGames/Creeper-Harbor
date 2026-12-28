@@ -68,7 +68,8 @@ public record BossDef(
         @Nullable Summon summon,
         Presentation presentation,
         FxTheme fx,
-        @Nullable BossMechanic mechanic) {
+        @Nullable BossMechanic mechanic)
+        implements wiki.creeper.harbor.season.api.HallOfFameEntry.NamedSubject {
 
     /** Hit part cap (proposed value, docs 20 10.3). */
     public static final int MAX_HIT_PARTS = 8;

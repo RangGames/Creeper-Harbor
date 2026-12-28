@@ -22,6 +22,11 @@ public record HallOfFameEntry(
         Instant recordedAt,
         boolean finalized) {
 
+    /** Display name supplied by optional content providers, in MiniMessage format. */
+    public interface NamedSubject {
+        String name();
+    }
+
     /** subject value for categories without a subject. */
     public static final String NO_SUBJECT = "-";
 

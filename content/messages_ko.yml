@@ -1,6 +1,11 @@
 # 모든 출력 문구 (MiniMessage). 코드에는 문구를 쓰지 않고 이 키를 쓴다.
 
 display_fallback:
+  boss: "미확인 보스"
+  region: "미확인 지역"
+  target: "지정 대상"
+  player: "이름 미상"
+  practice: "갑판 연습"
   ship_upgrade: "선박 강화"
   message: "표시할 정보를 불러오지 못했습니다."
   fish: "미확인 어종"
@@ -1865,6 +1870,9 @@ season:
       date: "<gray>날짜 <white><date>"
       subject: "<gray>대상 <white><subject>"
       extra: "<dark_gray><key>: <value>"
+      members: "<dark_gray>참여 인원 · <value>명"
+      species: "<dark_gray>수집 어종 · <value>종"
+      level: "<dark_gray>달성 레벨 · <value>"
   title:
     granted: "<receipt_gray><title> 칭호를 얻었습니다. (/칭호)"
     equipped: "<green>칭호를 장착했습니다: <title>"

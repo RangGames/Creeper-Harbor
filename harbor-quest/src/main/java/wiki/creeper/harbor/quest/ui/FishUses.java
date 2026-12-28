@@ -54,7 +54,9 @@ final class FishUses {
                 var name =
                         snap.get(ItemDef.TYPE, recipe.result().id())
                                 .map(ItemDef::name)
-                                .orElse(recipe.result().id().name());
+                                .filter(n -> !n.isBlank())
+                                .orElse(null);
+                if (name == null) continue;
                 (match.fishAny().isEmpty() ? other : direct)
                         .add(
                                 MiniMessage.miniMessage()
