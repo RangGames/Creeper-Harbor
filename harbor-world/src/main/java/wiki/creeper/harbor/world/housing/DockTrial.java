@@ -94,7 +94,8 @@ final class DockTrial {
                         8,
                         8,
                         8,
-                        block.getY(),
+                        // Keep the build site outside the protected spawn column (Y ± 1).
+                        block.getY() + 2,
                         8,
                         0,
                         Set.of());
