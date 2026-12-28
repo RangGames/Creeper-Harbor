@@ -8,6 +8,7 @@ import org.bukkit.block.data.type.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.content.DecorDef;
 import wiki.creeper.harbor.world.housing.BuildHistory.Edit;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
@@ -23,7 +24,8 @@ final class FleetRollback {
     private final Map<String, Edit> placements = new HashMap<>();
     private final Set<UUID> paired = new HashSet<>();
     private final List<UUID> done = new ArrayList<>();
-    private int cursor, conflict, missing, unsafe, unloaded;
+    private int cursor, conflict, missing, unsafe, unloaded, returned, withheld;
+    private final Map<Material, ItemStack> refunds = new HashMap<>();
     private final Map<String, BlockData> data = new HashMap<>();
 
     FleetRollback(FleetBuild builds, PlotState plot, Player p, List<Edit> edits) {
@@ -70,6 +72,10 @@ final class FleetRollback {
                         + conflict
                         + " · 자재 부족 "
                         + missing
+                        + " · 자재 반환 "
+                        + returned
+                        + " · 반환 불가 "
+                        + withheld
                         + " · 보호 대상 "
                         + unsafe
                         + " · 미로딩 "
@@ -167,6 +173,9 @@ final class FleetRollback {
             }
             stock = def;
         }
+        Player recipient = p;
+        Map<Integer, ItemStack> original = new LinkedHashMap<>();
+        Map<Integer, ItemStack> changes = new LinkedHashMap<>();
         if (restore) {
             if (!work.getMaterial().isItem()
                     || work instanceof org.bukkit.block.data.type.Candle
@@ -211,13 +220,79 @@ final class FleetRollback {
                 ItemStack stack = Objects.requireNonNull(inv.getItem(slot));
                 int n = Math.min(stack.getAmount(), units);
                 units -= n;
-                stack.setAmount(stack.getAmount() - n);
-                inv.setItem(slot, stack);
+                original.put(slot, stack.clone());
+                changes.put(
+                        slot,
+                        stack.getAmount() == n
+                                ? new ItemStack(Material.AIR)
+                                : stack.asQuantity(stack.getAmount() - n));
+            }
+        } else {
+            // Older records, creative builds and non-standard items have no payment proof.
+            Player actor = Bukkit.getPlayer(e.actor());
+            if (actor == null
+                    || !actor.isOnline()
+                    || actor.isDead()
+                    || !DockBag.active(actor)
+                    || builds.kit.api().players().frozen(e.actor())
+                    || !actor.getWorld().equals(w)
+                    || actor.getGameMode() != GameMode.SURVIVAL
+                    || stock == null
+                    || !tag.equals(stock.id().toString())
+                    || !e.paidFor(tag)
+                    || DockMaterials.lookup(builds.kit, work.getMaterial())
+                            .filter(stock::equals)
+                            .isEmpty()) {
+                withheld++;
+                return;
+            }
+            recipient = actor;
+            var def = stock;
+            ItemStack refund =
+                    refunds.computeIfAbsent(work.getMaterial(), ignored -> decor.item(def, 1));
+            var inv = actor.getInventory();
+            int slot = inv.firstEmpty();
+            for (int i = 0; i < 36; i++) {
+                var current = inv.getItem(i);
+                if (current != null
+                        && current.getAmount() < current.getMaxStackSize()
+                        && current.isSimilar(refund)) {
+                    slot = i;
+                    original.put(i, current.clone());
+                    changes.put(i, current.asQuantity(current.getAmount() + 1));
+                    break;
+                }
+            }
+            if (slot < 0 || slot >= 36) {
+                withheld++;
+                return;
+            }
+            if (changes.isEmpty()) {
+                original.put(slot, new ItemStack(Material.AIR));
+                changes.put(slot, refund.clone());
             }
         }
-        b.setBlockData(prior, false);
-        builds.put(b, "d_", restore ? tag : "");
-        builds.put(b, "build_", e.previous());
+        var inventory = recipient.getInventory();
+        var old = b.getBlockData();
+        String oldTag = builds.read(b, "d_");
+        try {
+            b.setBlockData(prior, false);
+            if (!b.getBlockData().equals(prior))
+                throw new IllegalStateException("Block write refused");
+            builds.put(b, "d_", restore ? tag : "");
+            builds.put(b, "build_", e.previous());
+            changes.forEach(inventory::setItem);
+        } catch (RuntimeException failure) {
+            original.forEach(inventory::setItem);
+            b.setBlockData(old, false);
+            builds.put(b, "d_", oldTag);
+            builds.put(b, "build_", e.stamp());
+            throw failure;
+        }
         done.add(e.revision());
+        if (!restore) {
+            returned++;
+            builds.kit.api().players().saveSoon(recipient.getUniqueId());
+        }
     }
 }

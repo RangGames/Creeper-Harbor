@@ -206,23 +206,27 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
     }
 
     private void history(Menu from, UUID id, String nickname, int minutes, boolean confirm) {
-        if (!builds.ready(p)) return;
         long since = System.currentTimeMillis() - minutes * 60_000L;
         var plot = state.info;
         read(
                 from,
-                builds.kit
-                        .api()
-                        .database()
-                        .async(
-                                c ->
-                                        BuildHistory.read(
-                                                c,
-                                                plot.owner(),
-                                                plot.plotId(),
-                                                id,
-                                                since,
-                                                confirm ? BuildHistory.LIMIT : 36)),
+                builds.recorded()
+                        .thenCompose(
+                                ignored ->
+                                        builds.kit
+                                                .api()
+                                                .database()
+                                                .async(
+                                                        c ->
+                                                                BuildHistory.read(
+                                                                        c,
+                                                                        plot.owner(),
+                                                                        plot.plotId(),
+                                                                        id,
+                                                                        since,
+                                                                        confirm
+                                                                                ? BuildHistory.LIMIT
+                                                                                : 36))),
                 rows -> {
                     if (confirm) {
                         confirm(id, nickname, minutes, rows);
@@ -295,8 +299,8 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
                         builds.run(p, state, rows);
                     },
                     "파괴 복구 시 내 인벤토리에서 같은 자재를 사용해요.",
-                    "설치 취소 시 아이템은 지급하지 않아요.",
-                    "이후 변경된 칸과 특수 블록은 건너뛰어요.");
+                    "일반 자재는 설치자의 부두 가방에 돌려줘요.",
+                    "반환이 어렵거나 이후 변경된 칸은 건너뛰어요.");
         else
             menu.button(
                     11, MenuIcons.of(Material.MAP, Component.text("대상 기록이 없어요."), List.of()), null);

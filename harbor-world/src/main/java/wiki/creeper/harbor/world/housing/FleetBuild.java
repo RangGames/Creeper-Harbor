@@ -26,6 +26,7 @@ final class FleetBuild {
     private final Map<Key, BuildHistory.Burst> bursts = new HashMap<>();
     private final ArrayDeque<Edit> queue = new ArrayDeque<>();
     private CompletableFuture<Void> writing = CompletableFuture.completedFuture(null);
+    private final Map<UUID, CompletableFuture<Void>> checkpoints = new HashMap<>();
     private int pending;
     private long retry;
     private @Nullable FleetRollback rollback;
@@ -79,9 +80,14 @@ final class FleetBuild {
         if (pending > 0) {
             try {
                 writing.join();
-                for (int i = 0; i < pending; i++) queue.removeFirst();
+                for (int i = 0; i < pending; i++) {
+                    var waiter = checkpoints.remove(queue.removeFirst().revision());
+                    if (waiter != null) waiter.complete(null);
+                }
             } catch (RuntimeException e) {
                 kit.log().error("Fleet journal write failed; retrying", e);
+                checkpoints.values().forEach(waiter -> waiter.completeExceptionally(e));
+                checkpoints.clear();
                 retry = System.currentTimeMillis() + 3000;
                 pending = 0;
                 return;
@@ -108,11 +114,12 @@ final class FleetBuild {
         }
     }
 
-    boolean ready(Player p) {
-        flush();
-        if (queue.isEmpty()) return true;
-        p.sendMessage("건축 기록을 저장 중이에요. 잠시 후 다시 열어 주세요.");
-        return false;
+    // Wait only for the prefix present at the click. Later edits still have to match
+    // their block stamp when applied, even if the preview was open for a long time.
+    CompletableFuture<Void> recorded() {
+        var last = queue.peekLast();
+        if (last == null) return CompletableFuture.completedFuture(null);
+        return checkpoints.computeIfAbsent(last.revision(), ignored -> new CompletableFuture<>());
     }
 
     private @Nullable PlotState fleet(Block b) {
@@ -142,7 +149,7 @@ final class FleetBuild {
     }
 
     void run(Player p, PlotState s, List<Edit> edits) {
-        if (!captain(p, s) || !ready(p)) return;
+        if (!captain(p, s) || edits.isEmpty()) return;
         if (rollback != null) {
             p.sendMessage("이미 복구 작업이 진행 중이에요.");
             return;
@@ -268,6 +275,20 @@ final class FleetBuild {
         else data.set(key(b, prefix), PersistentDataType.STRING, v);
     }
 
+    private String payment(BlockPlaceEvent e) {
+        var manager = decor;
+        var item = e.getItemInHand();
+        var b = e.getBlockPlaced();
+        if (manager == null
+                || !e.getBlockReplacedState().getType().isAir()
+                || e.getPlayer().getGameMode() != GameMode.SURVIVAL
+                || item.getType() != b.getType()
+                || DockMaterials.units(b) != 1) return "";
+        var stock = DockMaterials.lookup(kit, b.getType()).orElse(null);
+        if (stock == null || !manager.item(stock, 1).isSimilar(item)) return "";
+        return "paid|" + stock.id();
+    }
+
     void placed(BlockPlaceEvent e) {
         if (fleet(e.getBlockPlaced()) == null) return;
         if (e instanceof BlockMultiPlaceEvent multi) {
@@ -285,7 +306,7 @@ final class FleetBuild {
                     b,
                     e.getBlockReplacedState().getBlockData().getAsString(),
                     b.getBlockData().getAsString(),
-                    "");
+                    payment(e));
         }
     }
 

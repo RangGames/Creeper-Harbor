@@ -41,6 +41,13 @@ final class BuildHistory {
                     && !place.decor().startsWith("!");
         }
 
+        boolean paidFor(String currentTag) {
+            return !currentTag.isEmpty()
+                    && before.equals("minecraft:air")
+                    && !after.equals("minecraft:air")
+                    && decor.equals("paid|" + currentTag);
+        }
+
         boolean matches(String current, String data) {
             return stamp().equals(current) && after.equals(data);
         }

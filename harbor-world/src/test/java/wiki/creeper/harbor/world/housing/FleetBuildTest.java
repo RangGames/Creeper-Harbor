@@ -131,4 +131,30 @@ class FleetBuildTest {
         assertFalse(other.cancels(a));
         assertFalse(b.stamp().endsWith("/" + u));
     }
+
+    @Test
+    void onlyPaidPlacementsWithMatchingStockCanBeRefunded() {
+        UUID id = UUID.randomUUID();
+        String tag = "harbor:decor/oak_planks";
+        for (String marker : java.util.List.of("", "!multi", tag, "paid|" + tag)) {
+            var edit =
+                    new BuildHistory.Edit(
+                            UUID.randomUUID(),
+                            id,
+                            1,
+                            id,
+                            "Tester",
+                            0,
+                            0,
+                            0,
+                            0,
+                            "minecraft:air",
+                            "minecraft:oak_planks",
+                            "",
+                            marker);
+            assertEquals(marker.equals("paid|" + tag), edit.paidFor(tag));
+            assertFalse(edit.paidFor(""));
+            assertFalse(edit.paidFor("harbor:decor/stone"));
+        }
+    }
 }
