@@ -249,6 +249,12 @@ public final class HousingManager implements HousingService, Listener {
 
     @Override
     public boolean can(Player player, PlotInfo plot, PlotPermission permission) {
+        if (permission == PlotPermission.BUILD || permission == PlotPermission.EDIT_DISPLAY) {
+            var current = store.state(plot.plotId()).orElse(null);
+            return current != null
+                    && current.info.owner().equals(plot.owner())
+                    && PlotAccess.canModify(player, current);
+        }
         return PlotAccess.can(player, plot, permission);
     }
 

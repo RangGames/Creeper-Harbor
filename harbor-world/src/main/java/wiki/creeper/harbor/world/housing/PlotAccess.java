@@ -13,6 +13,13 @@ final class PlotAccess {
 
     private PlotAccess() {}
 
+    static boolean canModify(Player player, HousingManager.PlotState state) {
+        return player.hasPermission("harbor.world.bypass")
+                || (!state.info.theme().equals("default")
+                        && state.info.canBuild(player.getUniqueId())
+                        && PlotPresence.allowed(player, state));
+    }
+
     static boolean can(Player player, PlotInfo plot, PlotPermission permission) {
         if (player.hasPermission("harbor.world.bypass")) {
             return true;

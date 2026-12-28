@@ -251,7 +251,7 @@ public final class DecorPlacement implements Listener {
                 || !wiki.creeper.harbor.core.api.DockBag.active(player)
                 || kit.api().players().frozen(player.getUniqueId())) return;
         var state = housing.stateAt(lamp.getLocation()).orElse(null);
-        if (state == null || !state.info.canBuild(player.getUniqueId())) return;
+        if (state == null || !PlotAccess.canModify(player, state)) return;
         var stock = DockMaterials.lookup(kit, lamp.getType()).orElse(null);
         if (stock == null || (tagged(lamp) && !placedAt(lamp).filter(stock::equals).isPresent()))
             return;
@@ -269,7 +269,7 @@ public final class DecorPlacement implements Listener {
                 || !wiki.creeper.harbor.core.api.DockBag.active(player)
                 || kit.api().players().frozen(player.getUniqueId())) return;
         var state = housing.stateAt(block.getLocation()).orElse(null);
-        if (state == null || !state.info.canBuild(player.getUniqueId())) return;
+        if (state == null || !PlotAccess.canModify(player, state)) return;
         var stock = DockMaterials.lookup(kit, block.getType()).orElse(null);
         if (stock == null) return;
         var stack = decor.item(stock, DockMaterials.units(block));

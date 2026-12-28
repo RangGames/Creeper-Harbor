@@ -43,7 +43,6 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
-import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /**
@@ -68,8 +67,7 @@ public final class PlotProtection implements Listener {
         }
         Optional<PlotState> s = store.stateAt(at);
         if (s.isEmpty() || s.get().info.theme().equals("default")) return false;
-        return !PlotLimits.entry(s.get(), at)
-                && PlotAccess.can(player, s.get().info, PlotPermission.BUILD);
+        return !PlotLimits.entry(s.get(), at) && PlotAccess.canModify(player, s.get());
     }
 
     private boolean housing(@Nullable World world) {
@@ -347,7 +345,7 @@ public final class PlotProtection implements Listener {
         }
         PlotInfo plot = state.get().info;
         // Dispensers and natural growth have no player, but still need a plot.
-        if (player != null && !PlotAccess.can(player, plot, PlotPermission.BUILD)) {
+        if (player != null && !PlotAccess.canModify(player, state.get())) {
             return false;
         }
         return constrainGrowth(
