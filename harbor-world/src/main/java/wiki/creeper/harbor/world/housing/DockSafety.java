@@ -74,7 +74,9 @@ final class DockSafety implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player p)) return;
-        if (staging(p.getWorld())) {
+        if (staging(p.getWorld())
+                || (event.getCause() == EntityDamageEvent.DamageCause.FALL
+                        && store.isHousingWorld(p.getWorld()))) {
             event.setCancelled(true);
         } else if (event.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION
                 && store.isHousingWorld(p.getWorld())) {
