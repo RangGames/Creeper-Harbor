@@ -38,6 +38,7 @@ import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.season.api.SeasonNames;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
 
@@ -205,7 +206,8 @@ public final class BossCommands {
                                                     "boss",
                                                     MiniMessage.miniMessage()
                                                             .deserialize(def.get().name())),
-                                            Placeholder.unparsed("season", String.valueOf(season)));
+                                            Placeholder.unparsed(
+                                                    "season", SeasonNames.shortName(api, season)));
                             if (list.isEmpty()) {
                                 api.messages().send(sender, "boss.cmd.no_record");
                             }
@@ -230,7 +232,7 @@ public final class BossCommands {
                         Placeholder.unparsed("time", formatMs(r.durationMs())),
                         Placeholder.component("leader", leader),
                         Placeholder.unparsed("count", String.valueOf(members.size())),
-                        Placeholder.unparsed("season", String.valueOf(r.season())),
+                        Placeholder.unparsed("season", SeasonNames.shortName(api, r.season())),
                         Placeholder.unparsed(
                                 "date", DATE.format(r.clearedAt().atZone(api.time().zone()))));
     }

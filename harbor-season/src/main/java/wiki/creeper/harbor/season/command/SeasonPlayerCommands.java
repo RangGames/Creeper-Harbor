@@ -20,6 +20,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.season.SeasonContentView;
 import wiki.creeper.harbor.season.api.League;
 import wiki.creeper.harbor.season.api.OwnedTitle;
+import wiki.creeper.harbor.season.api.SeasonNames;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.season.clock.SeasonClockManager;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
@@ -121,14 +122,18 @@ final class SeasonPlayerCommands {
                                         src.getExecutor() instanceof Player
                                                 && src.getSender().hasPermission(PERM_PLAYER))
                         .executes(ctx -> hallOfFame(ctx, 0))
+                        .then(Commands.literal("베타").executes(ctx -> hallOfFame(ctx, 1)))
                         .then(
                                 Commands.argument("season", IntegerArgumentType.integer(1, 1000))
                                         .executes(
                                                 ctx ->
                                                         hallOfFame(
                                                                 ctx,
-                                                                IntegerArgumentType.getInteger(
-                                                                        ctx, "season"))))
+                                                                SeasonNames.storageId(
+                                                                        IntegerArgumentType
+                                                                                .getInteger(
+                                                                                        ctx,
+                                                                                        "season")))))
                         .build(),
                 "명예의 전당",
                 List.of());
@@ -173,8 +178,7 @@ final class SeasonPlayerCommands {
                 .send(
                         sender,
                         "season.info.header",
-                        Placeholder.unparsed("name", clock.displayName()),
-                        Placeholder.unparsed("season", String.valueOf(clock.current().value())));
+                        Placeholder.unparsed("name", clock.displayName()));
         api.messages()
                 .send(
                         sender,
@@ -272,7 +276,8 @@ final class SeasonPlayerCommands {
                                                                 "title", titles.display(t.title())),
                                                         Placeholder.unparsed(
                                                                 "season",
-                                                                String.valueOf(t.season())),
+                                                                SeasonNames.shortName(
+                                                                        api, t.season())),
                                                         Placeholder.unparsed(
                                                                 "date",
                                                                 Formats.date(

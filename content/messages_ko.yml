@@ -36,7 +36,7 @@ browse:
 server:
   closing: "<red>서버가 점검을 준비하고 있습니다. 잠시 후 다시 접속해 주세요."
   # 실행 중에 season_meta가 다른 시즌으로 넘어갔을 때 (Core SeasonWatcher, 추가 제안)
-  season_restart_required: "<yellow>새 시즌 <season>을(를) 준비하고 있습니다. 잠시 후 다시 접속해 주세요."
+  season_restart_required: "<yellow>새 시즌을 준비하고 있습니다. 잠시 후 다시 접속해 주세요."
   season_restart_notice: "<gold>[시즌]</gold> <yellow>season_meta의 진행 중 시즌이 <season>입니다 (이 서버는 <running>). 새 접속을 막았습니다. 서버를 다시 켜 주세요."
 
 # 다른 서버 명령 안내 (Core CommandRelay, 추가 제안). 로비에서 본 서버 명령(/부두 등)을 치면 "알 수 없는 명령" 대신 안내한다
@@ -1813,7 +1813,10 @@ season:
       hearts: "다른 사람에게 받은 하트 수입니다."
       cleanup: "낚시 성공 시 별도로 건져 자동 수거한 쓰레기 수입니다."
   info:
-    header: "<gold><name></gold> <gray>(시즌 <season>)"
+    header: "<gold><name></gold>"
+    public_number: "시즌 <number>"
+    beta: "클로즈 베타"
+    permanent: "상시"
     week: "<gray><white><week></white>/<weeks>주차 · 시작 <white><start></white> · 종료 예정 <white><end>"
     week_extended: "<gray>연장 주 <white><week></white>주차 <dark_gray>(정규 <weeks>주 종료 <end>)"
     before_start: "<gray>시즌 시작 전입니다. 시작 <white><start>"
@@ -1851,7 +1854,7 @@ season:
     tab_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>이 분류 보기"
     tab: "<gray><name>"
     tab_selected: "<gold>▶ <name>"
-    title: "명예의 전당 · 시즌 <season> · <page>/<pages>쪽"
+    title: "명예의 전당 · <season> · <page>/<pages>쪽"
     no_categories: "<gray>명예의 전당 분류가 없습니다."
     entry: "<gold><rank>위</gold> <white><subject></white> <gray>· <player>"
     entry_plain: "<gold><rank>위</gold> <white><player>"
@@ -1860,8 +1863,8 @@ season:
     final: "<green>확정 기록"
     provisional: "<yellow>진행 중 잠정 기록"
     empty: "<gray>아직 기록이 없습니다."
-    prev_season: "<gray>◀ 시즌 <season>"
-    next_season: "<gray>시즌 <season> ▶"
+    prev_season: "<gray>◀ <season>"
+    next_season: "<gray><season> ▶"
     announce: "<gold>[명예의 전당]</gold> <white><player></white>님이 <yellow><category></yellow> <white><subject></white> <rank>위에 올랐습니다! <gray>(<value>)"
     detail:
       title: "<category> · <rank>위"
@@ -1879,7 +1882,7 @@ season:
     unequipped: "<gray>칭호 장착을 풀었습니다."
     not_owned: "<red>가지고 있지 않은 칭호입니다."
     list_header: "<yellow>보유 칭호 <white><count></white>개"
-    list_line: "<gray> - <title> <dark_gray>(시즌 <season>, <date>)"
+    list_line: "<gray> - <title> <dark_gray>(<season>, <date>)"
     menu:
       unequip_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>해제"
       title: "칭호 · <owned>/<total>"
@@ -3799,9 +3802,9 @@ boss:
     need_player: "<red>플레이어를 지정하세요."
     info: "<gold><boss></gold> <gray>(<type>) · 인원 <min>~<max> · 제한 <time> · 주간 보상 <limit>회"
     weekly: "<gray>이번 주 남은 보상 <white><left>/<limit>"
-    records: "<gold><boss></gold> <gray>시즌 <season> 최단 기록"
+    records: "<gold><boss></gold> <gray><season> 최단 기록"
     records_all: "<gold><boss></gold> <gray>역대 최단 기록"
-    record_line: "<gray><rank>. <white><time></white> <leader> <gray>· 총 <count>명 · 시즌 <season> <dark_gray><date>"
+    record_line: "<gray><rank>. <white><time></white> <leader> <gray>· 총 <count>명 · <season> <dark_gray><date>"
     no_record: "<gray>아직 기록이 없습니다."
   admin:
     done: "<green>처리했습니다."
@@ -3868,6 +3871,7 @@ world:
     escape: "<green>물살을 제대로 탔습니다! 잠시 속도가 붙어요."
     rowboat: "<aqua>낮은 돛대 <gray>· 바람의 영향을 절반만 받습니다."
     harbor_trawler: "<gold>냉장 어창 <gray>· 특산품 정산 시 추가 운임"
+    starlight: "<aqua>선박 등불 <gray>· 배 주변의 수면을 밝힙니다."
     icebreaker: "<blue>강철 선수 <gray>· 역풍과 역류, 돌발 감속 무시"
     ocean_explorer: "<aqua>보조 돛 <gray>· 순풍을 더 강하게 받습니다."
     west_cove: "서쪽 후미"

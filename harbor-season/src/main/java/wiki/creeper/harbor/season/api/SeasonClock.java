@@ -58,6 +58,6 @@ public interface SeasonClock {
     /** Season state (season_meta cache). */
     SeasonPhase state();
 
-    /** Season name from seasons.yml ("S<number>" if none). */
+    /** Season name from seasons.yml, falling back to the public season label. */
     String displayName();
 }

@@ -17,6 +17,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.season.SeasonContentView;
 import wiki.creeper.harbor.season.api.SeasonClock;
+import wiki.creeper.harbor.season.api.SeasonNames;
 import wiki.creeper.harbor.season.api.SeasonPhase;
 import wiki.creeper.harbor.season.api.event.DailyResetEvent;
 import wiki.creeper.harbor.season.api.event.SeasonWeekChangedEvent;
@@ -259,7 +260,7 @@ public final class SeasonClockManager implements SeasonClock {
                     shift);
         }
         ZonedDateTime start = infra.seasonStart().atTime(infra.dailyReset()).atZone(infra.zone());
-        return new SeasonCalendar(season, "S" + season, start, 12, shift);
+        return new SeasonCalendar(season, SeasonNames.name(api, season), start, 12, shift);
     }
 
     @Override

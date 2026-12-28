@@ -12,6 +12,7 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.season.api.HallOfFameEntry;
+import wiki.creeper.harbor.season.api.SeasonNames;
 import wiki.creeper.harbor.season.content.HallOfFameCategory;
 import wiki.creeper.harbor.season.hof.HallOfFameManager;
 import wiki.creeper.harbor.season.hof.HofMath;
@@ -90,7 +91,7 @@ public final class HallOfFameMenu {
                 new Menu(
                         msg.get(
                                 "season.hof.title",
-                                Placeholder.unparsed("season", String.valueOf(season)),
+                                Placeholder.unparsed("season", SeasonNames.shortName(api, season)),
                                 Placeholder.parsed("category", cat.name()),
                                 Placeholder.unparsed("page", String.valueOf(p + 1)),
                                 Placeholder.unparsed("pages", String.valueOf(pages))),
@@ -188,7 +189,8 @@ public final class HallOfFameMenu {
                             Material.CLOCK,
                             msg.get(
                                     "season.hof.prev_season",
-                                    Placeholder.unparsed("season", String.valueOf(older))),
+                                    Placeholder.unparsed(
+                                            "season", SeasonNames.shortName(api, older))),
                             seasonHint,
                             false),
                     ev -> open(viewer, older, categories.indexOf(cat)));
@@ -201,7 +203,8 @@ public final class HallOfFameMenu {
                             Material.CLOCK,
                             msg.get(
                                     "season.hof.next_season",
-                                    Placeholder.unparsed("season", String.valueOf(newer))),
+                                    Placeholder.unparsed(
+                                            "season", SeasonNames.shortName(api, newer))),
                             seasonHint,
                             false),
                     ev -> open(viewer, newer, categories.indexOf(cat)));
