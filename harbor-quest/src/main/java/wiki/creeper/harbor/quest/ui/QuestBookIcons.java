@@ -139,7 +139,7 @@ final class QuestBookIcons {
         Component name =
                 msg().get(
                                 nameKey,
-                                Placeholder.unparsed("name", def.name()),
+                                Placeholder.unparsed("name", QuestBook.listName(def)),
                                 Placeholder.unparsed("done", String.valueOf(done)),
                                 Placeholder.unparsed(
                                         "total", String.valueOf(def.objectives().size())));

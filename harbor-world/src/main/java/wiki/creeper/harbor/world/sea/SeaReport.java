@@ -180,6 +180,21 @@ public final class SeaReport implements Listener {
         return Integer.toUnsignedString(s.hashCode(), 36) + "_" + s.movesAt().getEpochSecond();
     }
 
+    private static final int PAGE_SIZE = 5;
+
+    static int pageIndex(String target, int pages) {
+        try {
+            return Math.clamp(Integer.parseInt(target.substring(5)), 1, pages) - 1;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private static Component pageLink(String text, int page) {
+        return Component.text(text, net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                .clickEvent(CommandClicks.run("/어장 page-" + page));
+    }
+
     private int banks(CommandSender sender, @Nullable String target) {
         if (!(sender instanceof Player p)) {
             var now = Instant.now();
@@ -200,7 +215,11 @@ public final class SeaReport implements Listener {
             return 1;
         }
         var list = visible(p);
-        if (target != null) {
+        int pages = Math.max(1, Math.ceilDiv(list.size(), PAGE_SIZE));
+        int page = 0;
+        if (target != null && target.startsWith("page-")) {
+            page = pageIndex(target, pages);
+        } else if (target != null) {
             for (var s : list)
                 if (token(s).equals(target)) {
                     var region = kit.index().get(s.region()).orElseThrow();
@@ -217,7 +236,8 @@ public final class SeaReport implements Listener {
         p.sendMessage(
                 guide.msg("nearby", component("where", guide.where(list.getFirst().region()))));
         p.sendMessage(guide.radius());
-        for (var s : list)
+        int start = page * PAGE_SIZE;
+        for (var s : list.subList(start, Math.min(start + PAGE_SIZE, list.size())))
             p.sendMessage(
                     Component.empty()
                             .append(label(s))
@@ -227,6 +247,12 @@ public final class SeaReport implements Listener {
                                             ? guide.position(p, s)
                                             : kit.api().messages().get("resident.guide.locked"))
                             .clickEvent(CommandClicks.run("/어장 " + token(s))));
+        if (pages > 1) {
+            Component nav = Component.text("어장 " + list.size() + "곳 · " + (page + 1) + "/" + pages);
+            if (page > 0) nav = Component.empty().append(pageLink("[이전] ", page)).append(nav);
+            if (page + 1 < pages) nav = nav.append(pageLink(" [다음]", page + 2));
+            p.sendMessage(nav);
+        }
         return 1;
     }
 

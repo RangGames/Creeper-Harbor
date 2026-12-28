@@ -191,10 +191,17 @@ final class HarborGuide {
                         };
             int slot = 11 + (i % 3) * 2 + (i / 3) * 18;
             String command = link.command();
+            var icon = org.bukkit.inventory.ItemStack.of(link.icon());
+            if (link.icon() == Material.PLAYER_HEAD) {
+                icon.setData(
+                        io.papermc.paper.datacomponent.DataComponentTypes.PROFILE,
+                        io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(
+                                player.getPlayerProfile()));
+            }
             menu.button(
                     slot,
                     MenuIcons.of(
-                            link.icon(),
+                            icon,
                             Component.text(link.label(), selected.color),
                             List.of(
                                     Component.text(link.hint(), NamedTextColor.GRAY),

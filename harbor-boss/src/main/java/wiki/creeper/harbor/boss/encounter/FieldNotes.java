@@ -153,7 +153,7 @@ public final class FieldNotes {
                         Material.OAK_PLANKS,
                         Component.text("그놈 · 갑판 회피 연습", NamedTextColor.GREEN),
                         List.of(
-                                Component.text("빨간 칸을 피하고 안전한 발판을 세 번 골라 봐.", NamedTextColor.GRAY),
+                                Component.text("청록색 마른 발판을 한 단계에 한 번씩 골라 봐.", NamedTextColor.GRAY),
                                 Component.text("소환 재료와 보상은 없어요.", NamedTextColor.GRAY))),
                 e -> m.afterClick(p, () -> drill(p, 0)));
         m.open(p);
@@ -175,7 +175,9 @@ public final class FieldNotes {
                         12 + row * 9 + col,
                         MenuIcons.of(
                                 safe ? Material.OAK_PLANKS : Material.RED_CONCRETE,
-                                Component.text(safe ? "마른 발판" : "충돌 위험"),
+                                Component.text(
+                                        safe ? "마른 발판" : "충돌 위험",
+                                        safe ? NamedTextColor.AQUA : NamedTextColor.RED),
                                 List.of()),
                         e ->
                                 m.afterClick(
@@ -184,7 +186,7 @@ public final class FieldNotes {
                                             if (!safe)
                                                 p.sendMessage(
                                                         Component.text(
-                                                                "석주 » 발밑부터 봐! 물결이 지나갈 자리는 붉게 보여.",
+                                                                "석주 » 충돌 위험이 있는 칸이야. 청록색 마른 발판을 골라 봐.",
                                                                 NamedTextColor.YELLOW));
                                             drill(p, safe ? round + 1 : round);
                                         }));
@@ -196,8 +198,8 @@ public final class FieldNotes {
                         Component.text(
                                 switch (round) {
                                     case 0 -> "들이받기 · 안전한 줄 고르기";
-                                    case 1 -> "꼬리치기 · 붉은 칸 피하기";
-                                    default -> "마지막 물결 · 선미로 이동";
+                                    case 1 -> "꼬리치기 · 청록색 발판 선택";
+                                    default -> "마지막 물결 · 맨 아래 줄 선택";
                                 }),
                         List.of()),
                 null);

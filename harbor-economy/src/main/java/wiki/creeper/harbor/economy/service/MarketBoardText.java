@@ -21,6 +21,16 @@ final class MarketBoardText {
 
     private MarketBoardText() {}
 
+    static Component species(HarborApi api, FishDef fish) {
+        String grade = fish.grade().key();
+        Component label =
+                Component.text("◆ ")
+                        .append(api.messages().get("collection.grade." + grade))
+                        .appendSpace()
+                        .append(Component.text(fish.name()));
+        return api.messages().get("item.name." + grade, Placeholder.component("name", label));
+    }
+
     static Component build(HarborApi api, MarketEngine market) {
         Balance balance = api.content().snapshot().single(Balance.TYPE);
         EconomyBalance eb = market.balance();
@@ -55,7 +65,7 @@ final class MarketBoardText {
                                     api.messages()
                                             .get(
                                                     "economy.market.board.display.line",
-                                                    Placeholder.unparsed("name", f.name()),
+                                                    Placeholder.component("name", species(api, f)),
                                                     Placeholder.unparsed(
                                                             "price", String.valueOf(price)),
                                                     Placeholder.unparsed(

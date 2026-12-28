@@ -77,8 +77,36 @@ final class MenuSupport {
                 });
     }
 
+    static long shortfall(long balance, long price) {
+        return price > balance ? price - balance : 0;
+    }
+
     private void confirm(Player player, String name, long price, Component notice, Runnable onYes) {
         PearlService.Balance wallet = rt.profile(player.getUniqueId()).wallet();
+        long missing = shortfall(wallet.total(), price);
+        if (missing > 0) {
+            rt.api()
+                    .dialogs()
+                    .notice(
+                            player,
+                            msg().get("shop.confirm.title"),
+                            List.of(
+                                    msg().get(
+                                                    "shop.confirm.item",
+                                                    Placeholder.unparsed("name", name),
+                                                    Placeholder.unparsed(
+                                                            "price", Long.toString(price))),
+                                    msg().get(
+                                                    "shop.confirm.shortfall",
+                                                    Placeholder.unparsed(
+                                                            "pearls",
+                                                            Long.toString(wallet.total())),
+                                                    Placeholder.unparsed(
+                                                            "price", Long.toString(price)),
+                                                    Placeholder.unparsed(
+                                                            "missing", Long.toString(missing)))));
+            return;
+        }
         rt.api()
                 .dialogs()
                 .confirm(

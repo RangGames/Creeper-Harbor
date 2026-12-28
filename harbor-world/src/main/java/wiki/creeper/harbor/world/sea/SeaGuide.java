@@ -102,12 +102,26 @@ public record SeaGuide(WorldKit kit) {
         return line.clickEvent(CommandClicks.run("/해상"));
     }
 
+    static String bearing(double dx, double dz) {
+        if (Math.hypot(dx, dz) < 1) return "현재 위치";
+        int sector = Math.floorMod((int) Math.round(Math.atan2(dx, -dz) * 4 / Math.PI), 8);
+        return switch (sector) {
+            case 0 -> "북쪽";
+            case 1 -> "북동쪽";
+            case 2 -> "동쪽";
+            case 3 -> "남동쪽";
+            case 4 -> "남쪽";
+            case 5 -> "남서쪽";
+            case 6 -> "서쪽";
+            default -> "북서쪽";
+        };
+    }
+
     public Component position(Player player, FishingSpot spot) {
         var at = WorldKit.loc(player);
         return msg(
                 "spot",
-                unparsed("x", num(spot.x())),
-                unparsed("z", num(spot.z())),
+                unparsed("bearing", bearing(spot.x() - at.getX(), spot.z() - at.getZ())),
                 unparsed(
                         "distance",
                         Long.toString(

@@ -152,7 +152,7 @@ public final class QuestDialogs {
     // ------------------------------------------------------------------ NPC (quest:list)
 
     /**
-     * "Requests · stories" in NPC dialogs: ready to turn in → available → in progress → week
+     * "Requests · stories" in NPC dialogs: ready to turn in → in progress → available → week
      * locked. If this NPC is the collection request NPC, also shows the collection request board.
      *
      * @return true if there was something to show
@@ -161,6 +161,8 @@ public final class QuestDialogs {
         HarborPlayer hp = api.players().get(player);
         List<Dialogs.Choice> choices = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
+        record Option(int priority, Dialogs.Choice choice, Runnable action) {}
+        List<Option> options = new ArrayList<>();
         for (QuestDef def : engine().defs()) {
             boolean starts = npc.equals(def.startNpc());
             boolean ends = def.turnInNpc().map(npc::equals).orElse(false);
@@ -169,64 +171,88 @@ public final class QuestDialogs {
             if (def.type().board() && (!ends || !engine().runsHere(def))) continue;
             QuestEngine.Avail avail = engine().avail(hp, def);
             if (def.type().board() && avail.state() != QuestState.READY) continue;
-            switch (engine().visibleState(player, def, avail.state())) {
+            var state = engine().visibleState(player, def, avail.state());
+            switch (state) {
                 case READY -> {
                     if (ends) {
-                        choices.add(
-                                new Dialogs.Choice(
-                                        msg().get(
-                                                        "quest.npc.turn_in",
-                                                        Placeholder.unparsed("name", def.name())),
-                                        Component.empty()));
-                        actions.add(() -> npcProgress(player, def, npc, true));
+                        options.add(
+                                new Option(
+                                        npcOrder(state),
+                                        new Dialogs.Choice(
+                                                msg().get(
+                                                                "quest.npc.turn_in",
+                                                                Placeholder.unparsed(
+                                                                        "name",
+                                                                        QuestBook.listName(def))),
+                                                Component.empty()),
+                                        () -> npcProgress(player, def, npc, true)));
                     }
                 }
                 case AVAILABLE -> {
                     if (starts) {
-                        choices.add(
-                                new Dialogs.Choice(
-                                        msg().get(
-                                                        def.main()
-                                                                ? "quest.npc.offer_main"
-                                                                : "quest.npc.offer",
-                                                        Placeholder.unparsed("name", def.name())),
-                                        Component.empty()));
-                        actions.add(() -> offer(player, def, npc));
+                        options.add(
+                                new Option(
+                                        npcOrder(state),
+                                        new Dialogs.Choice(
+                                                msg().get(
+                                                                def.main()
+                                                                        ? "quest.npc.offer_main"
+                                                                        : "quest.npc.offer",
+                                                                Placeholder.unparsed(
+                                                                        "name",
+                                                                        QuestBook.listName(def))),
+                                                Component.empty()),
+                                        () -> offer(player, def, npc)));
                     }
                 }
                 case ACTIVE -> {
                     if (starts || ends || involves(def, npc)) {
-                        choices.add(
-                                new Dialogs.Choice(
-                                        msg().get(
-                                                        "quest.npc.active",
-                                                        Placeholder.unparsed("name", def.name())),
-                                        Component.empty()));
-                        actions.add(() -> npcProgress(player, def, npc, false));
+                        options.add(
+                                new Option(
+                                        npcOrder(state),
+                                        new Dialogs.Choice(
+                                                msg().get(
+                                                                "quest.npc.active",
+                                                                Placeholder.unparsed(
+                                                                        "name",
+                                                                        QuestBook.listName(def))),
+                                                Component.empty()),
+                                        () -> npcProgress(player, def, npc, false)));
                     }
                 }
                 case LOCKED -> {
                     if (starts && avail.lockedWeek() > 0 && def.type() != QuestType.HIDDEN) {
-                        choices.add(
-                                new Dialogs.Choice(
-                                        msg().get(
-                                                        "quest.npc.week_locked",
-                                                        Placeholder.unparsed("name", def.name()),
-                                                        Placeholder.unparsed(
-                                                                "week",
-                                                                String.valueOf(avail.lockedWeek())),
-                                                        Placeholder.unparsed(
-                                                                "days",
-                                                                String.valueOf(
-                                                                        engine().daysUntilWeek(
-                                                                                        avail
-                                                                                                .lockedWeek())))),
-                                        Component.empty()));
-                        actions.add(() -> engine().explainLocked(player, def, avail));
+                        options.add(
+                                new Option(
+                                        npcOrder(state),
+                                        new Dialogs.Choice(
+                                                msg().get(
+                                                                "quest.npc.week_locked",
+                                                                Placeholder.unparsed(
+                                                                        "name",
+                                                                        QuestBook.listName(def)),
+                                                                Placeholder.unparsed(
+                                                                        "week",
+                                                                        String.valueOf(
+                                                                                avail
+                                                                                        .lockedWeek())),
+                                                                Placeholder.unparsed(
+                                                                        "days",
+                                                                        String.valueOf(
+                                                                                engine().daysUntilWeek(
+                                                                                                avail
+                                                                                                        .lockedWeek())))),
+                                                Component.empty()),
+                                        () -> engine().explainLocked(player, def, avail)));
                     }
                 }
                 default -> {}
             }
+        }
+        options.sort(java.util.Comparator.comparingInt(Option::priority));
+        for (var option : options) {
+            choices.add(option.choice());
+            actions.add(option.action());
         }
         BoardRules rules = engine().boardRules();
         if (npc.equals(rules.collectNpc())) {
@@ -255,7 +281,7 @@ public final class QuestDialogs {
         return true;
     }
 
-    /** Keep NPC progress and hand-in actions in the same conversation as the offer. */
+    /** Keep NPC hints in speech and show the checklist in a separate dialog. */
     public void npcProgress(Player player, QuestDef def, NpcId npc, boolean ready) {
         var snapshot = engine().data(player.getUniqueId()).entry(def.id());
         if (snapshot.isEmpty()) return;
@@ -298,21 +324,19 @@ public final class QuestDialogs {
         boolean abandon = !ready && !def.main() && def.abandonable();
         if (abandon) actions.add(SpeechChoice.of(msg().get("quest.dialog.abandon")));
         actions.add(SpeechChoice.of(msg().get("quest.dialog.back")));
-        q.npcDialogs()
-                .present(
+        appendRewards(player, def, Optional.of(entry.progress()), summary);
+        api.dialogs()
+                .choose(
                         player,
-                        npc,
-                        new Speech(
-                                DialogStyle.HOLOGRAM,
-                                Component.text(def.name()),
-                                List.of(
-                                        Component.join(
-                                                net.kyori.adventure.text.JoinConfiguration
-                                                        .newlines(),
-                                                summary)),
-                                actions),
+                        Component.text(def.name()),
+                        summary,
+                        actions.stream()
+                                .map(a -> new Dialogs.Choice(a.label(), a.tooltip()))
+                                .toList(),
+                        1,
                         i -> {
                             if (i < 0
+                                    || !atNpc(player, npc)
                                     || engine().def(def.id()).filter(def::equals).isEmpty()
                                     || !engine().runsHere(def)) return;
                             if (i == actions.size() - 1) {
@@ -429,6 +453,26 @@ public final class QuestDialogs {
                         });
     }
 
+    static int npcOrder(QuestState state) {
+        return switch (state) {
+            case READY -> 0;
+            case ACTIVE -> 1;
+            case AVAILABLE -> 2;
+            default -> 3;
+        };
+    }
+
+    private boolean atNpc(Player player, NpcId npc) {
+        return player.isOnline()
+                && !player.isDead()
+                && !api.players().frozen(player.getUniqueId())
+                && q.npcs()
+                        .isNear(
+                                player,
+                                npc,
+                                engine().balance().number("npc.dialog.option_distance", 6));
+    }
+
     private boolean current(Player player, QuestDef def) {
         return player.isOnline()
                 && !player.isDead()
@@ -447,23 +491,16 @@ public final class QuestDialogs {
                                             .getFirst())));
         }
         appendObjectives(player, def, Optional.empty(), false, summary);
-        q.npcDialogs()
-                .present(
+        appendRewards(player, def, Optional.empty(), summary);
+        api.dialogs()
+                .confirm(
                         player,
-                        npc,
-                        new Speech(
-                                DialogStyle.DIALOG,
-                                Component.text(def.name()),
-                                List.of(
-                                        Component.join(
-                                                net.kyori.adventure.text.JoinConfiguration
-                                                        .newlines(),
-                                                summary)),
-                                List.of(
-                                        SpeechChoice.of(msg().get("quest.dialog.accept")),
-                                        SpeechChoice.of(msg().get("quest.dialog.decline")))),
-                        i -> {
-                            if (i != 0 || !current(player, def)) {
+                        Component.text(def.name()),
+                        summary,
+                        msg().get("quest.dialog.accept"),
+                        msg().get("quest.dialog.decline"),
+                        accepted -> {
+                            if (!accepted || !atNpc(player, npc) || !current(player, def)) {
                                 result.accept(false);
                                 return;
                             }

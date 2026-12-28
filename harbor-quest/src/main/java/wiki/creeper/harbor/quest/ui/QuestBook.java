@@ -97,7 +97,7 @@ public final class QuestBook {
             QuestDef def = quests.get(start + i);
             int first = i * COLUMNS;
             var row = icons.icon(player, hp, def, tab);
-            menu.caption(first + 1, def.name());
+            menu.caption(first + 1, listName(def));
             menu.caption(first + 2, row.status());
             menu.button(first, row.item(), e -> click(player, def, tab, shownPage, e.getClick()));
         }
@@ -124,6 +124,10 @@ public final class QuestBook {
                     e -> open(player, tab, shownPage + 1));
         }
         menu.open(player);
+    }
+
+    static String listName(QuestDef def) {
+        return (def.main() ? "[메인] " : def.type().board() ? "[의뢰] " : "[일반] ") + def.name();
     }
 
     private void tabs(Menu menu, Player player, HarborPlayer hp, Tab current) {
@@ -226,11 +230,11 @@ public final class QuestBook {
                 tab == current ? null : e -> open(player, tab, 0));
     }
 
-    private static int slot(Tab tab) {
+    static int slot(Tab tab) {
         return switch (tab) {
-            case ACTIVE -> NAV + 2;
-            case AVAILABLE -> NAV + 3;
-            case COMPLETED -> NAV + 4;
+            case COMPLETED -> NAV + 2;
+            case ACTIVE -> NAV + 3;
+            case AVAILABLE -> NAV + 4;
         };
     }
 

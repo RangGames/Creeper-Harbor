@@ -513,7 +513,12 @@ final class CastHandler {
                                 api.messages().get("fishing.minigame.unknown"),
                                 1f,
                                 MinigameDisplay.barColor(fish.grade()));
-        api.messages().send(player, "fishing.minigame.help");
+        api.messages()
+                .send(
+                        player,
+                        s.settings.lookMode()
+                                ? "fishing.minigame.help_look"
+                                : "fishing.minigame.help");
     }
 
     /**

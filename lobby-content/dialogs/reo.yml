@@ -1,0 +1,39 @@
+# 로비 안내원 레오 (로비 전용: npc/reo는 이 서버의 npcs/placed.yml에만 있다)
+- id: dialog/reo
+  entries:
+    - {node: greet}
+  nodes:
+    greet:
+      pages: [cast.reo.hello]
+      options:
+        - {label: cast.depart_reo, conditions: [flag: tutorial/reo_supplied], actions: [server:depart]}
+        - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: cast.reo.ask, conditions: [not_flag: cast/reo/a, not_flag: cast/reo/b], goto: moment}
+        - {label: cast.reo.follow_a, conditions: [flag: cast/reo/a], goto: remember_a}
+        - {label: cast.reo.follow_b, conditions: [flag: cast/reo/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.reo.scene, cast.reo.tell]
+      options:
+        - label: cast.reo.choose_a
+          actions: [{type: flag:set, flag: cast/reo/a, scope: perm}]
+          goto: answer_a
+        - label: cast.reo.choose_b
+          actions: [{type: flag:set, flag: cast/reo/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.reo.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.reo.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.reo.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.reo.memory_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
