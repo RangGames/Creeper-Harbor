@@ -138,6 +138,11 @@ public final class NpcRepository {
             }
             ps.executeBatch();
         }
+        for (var state : affinity.values()) {
+            for (var marker : state.dialogClaims()) {
+                marker.save(c, uuid, season);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ reputation

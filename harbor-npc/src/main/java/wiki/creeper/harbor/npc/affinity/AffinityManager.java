@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.npc.affinity;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +16,8 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.ActivityFeed;
+import wiki.creeper.harbor.core.api.FlagService.Marker;
+import wiki.creeper.harbor.core.api.FlagService.Scope;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -50,6 +53,8 @@ import wiki.creeper.harbor.npc.logic.AffinityMath;
 public final class AffinityManager implements AffinityService {
 
     private final HarborApi api;
+    private final Tasks tasks;
+    private final Logger log;
 
     private final NpcManager npcs;
     private final DialogService dialogs;
@@ -63,6 +68,8 @@ public final class AffinityManager implements AffinityService {
     public AffinityManager(
             HarborApi api, Tasks tasks, NpcManager npcs, DialogService dialogs, Logger log) {
         this.api = api;
+        this.tasks = tasks;
+        this.log = log;
 
         this.npcs = npcs;
         this.dialogs = dialogs;
@@ -203,6 +210,60 @@ public final class AffinityManager implements AffinityService {
             }
         }
         return new AffinityChange(true, oldPoints, newPoints, oldLevel, newLevel);
+    }
+
+    /** A second click or a reopened dialog can arrive before the flag cache is refreshed. */
+    public boolean hasDialogFlag(UUID player, String flag) {
+        if (api.flags().hasPlayer(player, flag)) return true;
+        return data(player).stream()
+                .flatMap(d -> d.affinity().values().stream())
+                .flatMap(state -> state.dialogClaims().stream())
+                .anyMatch(marker -> marker.flag().equals(flag));
+    }
+
+    /** Include the reward and both guards in a single quit, transfer or immediate snapshot. */
+    public void grantDialogOnce(
+            UUID player, NpcId npc, String flag, Optional<String> met, int delta) {
+        if (api.players().frozen(player)
+                || met.filter(key -> hasDialogFlag(player, key)).isPresent()) return;
+        var found = api.players().get(player);
+        if (found.isEmpty() || npcs.def(npc).isEmpty()) return;
+        var hp = found.get();
+        var claims = new LinkedHashSet<Marker>();
+        boolean paid = hasDialogFlag(player, flag);
+        if (!paid) claims.add(new Marker(Scope.SEASON, flag));
+        // A legacy session can have a reward marker but no first-meeting marker.
+        met.ifPresent(key -> claims.add(new Marker(Scope.PERM, key)));
+        if (claims.isEmpty()) return;
+        var data = hp.get(component);
+        var state = data.affinity(npc).claimed(claims);
+        apply(hp, data, npc, state, paid ? 0 : delta, AffinitySource.DIALOG);
+        var saved = api.players().saveNow(player);
+        api.players().holdSession(player, saved);
+        var _ =
+                saved.whenCompleteAsync(
+                        (ignored, failure) -> {
+                            if (!hp.equals(api.players().get(player).orElse(null))
+                                    || api.players().frozen(player)) return;
+                            if (failure != null) {
+                                log.warn(
+                                        "Dialog reward snapshot failed for {}; keeping the claim for retry",
+                                        player,
+                                        failure);
+                                api.players().saveSoon(player);
+                                return;
+                            }
+                            for (var marker : claims) api.flags().publishSaved(player, marker);
+                            if (claims.stream()
+                                    .anyMatch(m -> !api.flags().hasPlayer(player, m.flag())))
+                                return;
+                            var current = hp.get(component);
+                            hp.set(
+                                    component,
+                                    current.withAffinity(
+                                            npc, current.affinity(npc).published(claims)));
+                        },
+                        tasks.main());
     }
 
     /** First talk of the day (docs 20 5.4 step 3, proposed value +2). */

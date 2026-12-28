@@ -125,6 +125,13 @@ public final class FlagManager implements FlagService {
     }
 
     @Override
+    public void publishSaved(UUID player, Marker marker) {
+        if (hasPlayer(player, marker.flag())) return;
+        updatePlayer(player, marker.flag(), "1");
+        publishPlayer(player, marker.flag(), "1");
+    }
+
+    @Override
     public CompletableFuture<Void> setPlayer(UUID player, Scope scope, String flag, String value) {
         FlagService.requireName(flag);
         int flagSeason = scope == Scope.PERM ? 0 : season.value();

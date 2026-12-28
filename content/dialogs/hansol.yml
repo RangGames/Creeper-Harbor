@@ -11,8 +11,7 @@
       options:
         - label: npc.dialog.option.listen
           actions:
-            - {type: flag:set, flag: met_hansol, scope: perm}
-            - {type: affinity:add, value: 5, once: hansol_first_meet}
+            - {type: affinity:add, value: 5, once: hansol_first_meet, met_flag: met_hansol}
           goto: greet
     greet:
       pages: [cast.hansol.hello]

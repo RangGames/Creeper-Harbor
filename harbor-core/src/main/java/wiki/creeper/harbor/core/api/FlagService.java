@@ -1,9 +1,12 @@
 package wiki.creeper.harbor.core.api;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
+import wiki.creeper.harbor.common.model.SeasonId;
 
 /**
  * Progress flags (e.g. climax_done, cutscene/ch1_intro). Kept in Core so that Fishing, NPC and
@@ -37,6 +40,34 @@ public interface FlagService {
         }
         return flag;
     }
+
+    /** A one-time flag committed alongside a module's reward in the same save transaction. */
+    record Marker(Scope scope, String flag) {
+        public Marker {
+            requireName(flag);
+            if (flag.length() > 96)
+                throw new IllegalArgumentException("Flag exceeds 96 characters");
+        }
+
+        /** Only for use by asynchronous component savers. */
+        public void save(Connection connection, UUID player, SeasonId season) throws SQLException {
+            try (var statement =
+                    connection.prepareStatement(
+                            "INSERT INTO player_flags (uuid, season, flag, value) VALUES (?, ?, ?, '1')"
+                                    + " ON DUPLICATE KEY UPDATE value = value")) {
+                statement.setString(1, player.toString());
+                statement.setInt(2, scope == Scope.PERM ? 0 : season.value());
+                statement.setString(3, flag);
+                statement.executeUpdate();
+            }
+        }
+    }
+
+    /**
+     * Update the local cache after a commit. Called on the main thread for the same session.
+     * Services without a cache need no callback.
+     */
+    default void publishSaved(UUID player, Marker marker) {}
 
     boolean hasPlayer(UUID player, String flag);
 

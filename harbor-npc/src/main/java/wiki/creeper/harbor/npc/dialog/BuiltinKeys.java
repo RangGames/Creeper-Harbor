@@ -2,7 +2,6 @@ package wiki.creeper.harbor.npc.dialog;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.regex.Pattern;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -17,7 +16,6 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.ActionResult;
-import wiki.creeper.harbor.npc.api.AffinitySource;
 import wiki.creeper.harbor.npc.api.ArgCheck;
 import wiki.creeper.harbor.npc.api.CutsceneService;
 import wiki.creeper.harbor.npc.api.DialogArgs;
@@ -97,24 +95,12 @@ public final class BuiltinKeys {
                             NpcId npc = args.string("npc").map(NpcId::parse).orElse(ctx.npc());
                             String once = args.string("once").orElseThrow();
                             String flag = "affinity_once/" + once;
-                            if (api.flags().hasPlayer(ctx.player().getUniqueId(), flag)) {
-                                return ActionResult.CONTINUE;
-                            }
-                            UUID uuid = ctx.player().getUniqueId();
-                            int value = args.integer("value", 0);
-                            // grant only after the flag is saved (if saving failed it could be
-                            // received repeatedly all
-                            // season). The cache changes at once, so rapid repeats are blocked
-                            var _ =
-                                    api.flags()
-                                            .setPlayer(uuid, FlagService.Scope.SEASON, flag)
-                                            .thenRun(
-                                                    () ->
-                                                            affinity.add(
-                                                                    uuid,
-                                                                    npc,
-                                                                    value,
-                                                                    AffinitySource.DIALOG));
+                            affinity.grantDialogOnce(
+                                    ctx.player().getUniqueId(),
+                                    npc,
+                                    flag,
+                                    args.string("met_flag"),
+                                    args.integer("value", 0));
                             return ActionResult.CONTINUE;
                         },
                         (args, check) -> {
@@ -124,8 +110,19 @@ public final class BuiltinKeys {
                             // Force the once flag so repeating the dialog cannot raise affinity
                             // indefinitely
                             Optional<String> once = args.string("once");
-                            if (once.isEmpty() || !FLAG.matcher(once.get()).matches()) {
+                            if (once.isEmpty()
+                                    || !FLAG.matcher(once.get()).matches()
+                                    || ("affinity_once/" + once.get()).length() > 96) {
                                 check.error("once(플래그 이름, 시즌에 한 번)가 필요합니다");
+                            }
+                            if (args.has("met_flag")
+                                    && args.string("met_flag")
+                                            .filter(
+                                                    key ->
+                                                            key.length() <= 96
+                                                                    && FLAG.matcher(key).matches())
+                                            .isEmpty()) {
+                                check.error("met_flag(첫 만남의 영구 플래그 이름)가 올바르지 않습니다");
                             }
                             npcArg(args, check);
                         }));
@@ -284,14 +281,14 @@ public final class BuiltinKeys {
                 "flag",
                 new ValidatedCondition(
                         (ctx, args) ->
-                                api.flags().hasPlayer(ctx.player().getUniqueId(), flagArg(args)),
+                                affinity.hasDialogFlag(ctx.player().getUniqueId(), flagArg(args)),
                         BuiltinKeys::flagCheck));
         dialogs.registerCondition(
                 plugin,
                 "not_flag",
                 new ValidatedCondition(
                         (ctx, args) ->
-                                !api.flags().hasPlayer(ctx.player().getUniqueId(), flagArg(args)),
+                                !affinity.hasDialogFlag(ctx.player().getUniqueId(), flagArg(args)),
                         BuiltinKeys::flagCheck));
         dialogs.registerCondition(
                 plugin,
