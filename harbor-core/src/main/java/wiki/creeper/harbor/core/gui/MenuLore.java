@@ -2,6 +2,7 @@ package wiki.creeper.harbor.core.gui;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -13,6 +14,7 @@ import net.kyori.adventure.text.flattener.FlattenerListener;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps menu tooltips narrow (proposed): a lore line wider than {@link #MAX_WIDTH} is split at
@@ -28,20 +30,42 @@ public final class MenuLore {
 
     private record Piece(String text, Style style) {}
 
-    /** The item with its long lore lines wrapped (the same item when none is long). */
+    /** Prepare only the menu copy. Tool attributes still apply to the underlying item. */
     public static ItemStack wrap(ItemStack item) {
-        if (item.isEmpty()) {
-            return item;
-        }
+        if (item.isEmpty()) return item;
+
         ItemLore lore = item.getData(DataComponentTypes.LORE);
-        if (lore == null || lore.lines().isEmpty()) {
-            return item;
+        var lines = lore == null ? List.<Component>of() : lore.lines();
+        var out = lines.isEmpty() ? lines : tidy(lines);
+        boolean wrapLore = !out.equals(lines);
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        boolean hideAttributes = showsAttributes(item, display);
+        if (!wrapLore && !hideAttributes) return item;
+
+        var button = item.clone();
+        if (wrapLore) button.setData(DataComponentTypes.LORE, ItemLore.lore(out));
+        if (hideAttributes) {
+            var builder = TooltipDisplay.tooltipDisplay();
+            if (display != null) {
+                builder.splitLines(display.splitLines())
+                        .hiddenComponents(display.hiddenComponents());
+            }
+            button.setData(
+                    DataComponentTypes.TOOLTIP_DISPLAY,
+                    builder.addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
         }
-        var out = tidy(lore.lines());
-        if (out.equals(lore.lines())) return item;
-        ItemStack copy = item.clone();
-        copy.setData(DataComponentTypes.LORE, ItemLore.lore(out));
-        return copy;
+        return button;
+    }
+
+    private static boolean showsAttributes(ItemStack item, @Nullable TooltipDisplay display) {
+        if (display != null
+                && (display.hideTooltip()
+                        || display.hiddenComponents()
+                                .contains(DataComponentTypes.ATTRIBUTE_MODIFIERS))) {
+            return false;
+        }
+        var attributes = item.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        return attributes != null && !attributes.modifiers().isEmpty();
     }
 
     private static final net.kyori.adventure.text.format.TextColor LIGHT =
