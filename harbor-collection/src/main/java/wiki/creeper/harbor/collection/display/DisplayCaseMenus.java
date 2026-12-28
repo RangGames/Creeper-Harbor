@@ -271,7 +271,11 @@ final class DisplayCaseMenus {
 
     /** Capture the physical slot incarnation, even if a replacement uses the same slot number. */
     private Menu.ClickHandler edit(Player player, PlotView view, int slot, Runnable action) {
-        long revision = view.revision(slot);
+        return edit(player, view, slot, view.revision(slot), action);
+    }
+
+    private Menu.ClickHandler edit(
+            Player player, PlotView view, int slot, long revision, Runnable action) {
         return event -> {
             if (!(event.getInventory().getHolder(false) instanceof Menu menu)) return;
             menu.afterClick(
@@ -383,6 +387,7 @@ final class DisplayCaseMenus {
                                                                             player,
                                                                             view,
                                                                             slot,
+                                                                            revision,
                                                                             () -> {
                                                                                 player
                                                                                         .closeInventory();

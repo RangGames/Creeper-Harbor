@@ -97,10 +97,15 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         PlotInfo plot;
         final Map<Integer, DisplaySlot> rows = new TreeMap<>();
         final Map<Integer, SlotView> views = new HashMap<>();
-        final Map<Integer, Long> revisions = new HashMap<>();
+        private final Map<Integer, Long> revisions = new HashMap<>();
 
         long revision(int slot) {
             return revisions.getOrDefault(slot, 0L);
+        }
+
+        @Nullable DisplaySlot replace(int slot, @Nullable DisplaySlot row) {
+            revisions.merge(slot, 1L, Long::sum);
+            return row == null ? rows.remove(slot) : rows.put(slot, row);
         }
 
         int slotCount;
@@ -293,10 +298,9 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         PlotView view = plots.get(plotId);
         if (view != null) {
             view.plot = event.plot();
-            view.revisions.merge(slot, 1L, Long::sum);
         }
         // Take the row out of memory now so the redraw below never shows the old fish
-        DisplaySlot row = view == null ? null : view.rows.remove(slot);
+        DisplaySlot row = view == null ? null : view.replace(slot, null);
         if (view == null || row != null || !event.added()) {
             UUID owner = event.plot().owner();
             var _ =

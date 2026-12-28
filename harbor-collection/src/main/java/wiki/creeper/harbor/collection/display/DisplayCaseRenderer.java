@@ -125,13 +125,14 @@ final class DisplayCaseRenderer {
         // Anchors with the same box are one tank (several fish in a larger tank)
         Map<TankBounds, List<DisplayAnchor>> tanks = new LinkedHashMap<>();
         for (DisplayAnchor a : anchors) {
-            if (a.world().equals(world.getName()) && world.isChunkLoaded(a.x() >> 4, a.z() >> 4)) {
+            if (a.world().equals(world.getName())) {
                 tanks.computeIfAbsent(housing.tankOf(a), k -> new ArrayList<>()).add(a);
             }
         }
         double radius = rules.swimRadius();
         for (Map.Entry<TankBounds, List<DisplayAnchor>> tank : tanks.entrySet()) {
             TankBounds b = tank.getKey();
+            if (!loaded(b, world::isChunkLoaded)) continue;
             List<DisplayAnchor> members = tank.getValue();
             List<Integer> slots = members.stream().map(DisplayAnchor::slot).sorted().toList();
             long plotId = view.plot.plotId();
@@ -164,7 +165,7 @@ final class DisplayCaseRenderer {
             double rz = b.single() ? radius : Math.max(radius, b.sizeZ() / 2.0 - 0.35);
             // Room for one fish: 0.7 of a block in a 1×1 tank, more across a wider tank
             double room = 0.7 * Math.min(b.sizeX(), b.sizeZ());
-            boolean floored = false;
+            int floorSlot = floorSlot(slots, view, rules);
             for (DisplayAnchor a : members) {
                 SlotView sv = new SlotView(center, tankBoxes.getFirst(), b, label, rx, ry, rz);
                 sv.mates = slots;
@@ -183,17 +184,38 @@ final class DisplayCaseRenderer {
                 }
                 DisplayCaseRules.Theme theme =
                         rules.theme(row.theme()).orElse(rules.defaultTheme());
-                if (!floored) {
+                if (a.slot() == floorSlot) {
                     BlockDisplay floor = floor(world, b, theme);
                     if (floor != null) {
                         sv.props.add(floor);
                     }
-                    floored = true;
                 }
                 sv.particle = theme.particle() == null ? null : particle(theme.particle());
                 spawnFish(sv, a, row, plan, simple, hasSimple, room, viewers);
             }
         }
+    }
+
+    // A single model and its interaction boxes must never force-load adjacent chunks.
+    static boolean loaded(TankBounds b, java.util.function.BiPredicate<Integer, Integer> loaded) {
+        for (int x = b.minX() >> 4; x <= (b.maxX() >> 4); x++) {
+            for (int z = b.minZ() >> 4; z <= (b.maxZ() >> 4); z++) {
+                if (!loaded.test(x, z)) return false;
+            }
+        }
+        return true;
+    }
+
+    // The tank shares one floor. Prefer the first valid custom theme in slot order.
+    static int floorSlot(List<Integer> slots, PlotView view, DisplayCaseRules rules) {
+        int first = -1;
+        for (int slot : slots) {
+            DisplaySlot row = view.rows.get(slot);
+            if (row == null || !DisplayCaseRules.slotOpen(slot, view.slotCount)) continue;
+            if (row.theme() != null && rules.theme(row.theme()).isPresent()) return slot;
+            if (first < 0) first = slot;
+        }
+        return first;
     }
 
     /** The fish of one slot: real rig, simple rig or nothing by the part budget plan. */

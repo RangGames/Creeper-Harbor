@@ -105,6 +105,8 @@ final class DisplayCaseEdits {
                 .submit(
                         plot,
                         () -> {
+                            if (!current(target))
+                                return reject(editor, "collection.display.changed_tank");
                             if (!permitted(editor, target))
                                 return reject(editor, "collection.display.no_permission");
                             if (!DisplayCaseRules.slotOpen(slot, view.slotCount)) {
@@ -250,8 +252,7 @@ final class DisplayCaseEdits {
             Player editor, Target target, @Nullable DisplaySlot row, String message) {
         if (!current(target)) return false;
         var view = target.view();
-        if (row == null) view.rows.remove(target.slot());
-        else view.rows.put(target.slot(), row);
+        view.replace(target.slot(), row);
         manager.render(view);
         if (editor.isOnline()) api.messages().send(editor, message);
         return true;
@@ -263,23 +264,27 @@ final class DisplayCaseEdits {
                     editor,
                     plot,
                     slot,
-                    target ->
-                            api.database()
-                                    .async(
-                                            c -> {
-                                                PlotDisplays.requireSlot(
-                                                        c, plot, target.owner(), slot);
-                                                return DisplayRepository.delete(c, plot, slot);
-                                            })
-                                    .thenApplyAsync(
-                                            ok ->
-                                                    update(
-                                                                    editor,
-                                                                    target,
-                                                                    null,
-                                                                    "collection.display.cleared")
-                                                            && ok,
-                                            tasks.main()));
+                    target -> {
+                        if (!target.view().rows.containsKey(slot))
+                            return reject(editor, "collection.display.empty");
+                        return api.database()
+                                .async(
+                                        c -> {
+                                            PlotDisplays.requireSlot(c, plot, target.owner(), slot);
+                                            return DisplayRepository.delete(c, plot, slot);
+                                        })
+                                .thenApplyAsync(
+                                        ok ->
+                                                update(
+                                                                editor,
+                                                                target,
+                                                                null,
+                                                                ok
+                                                                        ? "collection.display.cleared"
+                                                                        : "collection.display.empty")
+                                                        && ok,
+                                        tasks.main());
+                    });
         // A removed anchor needs cleanup even when the plot is already unloaded.
         return operations
                 .submit(
@@ -290,9 +295,10 @@ final class DisplayCaseEdits {
                                         .thenApplyAsync(
                                                 ok -> {
                                                     PlotView now = plots.get(plot);
-                                                    if (now != null
-                                                            && now.rows.remove(slot) != null)
+                                                    if (now != null && now.rows.containsKey(slot)) {
+                                                        now.replace(slot, null);
                                                         manager.render(now);
+                                                    }
                                                     return ok;
                                                 },
                                                 tasks.main()))
