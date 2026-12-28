@@ -69,6 +69,12 @@ public final class PearlLedger {
     }
 
     public Applied apply(Connection c, Change change) throws SQLException {
+        if (change.reason() == LedgerReason.SHOP_RETURN)
+            throw new ShopReject("shop.returns.unavailable");
+        return applyOrder(c, change, null);
+    }
+
+    Applied applyOrder(Connection c, Change change, @Nullable UUID order) throws SQLException {
         long balance =
                 writer.apply(
                         c,
@@ -79,7 +85,11 @@ public final class PearlLedger {
                                 change.reason(),
                                 change.refId()));
         long paidDelta;
-        if (change.delta() > 0) {
+        if (change.reason() == LedgerReason.SHOP_RETURN) {
+            if (order == null || change.delta() <= 0)
+                throw new ShopReject("shop.returns.unavailable");
+            paidDelta = OrderReturns.restore(c, change.player(), order, change.delta());
+        } else if (change.delta() > 0) {
             insertLot(
                     c,
                     change.player(),
@@ -89,6 +99,7 @@ public final class PearlLedger {
             paidDelta = change.paid() ? change.delta() : 0;
         } else {
             List<PearlLots.Take> takes = plan(c, change);
+            if (order != null) OrderReturns.remember(c, order, takes);
             for (PearlLots.Take take : takes) {
                 try (PreparedStatement ps =
                         c.prepareStatement(

@@ -80,7 +80,11 @@ public final class ShopCommands {
                     Commands.literal(tabCommand(tab))
                             .executes(ctx -> run(ctx, p -> menus.openShop(p, tab))));
         }
-        commands.register(shop.build(), "코스메틱 상점", List.of());
+        commands.register(shop.build(), "진주 상점", List.of("진주상점"));
+        commands.register(
+                player("청약철회", "harbor.shop", menus::openReturns).build(),
+                "미사용 진주 상품 청약철회",
+                List.of());
         commands.register(
                 player("보관함", "harbor.shop", p -> menus.openWardrobe(p, null)).build(),
                 "코스메틱 보관함·장착",

@@ -176,7 +176,7 @@ public final class HarborShopPlugin extends HarborModule {
             inbox.start();
         }
 
-        ShopMenus menus = new ShopMenus(rt, orders, cosmetics, passes, chests);
+        ShopMenus menus = new ShopMenus(rt, orders, cosmetics, passes, chests, pearls);
         WardrobePreview preview = new WardrobePreview(this, rt, dyes);
         previews = preview;
         ctx.listen(preview);

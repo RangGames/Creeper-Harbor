@@ -72,6 +72,7 @@ public final class ShopListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        wiki.creeper.harbor.shop.ui.ReturnMenu.remind(rt, player);
         donors.apply(player);
         var _ =
                 rt.tasks()

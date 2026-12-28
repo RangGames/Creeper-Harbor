@@ -6,6 +6,12 @@ features:
   gifting: true
   name_change: true
 
+# 신규 주문에만 적용합니다. 이미 구매한 주문의 반환 기한은 바뀌지 않습니다.
+returns:
+  days: 7
+  cosmetics: true
+  bundles: true
+
 topup:                   # Tebex 결제 검증 (docs 20 12.4 6단계)
   currency: KRW
   min_krw: 1000

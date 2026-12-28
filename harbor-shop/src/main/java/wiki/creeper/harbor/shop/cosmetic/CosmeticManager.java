@@ -145,12 +145,22 @@ public final class CosmeticManager implements CosmeticService, Listener {
 
     @Override
     public boolean equip(Player player, HarborId cosmetic) {
+        return equip(player, cosmetic, () -> {});
+    }
+
+    public boolean equip(Player player, HarborId cosmetic, Runnable done) {
         UUID uuid = player.getUniqueId();
         Optional<CosmeticDef> def = rt.cosmetic(cosmetic);
         if (def.isEmpty() || !owns(uuid, cosmetic)) {
             return false;
         }
-        setSlot(player, def.get().category(), cosmetic);
+        rt.activate(
+                player,
+                cosmetic,
+                () -> {
+                    setSlot(player, def.get().category(), cosmetic);
+                    done.run();
+                });
         return true;
     }
 

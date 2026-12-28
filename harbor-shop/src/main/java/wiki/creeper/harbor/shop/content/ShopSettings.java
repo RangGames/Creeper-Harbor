@@ -35,6 +35,7 @@ public record ShopSettings(
         Features features,
         Topup topup,
         int adminConfirmOver,
+        Returns returns,
         Gift gift,
         NameChange nameChange,
         Map<DonorTier, DonorPerk> donor,
@@ -64,6 +65,8 @@ public record ShopSettings(
 
     /** Top-up validation rules (docs 20 12.4 step 6). */
     public record Topup(String currency, long minKrw, long unitKrw) {}
+
+    public record Returns(int days, boolean cosmetics, boolean bundles) {}
 
     /** Gifting limits (proposed value, to prevent real-money trade workarounds). */
     public record Gift(int dailyLimit, int minPlaytimeHours) {}
@@ -322,6 +325,7 @@ public record ShopSettings(
                 Set.of(
                         "features",
                         "topup",
+                        "returns",
                         "admin",
                         "gift",
                         "name_change",
@@ -352,6 +356,7 @@ public record ShopSettings(
                         t.longValue("min_krw", 1000),
                         Math.max(1, t.longValue("unit_krw", 10)));
         YamlNode admin = node.get("admin").orElse(node);
+        YamlNode refund = node.get("returns").orElse(node);
         YamlNode g = node.get("gift").orElse(node);
         YamlNode n = node.get("name_change").orElse(node);
         YamlNode d = node.get("donor").orElse(node);
@@ -462,6 +467,10 @@ public record ShopSettings(
                 features,
                 topup,
                 admin.integer("pearl_confirm_over", 5000, 0, 10_000_000),
+                new Returns(
+                        refund.integer("days", 7, 1, 365),
+                        refund.bool("cosmetics", true),
+                        refund.bool("bundles", true)),
                 new Gift(
                         g.integer("daily_limit", 5, 0, 100),
                         g.integer("min_playtime_hours", 5, 0, 1000)),

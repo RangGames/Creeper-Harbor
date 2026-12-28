@@ -10,6 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.collection.api.AquariumThemeUse;
 import wiki.creeper.harbor.collection.api.DisplaySlot;
 import wiki.creeper.harbor.collection.content.DisplayCaseRules;
 import wiki.creeper.harbor.collection.data.DisplayRepository;
@@ -222,11 +223,21 @@ final class DisplayCaseEdits {
                             return CompletableFuture.completedFuture(false);
                         }
                     }
+                    var use = Bukkit.getServicesManager().load(AquariumThemeUse.class);
                     return api.database()
                             .async(
                                     c -> {
                                         PlotDisplays.requireSlot(c, plot, target.owner(), slot);
-                                        return DisplayRepository.setTheme(c, plot, slot, theme);
+                                        boolean saved =
+                                                DisplayRepository.setTheme(c, plot, slot, theme);
+                                        if (saved
+                                                && theme != null
+                                                && use != null
+                                                && !use.activate(c, target.owner(), theme)) {
+                                            throw new java.sql.SQLException(
+                                                    "Theme ownership changed during selection");
+                                        }
+                                        return saved;
                                     })
                             .thenApplyAsync(
                                     ok -> {

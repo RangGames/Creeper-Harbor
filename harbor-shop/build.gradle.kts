@@ -6,6 +6,9 @@ plugins {
 }
 
 dependencies {
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
     // Required: catch presentation (Fishing api), commemorative skin conditions and collection cosmetics (Collection api), season clock, transition hooks and titles (Season api)
     compileOnly(project(":harbor-fishing"))
     compileOnly(project(":harbor-jobs"))

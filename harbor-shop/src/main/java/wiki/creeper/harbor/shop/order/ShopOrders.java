@@ -114,6 +114,7 @@ public final class ShopOrders {
         if (!meetsRequirement(uuid, def)) {
             return done("shop.error.requirement");
         }
+        int days = rt.settings().returns().cosmetics() ? rt.settings().returns().days() : 0;
         return finish(
                 pearls.transact(
                         tx -> {
@@ -132,17 +133,14 @@ public final class ShopOrders {
                             if (ShopRepository.ownsRow(tx.connection(), uuid, def.id())) {
                                 throw new ShopReject("shop.error.owned");
                             }
-                            tx.apply(
-                                    PearlLedger.Change.debit(
-                                            uuid,
-                                            def.price(),
-                                            LedgerReason.SHOP_BUY,
-                                            "order:" + orderId));
+                            tx.purchase(uuid, orderId, def.price());
                             if (!ShopRepository.insertOwned(
                                     tx.connection(), uuid, def.id(), "SHOP", "order:" + orderId)) {
                                 // Rolled back, so the charge is cancelled too
                                 throw new ShopReject("shop.error.owned");
                             }
+                            wiki.creeper.harbor.shop.pearl.OrderReturns.record(
+                                    tx.connection(), uuid, orderId, 1, days);
                             return Set.of(def.id());
                         }),
                 uuid,
@@ -159,6 +157,7 @@ public final class ShopOrders {
     public CompletableFuture<Optional<String>> buyBundle(
             Player player, BundleDef bundle, UUID orderId) {
         UUID uuid = player.getUniqueId();
+        int days = rt.settings().returns().bundles() ? rt.settings().returns().days() : 0;
         if (!bundleOnSale(bundle)) {
             return done("shop.error.not_on_sale");
         }
@@ -191,12 +190,7 @@ public final class ShopOrders {
                                     null)) {
                                 throw new ShopReject("shop.error.duplicate");
                             }
-                            tx.apply(
-                                    PearlLedger.Change.debit(
-                                            uuid,
-                                            bundle.price(),
-                                            LedgerReason.SHOP_BUY,
-                                            "order:" + orderId));
+                            tx.purchase(uuid, orderId, bundle.price());
                             Set<HarborId> added = new HashSet<>();
                             for (HarborId item : bundle.items()) {
                                 if (ShopRepository.insertOwned(
@@ -212,6 +206,8 @@ public final class ShopOrders {
                                 // All of it was obtained some other way in the meantime
                                 throw new ShopReject("shop.error.owned");
                             }
+                            wiki.creeper.harbor.shop.pearl.OrderReturns.record(
+                                    tx.connection(), uuid, orderId, added.size(), days);
                             return Set.copyOf(added);
                         }),
                 uuid,

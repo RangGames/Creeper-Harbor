@@ -330,7 +330,7 @@ public final class ShopRepository {
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT COUNT(*) FROM shop_order WHERE uuid = ? AND kind = ? AND target = ?")) {
+                        "SELECT COUNT(*) FROM shop_order WHERE uuid = ? AND kind = ? AND target = ? AND NOT EXISTS (SELECT 1 FROM shop_return_window w WHERE w.order_id=shop_order.order_id AND w.returned_at IS NOT NULL)")) {
             ps.setString(1, player.toString());
             ps.setString(2, kind);
             ps.setString(3, target);

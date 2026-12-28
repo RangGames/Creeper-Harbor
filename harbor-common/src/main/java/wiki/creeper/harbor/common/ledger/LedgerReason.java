@@ -91,4 +91,5 @@ public enum LedgerReason {
     REFUND_REVERSAL,
     CHARGEBACK_REVERSAL,
     CHARGEBACK_RESTORE,
+    SHOP_RETURN,
 }

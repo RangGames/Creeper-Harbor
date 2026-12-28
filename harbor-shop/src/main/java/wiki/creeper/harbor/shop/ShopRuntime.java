@@ -160,6 +160,31 @@ public final class ShopRuntime {
         return api.database().async(work).thenApplyAsync(v -> v, tasks.main());
     }
 
+    private final java.util.Set<UUID> using = new java.util.HashSet<>();
+
+    /**
+     * Commit first use before exposing the item. A concurrent return either wins or fails closed.
+     */
+    public void activate(Player player, HarborId cosmetic, Runnable apply) {
+        UUID id = player.getUniqueId();
+        if (!player.isOnline() || !profile(id).owns(cosmetic) || !using.add(id)) return;
+        var _ =
+                db(c -> wiki.creeper.harbor.shop.pearl.OrderReturns.use(c, id, cosmetic))
+                        .whenCompleteAsync(
+                                (ok, error) -> {
+                                    using.remove(id);
+                                    if (error != null)
+                                        log.warn("Cosmetic activation failed for {}", id, error);
+                                    if (!player.isOnline()) return;
+                                    if (!Boolean.TRUE.equals(ok) || !profile(id).owns(cosmetic)) {
+                                        api.messages().send(player, "shop.returns.changed");
+                                        return;
+                                    }
+                                    apply.run();
+                                },
+                                tasks.main());
+    }
+
     public void call(Event event) {
         Bukkit.getPluginManager().callEvent(event);
     }

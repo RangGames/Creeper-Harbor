@@ -38,6 +38,13 @@ public final class CollectionBridge {
                         cosmetics::owns,
                         plugin,
                         ServicePriority.Normal);
+        plugin.getServer()
+                .getServicesManager()
+                .register(
+                        wiki.creeper.harbor.collection.api.AquariumThemeUse.class,
+                        wiki.creeper.harbor.shop.pearl.OrderReturns::use,
+                        plugin,
+                        ServicePriority.Normal);
         orders.setFishCheck(
                 (player, fish) ->
                         rt.api()

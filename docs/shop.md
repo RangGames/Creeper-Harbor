@@ -13,7 +13,7 @@
 ## 주요 기능
 
 - **진주:** Tebex 결제로 충전한다 (10원 = 진주 1개, 보너스 없음). 잔액과 내역은 `/진주`로 본다. 진주는 Core 원장과 같은 도구로 `pearl_ledger`에 따로 기록한다.
-- **코스메틱 상점 (`/상점`):** 탭은 진열(주간 로테이션) · 상시 · 시즌 한정 · 묶음이다.
+- **진주 상점 (`/진주상점` · `/상점`):** 탭은 진열(주간 로테이션) · 상시 · 시즌 한정 · 묶음이다.
   - 분류: 낚싯대 스킨 · 줄 효과 · 포획 연출 · 보트 스킨 · 펫 · 칭호 테두리 · 이름 색 · 채팅 아이콘 · 이모트 · 옷 · 모자 · 손 치장 · 등 장식 · 풍선 · 어항 테마 · 하우징 장식
   - 전설 어종 기념 스킨은 그 어종을 직접 잡은 사람만 산다.
   - 묶음은 계정당 구매 한도와 판매 주차가 있다 (예: 첫 항해 패키지).
@@ -63,6 +63,15 @@
   - 환불·지불 거절이 오면 지급한 진주를 되돌린다. 잔액은 음수가 되지 않고, 모자란 만큼은 미납으로 남아 다음 충전에서 먼저 갚는다. 관리자는 계정을 잠글 수 있다.
   - 매일 새벽 진주 원장 합계와 잔액을 한 서버가 대조하고, 틀리면 관리자에게 알린다.
 
+## 미사용 상품 청약철회
+
+- 진주 상점 하단의 책이나 `/청약철회`를 열고 주문을 누르면 회수할 상품과 돌려받을 진주를 확인할 수 있다. 확정 시 해당 구매로 추가된 치장만 회수하고 무료·유료 진주를 차감했던 원래 묶음으로 돌려준다. `/진주`에서 청약철회 내역을 확인할 수 있다. 현금 충전·결제 취소는 결제 시스템에서 따로 처리한다.
+- 기본 기한은 주문 시각부터 7일이다. `shop/shop.yml`의 `returns.days`로 기간을, `returns.cosmetics`와 `returns.bundles`로 단품과 묶음의 적용 여부를 정한다. 설정 변경은 이후 주문부터 반영된다. 철회 가능 시간이 끝나도 상품은 그대로 보유한다.
+- 첫 장착, 염색, 감정표현 사용, 전시장 어항 테마 적용 시 주문의 철회 기회가 종료된다. 미리보기와 목록 조회는 사용에 포함하지 않는다. 묶음은 새로 받은 구성품을 하나라도 사용하면 전체가 제외된다. 철회한 주문은 구매 횟수에 포함하지 않는다.
+- 선물·패스·보물함·닉네임 변경·지급품 및 사용 이력이 남지 않은 기존 주문은 자동 처리에서 제외한다. 계정 잠금, 미납, 결제 취소, 소유권 불일치 상태에서 지급하지 않는다.
+- 하단 시계로 마감순과 최신순을 바꾸고 비교기로 기한 만료 24시간 이내 접속 알림을 켜거나 끈다. 설정은 계정별로 유지된다.
+- 창을 열고 나서 사용하거나 기한이 만료될 수 있다. 확정할 때 지갑 잠금을 잡은 뒤 소유권·기한·최초 사용 여부를 다시 검사한다. 원장, 차감 묶음, 보유품 회수, 철회 상태는 한 트랜잭션으로 처리한다. 이력은 `shop_return_window`, 차감 명세는 `shop_return_lot`, 개인 설정은 `shop_return_settings`에 저장한다.
+
 ## 플레이어 명령
 
 | 명령 | 권한 | 설명 |
@@ -70,6 +79,8 @@
 | `/상점` · `/상점 진열\|상시\|시즌\|묶음` | `harbor.shop` | 코스메틱 상점 (탭 바로 열기) |
 | `/보관함` | `harbor.shop` | 코스메틱 보관함·장착 |
 | `/패스` | `harbor.shop` | 시즌 패스 |
+| `/진주상점` | `harbor.shop` | 주간·상시·시즌·묶음 상품과 청약철회 |
+| `/청약철회` | `harbor.shop` | 미사용 주문 확인, 철회 확정, 정렬과 알림 설정 |
 | `/진주` | `harbor.shop` | 진주 잔액·내역 |
 | `/보물함` | `harbor.shop.chest` | 진주 보물함 (`features.chest`) |
 | `/축제` | `harbor.shop` | 항구 축제 진행 |
@@ -156,7 +167,7 @@
 - **이벤트:** `PearlBalanceChangedEvent`, `CosmeticGrantedEvent`, `CosmeticEquipEvent`, `SeasonPassLevelUpEvent`, `DonorTierChangedEvent`, `FestivalProgressEvent`
 - **쓰는 것:** Fishing(포획 연출 덮어쓰기), Collection(도감 이정표 → 코스메틱, 어항 테마 보유 확인 제공), Season(칭호, 주차, 패스 정리 훅)
 - **선택 의존:** Fishing의 `FishCaughtEvent`로 패스 목표를 집계한다. World 선박 스킨(`ShipSkinProvider`), Boss 보스전 중 펫 숨김. 일부 이벤트는 클래스 이름으로 반사 구독한다.
-- **원장 사유 (진주):** `TOPUP` `SUBSCRIPTION_MONTHLY` `DONOR_MONTHLY` `PASS_REWARD` `PASS_PREMIUM` `PASS_LEVEL_BUY` `CHEST_OPEN` `NAME_CHANGE` `GIFT` `REFUND_REVERSAL` `CHARGEBACK_REVERSAL` `CHARGEBACK_RESTORE`
+- **원장 사유 (진주):** `TOPUP` `SUBSCRIPTION_MONTHLY` `DONOR_MONTHLY` `PASS_REWARD` `PASS_PREMIUM` `PASS_LEVEL_BUY` `CHEST_OPEN` `NAME_CHANGE` `GIFT` `SHOP_RETURN` `REFUND_REVERSAL` `CHARGEBACK_REVERSAL` `CHARGEBACK_RESTORE`
 
 ## 주의 사항
 

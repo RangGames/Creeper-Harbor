@@ -150,10 +150,19 @@ final class DyeMenu {
             preview.show(player, def, Color.fromRGB(rgb));
             return;
         }
-        if (dyes.set(player, def, rgb)) {
-            msg().send(player, "shop.dye.done", Placeholder.unparsed("name", def.name()));
-        }
-        reopen.run();
+        var view = player.getOpenInventory().getTopInventory();
+        rt.activate(
+                player,
+                def.id(),
+                () -> {
+                    if (dyes.set(player, def, rgb)) {
+                        msg().send(
+                                        player,
+                                        "shop.dye.done",
+                                        Placeholder.unparsed("name", def.name()));
+                    }
+                    if (view.equals(player.getOpenInventory().getTopInventory())) reopen.run();
+                });
     }
 
     /**

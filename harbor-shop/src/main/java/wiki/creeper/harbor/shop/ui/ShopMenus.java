@@ -55,7 +55,6 @@ import wiki.creeper.harbor.shop.util.UuidV7;
  */
 public final class ShopMenus {
 
-    /** Shop tabs. */
     public enum Tab {
         ROTATION,
         PERMANENT,
@@ -67,6 +66,12 @@ public final class ShopMenus {
     private static final int PER_PAGE = 45;
 
     private static final int HUB_COLUMNS = 7;
+
+    private final ReturnMenu returns;
+
+    public void openReturns(Player player) {
+        returns.open(player, 0);
+    }
 
     private final ShopRuntime rt;
     private final ShopOrders orders;
@@ -82,11 +87,13 @@ public final class ShopMenus {
             ShopOrders orders,
             CosmeticManager cosmetics,
             PassManager passes,
-            ChestManager chests) {
+            ChestManager chests,
+            wiki.creeper.harbor.shop.pearl.PearlManager pearls) {
         this.rt = rt;
         this.orders = orders;
         this.cosmetics = cosmetics;
         this.ui = new MenuSupport(rt);
+        this.returns = new ReturnMenu(rt, pearls, ui, cosmetics, this);
         this.passMenu = new PassMenu(rt, passes, ui);
         this.chestMenu = new ChestMenu(rt, chests, ui);
     }
@@ -124,8 +131,6 @@ public final class ShopMenus {
     private MessageService msg() {
         return ui.msg();
     }
-
-    // ------------------------------------------------------------------ shop
 
     public void openShop(Player player, Tab tab) {
         openShop(player, tab, 0);
@@ -177,8 +182,8 @@ public final class ShopMenus {
                         named(Material.ARROW, msg().get("shop.menu.previous")),
                         named(Material.ARROW, msg().get("shop.menu.next")));
         menu.show(player, shown);
+        returns.button(player, menu);
         int nav = menu.size() - 9;
-        // Page buttons reopen through here so the tabs and the wallet survive a page turn
         if (shown > 0) {
             menu.button(
                     nav,
@@ -265,10 +270,11 @@ public final class ShopMenus {
             return new PagedMenu.Entry(
                     icon,
                     e ->
-                            ui.confirm(
+                            ui.confirmShop(
                                     player,
                                     bundle.name(),
                                     bundle.price(),
+                                    true,
                                     () ->
                                             ui.report(
                                                     player,
@@ -307,10 +313,11 @@ public final class ShopMenus {
                         msg().send(player, "shop.error.owned");
                         return;
                     }
-                    ui.confirm(
+                    ui.confirmShop(
                             player,
                             def.name(),
                             def.price(),
+                            false,
                             () -> ui.report(player, orders.buyCosmetic(player, def, orderId)));
                 });
     }
@@ -483,7 +490,14 @@ public final class ShopMenus {
                         if (equipped) {
                             cosmetics.unequip(player, def.category());
                         } else {
-                            cosmetics.equip(player, def.id());
+                            var _ =
+                                    cosmetics.equip(
+                                            player,
+                                            def.id(),
+                                            menu.ifOpen(
+                                                    player,
+                                                    () -> openWardrobeList(player, filter, page)));
+                            return;
                         }
                         openWardrobeList(player, filter, page);
                     });
@@ -579,8 +593,6 @@ public final class ShopMenus {
     public void openPass(Player player, int page) {
         passMenu.open(player, page);
     }
-
-    // ------------------------------------------------------------------ pearl chest
 
     public void openChest(Player player) {
         chestMenu.open(player);

@@ -34,6 +34,30 @@ public final class PearlTx {
         return result;
     }
 
+    public void purchase(UUID owner, UUID order, long price) throws SQLException {
+        if (price <= 0) throw new ShopReject("shop.error.not_on_sale");
+        var debit =
+                PearlLedger.Change.debit(
+                        owner,
+                        price,
+                        wiki.creeper.harbor.common.ledger.LedgerReason.SHOP_BUY,
+                        "order:" + order);
+        applied.add(ledger.applyOrder(connection, debit, order));
+        changes.add(debit);
+    }
+
+    void restore(UUID owner, UUID order, long price) throws SQLException {
+        var credit =
+                PearlLedger.Change.credit(
+                        owner,
+                        price,
+                        wiki.creeper.harbor.common.ledger.LedgerReason.SHOP_RETURN,
+                        "return:" + order,
+                        false);
+        applied.add(ledger.applyOrder(connection, credit, order));
+        changes.add(credit);
+    }
+
     /** Rejects if the shop ban is active (chargeback debt, etc.). */
     public void requireUnlocked(UUID player) throws SQLException {
         if (ShopRepository.locked(connection, player)) {

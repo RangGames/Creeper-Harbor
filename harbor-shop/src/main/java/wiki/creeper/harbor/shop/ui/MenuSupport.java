@@ -50,6 +50,34 @@ final class MenuSupport {
      * (disclosures required by the e-commerce act; a legal review item).
      */
     void confirm(Player player, String name, long price, Runnable onYes) {
+        confirm(player, name, price, msg().get("shop.confirm.no_refund"), onYes);
+    }
+
+    void confirmShop(Player player, String name, long price, boolean bundle, Runnable onYes) {
+        var policy = rt.settings().returns();
+        boolean offered = bundle ? policy.bundles() : policy.cosmetics();
+        Component notice =
+                offered
+                        ? msg().get(
+                                        "shop.returns.terms",
+                                        Placeholder.unparsed(
+                                                "count", Integer.toString(policy.days())))
+                        : msg().get("shop.returns.final");
+        confirm(
+                player,
+                name,
+                price,
+                notice,
+                () -> {
+                    if (!policy.equals(rt.settings().returns())) {
+                        msg().send(player, "shop.returns.changed");
+                        return;
+                    }
+                    onYes.run();
+                });
+    }
+
+    private void confirm(Player player, String name, long price, Component notice, Runnable onYes) {
         PearlService.Balance wallet = rt.profile(player.getUniqueId()).wallet();
         rt.api()
                 .dialogs()
@@ -70,7 +98,7 @@ final class MenuSupport {
                                                         "after",
                                                         String.valueOf(wallet.total() - price))),
                                 msg().get("shop.confirm.order"),
-                                msg().get("shop.confirm.no_refund")),
+                                notice),
                         msg().get("shop.confirm.yes"),
                         msg().get("shop.confirm.no"),
                         yes -> {

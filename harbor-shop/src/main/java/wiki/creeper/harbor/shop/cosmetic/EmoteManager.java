@@ -209,6 +209,10 @@ public final class EmoteManager implements Listener {
      * while sitting or napping ends that instead.
      */
     public void play(Player player, CosmeticDef def) {
+        playChecked(player, def, false);
+    }
+
+    private void playChecked(Player player, CosmeticDef def, boolean active) {
         String motion = def.emote();
         if (motion == null) {
             return;
@@ -236,6 +240,10 @@ public final class EmoteManager implements Listener {
                             player,
                             "shop.emote.cooldown",
                             Placeholder.unparsed("seconds", String.valueOf((wait + 999) / 1000)));
+            return;
+        }
+        if (!active) {
+            rt.activate(player, def.id(), () -> playChecked(player, def, true));
             return;
         }
         lastUse.put(uuid, now);
