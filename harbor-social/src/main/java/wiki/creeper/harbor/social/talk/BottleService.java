@@ -4,12 +4,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.social.Icons;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
 import wiki.creeper.harbor.social.profile.ProfileMenu;
@@ -32,16 +36,91 @@ public final class BottleService {
         this.talk = talk;
     }
 
-    /** /병편지: the held bottle if there is one, else writing a new one. */
+    enum Action {
+        READ,
+        SENT,
+        LOCKED,
+        WRITE;
+
+        static Action resolve(BottleStore.Status status, long playedSeconds, int minimumMinutes) {
+            if (status.received()) return READ;
+            if (status.sent()) return SENT;
+            return playedSeconds < minimumMinutes * 60L ? LOCKED : WRITE;
+        }
+    }
+
+    CompletableFuture<BottleStore.Status> status(UUID player) {
+        return store.status(player, social.api().time().gameDay());
+    }
+
+    private long played(Player player) {
+        return social.api().players().get(player).playtime().toSeconds();
+    }
+
+    ItemStack button(Player player, BottleStore.Status status) {
+        MessageService msg = social.api().messages();
+        long seconds = played(player);
+        int min = social.balance().bottleMinPlayMinutes();
+        Action action = Action.resolve(status, seconds, min);
+        Component title =
+                msg.get(
+                        switch (action) {
+                            case READ -> "social.bottle.button_read";
+                            case SENT -> "social.bottle.button_sent";
+                            case LOCKED -> "social.bottle.button_locked";
+                            case WRITE -> "social.bottle.button";
+                        });
+        List<Component> lore = new ArrayList<>();
+        if (action != Action.READ) {
+            lore.add(msg.get("social.bottle.button_tip"));
+            lore.add(msg.get("social.bottle.reply_info"));
+            lore.add(
+                    msg.get(
+                            "social.bottle.limit",
+                            Social.text("max", social.balance().bottleMax())));
+        }
+        lore.add(
+                switch (action) {
+                    case READ -> msg.get("social.bottle.read_tip");
+                    case SENT -> msg.get("social.bottle.already_today");
+                    case LOCKED ->
+                            msg.get(
+                                    "social.bottle.too_new",
+                                    Social.text("minutes", min),
+                                    Social.text("played", seconds / 60));
+                    case WRITE -> msg.get("social.bottle.write_tip");
+                });
+        return Icons.of(Material.GLASS_BOTTLE, title, lore);
+    }
+
+    /** Always recheck on click: the menu may span a reset or a delivery. */
     public void open(Player player) {
         social.then(
                 player,
-                store.held(player.getUniqueId()),
-                held -> {
-                    if (held.isPresent()) {
-                        read(player, held.get());
-                    } else {
-                        write(player);
+                status(player.getUniqueId()),
+                state -> {
+                    long seconds = played(player);
+                    int min = social.balance().bottleMinPlayMinutes();
+                    switch (Action.resolve(state, seconds, min)) {
+                        case READ ->
+                                social.then(
+                                        player,
+                                        store.held(player.getUniqueId()),
+                                        held ->
+                                                held.ifPresentOrElse(
+                                                        bottle -> read(player, bottle),
+                                                        () ->
+                                                                social.send(
+                                                                        player,
+                                                                        "social.bottle.gone")));
+                        case SENT -> social.send(player, "social.bottle.already_today");
+                        case LOCKED ->
+                                social.send(
+                                        player,
+                                        "social.bottle.too_new",
+                                        Social.text("minutes", min),
+                                        Social.text("played", seconds / 60));
+                        case WRITE -> write(player);
                     }
                 });
     }
@@ -49,32 +128,21 @@ public final class BottleService {
     private void write(Player player) {
         MessageService msg = social.api().messages();
         int max = social.balance().bottleMax();
-        long minPlay = social.balance().bottleMinPlayMinutes() * 60L;
-        social.then(
-                player,
-                store.playSeconds(player.getUniqueId()),
-                played -> {
-                    if (played < minPlay) {
-                        social.send(
-                                player,
-                                "social.bottle.too_new",
-                                Social.text("minutes", social.balance().bottleMinPlayMinutes()));
-                        return;
-                    }
-                    social.api()
-                            .dialogs()
-                            .input(
-                                    player,
-                                    msg.get("social.bottle.write_title"),
-                                    List.of(msg.get("social.bottle.write_body")),
-                                    msg.get("social.bottle.write_label"),
-                                    "",
-                                    max,
-                                    true,
-                                    msg.get("social.bottle.throw"),
-                                    msg.get("social.cancel"),
-                                    text -> throwBottle(player, text, max));
-                });
+        social.api()
+                .dialogs()
+                .input(
+                        player,
+                        msg.get("social.bottle.write_title"),
+                        List.of(
+                                msg.get("social.bottle.write_body"),
+                                msg.get("social.bottle.limit", Social.text("max", max))),
+                        msg.get("social.bottle.write_label"),
+                        "",
+                        max,
+                        true,
+                        msg.get("social.bottle.throw"),
+                        msg.get("social.cancel"),
+                        text -> throwBottle(player, text, max));
     }
 
     private void throwBottle(Player player, String text, int max) {

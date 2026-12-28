@@ -60,15 +60,22 @@ public final class BottleStore {
                 });
     }
 
-    /** Play time of a player in seconds. */
-    public CompletableFuture<Long> playSeconds(UUID player) {
+    record Status(boolean received, boolean sent) {}
+
+    /** Read both flags together without loading private messages for the room list. */
+    CompletableFuture<Status> status(UUID player, java.time.LocalDate day) {
         return db.async(
                 c -> {
                     try (PreparedStatement ps =
-                            c.prepareStatement("SELECT playtime FROM players WHERE uuid = ?")) {
+                            c.prepareStatement(
+                                    "SELECT EXISTS(SELECT 1 FROM social_bottle WHERE receiver = ? AND state = 'held'),"
+                                            + " EXISTS(SELECT 1 FROM social_give WHERE giver = ? AND kind = 'bottle' AND day = ?)")) {
                         ps.setObject(1, player);
+                        ps.setObject(2, player);
+                        ps.setDate(3, java.sql.Date.valueOf(day));
                         try (ResultSet rs = ps.executeQuery()) {
-                            return rs.next() ? rs.getLong(1) : 0L;
+                            rs.next();
+                            return new Status(rs.getBoolean(1), rs.getBoolean(2));
                         }
                     }
                 });

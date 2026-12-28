@@ -34,17 +34,11 @@ public final class TalkListMenu {
     private static final int PER_PAGE = 4;
 
     private final TalkService talk;
-    private final BottleOpener bottleOpener;
+    private final BottleService bottles;
 
-    public TalkListMenu(TalkService talk, BottleOpener bottle) {
+    public TalkListMenu(TalkService talk, BottleService bottles) {
         this.talk = talk;
-        this.bottleOpener = bottle;
-    }
-
-    /** Opens the bottle letter screen of a player. */
-    @FunctionalInterface
-    public interface BottleOpener {
-        void open(Player player);
+        this.bottles = bottles;
     }
 
     // ------------------------------------------------------------------ list settings
@@ -186,6 +180,8 @@ public final class TalkListMenu {
 
     private record Loaded(List<TalkStore.Room> rooms, TalkStore.ListPrefs prefs) {}
 
+    private record Inbox(Loaded list, BottleStore.Status status) {}
+
     public void open(Player player) {
         open(player, 0);
     }
@@ -195,12 +191,27 @@ public final class TalkListMenu {
         UUID self = player.getUniqueId();
         social.then(
                 player,
-                talk.store().rooms(self).thenCombine(talk.store().listPrefs(self), Loaded::new),
-                l -> show(player, sorted(l.rooms(), sort(l.prefs()), self), page, l.prefs()));
+                talk.store()
+                        .rooms(self)
+                        .thenCombine(talk.store().listPrefs(self), Loaded::new)
+                        .thenCombine(bottles.status(self), Inbox::new),
+                inbox -> {
+                    var l = inbox.list();
+                    show(
+                            player,
+                            sorted(l.rooms(), sort(l.prefs()), self),
+                            page,
+                            l.prefs(),
+                            inbox.status());
+                });
     }
 
     private void show(
-            Player player, List<TalkStore.Room> rooms, int page, TalkStore.ListPrefs prefs) {
+            Player player,
+            List<TalkStore.Room> rooms,
+            int page,
+            TalkStore.ListPrefs prefs,
+            BottleStore.Status status) {
         Social social = talk.social();
         MessageService msg = social.api().messages();
         int bits = lore(prefs);
@@ -291,24 +302,18 @@ public final class TalkListMenu {
                         msg.get("social.talk.btn_group"),
                         List.of(msg.get("social.talk.btn_group_tip"))),
                 e -> pickFriends(player, true));
-        menu.button(
-                47,
-                Icons.of(
-                        Material.GLASS_BOTTLE,
-                        msg.get("social.bottle.button"),
-                        List.of(msg.get("social.bottle.button_tip"))),
-                e -> bottleOpener.open(player));
+        menu.button(47, bottles.button(player, status), e -> bottles.open(player));
         if (shown > 0) {
             menu.button(
                     48,
                     Icons.of(Material.ARROW, msg.get("social.prev"), List.of()),
-                    e -> show(player, rooms, shown - 1, prefs));
+                    e -> open(player, shown - 1));
         }
         if (shown < pages - 1) {
             menu.button(
                     50,
                     Icons.of(Material.ARROW, msg.get("social.next"), List.of()),
-                    e -> show(player, rooms, shown + 1, prefs));
+                    e -> open(player, shown + 1));
         }
         String sort = sort(prefs);
         List<Component> sortLore = new ArrayList<>();
