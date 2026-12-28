@@ -162,12 +162,15 @@ final class DockTrial {
         var visit =
                 new ServerRouter.Destination(world.getName(), at.getX(), at.getY(), at.getZ(), 0);
         check(router.send(player, visit, null, "housing"), "Direct visit");
-        var plaza = Objects.requireNonNull(returns.destination(Optional.empty()));
+        var fallbackPoint = returns.destination(Optional.empty());
         var stale =
                 returns.destination(
                         Optional.of(
                                 "{\"server\":\"island\",\"world\":\"island_port\",\"x\":1,\"y\":1,\"z\":-9,\"yaw\":0}"));
-        check(plaza.equals(stale), "Stale return");
+        check(
+                (fallbackPoint == null) == returns.dedicated()
+                        && Objects.equals(fallbackPoint, stale),
+                "Stale return");
         var point =
                 Objects.requireNonNull(
                         returns.destination(
@@ -178,10 +181,9 @@ final class DockTrial {
                 "Return lookup");
         kit.log()
                 .info(
-                        "Dock routes PASS remembered={} fallback={}/{}",
+                        "Dock routes PASS remembered={} fallback={}",
                         point.server(),
-                        plaza.server(),
-                        plaza.to().world());
+                        fallbackPoint == null ? "lobby" : fallbackPoint.server());
         check(
                 DockTool.issue(player, DockTool.Mode.PRECISE)
                         && !DockTool.issue(player, DockTool.Mode.PRECISE),

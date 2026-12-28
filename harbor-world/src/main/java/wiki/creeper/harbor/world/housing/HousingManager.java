@@ -570,6 +570,7 @@ public final class HousingManager implements HousingService, Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        returns.forget(event.getPlayer().getUniqueId());
         menu.directory.forget(event.getPlayer().getUniqueId());
         travel.requests.leave(event.getPlayer().getUniqueId());
     }
