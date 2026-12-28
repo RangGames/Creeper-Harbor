@@ -62,7 +62,60 @@ final class DockDirectory extends DockMenuBase {
 
     /** /부두 둘러보기: public plots, best first. */
     void browse(Player player, ProfileRepository.Sort sort, int page) {
+        load(player, new View(sort, page, ""));
+    }
+
+    private record View(ProfileRepository.Sort sort, int page, String query) {}
+
+    private final java.util.Map<UUID, View> last = new java.util.HashMap<>();
+    private final DockRequests pending = new DockRequests(System::nanoTime);
+
+    void forget(UUID viewer) {
+        pending.leave(viewer);
+        last.remove(viewer);
+    }
+
+    void resume(Player player) {
+        load(
+                player,
+                last.getOrDefault(
+                        player.getUniqueId(), new View(ProfileRepository.Sort.LIKES, 0, "")));
+    }
+
+    void search(Player player, String text) {
+        if (text.isBlank()) prompt(player, ProfileRepository.Sort.LIKES, "");
+        else load(player, new View(ProfileRepository.Sort.LIKES, 0, text.strip()));
+    }
+
+    private void prompt(Player player, ProfileRepository.Sort sort, String initial) {
+        pending.leave(player.getUniqueId());
+        player.closeInventory();
+        kit.api()
+                .dialogs()
+                .input(
+                        player,
+                        t("find.title"),
+                        List.of(t("find.body")),
+                        t("find.label"),
+                        initial,
+                        Math.max(
+                                initial.length(),
+                                Math.max(
+                                        16,
+                                        kit.balance().b().integer("world.housing.name_max", 24))),
+                        false,
+                        t("find.confirm"),
+                        kit.api().messages().get("world.housing.ask_cancel"),
+                        text -> {
+                            if (player.isOnline()) load(player, new View(sort, 0, text.strip()));
+                        });
+    }
+
+    private void load(Player player, View view) {
         UUID viewer = player.getUniqueId();
+        var ticket = pending.begin(viewer);
+        var week = kit.api().time().gameDay().minusDays(6);
+        var balance = kit.balance();
         var _ =
                 kit.api()
                         .database()
@@ -70,29 +123,45 @@ final class DockDirectory extends DockMenuBase {
                                 c ->
                                         ProfileRepository.browse(
                                                 c,
-                                                sort,
+                                                view.sort(),
                                                 BROWSE_LIMIT,
-                                                kit.api().time().gameDay().minusDays(6),
+                                                week,
                                                 viewer,
-                                                kit.balance()))
-                        .thenAcceptAsync(
-                                rows -> showBrowse(player, sort, rows, page), kit.tasks().main());
+                                                balance,
+                                                view.query()))
+                        .whenCompleteAsync(
+                                (rows, error) -> {
+                                    if (!ticket.finish() || !player.isOnline()) return;
+                                    if (error != null || rows == null) {
+                                        player.sendMessage(t("find.failed"));
+                                        return;
+                                    }
+                                    showBrowse(
+                                            player, view.sort(), rows, view.page(), view.query());
+                                },
+                                kit.tasks().main());
     }
 
     private void showBrowse(
             Player player,
             ProfileRepository.Sort sort,
             List<ProfileRepository.BrowseRow> rows,
-            int page) {
+            int page,
+            String query) {
         if (!player.isOnline()) {
             return;
         }
         int pages = Math.max(1, (rows.size() + 4 - 1) / 4);
         int pg = Math.clamp(page, 0, pages - 1);
+        UUID viewer = player.getUniqueId();
+        pending.leave(viewer);
+        last.put(viewer, new View(sort, pg, query));
+        boolean filtering = !query.isEmpty();
         Menu menu =
                 new Menu(
                         t(
-                                "browse_title",
+                                filtering ? "find.results" : "browse_title",
+                                Placeholder.unparsed("query", query),
                                 Placeholder.component("sort", t("sort." + sort.key())),
                                 Placeholder.unparsed("page", String.valueOf(pg + 1)),
                                 Placeholder.unparsed("pages", String.valueOf(pages))),
@@ -125,6 +194,7 @@ final class DockDirectory extends DockMenuBase {
             }
             lore.add(Component.empty());
             lore.add(t("plot.click"));
+            lore.add(t("find.resume"));
             ItemStack stack =
                     head(
                             Icons.of(
@@ -152,17 +222,42 @@ final class DockDirectory extends DockMenuBase {
                         case LIKED -> "empty_liked";
                         default -> "empty";
                     };
-            menu.button(22, icon(Material.MAP, empty), null);
+            if (filtering)
+                menu.button(
+                        22,
+                        icon(Material.MAP, "find.empty", Placeholder.unparsed("query", query)),
+                        e -> browse(player, sort, 0));
+            else menu.button(22, icon(Material.MAP, empty), null);
         }
         menu.button(
                 49,
-                icon(Material.HEART_OF_THE_SEA, "random"),
-                e -> close(player, this::randomVisit));
+                filtering
+                        ? icon(
+                                Material.SPYGLASS,
+                                "find.clear",
+                                Placeholder.unparsed("query", query))
+                        : icon(Material.HEART_OF_THE_SEA, "random"),
+                e -> {
+                    if (filtering) browse(player, sort, 0);
+                    else close(player, this::randomVisit);
+                });
         if (pg > 0) {
-            menu.button(45, arrow("previous"), e -> showBrowse(player, sort, rows, pg - 1));
+            menu.button(
+                    45,
+                    Icons.of(Material.ARROW, t("previous.name"), List.of(t("find.previous"))),
+                    e -> showBrowse(player, sort, rows, e.isShiftClick() ? 0 : pg - 1, query));
         }
         if (pg < pages - 1) {
-            menu.button(53, arrow("next"), e -> showBrowse(player, sort, rows, pg + 1));
+            menu.button(
+                    53,
+                    Icons.of(Material.ARROW, t("next.name"), List.of(t("find.next"))),
+                    e ->
+                            showBrowse(
+                                    player,
+                                    sort,
+                                    rows,
+                                    e.isShiftClick() ? pages - 1 : pg + 1,
+                                    query));
         }
         menu.button(47, icon(Material.ARROW, "back"), e -> housing.openMenu(player));
         // Top row: sort tabs
@@ -186,11 +281,18 @@ final class DockDirectory extends DockMenuBase {
                             selected
                                     ? t("sort_selected", Placeholder.component("name", name))
                                     : name,
-                            lore(selected ? "sort_on" : "sort_off"));
+                            List.of(t(selected ? "sort_on" : "sort_off"), t("find.hint")));
             if (selected) {
                 tab.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             }
-            menu.button(SORT_SLOTS[i], tab, e -> browse(player, s, 0));
+            menu.button(
+                    SORT_SLOTS[i],
+                    tab,
+                    e -> {
+                        if (e.isRightClick())
+                            menu.afterClick(player, () -> prompt(player, s, query));
+                        else load(player, new View(s, 0, query));
+                    });
         }
         menu.open(player);
     }

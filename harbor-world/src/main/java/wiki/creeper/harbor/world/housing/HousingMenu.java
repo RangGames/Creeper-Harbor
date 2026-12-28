@@ -22,7 +22,7 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /** Owner hub, guest shortcuts and goal details. */
 final class HousingMenu extends DockMenuBase {
-    private final DockDirectory directory;
+    final DockDirectory directory;
     private final DockPeople people;
     private final PlotStore store;
     private final PlotActions actions;

@@ -2,6 +2,7 @@ package wiki.creeper.harbor.world.command;
 
 import static wiki.creeper.harbor.world.command.CommandSupport.player;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -54,18 +55,16 @@ final class HousingArgs {
                         .then(
                                 Commands.literal("통계")
                                         .executes(ctx -> player(ctx, housing::activity)))
+                        .then(list("순위", "성장", housing))
+                        .then(list("협업", "협업", housing))
+                        .then(list("최근", "최근", housing))
+                        .then(list("추천목록", "추천", housing))
                         .then(
-                                Commands.literal("순위")
-                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "성장"))))
+                                Commands.literal("목록")
+                                        .executes(ctx -> player(ctx, housing::resumeBrowse)))
                         .then(
-                                Commands.literal("협업")
-                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "협업"))))
-                        .then(
-                                Commands.literal("최근")
-                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "최근"))))
-                        .then(
-                                Commands.literal("추천목록")
-                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "추천"))))
+                                text("검색", housing::search)
+                                        .executes(ctx -> player(ctx, p -> housing.search(p, ""))))
                         .then(
                                 Commands.literal("메뉴")
                                         .executes(ctx -> player(ctx, housing::openMenu)))
@@ -138,14 +137,31 @@ final class HousingArgs {
                 .then(name("제거", (p, target) -> housing.member(p, target, false)).executes(help));
     }
 
-    /** /부두 둘러보기 [주간|인기|방문|새]. */
+    private static LiteralArgumentBuilder<CommandSourceStack> list(
+            String command, String sort, HousingManager housing) {
+        return Commands.literal(command)
+                .executes(ctx -> player(ctx, p -> housing.browse(p, sort)))
+                .then(
+                        Commands.argument("page", IntegerArgumentType.integer(1))
+                                .executes(
+                                        ctx ->
+                                                player(
+                                                        ctx,
+                                                        p ->
+                                                                housing.browse(
+                                                                        p,
+                                                                        sort,
+                                                                        IntegerArgumentType
+                                                                                .getInteger(
+                                                                                        ctx,
+                                                                                        "page")))));
+    }
+
+    /** Browse public and personal tabs, optionally starting at a one-based page. */
     static LiteralArgumentBuilder<CommandSourceStack> browse(HousingManager housing) {
-        LiteralArgumentBuilder<CommandSourceStack> root =
-                Commands.literal("둘러보기").executes(ctx -> player(ctx, p -> housing.browse(p, "인기")));
+        LiteralArgumentBuilder<CommandSourceStack> root = list("둘러보기", "인기", housing);
         for (String sort : List.of("주간", "인기", "방문", "새", "성장", "협업", "최근", "추천")) {
-            root.then(
-                    Commands.literal(sort)
-                            .executes(ctx -> player(ctx, p -> housing.browse(p, sort))));
+            root.then(list(sort, sort, housing));
         }
         return root;
     }

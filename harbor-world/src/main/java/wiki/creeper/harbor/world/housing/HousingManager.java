@@ -302,7 +302,6 @@ public final class HousingManager implements HousingService, Listener {
                         });
     }
 
-    /** /부두 방문 &lt;name&gt;. */
     public void visit(Player player, String name) {
         var _ =
                 kit.api()
@@ -377,7 +376,6 @@ public final class HousingManager implements HousingService, Listener {
         go(player, plot);
     }
 
-    /** /부두 나가기: back to where the player was before entering housing. */
     public void leave(Player player) {
         World world = WorldKit.loc(player).getWorld();
         if (world == null || (!isHousingWorld(world) && !safety.staging(world))) {
@@ -393,25 +391,24 @@ public final class HousingManager implements HousingService, Listener {
 
     // ------------------------------------------------------------------ menus and owner settings
 
-    /** /부두 메뉴. */
     public void openMenu(Player player) {
         menu.hub(player);
     }
 
-    /** /부두 둘러보기 [인기|방문|새]. */
     public void browse(Player player, String sort) {
-        ProfileRepository.Sort s =
-                switch (sort) {
-                    case "방문" -> ProfileRepository.Sort.VISITS;
-                    case "성장" -> ProfileRepository.Sort.LEVEL;
-                    case "협업" -> ProfileRepository.Sort.TEAM;
-                    case "최근" -> ProfileRepository.Sort.RECENT;
-                    case "추천" -> ProfileRepository.Sort.LIKED;
-                    case "주간" -> ProfileRepository.Sort.WEEK;
-                    case "새" -> ProfileRepository.Sort.NEW;
-                    default -> ProfileRepository.Sort.LIKES;
-                };
-        menu.browse(player, s, 0);
+        browse(player, sort, 1);
+    }
+
+    public void browse(Player player, String sort, int page) {
+        menu.browse(player, ProfileRepository.Sort.parse(sort), page - 1);
+    }
+
+    public void search(Player player, String query) {
+        menu.directory.search(player, query);
+    }
+
+    public void resumeBrowse(Player player) {
+        menu.directory.resume(player);
     }
 
     public void progress(Player player) {
@@ -430,7 +427,6 @@ public final class HousingManager implements HousingService, Listener {
         plotSettings.setGreeting(player, text);
     }
 
-    /** /부두 시간 &lt;새벽|낮|노을|밤|기본&gt;. */
     public void setTime(Player player, String value) {
         PlotProfile.Time time =
                 switch (value) {
@@ -443,7 +439,6 @@ public final class HousingManager implements HousingService, Listener {
         plotSettings.setTime(player, time);
     }
 
-    /** /부두 날씨 &lt;맑음|비|기본&gt;. */
     public void setWeather(Player player, String value) {
         PlotProfile.Weather weather =
                 switch (value) {
@@ -466,22 +461,18 @@ public final class HousingManager implements HousingService, Listener {
         plotSettings.info(player);
     }
 
-    /** /부두 경계. */
     public void border(Player player) {
         presence.showBorder(player);
     }
 
-    /** /부두 방명록. */
     public void guestbook(Player player) {
         guestbook.open(player);
     }
 
-    /** /부두 방명록 쓰기 &lt;글&gt;. */
     public void writeGuestbook(Player player, String text) {
         guestbook.write(player, text);
     }
 
-    /** /부두 확장. */
     public void expand(Player player) {
         expansion.ask(player);
     }
@@ -580,6 +571,7 @@ public final class HousingManager implements HousingService, Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        menu.directory.forget(event.getPlayer().getUniqueId());
         travel.requests.leave(event.getPlayer().getUniqueId());
     }
 

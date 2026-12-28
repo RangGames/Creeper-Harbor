@@ -4285,6 +4285,23 @@ world:
       read:
         name: "<white>방명록 보기"
         lore: "<gray>다른 방문객이 남긴 글"
+      find:
+        title: "부두 검색"
+        label: "부두 이름 또는 주인 닉네임"
+        body: "이름을 일부만 적어도 돼요. 검색어를 비우면 목록 전체가 보여요."
+        confirm: "찾기"
+        results: "검색 · <sort> · <page>/<pages>쪽"
+        hint: "<yellow>우클릭 <gray>이 목록에서 이름으로 찾기"
+        resume: "<gray>/부두 목록으로 이 페이지 다시 열기"
+        next: "<yellow>Shift + 클릭 <gray>마지막 쪽으로"
+        previous: "<yellow>Shift + 클릭 <gray>첫 쪽으로"
+        failed: "<red>부두 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+        clear:
+          name: "<aqua>검색어 지우기"
+          lore: "<gray>검색 중 · <white><query>"
+        empty:
+          name: "<gray>‘<query>’와 일치하는 부두가 없어요"
+          lore: "<yellow>클릭 <gray>검색어 지우기"
       browse_title: "부두 둘러보기 · <sort> · <page>/<pages>쪽"
       sort:
         week: "<gold>최근 7일 인기"

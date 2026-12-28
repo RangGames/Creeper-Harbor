@@ -120,6 +120,70 @@ class PlotMaintenanceIT {
         }
     }
 
+    private List<Long> matches(Connection c, ProfileRepository.Sort sort, String text)
+            throws SQLException {
+        var balance = new WorldBalance(Balance.of(Map.of()));
+        return ProfileRepository.browse(c, sort, 1, today, visitor, balance, text).stream()
+                .map(ProfileRepository.BrowseRow::plotId)
+                .toList();
+    }
+
+    @Test
+    void searchFiltersBeforeLimitAndTreatsWildcardsLiterally() throws Exception {
+        try (var c = connect()) {
+            long plot = settled(c);
+            ProfileRepository.saveText(c, plot, "달빛 정원", "hiddenword");
+            try (var p = c.prepareStatement("UPDATE players SET name='Wave_Fox' WHERE uuid=?")) {
+                p.setObject(1, owner);
+                p.executeUpdate();
+            }
+            long other = create(c, UUID.randomUUID());
+            try (var stmt = c.createStatement()) {
+                stmt.executeUpdate(
+                        "UPDATE housing_plot SET theme='cherry', likes=999 WHERE plot_id=" + other);
+            }
+            var sort = ProfileRepository.Sort.LIKES;
+            assertEquals(List.of(plot), matches(c, sort, "빛정"));
+            assertEquals(List.of(plot), matches(c, sort, "  wave_fo  "));
+            assertTrue(matches(c, sort, "wave%fox").isEmpty());
+            assertTrue(matches(c, sort, "hiddenword").isEmpty());
+            for (var tab : ProfileRepository.Sort.values()) {
+                if (tab != ProfileRepository.Sort.TEAM
+                        && tab != ProfileRepository.Sort.RECENT
+                        && tab != ProfileRepository.Sort.LIKED)
+                    assertEquals(List.of(plot), matches(c, tab, "달빛"));
+            }
+        }
+    }
+
+    @Test
+    void personalSearchRechecksMembershipPolicyAndBans() throws Exception {
+        try (var c = connect()) {
+            long plot = settled(c);
+            ProfileRepository.saveText(c, plot, "푸른 만", "");
+            HousingRepository.member(c, plot, visitor, true);
+            HousingRepository.like(c, plot, visitor, today);
+            ProfileRepository.visit(c, plot, visitor, today);
+            HousingRepository.updatePolicy(
+                    c, plot, wiki.creeper.harbor.world.api.VisitPolicy.MEMBERS);
+            assertTrue(matches(c, ProfileRepository.Sort.LIKES, "푸른").isEmpty());
+            for (var tab :
+                    List.of(
+                            ProfileRepository.Sort.TEAM,
+                            ProfileRepository.Sort.RECENT,
+                            ProfileRepository.Sort.LIKED))
+                assertEquals(List.of(plot), matches(c, tab, "푸른"));
+            ProfileRepository.ban(c, plot, visitor, true);
+            for (var tab : ProfileRepository.Sort.values())
+                assertTrue(matches(c, tab, "푸른").isEmpty());
+            ProfileRepository.ban(c, plot, visitor, false);
+            HousingRepository.updatePolicy(
+                    c, plot, wiki.creeper.harbor.world.api.VisitPolicy.PRIVATE);
+            for (var tab : ProfileRepository.Sort.values())
+                assertTrue(matches(c, tab, "푸른").isEmpty());
+        }
+    }
+
     @Test
     void defaultThemeCannotBeListedEvenWithHistoryOrMembership() throws Exception {
         try (var c = connect()) {

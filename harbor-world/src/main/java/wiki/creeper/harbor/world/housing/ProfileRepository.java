@@ -48,6 +48,19 @@ final class ProfileRepository {
             this.order = order;
         }
 
+        static Sort parse(String sort) {
+            return switch (sort) {
+                case "방문" -> VISITS;
+                case "성장" -> LEVEL;
+                case "협업" -> TEAM;
+                case "최근" -> RECENT;
+                case "추천" -> LIKED;
+                case "주간" -> WEEK;
+                case "새" -> NEW;
+                default -> LIKES;
+            };
+        }
+
         String key() {
             return name().toLowerCase(Locale.ROOT);
         }
@@ -362,6 +375,19 @@ final class ProfileRepository {
             UUID viewer,
             wiki.creeper.harbor.world.content.WorldBalance balance)
             throws SQLException {
+        return browse(c, sort, limit, weekStart, viewer, balance, "");
+    }
+
+    static List<BrowseRow> browse(
+            Connection c,
+            Sort sort,
+            int limit,
+            LocalDate weekStart,
+            UUID viewer,
+            wiki.creeper.harbor.world.content.WorldBalance balance,
+            String query)
+            throws SQLException {
+        String term = query.strip().replace(" ", "");
         String history =
                 switch (sort) {
                     case RECENT -> "housing_visit";
@@ -396,6 +422,9 @@ final class ProfileRepository {
                                 + join
                                 + "WHERE p.theme <> 'default' AND b.uuid IS NULL AND "
                                 + filter
+                                + (term.isEmpty()
+                                        ? ""
+                                        : " AND (LOCATE(LOWER(?),LOWER(pl.name))>0 OR LOCATE(LOWER(?),LOWER(REPLACE(f.name,' ','')))>0)")
                                 + " ORDER BY "
                                 + sort.order
                                 + ", p.plot_id"
@@ -406,6 +435,10 @@ final class ProfileRepository {
             int index = 4;
             if (!history.isEmpty()) {
                 ps.setObject(index++, viewer);
+            }
+            if (!term.isEmpty()) {
+                ps.setString(index++, term);
+                ps.setString(index++, term);
             }
             if (sort != Sort.LEVEL) {
                 ps.setInt(index, limit);
