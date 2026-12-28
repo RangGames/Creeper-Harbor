@@ -316,15 +316,18 @@ public final class HousingManager implements HousingService, Listener {
                                 kit.tasks().main())
                         .thenAccept(
                                 s -> {
+                                    if (!player.isOnline()) return;
                                     if (s.isEmpty()) {
                                         kit.send(
                                                 player,
                                                 "world.housing.not_found",
                                                 Placeholder.unparsed("name", name));
+                                        safety.returnIfWaiting(player);
                                         return;
                                     }
                                     if (!PlotPresence.allowed(player, s.get())) {
                                         kit.send(player, "world.housing.closed");
+                                        safety.returnIfWaiting(player);
                                         return;
                                     }
                                     go(player, s.get().info);
@@ -577,15 +580,6 @@ public final class HousingManager implements HousingService, Listener {
         Player player = event.getPlayer();
         var _ = kit.tasks().later(5, () -> modes.updateMode(player));
         var _ = kit.tasks().later(40, () -> modes.updateMode(player));
-        var _ =
-                kit.tasks()
-                        .later(
-                                600,
-                                () -> {
-                                    if (player.isOnline() && safety.staging(player.getWorld())) {
-                                        returns.leave(player);
-                                    }
-                                });
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -243,9 +243,22 @@ final class DockSafety implements Listener {
         return safe(at) ? at : null;
     }
 
+    void returnIfWaiting(Player player) {
+        if (player.isOnline() && staging(player.getWorld()) && !DockDirectory.browsing(player))
+            returns.leave(player);
+    }
+
+    private void checkWaiting(Player player) {
+        if (!player.isOnline() || !staging(player.getWorld())) return;
+        if (DockDirectory.browsing(player)) {
+            var _ = kit.tasks().later(200, () -> checkWaiting(player));
+        } else returns.leave(player);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         var p = event.getPlayer();
+        var _ = kit.tasks().later(600, () -> checkWaiting(p));
         var _ =
                 kit.tasks()
                         .later(

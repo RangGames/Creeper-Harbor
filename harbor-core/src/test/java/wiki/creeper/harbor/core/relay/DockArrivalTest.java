@@ -73,4 +73,62 @@ class DockArrivalTest {
         value.addProperty("command", "선단 탈퇴");
         assertTrue(DockArrival.read(value, "island").isEmpty());
     }
+
+    @Test
+    void visitorRequestsNeverBecomeHomeOrFleetTrips() {
+        for (String target :
+                List.of(
+                        "방문",
+                        "방문 _Seagull7",
+                        "방문 ZenE_",
+                        "방문 1234567890123456",
+                        "둘러보기",
+                        "둘러보기 주간 2",
+                        "둘러보기 3",
+                        "둘러보기 방문",
+                        "랜덤",
+                        "목록",
+                        "검색",
+                        "검색 작은 섬",
+                        "협업 2",
+                        "순위",
+                        "추천목록",
+                        "최근")) {
+            var dock = DockArrival.visit(target).orElseThrow();
+            var value = JsonParser.parseString(dock.ticket("island")).getAsJsonObject();
+            var decoded = DockArrival.read(value, "island").orElseThrow();
+            assertFalse(decoded.isFleet());
+            assertEquals("부두 " + target, decoded.command());
+            assertTrue(DockArrival.read(value, "play").isEmpty());
+            value.addProperty("fleet", "");
+            assertTrue(DockArrival.read(value, "island").isEmpty());
+        }
+    }
+
+    @Test
+    void malformedVisitsAndManagementCannotUseVisitorTickets() {
+        var value = JsonParser.parseString(DockArrival.PERSONAL.ticket("island")).getAsJsonObject();
+        for (String target :
+                List.of(
+                        "",
+                        "방문 ",
+                        "방문 A B",
+                        "방문 12345678901234567",
+                        "방문 /op",
+                        "방문자 추가 Test",
+                        "차단 Test",
+                        "방문 A\n",
+                        "검색 a\n부두 확장",
+                        "목록 추가",
+                        "랜덤 3",
+                        "둘러보기 0",
+                        "둘러보기 -1",
+                        "둘러보기 주간 2147483648",
+                        "둘러보기 전체",
+                        "둘러보기 인기 1 2")) {
+            assertTrue(DockArrival.visit(target).isEmpty(), target);
+            value.addProperty("visit", target);
+            assertTrue(DockArrival.read(value, "island").isEmpty(), target);
+        }
+    }
 }

@@ -186,6 +186,17 @@ public final class CommandRelay implements Listener {
             fromLobbyToDock(player);
             return;
         }
+        if (target == ServerRole.MAIN && label.equals("부두") && space >= 0) {
+            String targetLine = line.substring(space + 1).strip().replaceAll(" +", " ");
+            if (DockArrival.visitAction(targetLine.split(" ", 2)[0])) {
+                event.message(null);
+                DockArrival.visit(targetLine)
+                        .ifPresentOrElse(
+                                visit -> routeDock(player, visit),
+                                () -> messages.send(player, "relay.unknown"));
+                return;
+            }
+        }
         if (!directory.knows(label, target, balance.get())) {
             schedule.request();
             if (directory.listed(label, target, balance.get())) {

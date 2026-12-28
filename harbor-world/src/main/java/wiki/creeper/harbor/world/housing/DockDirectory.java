@@ -70,6 +70,16 @@ final class DockDirectory extends DockMenuBase {
     private final java.util.Map<UUID, View> last = new java.util.HashMap<>();
     private final DockRequests pending = new DockRequests(System::nanoTime);
 
+    private static final class Browser extends Menu {
+        Browser(Component title) {
+            super(title, 6);
+        }
+    }
+
+    static boolean browsing(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder(false) instanceof Browser;
+    }
+
     void forget(UUID viewer) {
         pending.leave(viewer);
         last.remove(viewer);
@@ -158,14 +168,13 @@ final class DockDirectory extends DockMenuBase {
         last.put(viewer, new View(sort, pg, query));
         boolean filtering = !query.isEmpty();
         Menu menu =
-                new Menu(
+                new Browser(
                         t(
                                 filtering ? "find.results" : "browse_title",
                                 Placeholder.unparsed("query", query),
                                 Placeholder.component("sort", t("sort." + sort.key())),
                                 Placeholder.unparsed("page", String.valueOf(pg + 1)),
-                                Placeholder.unparsed("pages", String.valueOf(pages))),
-                        6);
+                                Placeholder.unparsed("pages", String.valueOf(pages))));
         menu.band(0).band(5);
         for (int i = 0; i < 4 && pg * 4 + i < rows.size(); i++) {
             ProfileRepository.BrowseRow r = rows.get(pg * 4 + i);
