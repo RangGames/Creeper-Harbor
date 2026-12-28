@@ -22,9 +22,11 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.WorldBorderService;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.PlotPermission;
+import wiki.creeper.harbor.world.api.event.PlotLoadedEvent;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /**
@@ -131,7 +133,17 @@ final class PlotPresence implements Listener {
                 return;
             }
         }
-        update(player, target.orElse(null));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onAcceptedMove(PlayerMoveEvent event) {
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()) return;
+        World world = to.getWorld();
+        if (world != null && store.isHousingWorld(world)) {
+            update(event.getPlayer(), store.stateAt(to).orElse(null));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -143,6 +155,7 @@ final class PlotPresence implements Listener {
     @EventHandler
     public void onWorld(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
+        if (inside.remove(player.getUniqueId()) != null) clearAmbience(player);
         var _ = kit.tasks().later(2, () -> recheck(player));
     }
 
@@ -152,6 +165,18 @@ final class PlotPresence implements Listener {
         // Plots load asynchronously; check again once they are in
         var _ = kit.tasks().later(10, () -> recheck(player));
         var _ = kit.tasks().later(40, () -> recheck(player));
+    }
+
+    @EventHandler
+    public void onPlotLoaded(PlotLoadedEvent event) {
+        // A visitor can still be stationary when an asynchronous load finishes.
+        PlotInfo plot = event.plot();
+        World world = kit.bukkitWorld(plot.world());
+        if (world == null) return;
+        for (Player player : world.getPlayers()) {
+            Location at = WorldKit.loc(player);
+            if (plot.contains(plot.world(), at.getX(), at.getZ())) recheck(player);
+        }
     }
 
     @EventHandler
@@ -202,6 +227,7 @@ final class PlotPresence implements Listener {
                         state,
                         banned ? "world.housing.ejected_banned" : "world.housing.ejected_closed");
             } else {
+                applyBorder(player, state.info);
                 applyAmbience(player, state.profile);
             }
         }
@@ -232,7 +258,8 @@ final class PlotPresence implements Listener {
             kit.send(player, "world.housing.not_in_plot");
             return;
         }
-        PlotInfo plot = s.get().info;
+        PlotState outlined = s.get();
+        PlotInfo plot = outlined.info;
         boolean mine = plot.canBuild(player.getUniqueId());
         org.bukkit.Particle.DustOptions dust =
                 new org.bukkit.Particle.DustOptions(
@@ -250,7 +277,10 @@ final class PlotPresence implements Listener {
                                 0,
                                 10,
                                 () -> {
-                                    if (!player.isOnline() || ++runs[0] > seconds * 2) {
+                                    if (!player.isOnline()
+                                            || !kit.worldId(player.getWorld()).equals(plot.world())
+                                            || outlined.info.size() != plot.size()
+                                            || ++runs[0] > seconds * 2) {
                                         task[0].cancel();
                                         return;
                                     }
@@ -302,6 +332,7 @@ final class PlotPresence implements Listener {
             return;
         }
         inside.put(uuid, next);
+        applyBorder(player, target.info);
         enter(player, target);
     }
 
@@ -410,7 +441,23 @@ final class PlotPresence implements Listener {
         }
     }
 
-    private static void clearAmbience(Player player) {
+    private void applyBorder(Player player, PlotInfo plot) {
+        World world = player.getWorld();
+        if (!kit.worldId(world).equals(plot.world())) return;
+        var bounds = new PlotGrid.Bounds(plot.minX(), plot.minZ(), plot.maxX(), plot.maxZ());
+        kit.api()
+                .worldBorders()
+                .request(
+                        player,
+                        WorldBorderService.Priority.WORLD_ENVIRONMENT,
+                        new WorldBorderService.Border(
+                                new Location(world, bounds.centerX(), 0, bounds.centerZ()),
+                                bounds.sideLength(),
+                                0));
+    }
+
+    private void clearAmbience(Player player) {
+        kit.api().worldBorders().clear(player, WorldBorderService.Priority.WORLD_ENVIRONMENT);
         player.resetPlayerTime();
         player.resetPlayerWeather();
     }

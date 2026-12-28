@@ -19,6 +19,10 @@ public final class PlotGrid {
             return x >= minX && x < maxX + 1 && z >= minZ && z < maxZ + 1;
         }
 
+        public int sideLength() {
+            return maxX - minX + 1;
+        }
+
         public double centerX() {
             return (minX + maxX + 1) / 2.0;
         }

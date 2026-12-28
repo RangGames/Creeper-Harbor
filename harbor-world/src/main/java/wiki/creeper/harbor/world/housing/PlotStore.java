@@ -428,6 +428,7 @@ final class PlotStore {
                                                     old.spawnYaw(),
                                                     old.members(),
                                                     old.builders());
+                                    changed.accept(state);
                                     Player owner = Bukkit.getPlayer(old.owner());
                                     if (owner != null) {
                                         kit.send(
@@ -469,6 +470,7 @@ final class PlotStore {
                         old.spawnYaw(),
                         old.members(),
                         old.builders());
+        changed.accept(state);
     }
 
     /** Every minute: unloads plots whose owner is absent and that have nobody inside. */

@@ -19,6 +19,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityAirChangeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -289,6 +290,12 @@ public final class EnvironmentManager implements Listener {
             player.damage(b.oxygenDamage() * kit.stat(player, "debuff_damage", 1.0));
         }
         return next;
+    }
+
+    // An old sea warning must not clear the dock border on the next environment tick.
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        border(event.getPlayer(), false);
     }
 
     private void border(Player player, boolean warn) {
