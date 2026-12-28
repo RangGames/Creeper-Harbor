@@ -181,6 +181,7 @@ public final class HarborProxyPlugin {
                                 log));
         proxy.getEventManager()
                 .register(this, new ServerListPing(proxy, config, text, maintenance, queue));
+        proxy.getEventManager().register(this, new ServerBrand());
         proxy.getEventManager()
                 .register(this, new NetworkPresence(messageBus, joinLog, alts, limbo));
         GlobalTabList tabList = new GlobalTabList(this, proxy, text);
