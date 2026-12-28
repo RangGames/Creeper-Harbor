@@ -193,6 +193,22 @@ public final class QuestBook {
 
     private void tab(
             Menu menu, Player player, HarborPlayer hp, Tab tab, Tab current, Material icon) {
+        var hints = new ArrayList<net.kyori.adventure.text.Component>();
+        hints.add(msg().get("quest.book.tab_hint." + key(tab)));
+        if (tab == Tab.AVAILABLE) {
+            for (var type : QuestType.values()) {
+                if (engine().activeCount(hp, type) >= engine().activeLimit()) {
+                    hints.add(
+                            msg().get(
+                                            "quest.error.active_limit",
+                                            Placeholder.component(
+                                                    "type", msg().get("quest.type." + type.key())),
+                                            Placeholder.unparsed(
+                                                    "limit",
+                                                    String.valueOf(engine().activeLimit()))));
+                }
+            }
+        }
         menu.button(
                 slot(tab),
                 MenuIcons.icon(
@@ -205,7 +221,7 @@ public final class QuestBook {
                                                 "tab", msg().get("quest.book.tab." + key(tab))),
                                         Placeholder.unparsed(
                                                 "count", String.valueOf(quests(hp, tab).size()))),
-                        List.of(msg().get("quest.book.tab_hint." + key(tab))),
+                        hints,
                         tab == current),
                 tab == current ? null : e -> open(player, tab, 0));
     }

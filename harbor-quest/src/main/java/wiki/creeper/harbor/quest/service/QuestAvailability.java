@@ -16,6 +16,7 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.content.Repeat;
 import wiki.creeper.harbor.quest.data.QuestData;
 import wiki.creeper.harbor.quest.data.QuestEntry;
@@ -29,6 +30,20 @@ import wiki.creeper.harbor.quest.logic.Requirements;
 final class QuestAvailability {
 
     private final QuestEngine engine;
+    private final Map<UUID, QuestCapacity> capacities = new HashMap<>();
+
+    int count(HarborPlayer hp, QuestType type) {
+        var capacity =
+                capacities.computeIfAbsent(
+                        hp.uuid(),
+                        ignored ->
+                                new QuestCapacity(
+                                        hp.get(QuestEngine.COMPONENT),
+                                        engine::def,
+                                        engine.isViewOnly(),
+                                        FirstVoyage.dock(engine)));
+        return capacity.count(type, engine::cycleOf);
+    }
 
     // Administrative corrections can move the level in either direction without a level-up
     // event. Never apply an old prerequisite decision to another level or job tier.
@@ -48,16 +63,24 @@ final class QuestAvailability {
 
     void invalidate(UUID uuid) {
         availCache.remove(uuid);
+        capacities.remove(uuid);
         index.remove(uuid);
     }
 
     void invalidateAll() {
         availCache.clear();
+        capacities.clear();
         index.clear();
     }
 
     /** Computed state (cached). */
     QuestEngine.Avail avail(HarborPlayer hp, QuestDef def) {
+        var base = prerequisites(hp, def);
+        if (base.state() != QuestState.AVAILABLE) return base;
+        return QuestCapacity.apply(base, count(hp, def.type()), engine.activeLimit());
+    }
+
+    private QuestEngine.Avail prerequisites(HarborPlayer hp, QuestDef def) {
         var snapshot = availCache.get(hp.uuid());
         if (snapshot == null || !snapshot.matches(hp)) {
             snapshot = new CachedAvailability(hp.level(), hp.jobTier().level(), new HashMap<>());

@@ -28,3 +28,28 @@ dependencies {
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:-classfile")
 }
+
+// The shared progress table also contains quests installed only on the other backend.
+// Ship their IDs without registering their NPCs, objectives or rewards locally.
+val regionalIndex = layout.buildDirectory.dir("generated/regionalIndex")
+val regionalQuests = tasks.register("regionalQuests") {
+    val roots = listOf("play", "lobby").associateWith {
+        rootProject.fileTree("$it-content/quests") { include("**/*.yml") }
+    }
+    inputs.files(roots.values)
+    outputs.dir(regionalIndex)
+    doLast {
+        roots.forEach { (role, files) ->
+            val ids = files.flatMap { file ->
+                file.readLines().filter { it.startsWith("- id: quest/region/") }
+                    .map { it.substringAfter("- id: ").substringBefore("#").trim() }
+            }
+            val output = regionalIndex.get().file("region-$role.txt").asFile
+            output.parentFile.mkdirs()
+            // The original quick menu quest lives only in the deployed lobby's reo.yml.
+            val legacy = if (role == "lobby") listOf("quest/region/reo_quick_menu") else emptyList()
+            output.writeText((ids + legacy).toSortedSet().joinToString("\n"))
+        }
+    }
+}
+tasks.processResources { from(regionalQuests) }

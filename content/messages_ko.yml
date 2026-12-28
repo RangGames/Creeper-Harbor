@@ -2321,7 +2321,7 @@ quest:
     failed: "<gray>기간이 끝난 퀘스트입니다."
     busy: "<gray>처리 중입니다. 잠시 후 다시 시도하세요."
     save: "<red>퀘스트를 저장하지 못했습니다. 잠시 후 다시 시도하세요."
-    active_limit: "<red>진행 중인 퀘스트가 너무 많습니다 (최대 <limit>개)."
+    active_limit: "<yellow><type> 유형은 최대 <limit>개까지 진행할 수 있어요. 진행 중인 퀘스트를 완료하거나 포기해 주세요."
     not_active: "<gray>진행 중인 퀘스트가 아닙니다."
     not_ready: "<gray>아직 보고할 수 없습니다."
     cannot_abandon: "<red>이 퀘스트는 포기할 수 없습니다."

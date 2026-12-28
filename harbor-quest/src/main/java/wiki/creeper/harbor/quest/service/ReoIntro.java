@@ -184,7 +184,12 @@ final class ReoIntro {
         }
         // A very fast first click can beat next-tick enrollment. Keep the original interaction,
         // but never finish it after a move, disconnect, content change, or a second turn-in.
-        if (engine.state(hp.uuid(), quest) == QuestState.AVAILABLE) {
+        var availability = engine.avail(hp, definition.get());
+        if (availability.atLimit()) {
+            engine.explainLocked(p, definition.get(), availability);
+            return true;
+        }
+        if (availability.state() == QuestState.AVAILABLE) {
             var _ =
                     engine.accept(p, quest)
                             .thenAcceptAsync(

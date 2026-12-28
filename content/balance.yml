@@ -551,7 +551,7 @@ quest:
     pier_x: -51                  # 크리퍼 항구 낚시터
     pier_y: 36
     pier_z: -126
-  active_limit: 20                 # 진행 중 퀘스트 상한 (의뢰 제외)
+  active_limit_per_type: 3         # 유형별 동시 진행 상한. 게시판의 주기별 선택 한도도 적용
   abandon_cooldown_minutes: 10     # 포기 후 같은 cycle 재수락 대기
   tracker:
     waypoint_actionbar: true       # 추적 목표 방향·거리 액션바 (위치 표시 막대와 함께)

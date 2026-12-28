@@ -74,7 +74,19 @@ public final class QuestEngine
             new PlayerComponent<>("quest", QuestRepository::load, (c, uuid, season, data) -> {});
 
     /** Computed state (per-player cache). lockedWeek is the week when only the week remains. */
-    public record Avail(QuestState state, int lockedWeek) {}
+    public record Avail(QuestState state, int lockedWeek, boolean atLimit) {
+        public Avail(QuestState state, int lockedWeek) {
+            this(state, lockedWeek, false);
+        }
+    }
+
+    public int activeLimit() {
+        return Math.clamp(balance().integer("quest.active_limit_per_type", 3), 1, 3);
+    }
+
+    public int activeCount(HarborPlayer player, QuestType type) {
+        return availability.count(player, type);
+    }
 
     final Plugin plugin;
     final HarborApi api;

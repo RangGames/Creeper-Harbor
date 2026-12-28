@@ -49,22 +49,7 @@ final class QuestLifecycle {
             explainLocked(player, def, avail);
             return CompletableFuture.completedFuture(false);
         }
-        if (!def.type().board()) {
-            long open = engine.open(hp).stream().filter(e -> !e.getKey().type().board()).count();
-            int limit = engine.balance().integer("quest.active_limit", 20);
-            // Side stories must never fill the last slot needed to advance the main story or a job.
-            if (open >= limit
-                    && !def.main()
-                    && def.type() != wiki.creeper.harbor.quest.content.QuestType.JOB) {
-                engine.api
-                        .messages()
-                        .send(
-                                player,
-                                "quest.error.active_limit",
-                                Placeholder.unparsed("limit", String.valueOf(limit)));
-                return CompletableFuture.completedFuture(false);
-            }
-        } else if (!engine.board().canChoose(hp, def)) {
+        if (def.type().board() && !engine.board().canChoose(hp, def)) {
             engine.api.messages().send(player, "quest.board.no_pick");
             return CompletableFuture.completedFuture(false);
         }
@@ -160,6 +145,14 @@ final class QuestLifecycle {
     /** Explains why it is locked (for a week lock, "opens in week N (D-n)"). */
     void explainLocked(Player player, QuestDef def, QuestEngine.Avail avail) {
         var messages = engine.api.messages();
+        if (avail.atLimit()) {
+            messages.send(
+                    player,
+                    "quest.error.active_limit",
+                    Placeholder.component("type", messages.get("quest.type." + def.type().key())),
+                    Placeholder.unparsed("limit", String.valueOf(engine.activeLimit())));
+            return;
+        }
         switch (avail.state()) {
             case ACTIVE, READY, COMPLETING -> messages.send(player, "quest.error.already");
             case COMPLETED -> messages.send(player, "quest.error.completed");
