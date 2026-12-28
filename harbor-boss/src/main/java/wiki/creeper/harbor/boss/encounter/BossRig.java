@@ -10,6 +10,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.common.rig.RigDef;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -21,10 +22,23 @@ final class BossRig {
     private final Encounter e;
     private @Nullable RigInstance rig;
     private final RigContacts contacts = new RigContacts();
+    private final MorayRise rise = new MorayRise();
 
     void alignContacts() {
         RigInstance current = rig;
-        if (current != null && !hidden) contacts.update(current);
+        if (current == null || hidden) return;
+        if (current.isValid()
+                && e.def.rig().id().path().equals("rig/boss/wreck_moray")
+                && !e.fx.feedback.holding()
+                && rise.advance(
+                        e.mgr.now(),
+                        e.fight.state() == EncounterState.COUNTER && e.combat.weakExposed())) {
+            // Only the root moves. Core carries every part and its Interaction with it.
+            Location at = current.location();
+            at.setY(e.bossLocation().getY() + rise.offset());
+            current.moveTo(at, MorayRise.PERIOD);
+        }
+        contacts.update(current);
     }
 
     boolean hidden() {
@@ -135,7 +149,7 @@ final class BossRig {
         }
         Location next =
                 len <= step ? target.clone() : cur.clone().add(d.clone().multiply(step / len));
-        next.setY(e.bossLocation().getY());
+        next.setY(e.bossLocation().getY() + rise.offset());
         r.moveTo(next, MOVE_PERIOD);
         face(r, d);
     }
@@ -154,12 +168,14 @@ final class BossRig {
         hidden = on;
         Location home = e.bossLocation();
         if (on) {
-            r.moveTo(r.location().subtract(0, 8, 0), 10);
+            r.moveTo(r.location().subtract(0, 8 + rise.offset(), 0), 10);
+            rise.reset(e.mgr.now());
             restUntil = Long.MAX_VALUE;
         } else {
             Location below = home.clone().subtract(0, 8, 0);
             r.moveTo(below, 1);
             r.moveTo(home, 10);
+            rise.reset(e.mgr.now() + 10);
             restUntil = e.mgr.now() + 20;
             moveTarget = null;
         }
@@ -243,6 +259,7 @@ final class BossRig {
                                             .withHitboxes(e.combat::onRigHit));
             r.onRemove(reason -> rigRemoved());
             rig = r;
+            rise.reset(e.mgr.now());
             e.mgr.api().rigs().definition(def.rig()).ifPresent(d -> contacts.bind(d, r));
             if (hidden) {
                 hidden = false;

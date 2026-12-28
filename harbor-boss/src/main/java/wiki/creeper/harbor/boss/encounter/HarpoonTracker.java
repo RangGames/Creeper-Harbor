@@ -76,6 +76,15 @@ final class HarpoonTracker {
         HarborSounds.playAt(BossItems.loc(player), "harbor:boss.harpoon_throw");
     }
 
+    /** Keep vanilla collisions, but do not deal PvP damage to spectators or another crew. */
+    boolean hitsBystander(Trident trident, Player target, @Nullable Encounter fight) {
+        Harpoon h = harpoons.get(trident.getUniqueId());
+        if (h == null) return false;
+        if (fight == null || !h.encounter.equals(fight.id) || fight.finished()) return true;
+        Member member = fight.members.get(target.getUniqueId());
+        return member == null || !member.present() || !fight.inArena(BossItems.loc(target));
+    }
+
     private @Nullable Encounter worldEncounterAt(Location loc) {
         for (Encounter e : mgr.active()) {
             if (e.def.isWorld() && e.inArena(loc)) {

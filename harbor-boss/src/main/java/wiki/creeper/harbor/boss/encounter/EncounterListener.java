@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -188,6 +189,12 @@ public final class EncounterListener implements Listener {
             return;
         }
         Encounter e = of(p.getUniqueId());
+        if (event instanceof EntityDamageByEntityEvent hit
+                && hit.getDamager() instanceof Trident trident
+                && mgr.harpoons().hitsBystander(trident, p, e)) {
+            event.setCancelled(true);
+            return;
+        }
         if (e == null || e.finished() || !e.inArena(BossItems.loc(p))) return;
         Member m = e.members.get(p.getUniqueId());
         if (m == null || !m.present()) return;
