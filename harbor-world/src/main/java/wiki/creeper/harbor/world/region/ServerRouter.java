@@ -43,10 +43,10 @@ public final class ServerRouter implements Listener {
                     Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
             prepareDock = (p, loc) -> java.util.concurrent.CompletableFuture.completedFuture(true);
 
-    private java.util.function.Consumer<Player> lobbyDock = p -> {};
+    private java.util.function.BiConsumer<Player, DockArrival> lobbyDock = (p, arrival) -> {};
 
     public void docks(
-            java.util.function.Consumer<Player> fromLobby,
+            java.util.function.BiConsumer<Player, DockArrival> fromLobby,
             @Nullable Location waiting,
             java.util.function.BiFunction<
                             Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
@@ -259,10 +259,12 @@ public final class ServerRouter implements Listener {
                                         JsonObject json =
                                                 JsonParser.parseString(raw).getAsJsonObject();
                                         if (json.has("dockHome")) {
-                                            if (dockWaiting != null
-                                                    && DockArrival.matches(
-                                                            json, kit.api().infra().serverId())) {
-                                                lobbyDock.accept(player);
+                                            if (dockWaiting != null) {
+                                                DockArrival.read(json, kit.api().infra().serverId())
+                                                        .ifPresent(
+                                                                arrival ->
+                                                                        lobbyDock.accept(
+                                                                                player, arrival));
                                             }
                                             return;
                                         }

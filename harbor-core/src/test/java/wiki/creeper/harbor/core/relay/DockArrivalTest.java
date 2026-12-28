@@ -33,15 +33,44 @@ class DockArrivalTest {
 
     @Test
     void commandsCannotBeInjectedAndEachAttemptHasItsOwnTicket() {
-        String ticket = DockArrival.ticket("island");
-        assertNotEquals(ticket, DockArrival.ticket("island"));
+        String ticket = DockArrival.PERSONAL.ticket("island");
+        assertNotEquals(ticket, DockArrival.PERSONAL.ticket("island"));
         var value = JsonParser.parseString(ticket).getAsJsonObject();
         assertEquals(2, value.size());
-        assertTrue(DockArrival.matches(value, "island"));
-        assertFalse(DockArrival.matches(value, "play"));
+        assertTrue(DockArrival.read(value, "island").isPresent());
+        assertFalse(DockArrival.read(value, "play").isPresent());
         value.addProperty("world", "harbor_islands");
-        assertFalse(DockArrival.matches(value, "island"));
+        assertFalse(DockArrival.read(value, "island").isPresent());
         value.remove("dockHome");
-        assertFalse(DockArrival.matches(value, "island"));
+        assertFalse(DockArrival.read(value, "island").isPresent());
+    }
+
+    @Test
+    void fleetArrivalPreservesOnlyAnAllowedDestination() {
+        for (String line : List.of("선단 부두", "선단 방문 바다", "선단 방문 Blue_7")) {
+            var dock = DockArrival.fleet(line).orElseThrow();
+            var value = JsonParser.parseString(dock.ticket("island")).getAsJsonObject();
+            var arrival = DockArrival.read(value, "island").orElseThrow();
+            assertTrue(arrival.isFleet());
+            assertEquals(line, arrival.command());
+            assertFalse(value.toString().contains(line));
+            assertTrue(DockArrival.read(value, "play").isEmpty());
+            for (String bad : List.of("a", "선단 탈퇴", "바다\n", "/op", "abcdefghijkl", "추가 인자")) {
+                value.addProperty("fleet", bad);
+                assertTrue(DockArrival.read(value, "island").isEmpty());
+            }
+            value.addProperty("fleet", 123);
+            assertTrue(DockArrival.read(value, "island").isEmpty());
+        }
+    }
+
+    @Test
+    void existingPersonalTicketsStillRouteHome() {
+        var value = JsonParser.parseString(DockArrival.PERSONAL.ticket("island")).getAsJsonObject();
+        var arrival = DockArrival.read(value, "island").orElseThrow();
+        assertFalse(arrival.isFleet());
+        assertEquals("부두 이동", arrival.command());
+        value.addProperty("command", "선단 탈퇴");
+        assertTrue(DockArrival.read(value, "island").isEmpty());
     }
 }

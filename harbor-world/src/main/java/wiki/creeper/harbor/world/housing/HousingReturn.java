@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.relay.DockArrival;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.region.RegionManager;
@@ -79,8 +80,8 @@ final class HousingReturn {
     private static final String LOBBY = "lobby";
 
     // Only replace an earlier Play return point once the direct trip actually reached Island.
-    void fromLobby(Player player) {
-        if (!player.hasPermission("harbor.world.housing")) {
+    void fromLobby(Player player, DockArrival arrival) {
+        if (!player.hasPermission(arrival.isFleet() ? "harbor.social" : "harbor.world.housing")) {
             toLobby(player);
             return;
         }
@@ -98,7 +99,7 @@ final class HousingReturn {
                                     if (!player.isOnline()) return;
                                     if (error != null
                                             || !"OK".equals(saved)
-                                            || !player.performCommand("부두 이동")) {
+                                            || !player.performCommand(arrival.command())) {
                                         kit.send(player, "world.route.failed");
                                         toLobby(player);
                                     }

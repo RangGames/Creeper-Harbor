@@ -246,28 +246,32 @@ public final class CommandRelay implements Listener {
     /** Main thread: remember the command, then move the player. */
     public boolean fromLobbyToDock(Player player) {
         if (infra.role() != ServerRole.LOBBY) return false;
-        Balance config = balance.get();
-        String server = config.string("world.housing.server").orElse("").strip();
-        if (!config.bool("command_relay.enabled", true)) {
-            messages.send(player, "relay.unknown");
-        } else if (server.isEmpty() || CommandDirectory.mainDestination(server, config)) {
-            // Single-server housing still requires normal departure admission.
-            go(player, ServerRole.MAIN, "부두", "부두 이동");
-        } else {
-            window.travel(player, () -> directDock(player, server));
-        }
+        if (balance.get().bool("command_relay.enabled", true))
+            routeDock(player, DockArrival.PERSONAL);
+        else messages.send(player, "relay.unknown");
         return true;
     }
 
-    private void directDock(Player player, String server) {
-        if (!directory.knowsDock(server, balance.get())) {
+    private void routeDock(Player player, DockArrival arrival) {
+        Balance config = balance.get();
+        String server = config.string("world.housing.server").orElse("").strip();
+        if (server.isEmpty() || CommandDirectory.mainDestination(server, config)) {
+            // Single-server housing still requires normal departure admission.
+            go(player, ServerRole.MAIN, arrival.isFleet() ? "선단" : "부두", arrival.command());
+        } else {
+            window.travel(player, () -> directDock(player, server, arrival));
+        }
+    }
+
+    private void directDock(Player player, String server, DockArrival arrival) {
+        if (!directory.knowsDock(server, balance.get(), arrival.isFleet())) {
             schedule.request();
             messages.send(player, "relay.unavailable");
             return;
         }
         UUID uuid = player.getUniqueId();
         String key = DockArrival.PREFIX + uuid;
-        String ticket = DockArrival.ticket(server);
+        String ticket = arrival.ticket(server);
         var _ =
                 tasks.supplyAsync(() -> redis.sync().set(key, ticket, SetArgs.Builder.nx().ex(60)))
                         .whenCompleteAsync(
@@ -275,7 +279,8 @@ public final class CommandRelay implements Listener {
                                     if (error != null
                                             || !"OK".equals(saved)
                                             || !player.isOnline()
-                                            || !directory.knowsDock(server, balance.get())) {
+                                            || !directory.knowsDock(
+                                                    server, balance.get(), arrival.isFleet())) {
                                         cancelDock(player, key, ticket);
                                         return;
                                     }
@@ -299,20 +304,21 @@ public final class CommandRelay implements Listener {
     }
 
     static boolean fleetTravel(String line) {
-        return line.equals("선단 부두") || line.matches("선단 방문 [가-힣a-zA-Z0-9_]{2,10}");
+        return DockArrival.fleet(line).isPresent();
     }
 
     public void fromLobbyToFleet(Player player, String line) {
+        var destination = DockArrival.fleet(line);
         if (infra.role() != ServerRole.LOBBY
                 || !player.hasPermission("harbor.social")
-                || !fleetTravel(line)
+                || destination.isEmpty()
                 || line.length() > MAX_LINE
                 || line.chars().anyMatch(Character::isISOControl)
                 || !balance.get().bool("command_relay.enabled", true)) {
             messages.send(player, "relay.unknown");
             return;
         }
-        go(player, ServerRole.MAIN, "선단", line);
+        routeDock(player, destination.orElseThrow());
     }
 
     private void go(Player player, ServerRole target, String label, String line) {
