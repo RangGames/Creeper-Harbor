@@ -16,7 +16,12 @@ final class WardrobeArt {
     private WardrobeArt() {}
 
     static Component hub(int rows) {
-        return layer("\ue000" + (char) (0xe010 + rows) + "\ue001\ue100");
+        return layer("\ue000" + (char) (0xe010 + rows) + "\ue001" + header(0));
+    }
+
+    // A 352px header cannot fit in a 256px glyph atlas. Cancel the left half's spacing.
+    private static String header(int index) {
+        return (char) (0xe100 + index) + "\ue006" + (char) (0xe120 + index);
     }
 
     static Component list(
@@ -57,7 +62,7 @@ final class WardrobeArt {
                             case HANDHELD -> 18;
                         };
         return layer(
-                art.append((char) (0xe100 + label))
+                art.append(header(label))
                         .append("\ue001\ue004\ue003\ue005\ue002")
                         .append(page + 1)
                         .append('/')
