@@ -54,7 +54,7 @@ final class DockTrial {
                                         run(kit, world.getBlockAt(8, world.getMaxHeight() - 8, 8));
                                         kit.log()
                                                 .info(
-                                                        "Dock trial PASS tool=1 visitorDenied=true timed=wood,stone,glass,dirt logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 lanterns=2 bagReload=1 cleaned=true");
+                                                        "Dock trial PASS tool=1 visitorDenied=true timed=wood,stone,glass,dirt natural=grass,stone,glass,clay logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 lanterns=2 bagReload=1 cleaned=true");
                                     } catch (Exception | LinkageError failure) {
                                         kit.log().error("Dock trial FAIL", failure);
                                     } finally {
@@ -287,6 +287,55 @@ final class DockTrial {
                 bag.clear(i);
             }
             tool = Objects.requireNonNull(bag.getItem(0));
+            var plain = tool;
+            var silk = tool.clone();
+            silk.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SILK_TOUCH, 1);
+            for (boolean tagged : List.of(false, true)) {
+                for (var held : List.of(plain, silk)) {
+                    bag.setItem(0, held);
+                    for (var type :
+                            List.of(
+                                    Material.GRASS_BLOCK,
+                                    Material.STONE,
+                                    Material.GLASS,
+                                    Material.CLAY)) {
+                        block.setType(type, false);
+                        if (tagged)
+                            placement.tag(block, DockMaterials.lookup(kit, type).orElseThrow());
+                        harvest(player, block, held, protection, placement, crafting);
+                        Material expected =
+                                held.equals(silk)
+                                        ? type
+                                        : switch (type) {
+                                            case GRASS_BLOCK -> Material.DIRT;
+                                            case STONE -> Material.COBBLESTONE;
+                                            case CLAY -> Material.CLAY_BALL;
+                                            default -> Material.AIR;
+                                        };
+                        if (expected.isAir()) check(bag.getItem(1) == null, "Unexpected glass");
+                        else {
+                            var drop =
+                                    require(
+                                            bag,
+                                            1,
+                                            expected,
+                                            expected == Material.CLAY_BALL ? 4 : 1);
+                            check(decor.isDecor(drop), "Untagged loot");
+                        }
+                        check(bag.getItem(2) == null, "Double payout");
+                        bag.clear(1);
+                    }
+                }
+            }
+            bag.setItem(0, ItemStack.of(Material.WOODEN_SHOVEL));
+            block.setType(Material.STONE, false);
+            var wrong = new BlockBreakEvent(block, player);
+            protection.onBreak(wrong);
+            check(!wrong.isCancelled(), "Wrong tool cancellation");
+            placement.onBreak(wrong);
+            check(!wrong.isDropItems() && bag.getItem(1) == null, "Wrong tool refund");
+            block.setType(Material.AIR, false);
+            bag.setItem(0, plain);
             for (int n = 0; n < 4; n++) {
                 block.setType(Material.JUNGLE_LOG, false);
                 harvest(player, block, tool, protection, placement, crafting);
@@ -373,7 +422,7 @@ final class DockTrial {
                     "Lantern cleanup");
             require(bag, 5, Material.LANTERN, 1);
             require(bag, 6, Material.SOUL_LANTERN, 1);
-            require(bag, 7, Material.STONE, 1);
+            require(bag, 7, Material.COBBLESTONE, 1);
             check(bag.getItem(8) == null, "Extra lantern");
             var back = DockBag.exchange(data, bag.getContents(), 0, false);
             check(

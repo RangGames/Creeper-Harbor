@@ -115,9 +115,7 @@ public final class DecorManager implements Listener {
     }
 
     boolean isDecor(ItemStack stack) {
-        return DockTool.matches(stack)
-                || def(stack).isPresent()
-                || !crafting.share(stack).isEmpty();
+        return DockTool.matches(stack) || def(stack).isPresent() || crafting.marked(stack);
     }
 
     boolean canBuild(Player player) {
@@ -286,6 +284,10 @@ public final class DecorManager implements Listener {
 
     ItemStack preview(DecorDef def) {
         return shop.preview(def, java.util.List.of());
+    }
+
+    void harvest(org.bukkit.event.block.BlockBreakEvent event, org.bukkit.block.Block block) {
+        crafting.harvest(event, block, Map.of());
     }
 
     public Listener crafting() {

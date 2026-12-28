@@ -61,6 +61,15 @@ final class DecorCrafting implements Listener {
         this.placement = placement;
     }
 
+    // Natural byproducts have no redeemable ingredient value, but must stay in the dock bag.
+    private static final String NATURAL = "natural";
+
+    boolean marked(@Nullable ItemStack item) {
+        return item != null
+                && !item.isEmpty()
+                && item.getPersistentDataContainer().has(key(), PersistentDataType.STRING);
+    }
+
     private NamespacedKey key() {
         return kit.key("decor_crafted");
     }
@@ -140,11 +149,11 @@ final class DecorCrafting implements Listener {
                 total.merge(block.id(), 1.0, Double::sum);
             } else {
                 var share = share(in);
-                if (share.isEmpty()) return null;
+                if (share.isEmpty() && !marked(in)) return null;
                 share.forEach((id, v) -> total.merge(id, v, Double::sum));
             }
         }
-        if (total.isEmpty() || result.isEmpty()) return null;
+        if (result.isEmpty() || !usesDecor(matrix)) return null;
         int amount = result.getAmount();
         // A plank made from a harvested log stacks with the same plank from the store.
         var stock = DockMaterials.lookup(kit, result.getType()).orElse(null);
@@ -193,7 +202,7 @@ final class DecorCrafting implements Listener {
     public void onPlace(BlockPlaceEvent event) {
         Map<HarborId, Double> share = share(event.getItemInHand());
         Block block = DockMaterials.anchor(event.getBlockPlaced());
-        if (share.isEmpty() || housing.stateAt(block.getLocation()).isEmpty()) {
+        if (!marked(event.getItemInHand()) || housing.stateAt(block.getLocation()).isEmpty()) {
             return;
         }
         Material placed = block.getBlockData().getPlacementMaterial();
@@ -220,13 +229,16 @@ final class DecorCrafting implements Listener {
         String rest = raw.substring(BLOCK_PREFIX.length());
         int bar = rest.indexOf('|');
         Material material = bar < 0 ? null : Material.matchMaterial(rest.substring(0, bar));
-        if (material == null || block.getBlockData().getPlacementMaterial() != material) {
-            return; // Moved or replaced since: break it normally
-        }
-        Map<HarborId, Double> share = parse(rest.substring(bar + 1));
-        if (share.isEmpty()) {
+        if (material == null) return;
+        String value = rest.substring(bar + 1);
+        Map<HarborId, Double> share = parse(value);
+        if (share.isEmpty() && !NATURAL.equals(value)) return;
+        boolean matches = block.getBlockData().getPlacementMaterial() == material;
+        if (event.getPlayer().getGameMode() == org.bukkit.GameMode.SURVIVAL) {
+            harvest(event, block, matches ? share : Map.of());
             return;
         }
+        if (!matches) return;
         event.setDropItems(false);
         Player breaker = event.getPlayer();
         UUID owner =
@@ -247,6 +259,44 @@ final class DecorCrafting implements Listener {
                 });
     }
 
+    // Resolve the loot table once before the block disappears. The anchor stores the tag,
+    // but bed loot belongs to the head. Never pay for both the input and its drops.
+    void harvest(BlockBreakEvent event, Block block, Map<HarborId, Double> share) {
+        if (!event.isDropItems()) return;
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        UUID owner =
+                housing.stateAt(block.getLocation()).map(p -> p.info.recoveryOwner(id)).orElse(id);
+        Block source =
+                block.getBlockData() instanceof org.bukkit.block.data.type.Bed bed
+                        ? block.getRelative(bed.getFacing())
+                        : block;
+        var drops = source.getDrops(player.getInventory().getItemInMainHand());
+        event.setDropItems(false);
+        event.setExpToDrop(0);
+        for (var drop : drops) {
+            if (drop.isEmpty()) continue;
+            var original =
+                    drop.getType() == block.getBlockData().getPlacementMaterial()
+                            ? share
+                            : Map.<HarborId, Double>of();
+            var stock = DockMaterials.lookup(kit, drop.getType()).orElse(null);
+            int count = drop.getAmount();
+            if (owner.equals(id)) {
+                var item = stock == null ? mark(drop, original) : decor.item(stock, count);
+                decor.give(player, item, block.getWorld());
+            } else if (stock != null) {
+                decor.creditAfterWorldSave(block.getWorld(), owner, stock.id(), count);
+            } else {
+                original.forEach(
+                        (key, amount) -> {
+                            int n = whole(amount * count);
+                            if (n > 0) decor.creditAfterWorldSave(block.getWorld(), owner, key, n);
+                        });
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ format
 
     /** Whole items in a share total (rounding noise from divisions is ignored). */
@@ -255,6 +305,7 @@ final class DecorCrafting implements Listener {
     }
 
     static String format(Map<HarborId, Double> share) {
+        if (share.isEmpty()) return NATURAL;
         return share.entrySet().stream()
                 .map(e -> e.getKey() + "=" + e.getValue())
                 .collect(Collectors.joining(";"));

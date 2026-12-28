@@ -219,6 +219,12 @@ public final class DecorPlacement implements Listener {
             return;
         }
         block.getChunk().getPersistentDataContainer().remove(blockKey(block));
+        if (d.get().kind() == DecorDef.Kind.BLOCK
+                && d.get().block() == null
+                && event.getPlayer().getGameMode() == GameMode.SURVIVAL) {
+            decor.harvest(event, block);
+            return;
+        }
         event.setDropItems(false);
         Optional<HousingManager.PlotState> plot = housing.stateAt(block.getLocation());
         Player breaker = event.getPlayer();
@@ -272,10 +278,7 @@ public final class DecorPlacement implements Listener {
         if (state == null || !PlotAccess.canModify(player, state)) return;
         var stock = DockMaterials.lookup(kit, block.getType()).orElse(null);
         if (stock == null) return;
-        var stack = decor.item(stock, DockMaterials.units(block));
-        event.setDropItems(false);
-        event.setExpToDrop(0);
-        decor.give(player, stack, block.getWorld());
+        decor.harvest(event, block);
     }
 
     // Natural decay must not leave apples, sticks or saplings that the dock bag cannot pick up.
