@@ -77,7 +77,9 @@ public interface TitleService {
     /** Title definitions (titles.yml). */
     Optional<TitleDef> definition(TitleId title);
 
-    /** Display text (titles.yml name, MiniMessage). The ID if there is no definition. */
+    /**
+     * Display text (titles.yml name, MiniMessage). Uses a neutral label for missing definitions.
+     */
     Component display(TitleId title);
 
     /**

@@ -1823,7 +1823,7 @@ season:
     unequipped: "<gray>칭호 장착을 풀었습니다."
     not_owned: "<red>가지고 있지 않은 칭호입니다."
     list_header: "<yellow>보유 칭호 <white><count></white>개"
-    list_line: "<gray> - <title> <dark_gray>(<id>, 시즌 <season>, <date>)"
+    list_line: "<gray> - <title> <dark_gray>(시즌 <season>, <date>)"
     menu:
       unequip_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>해제"
       title: "칭호 · <owned>/<total>"
@@ -1833,7 +1833,8 @@ season:
       equipped: "<green>장착 중"
       click: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>장착"
       locked: "<dark_gray>아직 얻지 못했습니다"
-      locked_name: "<dark_gray>??? (<id>)"
+      locked_name: "<dark_gray>???"
+      unknown_name: "<gray>알 수 없는 칭호"
       style:
         common: "<gray>일반 칭호"
         rare: "<aqua>희귀 칭호"

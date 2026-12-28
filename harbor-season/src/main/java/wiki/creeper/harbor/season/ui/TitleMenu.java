@@ -107,11 +107,7 @@ public final class TitleMenu {
                                     : "season.title.menu.locked"));
         }
         Component name =
-                row.owned()
-                        ? titles.display(def.id())
-                        : msg.get(
-                                "season.title.menu.locked_name",
-                                Placeholder.unparsed("id", def.id().shortName()));
+                row.owned() ? titles.display(def.id()) : msg.get("season.title.menu.locked_name");
         Material material = row.owned() ? Material.NAME_TAG : Material.GRAY_DYE;
         return new PagedMenu.Entry(
                 Icons.icon(material, name, lore, isEquipped),

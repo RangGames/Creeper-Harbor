@@ -241,7 +241,7 @@ public final class TitleManager implements TitleService {
     public Component display(TitleId title) {
         return definition(title)
                 .map(d -> MiniMessage.miniMessage().deserialize(d.name()))
-                .orElse(Component.text(title.shortName()));
+                .orElseGet(() -> api.messages().get("season.title.menu.unknown_name"));
     }
 
     // ------------------------------------------------------------------ internal

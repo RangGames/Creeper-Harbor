@@ -271,8 +271,6 @@ final class SeasonPlayerCommands {
                                                         Placeholder.component(
                                                                 "title", titles.display(t.title())),
                                                         Placeholder.unparsed(
-                                                                "id", t.title().shortName()),
-                                                        Placeholder.unparsed(
                                                                 "season",
                                                                 String.valueOf(t.season())),
                                                         Placeholder.unparsed(
@@ -289,7 +287,11 @@ final class SeasonPlayerCommands {
         if (!(ctx.getSource().getExecutor() instanceof Player p)) {
             return 0;
         }
-        Optional<TitleId> title = TitleId.tryOf(StringArgumentType.getString(ctx, "title"));
+        Optional<TitleId> title =
+                TitleNames.resolve(
+                        StringArgumentType.getString(ctx, "title"),
+                        content.titles().values(),
+                        id -> titles.has(p.getUniqueId(), id));
         if (title.isPresent() && titles.equip(p.getUniqueId(), title.get())) {
             api.messages()
                     .send(
@@ -318,7 +320,10 @@ final class SeasonPlayerCommands {
                             if (c.getSource().getExecutor() instanceof Player p) {
                                 for (TitleDef def : content.titles().values()) {
                                     if (titles.has(p.getUniqueId(), def.id())) {
-                                        b.suggest(def.id().shortName());
+                                        String name = TitleNames.plain(def);
+                                        if (name.toLowerCase(java.util.Locale.ROOT)
+                                                .startsWith(b.getRemainingLowerCase()))
+                                            b.suggest(name);
                                     }
                                 }
                             }
