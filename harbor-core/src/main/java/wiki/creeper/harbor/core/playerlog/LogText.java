@@ -18,7 +18,11 @@ final class LogText {
     private LogText() {}
 
     static String clip(String value, int max) {
-        return value.length() <= max ? value : value.substring(0, Math.max(0, max - 1)) + "…";
+        if (value.length() <= max) return value;
+        if (max <= 0) return "";
+        int end = max - 1;
+        if (end > 0 && Character.isHighSurrogate(value.charAt(end - 1))) end--;
+        return value.substring(0, end) + "…";
     }
 
     /** Escapes LIKE wildcards with '!' (the query uses ESCAPE '!'). */
@@ -28,8 +32,9 @@ final class LogText {
 
     /** Command label without slash, namespace or case ({@code /Minecraft:TP a} → {@code tp}). */
     static String label(String commandLine) {
-        String line = commandLine.startsWith("/") ? commandLine.substring(1) : commandLine;
-        int space = line.indexOf(' ');
+        String line = commandLine.stripLeading();
+        if (line.startsWith("/")) line = line.substring(1).stripLeading();
+        int space = separator(line);
         String label = space < 0 ? line : line.substring(0, space);
         int colon = label.indexOf(':');
         if (colon >= 0) {
@@ -44,8 +49,18 @@ final class LogText {
         if (!masked.contains(label)) {
             return commandLine;
         }
-        int space = commandLine.indexOf(' ');
+        String line = commandLine.stripLeading();
+        if (line.startsWith("/")) line = line.substring(1).stripLeading();
+        int space = separator(line);
+        if (space >= 0) space += commandLine.length() - line.length();
         return space < 0 ? commandLine : commandLine.substring(0, space) + " ***";
+    }
+
+    private static int separator(String line) {
+        for (int i = 0; i < line.length(); i++) {
+            if (Character.isWhitespace(line.charAt(i))) return i;
+        }
+        return -1;
     }
 
     /** Space- or comma-separated words from balance.yml, lowercased. */

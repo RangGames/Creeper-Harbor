@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.core.playerlog;
 
+import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,10 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -28,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.common.db.SqlFunction;
 import wiki.creeper.harbor.common.redis.DistributedLock;
 import wiki.creeper.harbor.common.time.HarborTime;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -47,13 +46,14 @@ public final class PlayerLogWriter implements PlayerLogService {
     private static final int ACTION_MAX = 64;
     private static final int DETAIL_MAX = 1024;
     private static final int WORLD_MAX = 64;
-    private static final int BATCH = 500;
+
     private static final int PRUNE_CHUNK = 5000;
     private static final LocalTime PRUNE_AT = LocalTime.of(4, 30);
     private static final String PRUNE_LOCK = "harbor:lock:player-log-prune";
 
     /** One buffered row. */
     record Entry(
+            UUID eventId,
             UUID uuid,
             String category,
             String action,
@@ -85,11 +85,8 @@ public final class PlayerLogWriter implements PlayerLogService {
     private final Supplier<Balance> balance;
     private final Tasks tasks;
     private final Logger log;
-    private final ConcurrentLinkedQueue<Entry> pending = new ConcurrentLinkedQueue<>();
-    private final AtomicInteger size = new AtomicInteger();
-    private final AtomicBoolean flushing = new AtomicBoolean();
-    private final AtomicLong dropped = new AtomicLong();
-    private volatile boolean closed;
+    private final PlayerLogBuffer buffer;
+    private final AtomicBoolean scheduled = new AtomicBoolean();
 
     public PlayerLogWriter(
             Database db,
@@ -98,7 +95,34 @@ public final class PlayerLogWriter implements PlayerLogService {
             Supplier<Balance> balance,
             Tasks tasks,
             Logger log) {
+        this(
+                db,
+                items,
+                serverId,
+                balance,
+                tasks,
+                log,
+                Path.of("plugins", "Harbor", "player-log-retry"));
+    }
+
+    PlayerLogWriter(
+            Database db,
+            ItemService items,
+            String serverId,
+            Supplier<Balance> balance,
+            Tasks tasks,
+            Logger log,
+            Path directory) {
         this.db = db;
+        this.buffer =
+                new PlayerLogBuffer(
+                        directory.resolve(
+                                UUID.nameUUIDFromBytes(
+                                                serverId.getBytes(
+                                                        java.nio.charset.StandardCharsets.UTF_8))
+                                        .toString()),
+                        log,
+                        this::write);
         this.items = items;
         this.serverId = serverId;
         this.balance = balance;
@@ -113,8 +137,10 @@ public final class PlayerLogWriter implements PlayerLogService {
                         period,
                         period,
                         () -> {
-                            if (!pending.isEmpty()) {
-                                var _ = tasks.async(this::flush);
+                            if (buffer.needsFlush() && scheduled.compareAndSet(false, true)) {
+                                var _ =
+                                        tasks.async(this::flush)
+                                                .whenComplete((v, e) -> scheduled.set(false));
                             }
                         });
         schedulePrune(locks, time);
@@ -137,14 +163,10 @@ public final class PlayerLogWriter implements PlayerLogService {
             String action,
             @Nullable String detail,
             @Nullable Location at) {
-        if (closed || !balance.get().bool("player_log.enabled", true)) {
+        if (!balance.get().bool("player_log.enabled", true)) {
             return;
         }
         int max = balance.get().integer("player_log.max_pending", 20000);
-        if (size.get() >= max) {
-            dropped.incrementAndGet();
-            return;
-        }
         String world = null;
         Integer x = null;
         Integer y = null;
@@ -158,8 +180,9 @@ public final class PlayerLogWriter implements PlayerLogService {
                 z = at.getBlockZ();
             }
         }
-        pending.add(
+        buffer.offer(
                 new Entry(
+                        UUID.randomUUID(),
                         player,
                         LogText.clip(category, CATEGORY_MAX),
                         LogText.clip(action, ACTION_MAX),
@@ -168,8 +191,8 @@ public final class PlayerLogWriter implements PlayerLogService {
                         x,
                         y,
                         z,
-                        Instant.now()));
-        size.incrementAndGet();
+                        Instant.now()),
+                max);
     }
 
     /**
@@ -284,49 +307,20 @@ public final class PlayerLogWriter implements PlayerLogService {
 
     /** Writes what is buffered (virtual thread, or the main thread while stopping). */
     public void flush() {
-        if (!flushing.compareAndSet(false, true)) {
-            return;
-        }
         try {
-            long lost = dropped.getAndSet(0);
-            if (lost > 0) {
-                log.warn("player_log 대기열이 가득 차 {}건을 버렸습니다", lost);
-            }
-            while (!pending.isEmpty()) {
-                List<Entry> batch = new ArrayList<>(BATCH);
-                Entry e;
-                while (batch.size() < BATCH && (e = pending.poll()) != null) {
-                    batch.add(e);
-                }
-                size.addAndGet(-batch.size());
-                try {
-                    write(batch);
-                } catch (SQLException ex) {
-                    log.warn(
-                            "player_log {}건 기록 실패: {}",
-                            batch.size(),
-                            String.valueOf(ex.getMessage()));
-                    return;
-                }
-            }
-        } finally {
-            flushing.set(false);
+            buffer.flush();
+        } catch (java.util.concurrent.CompletionException ignored) {
+            // Already logged. The next timer pass will retry.
         }
     }
 
-    /** onDisable: stop taking entries and write the rest before the pool closes. */
     public void close() {
-        closed = true;
-        // A flush already running on a virtual thread finishes on its own; wait briefly for it
-        for (int i = 0; i < 50 && flushing.get(); i++) {
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-        flush();
+        buffer.close();
+    }
+
+    private CompletableFuture<List<Row>> readAfterFlush(SqlFunction<List<Row>> query) {
+        return CompletableFuture.runAsync(buffer::flush, db.executor())
+                .thenCompose(ignored -> db.async(query));
     }
 
     private void write(List<Entry> batch) throws SQLException {
@@ -334,8 +328,8 @@ public final class PlayerLogWriter implements PlayerLogService {
                 c -> {
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "INSERT INTO player_log (uuid, server, category, action, detail, world, x, y, z, created_at)"
-                                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                                    "INSERT INTO player_log (uuid, server, category, action, detail, world, x, y, z, created_at,event_id)"
+                                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000.0), ?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)")) {
                         for (Entry e : batch) {
                             ps.setObject(1, e.uuid());
                             ps.setString(2, serverId);
@@ -346,7 +340,8 @@ public final class PlayerLogWriter implements PlayerLogService {
                             setInt(ps, 7, e.x());
                             setInt(ps, 8, e.y());
                             setInt(ps, 9, e.z());
-                            ps.setTimestamp(10, Timestamp.from(e.at()));
+                            ps.setLong(10, e.at().toEpochMilli());
+                            ps.setObject(11, e.eventId());
                             ps.addBatch();
                         }
                         ps.executeBatch();
@@ -365,15 +360,19 @@ public final class PlayerLogWriter implements PlayerLogService {
 
     // ------------------------------------------------------------------ Queries
 
+    // Legacy JDBC timestamps were bound in JVM local time. Use epoch milliseconds for
+    // new rows so SQL consumers and servers in different zones agree on the instant.
+    private static final String SINCE =
+            "((l.event_id IS NULL AND l.created_at >= ?) OR (l.event_id IS NOT NULL AND l.created_at >= FROM_UNIXTIME(? / 1000.0)))";
+
     private static final String SELECT =
-            "SELECT l.id, l.uuid, p.name, l.server, l.category, l.action, l.detail, l.world, l.x, l.y, l.z, l.created_at"
+            "SELECT l.id, l.uuid, p.name, l.server, l.category, l.action, l.detail, l.world, l.x, l.y, l.z, l.created_at, IF(l.event_id IS NULL,NULL,UNIX_TIMESTAMP(l.created_at)*1000)"
                     + " FROM player_log l LEFT JOIN players p ON p.uuid = l.uuid ";
 
     /** Newest first. category null = all. */
     public CompletableFuture<List<Row>> recent(
             UUID uuid, @Nullable String category, int offset, int limit) {
-        var _ = tasks.async(this::flush);
-        return db.async(
+        return readAfterFlush(
                 c -> {
                     String sql =
                             SELECT
@@ -396,24 +395,27 @@ public final class PlayerLogWriter implements PlayerLogService {
     /** Entries within a box around a point since a time (who was here). */
     public CompletableFuture<List<Row>> near(
             String world, int x, int y, int z, int radius, Instant since, int limit) {
-        var _ = tasks.async(this::flush);
-        return db.async(
+        return readAfterFlush(
                 c -> {
                     try (PreparedStatement ps =
                             c.prepareStatement(
                                     SELECT
-                                            + "WHERE l.world = ? AND l.created_at >= ?"
+                                            + "WHERE l.world = ? AND "
+                                            + SINCE
+                                            + " AND l.server = ?"
                                             + " AND l.x BETWEEN ? AND ? AND l.y BETWEEN ? AND ? AND l.z BETWEEN ? AND ?"
                                             + " ORDER BY l.id DESC LIMIT ?")) {
                         ps.setString(1, world);
                         ps.setTimestamp(2, Timestamp.from(since));
-                        ps.setInt(3, x - radius);
-                        ps.setInt(4, x + radius);
-                        ps.setInt(5, y - radius);
-                        ps.setInt(6, y + radius);
-                        ps.setInt(7, z - radius);
-                        ps.setInt(8, z + radius);
-                        ps.setInt(9, limit);
+                        ps.setLong(3, since.toEpochMilli());
+                        ps.setString(4, serverId);
+                        ps.setInt(5, x - radius);
+                        ps.setInt(6, x + radius);
+                        ps.setInt(7, y - radius);
+                        ps.setInt(8, y + radius);
+                        ps.setInt(9, z - radius);
+                        ps.setInt(10, z + radius);
+                        ps.setInt(11, limit);
                         return rows(ps);
                     }
                 });
@@ -422,17 +424,19 @@ public final class PlayerLogWriter implements PlayerLogService {
     /** Text search in detail (chat, commands, items) since a time, newest first. */
     public CompletableFuture<List<Row>> find(
             String text, @Nullable String category, Instant since, int limit) {
-        var _ = tasks.async(this::flush);
-        return db.async(
+        return readAfterFlush(
                 c -> {
                     String sql =
                             SELECT
-                                    + "WHERE l.created_at >= ? AND l.detail LIKE ? ESCAPE '!'"
+                                    + "WHERE "
+                                    + SINCE
+                                    + " AND l.detail LIKE ? ESCAPE '!'"
                                     + (category == null ? "" : " AND l.category = ?")
                                     + " ORDER BY l.id DESC LIMIT ?";
                     try (PreparedStatement ps = c.prepareStatement(sql)) {
                         int i = 1;
                         ps.setTimestamp(i++, Timestamp.from(since));
+                        ps.setLong(i++, since.toEpochMilli());
                         ps.setString(i++, "%" + LogText.likeEscape(text) + "%");
                         if (category != null) {
                             ps.setString(i++, category);
@@ -447,6 +451,11 @@ public final class PlayerLogWriter implements PlayerLogService {
         List<Row> out = new ArrayList<>();
         try (ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
+                long millis = rs.getLong(13);
+                Instant at =
+                        rs.wasNull()
+                                ? rs.getTimestamp(12).toInstant()
+                                : Instant.ofEpochMilli(millis);
                 out.add(
                         new Row(
                                 rs.getLong(1),
@@ -460,7 +469,7 @@ public final class PlayerLogWriter implements PlayerLogService {
                                 (Integer) rs.getObject(9),
                                 (Integer) rs.getObject(10),
                                 (Integer) rs.getObject(11),
-                                rs.getTimestamp(12).toInstant()));
+                                at));
             }
         }
         return out;
@@ -504,9 +513,10 @@ public final class PlayerLogWriter implements PlayerLogService {
                                 c -> {
                                     try (PreparedStatement ps =
                                             c.prepareStatement(
-                                                    "DELETE FROM player_log WHERE created_at < ? LIMIT "
+                                                    "DELETE FROM player_log WHERE (event_id IS NULL AND created_at < ?) OR (event_id IS NOT NULL AND created_at < FROM_UNIXTIME(? / 1000.0)) LIMIT "
                                                             + PRUNE_CHUNK)) {
                                         ps.setTimestamp(1, cutoff);
+                                        ps.setLong(2, cutoff.getTime());
                                         return ps.executeUpdate();
                                     }
                                 });

@@ -16,6 +16,8 @@ class LogTextTest {
         assertEquals("/login ***", LogText.maskCommand("/login hunter2", masked));
         assertEquals("/AuthMe:Login ***", LogText.maskCommand("/AuthMe:Login hunter2", masked));
         assertEquals("/login", LogText.maskCommand("/login", masked));
+        assertEquals("/ LOGIN ***", LogText.maskCommand("/ LOGIN\tsecret", masked));
+        assertEquals("/Auth:login ***", LogText.maskCommand("/Auth:login\tsecret", masked));
         assertEquals("/tp a b", LogText.maskCommand("/tp a b", masked));
     }
 
@@ -48,6 +50,7 @@ class LogTextTest {
     @Test
     void clipAndEscape() {
         assertEquals("abc", LogText.clip("abc", 3));
+        assertEquals("a…", LogText.clip("a🦈b", 3));
         assertEquals("ab…", LogText.clip("abcd", 3));
         assertEquals("50!% off!_x!!", LogText.likeEscape("50% off_x!"));
         assertEquals("1h 05m", LogText.duration(3900));
