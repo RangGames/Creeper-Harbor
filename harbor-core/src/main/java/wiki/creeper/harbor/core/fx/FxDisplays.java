@@ -49,6 +49,18 @@ final class FxDisplays {
 
     /** Moves the displays to the eye and sends what changed. */
     void push(Plugin plugin, Player p, Location eye, FxPage page) {
+        // A long teleport can leave the client without the previous chunk's private displays
+        // even when they are valid at the new position on the server. Send fresh entity IDs
+        // and all three payloads together, including the normally immutable camera export.
+        TextDisplay anchor = globals;
+        if (anchor != null
+                && anchor.getWorld().equals(eye.getWorld())
+                && needsRebind(
+                        eye.getX() - anchor.getX(),
+                        eye.getY() - anchor.getY(),
+                        eye.getZ() - anchor.getZ())) {
+            remove();
+        }
         globals = place(plugin, p, globals, eye, FxShared.OPACITY);
         effects = place(plugin, p, effects, eye, FxShared.OPACITY);
         TextDisplay previousExport = export;
@@ -70,6 +82,10 @@ final class FxDisplays {
         if (x != null && !x.equals(previousExport)) {
             x.text(exportText());
         }
+    }
+
+    static boolean needsRebind(double dx, double dy, double dz) {
+        return dx * dx + dy * dy + dz * dz >= 16 * 16;
     }
 
     /** Removes the displays (they are not persistent either way). */

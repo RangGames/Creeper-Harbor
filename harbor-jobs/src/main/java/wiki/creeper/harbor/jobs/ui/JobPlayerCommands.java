@@ -49,6 +49,7 @@ record JobPlayerCommands(
         var guide = new TechniqueGuide(api, jobs);
         commands.register(
                 action("기술", guide::show)
+                        .then(action("확인", guide::show))
                         .then(action("공통", player -> jobs.techniques().activate(player, true)))
                         .then(action("전용", player -> jobs.techniques().activate(player, false)))
                         .build(),
