@@ -36,6 +36,7 @@ import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -275,7 +276,7 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                 .snapshot()
                 .get(wiki.creeper.harbor.world.content.ShipDef.TYPE, ship)
                 .map(wiki.creeper.harbor.world.content.ShipDef::name)
-                .orElseGet(() -> kit.api().messages().plainText("display_fallback.ship"));
+                .orElseGet(() -> ContentNames.plain(ship));
     }
 
     @Override

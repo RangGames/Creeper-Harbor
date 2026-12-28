@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -309,7 +310,7 @@ public final class FoodManager implements Listener {
                 .snapshot()
                 .get(ItemDef.TYPE, item.id())
                 .map(ItemDef::name)
-                .orElseGet(() -> api.messages().plainText("display_fallback.item"));
+                .orElseGet(() -> ContentNames.plain(item.id()));
     }
 
     private double stat(UUID uuid, String key) {

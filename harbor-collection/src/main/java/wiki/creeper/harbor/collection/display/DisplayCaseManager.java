@@ -35,6 +35,7 @@ import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.FleetAquarium;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -332,7 +333,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
                         .snapshot()
                         .get(FishDef.TYPE, row.fish().id())
                         .map(FishDef::name)
-                        .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
+                        .orElseGet(() -> ContentNames.plain(row.fish().id()));
         api.messages()
                 .send(player, "collection.display.returned", Placeholder.unparsed("name", name));
     }

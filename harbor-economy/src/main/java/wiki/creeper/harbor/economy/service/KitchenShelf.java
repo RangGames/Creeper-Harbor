@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.economy.content.RecipeDef;
@@ -114,10 +115,8 @@ final class KitchenShelf {
                                                     .map(RegionDef::name)
                                                     .orElseGet(
                                                             () ->
-                                                                    kitchen.api
-                                                                            .messages()
-                                                                            .plainText(
-                                                                                    "world_hud.places.unknown"));
+                                                                    ContentNames.plain(
+                                                                            f.region().id()));
                                     var parts = new ArrayList<String>();
                                     parts.add(region);
                                     for (String t : f.time())

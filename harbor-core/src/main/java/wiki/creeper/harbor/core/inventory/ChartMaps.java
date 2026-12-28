@@ -27,6 +27,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.ChartMapSource;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /** Map numbers and renderers are local to a backend. Only the tagged region travels. */
@@ -190,7 +191,7 @@ final class ChartMaps {
                                         content.get()
                                                 .get(RegionDef.TYPE, id.id())
                                                 .map(RegionDef::name)
-                                                .orElse("…");
+                                                .orElseGet(() -> ContentNames.plain(id.id()));
                                 g.drawString(
                                         label,
                                         Math.max(

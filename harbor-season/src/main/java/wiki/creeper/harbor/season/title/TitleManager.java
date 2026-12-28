@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.PlayerComponent;
@@ -241,7 +242,7 @@ public final class TitleManager implements TitleService {
     public Component display(TitleId title) {
         return definition(title)
                 .map(d -> MiniMessage.miniMessage().deserialize(d.name()))
-                .orElseGet(() -> api.messages().get("season.title.menu.unknown_name"));
+                .orElseGet(() -> ContentNames.component(title.id()));
     }
 
     // ------------------------------------------------------------------ internal

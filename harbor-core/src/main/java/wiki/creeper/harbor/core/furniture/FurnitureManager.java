@@ -39,6 +39,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.FurnitureDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.FurnitureService;
 import wiki.creeper.harbor.core.api.FurnitureService.PlaceResult;
@@ -383,9 +384,7 @@ public final class FurnitureManager implements Listener {
                 "furniture.removed",
                 Placeholder.unparsed(
                         "name",
-                        def.map(FurnitureDef::name)
-                                .orElseGet(
-                                        () -> messages.plainText("display_fallback.furniture"))));
+                        def.map(FurnitureDef::name).orElseGet(() -> ContentNames.plain(id))));
     }
 
     /** Item stored at placement (or a fresh one if it cannot be read). */

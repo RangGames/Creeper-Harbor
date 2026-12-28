@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.*;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.*;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -145,7 +146,13 @@ public final class Kitchen implements Listener {
                                     }
                                     note(
                                             p,
-                                            craft.resultDef(recipe).map(ItemDef::name).orElse("요리")
+                                            craft.resultDef(recipe)
+                                                            .map(ItemDef::name)
+                                                            .orElseGet(
+                                                                    () ->
+                                                                            ContentNames.plain(
+                                                                                    recipe.result()
+                                                                                            .id()))
                                                     + " 레시피를 요리책에 적었어요.");
                                     if (recipe.id().name().equals("salt_mackerel"))
                                         api.messages().send(p, "inn_book.intro");

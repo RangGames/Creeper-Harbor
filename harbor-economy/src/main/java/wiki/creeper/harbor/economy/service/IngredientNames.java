@@ -9,6 +9,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 
@@ -31,15 +32,12 @@ final class IngredientNames {
                     Component.text(
                             snapshot.get(ItemDef.TYPE, id.id())
                                     .map(ItemDef::name)
-                                    .orElseGet(
-                                            () ->
-                                                    api.messages()
-                                                            .plainText("display_fallback.item")));
+                                    .orElseGet(() -> ContentNames.plain(id.id())));
             case RecipeDef.Vanilla(var key, var _) -> {
                 if (key.equals("minecraft:potion")) yield api.messages().get("gather.water_bottle");
                 Material material = Material.matchMaterial(key);
                 yield material == null
-                        ? api.messages().get("display_fallback.item")
+                        ? api.messages().get("display_fallback.message")
                         : Component.translatable(material.translationKey());
             }
             case RecipeDef.FishMatch match -> {
@@ -55,9 +53,10 @@ final class IngredientNames {
                                                                     .map(FishDef::name)
                                                                     .orElseGet(
                                                                             () ->
-                                                                                    api.messages()
-                                                                                            .plainText(
-                                                                                                    "display_fallback.fish")))
+                                                                                    ContentNames
+                                                                                            .plain(
+                                                                                                    f
+                                                                                                            .id())))
                                             .toList()));
                 }
                 var region = match.region();
@@ -80,7 +79,7 @@ final class IngredientNames {
                 .snapshot()
                 .get(RegionDef.TYPE, region.id())
                 .map(RegionDef::name)
-                .orElseGet(() -> plain("world_hud.places.unknown"));
+                .orElseGet(() -> ContentNames.plain(region.id()));
     }
 
     private String plain(String key) {

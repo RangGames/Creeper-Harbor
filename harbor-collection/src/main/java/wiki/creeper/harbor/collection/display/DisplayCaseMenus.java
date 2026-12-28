@@ -37,6 +37,7 @@ import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -229,7 +230,7 @@ final class DisplayCaseMenus {
                 .snapshot()
                 .get(FishDef.TYPE, row.fish().id())
                 .map(FishDef::name)
-                .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
+                .orElseGet(() -> ContentNames.plain(row.fish().id()));
     }
 
     /** Info lines: name and owner, size and stars, first catch date, server rank. */

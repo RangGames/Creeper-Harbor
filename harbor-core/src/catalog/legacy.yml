@@ -1,0 +1,33 @@
+# 운영 서버에만 있는 정의의 표시명입니다. 현재 콘텐츠의 이름을 우선합니다.
+- id: furniture/furnitureshop_sign
+  name: 가구 상점 간판
+- id: npc/aircrew
+  name: 하늬
+- id: npc/artisan
+  name: 도윤
+- id: npc/auctioneer
+  name: 명진
+- id: npc/cook
+  name: 보리
+- id: npc/dockkeeper
+  name: 유담
+- id: npc/moss_cook
+  name: 연두
+- id: npc/moss_guide
+  name: 버들
+- id: npc/moss_pilot
+  name: 무진
+- id: npc/moss_tackle
+  name: 솔비
+- id: npc/moss_trade
+  name: 온유
+- id: npc/navigator
+  name: 해솔
+- id: npc/post
+  name: 다온
+- id: npc/reo
+  name: 레오
+- id: npc/shore
+  name: 초롱
+- id: npc/trapper
+  name: 강재

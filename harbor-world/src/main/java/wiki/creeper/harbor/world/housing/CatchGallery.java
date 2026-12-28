@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.CommandClicks;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.SeaEventService;
@@ -182,7 +183,8 @@ public final class CatchGallery {
                                         .snapshot()
                                         .get(FishDef.TYPE, HarborId.parse(e.fish()))
                                         .map(FishDef::name)
-                                        .orElse(e.fish());
+                                        .orElseGet(
+                                                () -> ContentNames.plain(HarborId.parse(e.fish())));
                         var line =
                                 kit.api()
                                         .messages()

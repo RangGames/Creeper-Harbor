@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
@@ -749,7 +750,7 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
     @Override
     public Component displayName(Player viewer, NpcId id) {
         return def(id).map(d -> mini(nameFor(viewer, d)))
-                .orElseGet(() -> api.messages().get("display_fallback.npc"));
+                .orElseGet(() -> ContentNames.component(id.id()));
     }
 
     /** The role paired with the currently visible variant, without the overhead NPC prefix. */

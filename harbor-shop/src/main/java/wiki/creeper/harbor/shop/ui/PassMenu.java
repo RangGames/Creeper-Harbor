@@ -16,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.season.api.SeasonServices;
@@ -502,7 +503,7 @@ final class PassMenu {
         if (cosmetic != null)
             return rt.cosmetic(cosmetic)
                     .map(CosmeticDef::name)
-                    .orElseGet(() -> rt.api().messages().plainText("display_fallback.cosmetic"));
+                    .orElseGet(() -> ContentNames.plain(cosmetic));
         if (title != null)
             return PlainTextComponentSerializer.plainText()
                     .serialize(SeasonServices.titles().display(TitleId.of(title)));

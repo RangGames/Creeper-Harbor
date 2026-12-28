@@ -54,10 +54,35 @@ val bundleDefaultContent = tasks.register<Sync>("bundleDefaultContent") {
     }
 }
 
+// Only labels travel across backends. Never install another server's NPCs or quests.
+val catalog = sourceSets.create("catalog")
+dependencies {
+    add(catalog.implementationConfigurationName, libs.snakeyaml)
+}
+val labelSources = rootProject.fileTree(".") {
+    include("content/items/*.yml", "content/fish/*.yml", "content/furniture/*.yml",
+        "content/bosses/*.yml", "content/npcs.yml", "content/npcs/*.yml",
+        "content/regions.yml", "content/world/ships.yml", "content/world/housing_decor.yml",
+        "content/cosmetics.yml", "content/shop/bundles.yml", "content/shop/chests.yml",
+        "content/titles.yml", "play-content/npcs/*.yml", "lobby-content/npcs/*.yml",
+        "harbor-core/src/catalog/legacy.yml")
+}
+val generateLabels = tasks.register<JavaExec>("generateLabels") {
+    val output = layout.buildDirectory.file("generated/labels/harbor-labels.tsv")
+    classpath = catalog.runtimeClasspath
+    mainClass.set("wiki.creeper.harbor.catalog.GenerateLabels")
+    inputs.files(labelSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(output)
+    args(output.get().asFile, *labelSources.files.sortedBy { it.path }.toTypedArray())
+}
+
 sourceSets.main {
+    resources.srcDir(layout.buildDirectory.dir("generated/labels"))
     resources.srcDir(generateLibraryList)
     resources.srcDir(bundleDefaultContent)
 }
+
+tasks.processResources { dependsOn(generateLabels) }
 
 tasks.shadowJar {
     archiveClassifier = ""

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -48,9 +49,7 @@ final class TrapMenu {
         MessageService msg = api.messages();
         var definition = api.content().snapshot().get(ItemDef.TYPE, row.item().id());
         String trapName =
-                definition
-                        .map(ItemDef::name)
-                        .orElseGet(() -> api.messages().plainText("display_fallback.trap"));
+                definition.map(ItemDef::name).orElseGet(() -> ContentNames.plain(row.item().id()));
         Menu menu =
                 new Menu(
                         msg.get("fishing.trap.menu.title", Placeholder.unparsed("name", trapName)),

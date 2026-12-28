@@ -19,6 +19,7 @@ import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -331,12 +332,7 @@ public final class PassManager implements SeasonPassService, Listener {
                                     "name",
                                     rt.cosmetic(c)
                                             .map(CosmeticDef::name)
-                                            .orElseGet(
-                                                    () ->
-                                                            rt.api()
-                                                                    .messages()
-                                                                    .plainText(
-                                                                            "display_fallback.cosmetic"))));
+                                            .orElseGet(() -> ContentNames.plain(c))));
         }
         if (claimed.pearls() > 0) {
             rt.api()

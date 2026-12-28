@@ -12,6 +12,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.season.api.HallOfFameEntry;
@@ -156,19 +157,19 @@ final class QuestTexts {
                             .map(RegionDef::name)
                             .map(mm::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> messages.plainText("display_fallback.region"));
+                            .orElseGet(() -> ContentNames.plain(id));
             case "fish" ->
                     s.get(FishDef.TYPE, id)
                             .map(FishDef::name)
                             .map(mm::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> messages.plainText("display_fallback.fish"));
+                            .orElseGet(() -> ContentNames.plain(id));
             case "item" ->
                     s.get(ItemDef.TYPE, id)
                             .map(ItemDef::name)
                             .map(mm::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> messages.plainText("display_fallback.item"));
+                            .orElseGet(() -> ContentNames.plain(id));
             case "boss" ->
                     s.entry("boss", id)
                             .filter(HallOfFameEntry.NamedSubject.class::isInstance)
@@ -176,7 +177,7 @@ final class QuestTexts {
                             .map(HallOfFameEntry.NamedSubject::name)
                             .map(mm::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> messages.plainText("display_fallback.boss"));
+                            .orElseGet(() -> ContentNames.plain(id));
             case "cutscene" -> messages.plainText("quest.objective.cutscene");
             case "npc" -> plain(engine.deps.npcs().displayName(viewer, new NpcId(id)));
             default -> messages.plainText("display_fallback.target");

@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -196,7 +197,7 @@ final class CodexToasts {
         String region =
                 snapshot.get(RegionDef.TYPE, fish.region().id())
                         .map(RegionDef::name)
-                        .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
+                        .orElseGet(() -> ContentNames.plain(fish.region().id()));
         JsonObject display = new JsonObject();
         display.add("icon", icon(base, itemModel));
         display.add(

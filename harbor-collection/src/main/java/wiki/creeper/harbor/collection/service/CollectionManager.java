@@ -49,6 +49,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.redis.Channel;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -602,7 +603,7 @@ public final class CollectionManager
                 .snapshot()
                 .get(RegionDef.TYPE, region.id())
                 .map(RegionDef::name)
-                .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
+                .orElseGet(() -> ContentNames.plain(region.id()));
     }
 
     public static String fmt(double size) {

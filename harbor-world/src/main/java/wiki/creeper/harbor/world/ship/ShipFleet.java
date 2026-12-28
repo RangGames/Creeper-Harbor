@@ -12,6 +12,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ShipInfo;
@@ -53,8 +54,7 @@ final class ShipFleet {
                 row.shipId(),
                 row.owner(),
                 row.type(),
-                def.map(ShipDef::name)
-                        .orElseGet(() -> kit.api().messages().plainText("display_fallback.ship")),
+                def.map(ShipDef::name).orElseGet(() -> ContentNames.plain(row.type())),
                 row.upgrades(),
                 row.durability(),
                 max,

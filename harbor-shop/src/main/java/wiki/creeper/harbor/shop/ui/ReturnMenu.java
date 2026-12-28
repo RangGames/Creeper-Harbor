@@ -10,6 +10,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.BundleDef;
@@ -142,7 +143,7 @@ public final class ReturnMenu {
         return rt.cosmetic(key)
                 .map(d -> d.name())
                 .or(() -> rt.snapshot().get(BundleDef.TYPE, key).map(BundleDef::name))
-                .orElseGet(() -> rt.api().messages().plainText("display_fallback.product"));
+                .orElseGet(() -> ContentNames.plain(key));
     }
 
     private ItemStack icon(Receipt r) {

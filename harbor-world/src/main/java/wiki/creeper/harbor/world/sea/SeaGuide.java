@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.CommandClicks;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
 import wiki.creeper.harbor.world.api.FishingSpot;
@@ -35,7 +36,7 @@ public record SeaGuide(WorldKit kit) {
                 : kit.index()
                         .get(region)
                         .map(r -> name(r.def().name()))
-                        .orElseGet(() -> kit.api().messages().get("world_hud.places.unknown"));
+                        .orElseGet(() -> ContentNames.component(region.id()));
     }
 
     Component left(Instant until) {

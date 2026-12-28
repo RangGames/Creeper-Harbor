@@ -17,6 +17,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.social.Icons;
@@ -74,8 +75,11 @@ final class FortuneText {
         }
         ContentSnapshot snap = social.api().content().snapshot();
         return HarborId.tryParse(fish)
-                .flatMap(id -> snap.get(FishDef.TYPE, id))
-                .map(FishDef::name)
+                .map(
+                        id ->
+                                snap.get(FishDef.TYPE, id)
+                                        .map(FishDef::name)
+                                        .orElseGet(() -> ContentNames.plain(id)))
                 .map(FortuneText::plain)
                 .orElse("-");
     }
@@ -86,8 +90,11 @@ final class FortuneText {
         }
         ContentSnapshot snap = social.api().content().snapshot();
         return HarborId.tryParse(place)
-                .flatMap(id -> snap.get(RegionDef.TYPE, id))
-                .map(RegionDef::name)
+                .map(
+                        id ->
+                                snap.get(RegionDef.TYPE, id)
+                                        .map(RegionDef::name)
+                                        .orElseGet(() -> ContentNames.plain(id)))
                 .map(FortuneText::plain)
                 .orElse("-");
     }

@@ -23,6 +23,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -411,7 +412,7 @@ final class CollectionMenu {
                 .snapshot()
                 .get(ItemDef.TYPE, item.id())
                 .map(d -> MiniMessage.miniMessage().stripTags(d.name()))
-                .orElseGet(() -> api.messages().plainText("display_fallback.item"));
+                .orElseGet(() -> ContentNames.plain(item.id()));
     }
 
     private static String list(List<String> values) {

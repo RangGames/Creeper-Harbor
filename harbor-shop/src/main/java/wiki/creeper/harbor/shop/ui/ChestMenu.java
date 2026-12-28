@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.chest.ChestManager;
@@ -110,10 +111,11 @@ final class ChestMenu {
                                                             "shards", String.valueOf(exchange))));
             ItemStack icon =
                     def.map(d -> ui.cosmeticIcon(d, info, hints))
-                            .orElse(
-                                    named(
-                                            Material.PAPER,
-                                            ui.msg().get("display_fallback.cosmetic")));
+                            .orElseGet(
+                                    () ->
+                                            named(
+                                                    Material.PAPER,
+                                                    ContentNames.component(e.cosmetic())));
             menu.button(
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, entries.size() - start, 1, 4, COLUMNS),

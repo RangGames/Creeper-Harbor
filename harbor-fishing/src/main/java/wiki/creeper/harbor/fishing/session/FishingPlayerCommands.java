@@ -18,6 +18,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.HarborPanel;
@@ -74,7 +75,7 @@ final class FishingPlayerCommands {
                         .snapshot()
                         .get(RegionDef.TYPE, key.region().id())
                         .map(RegionDef::name)
-                        .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
+                        .orElseGet(() -> ContentNames.plain(key.region().id()));
         messages.send(
                 player,
                 "fishing.forecast.now",
@@ -194,11 +195,7 @@ final class FishingPlayerCommands {
                                                 .snapshot()
                                                 .get(FishDef.TYPE, big.id())
                                                 .map(FishDef::name)
-                                                .orElseGet(
-                                                        () ->
-                                                                api.messages()
-                                                                        .plainText(
-                                                                                "display_fallback.fish"))),
+                                                .orElseGet(() -> ContentNames.plain(big.id()))),
                                 Placeholder.unparsed(
                                         "size", String.format(Locale.ROOT, "%.1f", today.bigCm())));
         Menu menu =

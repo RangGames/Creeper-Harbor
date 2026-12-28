@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.WaypointService;
@@ -407,8 +408,7 @@ public final class WorldTools implements Listener {
                 kit.index()
                         .get(region)
                         .map(e -> e.info().name())
-                        .orElseGet(
-                                () -> kit.api().messages().plainText("world_hud.places.unknown"));
+                        .orElseGet(() -> ContentNames.plain(region.id()));
         return MiniMessage.miniMessage().deserialize(name);
     }
 

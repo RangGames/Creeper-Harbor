@@ -15,6 +15,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.ClickHints;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -463,7 +464,10 @@ final class KitchenMenu {
                 n += use;
                 sum += use * fish.quality().stars();
                 if (main.isEmpty())
-                    main = craft.fish(fish.species()).map(FishDef::name).orElse("생선");
+                    main =
+                            craft.fish(fish.species())
+                                    .map(FishDef::name)
+                                    .orElseGet(() -> ContentNames.plain(fish.species().id()));
             }
         }
         if (main.isEmpty()) {

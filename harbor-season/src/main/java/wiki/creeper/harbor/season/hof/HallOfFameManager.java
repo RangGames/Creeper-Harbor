@@ -24,6 +24,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.redis.Channels;
 import wiki.creeper.harbor.common.redis.DistributedLock;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.season.SeasonContentView;
@@ -215,7 +216,7 @@ public final class HallOfFameManager implements HallOfFameService {
                             .map(FishDef::name)
                             .map(MiniMessage.miniMessage()::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
+                            .orElseGet(() -> ContentNames.plain(key));
             case "boss" ->
                     snap.entry("boss", key)
                             .filter(HallOfFameEntry.NamedSubject.class::isInstance)
@@ -223,7 +224,7 @@ public final class HallOfFameManager implements HallOfFameService {
                             .map(HallOfFameEntry.NamedSubject::name)
                             .map(MiniMessage.miniMessage()::stripTags)
                             .filter(n -> !n.isBlank())
-                            .orElseGet(() -> api.messages().plainText("display_fallback.boss"));
+                            .orElseGet(() -> ContentNames.plain(key));
             default -> "";
         };
     }

@@ -22,6 +22,7 @@ import wiki.creeper.harbor.collection.content.BillboardRules;
 import wiki.creeper.harbor.collection.content.Point;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
@@ -181,8 +182,7 @@ public final class Billboard implements Listener {
                                 .snapshot()
                                 .get(RegionDef.TYPE, region.id())
                                 .map(RegionDef::name)
-                                .orElseGet(
-                                        () -> api.messages().plainText("world_hud.places.unknown"));
+                                .orElseGet(() -> ContentNames.plain(region.id()));
                 lines.add(
                         msg.get(
                                 "collection.billboard.region_title",
@@ -229,10 +229,7 @@ public final class Billboard implements Listener {
                                     .snapshot()
                                     .get(FishDef.TYPE, w.fish().id())
                                     .map(FishDef::name)
-                                    .orElseGet(
-                                            () ->
-                                                    api.messages()
-                                                            .plainText("display_fallback.fish"));
+                                    .orElseGet(() -> ContentNames.plain(w.fish().id()));
                     lines.add(
                             msg.get(
                                     "collection.billboard.weekly_line",

@@ -32,6 +32,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.common.rig.FishRigs;
 import wiki.creeper.harbor.common.rig.RigDef;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
@@ -306,11 +307,7 @@ public final class AquariumTanks {
                                         .snapshot()
                                         .get(FishDef.TYPE, fish.id())
                                         .map(FishDef::name)
-                                        .orElseGet(
-                                                () ->
-                                                        api.messages()
-                                                                .plainText(
-                                                                        "display_fallback.fish"));
+                                        .orElseGet(() -> ContentNames.plain(fish.id()));
                         lines.add(
                                 api.messages()
                                         .get(

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.ChestDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
@@ -269,6 +270,6 @@ public final class ChestManager {
     public String name(HarborId cosmetic) {
         return rt.cosmetic(cosmetic)
                 .map(CosmeticDef::name)
-                .orElseGet(() -> rt.api().messages().plainText("display_fallback.cosmetic"));
+                .orElseGet(() -> ContentNames.plain(cosmetic));
     }
 }
