@@ -12,23 +12,65 @@
   weather: clear
   camera:
     # 1. 동굴 입구에서 안쪽으로: 앞서 걷는 설아와 뒤따르는 플레이어
-    - {t: 0, pos: [-180, 37, -2930], yaw: 135, pitch: 14}
-    - {t: 202, pos: [-185, 34, -2935], yaw: 135, pitch: 13}
+    - {t: 0, pos: [-180.0, 37.0, -2930.0], yaw: 135.0, pitch: 14.0}
+    - {t: 18, pos: [-180.10744, 36.93554, -2930.10744], yaw: 135.0, pitch: 13.9785}
+    - {t: 38, pos: [-180.35149, 36.78911, -2930.35149], yaw: 135.0, pitch: 13.9297}
+    - {t: 65, pos: [-181.03595, 36.37843, -2931.03595], yaw: 135.0, pitch: 13.7928}
+    - {t: 101, pos: [-182.5, 35.5, -2932.5], yaw: 135.0, pitch: 13.5}
+    - {t: 137, pos: [-183.96405, 34.62157, -2933.96405], yaw: 135.0, pitch: 13.2072}
+    - {t: 164, pos: [-184.64851, 34.21089, -2934.64851], yaw: 135.0, pitch: 13.0703}
+    - {t: 184, pos: [-184.89256, 34.06446, -2934.89256], yaw: 135.0, pitch: 13.0215}
+    - {t: 202, pos: [-185.0, 34.0, -2935.0], yaw: 135.0, pitch: 13.0}
     # 2. 옆에서 두 사람: 설아가 돌아서 조용히 하라고 한다
-    - {t: 203, pos: [-192.0, 31.6, -2947.0], yaw: 40, pitch: 2}
-    - {t: 351, pos: [-192.3, 31.6, -2947.3], yaw: 40, pitch: 2}
+    - {t: 203, pos: [-192.0, 31.6, -2947.0], yaw: 40.0, pitch: 2.0}
+    - {t: 216, pos: [-192.01584, 31.6, -2947.01584], yaw: 40.0, pitch: 2.0}
+    - {t: 231, pos: [-192.03815, 31.6, -2947.03815], yaw: 40.0, pitch: 2.0}
+    - {t: 250, pos: [-192.077, 31.6, -2947.077], yaw: 40.0, pitch: 2.0}
+    - {t: 277, pos: [-192.15, 31.6, -2947.15], yaw: 40.0, pitch: 2.0}
+    - {t: 304, pos: [-192.223, 31.6, -2947.223], yaw: 40.0, pitch: 2.0}
+    - {t: 323, pos: [-192.26185, 31.6, -2947.26185], yaw: 40.0, pitch: 2.0}
+    - {t: 338, pos: [-192.28416, 31.6, -2947.28416], yaw: 40.0, pitch: 2.0}
+    - {t: 351, pos: [-192.3, 31.6, -2947.3], yaw: 40.0, pitch: 2.0}
     # 3. 플레이어 어깨 너머로, 알 앞에 무릎 꿇은 설아
-    - {t: 352, pos: [-192.06, 32.22, -2942.12], yaw: 126, pitch: 12}
-    - {t: 567, pos: [-191.91, 32.22, -2941.97], yaw: 126, pitch: 11}
+    - {t: 352, pos: [-192.06, 32.22, -2942.12], yaw: 126.0, pitch: 12.0}
+    - {t: 371, pos: [-192.05203, 32.22, -2942.11203], yaw: 126.0, pitch: 11.9469}
+    - {t: 393, pos: [-192.04073, 32.22, -2942.10073], yaw: 126.0, pitch: 11.8716}
+    - {t: 421, pos: [-192.02091, 32.22, -2942.08091], yaw: 126.0, pitch: 11.7394}
+    - {t: 460, pos: [-191.9845, 32.22, -2942.0445], yaw: 126.0, pitch: 11.4967}
+    - {t: 498, pos: [-191.94909, 32.22, -2942.00909], yaw: 126.0, pitch: 11.2606}
+    - {t: 526, pos: [-191.92927, 32.22, -2941.98927], yaw: 126.0, pitch: 11.1284}
+    - {t: 548, pos: [-191.91797, 32.22, -2941.97797], yaw: 126.0, pitch: 11.0531}
+    - {t: 567, pos: [-191.91, 32.22, -2941.97], yaw: 126.0, pitch: 11.0}
     # 4. 얼음 속 알을 내려다보며 다가간다 (불씨가 깜빡인다)
-    - {t: 568, pos: [-196.6, 32.4, -2946.2], yaw: 135, pitch: 35}
-    - {t: 675, pos: [-197.3, 31.6, -2946.9], yaw: 135, pitch: 45}
+    - {t: 568, pos: [-196.6, 32.4, -2946.2], yaw: 135.0, pitch: 35.0}
+    - {t: 578, pos: [-196.6395, 32.35486, -2946.2395], yaw: 135.0, pitch: 35.5642}
+    - {t: 588, pos: [-196.68768, 32.2998, -2946.28768], yaw: 135.0, pitch: 36.2525}
+    - {t: 602, pos: [-196.77982, 32.1945, -2946.37982], yaw: 135.0, pitch: 37.5688}
+    - {t: 622, pos: [-196.95464, 31.99469, -2946.55464], yaw: 135.0, pitch: 40.0664}
+    - {t: 641, pos: [-197.12018, 31.8055, -2946.72018], yaw: 135.0, pitch: 42.4312}
+    - {t: 655, pos: [-197.21232, 31.7002, -2946.81232], yaw: 135.0, pitch: 43.7475}
+    - {t: 665, pos: [-197.2605, 31.64514, -2946.8605], yaw: 135.0, pitch: 44.4358}
+    - {t: 675, pos: [-197.3, 31.6, -2946.9], yaw: 135.0, pitch: 45.0}
     # 5. 플레이어 어깨 너머로, 일어나 돌아선 설아의 부탁
-    - {t: 676, pos: [-192.06, 32.02, -2942.12], yaw: 126, pitch: 5}
-    - {t: 837, pos: [-191.91, 32.02, -2941.97], yaw: 126, pitch: 5}
+    - {t: 676, pos: [-192.06, 32.02, -2942.12], yaw: 126.0, pitch: 5.0}
+    - {t: 690, pos: [-192.05217, 32.02, -2942.11217], yaw: 126.0, pitch: 5.0}
+    - {t: 707, pos: [-192.0405, 32.02, -2942.1005], yaw: 126.0, pitch: 5.0}
+    - {t: 728, pos: [-192.02054, 32.02, -2942.08054], yaw: 126.0, pitch: 5.0}
+    - {t: 756, pos: [-191.98566, 32.02, -2942.04566], yaw: 126.0, pitch: 5.0}
+    - {t: 785, pos: [-191.94946, 32.02, -2942.00946], yaw: 126.0, pitch: 5.0}
+    - {t: 806, pos: [-191.9295, 32.02, -2941.9895], yaw: 126.0, pitch: 5.0}
+    - {t: 823, pos: [-191.91783, 32.02, -2941.97783], yaw: 126.0, pitch: 5.0}
+    - {t: 837, pos: [-191.91, 32.02, -2941.97], yaw: 126.0, pitch: 5.0}
     # 6. 동굴 밖으로 물러나며
-    - {t: 838, pos: [-188, 34, -2938], yaw: 135, pitch: 14}
-    - {t: 986, pos: [-182, 40, -2932], yaw: 135, pitch: 20}
+    - {t: 838, pos: [-188.0, 34.0, -2938.0], yaw: 135.0, pitch: 14.0}
+    - {t: 851, pos: [-187.87351, 34.12649, -2937.87351], yaw: 135.0, pitch: 14.1265}
+    - {t: 866, pos: [-187.57372, 34.42628, -2937.57372], yaw: 135.0, pitch: 14.4263}
+    - {t: 885, pos: [-186.79072, 35.20928, -2936.79072], yaw: 135.0, pitch: 15.2093}
+    - {t: 912, pos: [-185.0, 37.0, -2935.0], yaw: 135.0, pitch: 17.0}
+    - {t: 939, pos: [-183.20928, 38.79072, -2933.20928], yaw: 135.0, pitch: 18.7907}
+    - {t: 958, pos: [-182.42628, 39.57372, -2932.42628], yaw: 135.0, pitch: 19.5737}
+    - {t: 973, pos: [-182.12649, 39.87351, -2932.12649], yaw: 135.0, pitch: 19.8735}
+    - {t: 986, pos: [-182.0, 40.0, -2932.0], yaw: 135.0, pitch: 20.0}
   actors:
     - id: seori
       npc: npc/seori
@@ -81,21 +123,24 @@
   titles:
     - {t: 864, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 68}
   sounds:
-    - {t: 0, sound: "minecraft:block.amethyst_block.chime", volume: 0.6, pitch: 0.6}
-    - {t: 54, sound: "minecraft:block.snow.step", volume: 0.5}
-    - {t: 108, sound: "minecraft:block.snow.step", volume: 0.5}
-    - {t: 203, sound: "minecraft:block.amethyst_block.resonate", volume: 0.5, pitch: 0.7}
-    - {t: 364, sound: "minecraft:block.powder_snow.step", volume: 0.6}
-    - {t: 580, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
-    - {t: 601, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.7, pitch: 1.2}
-    - {t: 648, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.5, pitch: 1.4}
+    - {t: 0, sound: 'minecraft:block.amethyst_block.chime', volume: 0.6, pitch: 0.6}
+    - {t: 54, sound: 'minecraft:block.snow.step', volume: 0.5}
+    - {t: 108, sound: 'minecraft:block.snow.step', volume: 0.5}
+    - {t: 203, sound: 'minecraft:block.amethyst_block.resonate', volume: 0.5, pitch: 0.7}
+    - {t: 364, sound: 'minecraft:block.powder_snow.step', volume: 0.6}
+    - {t: 580, sound: 'minecraft:block.beacon.ambient', volume: 0.5, pitch: 1.4}
+    - {t: 601, sound: 'minecraft:block.amethyst_cluster.hit', volume: 0.7, pitch: 1.2}
+    - {t: 648, sound: 'minecraft:block.amethyst_cluster.hit', volume: 0.5, pitch: 1.4}
+    - {t: 649, sound: 'minecraft:block.amethyst_block.chime', volume: 0.47, pitch: 1.24}
   duration: 986
   end: {return: origin}
   # 셰이더 연출: 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
-  look: {letterbox: true, grade: "#9fe6ff", grade_strength: 0.45, grain: 0.2, vignette: 0.4, transition: fade, fade_in: 30, fade_out: 30}
+  look: {letterbox: true, grade: '#9fe6ff', grade_strength: 0.36, grain: 0.12, vignette: 0.4, transition: fade, fade_in: 30, fade_out: 30}
   fx:
-    - {t: 601, cue: flash, color: "#b8ffcc", ticks: 10}
-    - {t: 648, cue: flash, color: "#b8ffcc", ticks: 6}
+    - {t: 601, cue: flash, color: '#b8ffcc', ticks: 10}
+    - {t: 602, cue: shock, pos: [-198, 30.4, -2948], color: '#99eada', size: 1.3, ticks: 22}
+    - {t: 648, cue: flash, color: '#b8ffcc', ticks: 6}
+    - {t: 649, cue: shock, pos: [-198, 30.4, -2948], color: '#c3ffe8', size: 2.3, ticks: 26}
 
 # 6장 · 가라앉은 왕관: 해저 유적 옥좌의 방. 지호와 플레이어가 무너진 옥좌로 내려가, 왕관(바닥 [-3198.5, 17, 498.5])에 새겨진
 # 마지막 왕의 기록을 읽는다. 왕관을 드는 순간 해구가 울린다.
@@ -104,23 +149,65 @@
   skippable: seen
   camera:
     # 1. 무너진 옥좌의 방으로 내려간다: 앞서 헤엄치는 지호와 플레이어
-    - {t: 0, pos: [-3183, 25, 483], yaw: 45, pitch: 15}
-    - {t: 202, pos: [-3187, 21, 487], yaw: 45, pitch: 12}
+    - {t: 0, pos: [-3183.0, 25.0, 483.0], yaw: 45.0, pitch: 15.0}
+    - {t: 18, pos: [-3183.08595, 24.91405, 483.08595], yaw: 45.0, pitch: 14.9355}
+    - {t: 38, pos: [-3183.28119, 24.71881, 483.28119], yaw: 45.0, pitch: 14.7891}
+    - {t: 65, pos: [-3183.82876, 24.17124, 483.82876], yaw: 45.0, pitch: 14.3784}
+    - {t: 101, pos: [-3185.0, 23.0, 485.0], yaw: 45.0, pitch: 13.5}
+    - {t: 137, pos: [-3186.17124, 21.82876, 486.17124], yaw: 45.0, pitch: 12.6216}
+    - {t: 164, pos: [-3186.71881, 21.28119, 486.71881], yaw: 45.0, pitch: 12.2109}
+    - {t: 184, pos: [-3186.91405, 21.08595, 486.91405], yaw: 45.0, pitch: 12.0645}
+    - {t: 202, pos: [-3187.0, 21.0, 487.0], yaw: 45.0, pitch: 12.0}
     # 2. 옆에서: 왕관 앞에 무릎 꿇은 지호
-    - {t: 203, pos: [-3195.0, 18.4, 499.5], yaw: 141, pitch: 6}
-    - {t: 351, pos: [-3195.2, 18.4, 499.3], yaw: 141, pitch: 6}
+    - {t: 203, pos: [-3195.0, 18.4, 499.5], yaw: 141.0, pitch: 6.0}
+    - {t: 216, pos: [-3195.01056, 18.4, 499.48944], yaw: 141.0, pitch: 6.0}
+    - {t: 231, pos: [-3195.02543, 18.4, 499.47457], yaw: 141.0, pitch: 6.0}
+    - {t: 250, pos: [-3195.05133, 18.4, 499.44867], yaw: 141.0, pitch: 6.0}
+    - {t: 277, pos: [-3195.1, 18.4, 499.4], yaw: 141.0, pitch: 6.0}
+    - {t: 304, pos: [-3195.14867, 18.4, 499.35133], yaw: 141.0, pitch: 6.0}
+    - {t: 323, pos: [-3195.17457, 18.4, 499.32543], yaw: 141.0, pitch: 6.0}
+    - {t: 338, pos: [-3195.18944, 18.4, 499.31056], yaw: 141.0, pitch: 6.0}
+    - {t: 351, pos: [-3195.2, 18.4, 499.3], yaw: 141.0, pitch: 6.0}
     # 3. 왕관 너머로 지호: 안쪽 글씨를 읽는다
-    - {t: 352, pos: [-3200.2, 19, 500.2], yaw: 225, pitch: 40}
-    - {t: 594, pos: [-3199.6, 18.4, 499.6], yaw: 225, pitch: 45}
+    - {t: 352, pos: [-3200.2, 19.0, 500.2], yaw: 225.0, pitch: 40.0}
+    - {t: 374, pos: [-3200.16714, 18.96714, 500.16714], yaw: 225.0, pitch: 40.2738}
+    - {t: 398, pos: [-3200.12325, 18.92325, 500.12325], yaw: 225.0, pitch: 40.6396}
+    - {t: 429, pos: [-3200.04557, 18.84557, 500.04557], yaw: 225.0, pitch: 41.2869}
+    - {t: 473, pos: [-3199.9, 18.7, 499.9], yaw: 225.0, pitch: 42.5}
+    - {t: 517, pos: [-3199.75443, 18.55443, 499.75443], yaw: 225.0, pitch: 43.7131}
+    - {t: 548, pos: [-3199.67675, 18.47675, 499.67675], yaw: 225.0, pitch: 44.3604}
+    - {t: 572, pos: [-3199.63286, 18.43286, 499.63286], yaw: 225.0, pitch: 44.7262}
+    - {t: 594, pos: [-3199.6, 18.4, 499.6], yaw: 225.0, pitch: 45.0}
     # 4. 해구가 울린다: 위에서 내려다본 두 사람이 위를 올려다본다
-    - {t: 595, pos: [-3196, 29, 496], yaw: 45, pitch: 80}
-    - {t: 702, pos: [-3196, 27, 496], yaw: 50, pitch: 82}
+    - {t: 595, pos: [-3196.0, 28.35, 496.0], yaw: 45.0, pitch: 80.0}
+    - {t: 605, pos: [-3196.0, 28.27383, 496.0], yaw: 45.2821, pitch: 80.1128}
+    - {t: 615, pos: [-3196.0, 28.18091, 496.0], yaw: 45.6263, pitch: 80.2505}
+    - {t: 629, pos: [-3196.0, 28.00321, 496.0], yaw: 46.2844, pitch: 80.5138}
+    - {t: 649, pos: [-3196.0, 27.66604, 496.0], yaw: 47.5332, pitch: 81.0133}
+    - {t: 668, pos: [-3196.0, 27.34679, 496.0], yaw: 48.7156, pitch: 81.4862}
+    - {t: 682, pos: [-3196.0, 27.16909, 496.0], yaw: 49.3737, pitch: 81.7495}
+    - {t: 692, pos: [-3196.0, 27.07617, 496.0], yaw: 49.7179, pitch: 81.8872}
+    - {t: 702, pos: [-3196.0, 27.0, 496.0], yaw: 50.0, pitch: 82.0}
     # 5. 플레이어 어깨 너머로, 겁에 질린 지호
-    - {t: 703, pos: [-3193.72, 19.02, 492.66], yaw: 38, pitch: 4}
-    - {t: 864, pos: [-3193.57, 19.02, 492.51], yaw: 38, pitch: 4}
+    - {t: 703, pos: [-3193.72, 19.02, 492.66], yaw: 38.0, pitch: 4.0}
+    - {t: 717, pos: [-3193.71217, 19.02, 492.65217], yaw: 38.0, pitch: 4.0}
+    - {t: 734, pos: [-3193.7005, 19.02, 492.6405], yaw: 38.0, pitch: 4.0}
+    - {t: 755, pos: [-3193.68054, 19.02, 492.62054], yaw: 38.0, pitch: 4.0}
+    - {t: 783, pos: [-3193.64566, 19.02, 492.58566], yaw: 38.0, pitch: 4.0}
+    - {t: 812, pos: [-3193.60946, 19.02, 492.54946], yaw: 38.0, pitch: 4.0}
+    - {t: 833, pos: [-3193.5895, 19.02, 492.5295], yaw: 38.0, pitch: 4.0}
+    - {t: 850, pos: [-3193.57783, 19.02, 492.51783], yaw: 38.0, pitch: 4.0}
+    - {t: 864, pos: [-3193.57, 19.02, 492.51], yaw: 38.0, pitch: 4.0}
     # 6. 위로 물러난다
-    - {t: 865, pos: [-3192, 23, 491], yaw: 45, pitch: 25}
-    - {t: 972, pos: [-3186, 29, 485], yaw: 45, pitch: 27}
+    - {t: 865, pos: [-3192.0, 23.0, 491.0], yaw: 45.0, pitch: 25.0}
+    - {t: 875, pos: [-3191.86251, 23.12259, 490.86251], yaw: 45.0, pitch: 25.0458}
+    - {t: 885, pos: [-3191.58322, 23.37163, 490.58322], yaw: 45.0, pitch: 25.1389}
+    - {t: 899, pos: [-3190.78921, 24.07962, 489.78921], yaw: 45.0, pitch: 25.4036}
+    - {t: 919, pos: [-3188.94954, 25.72, 487.94954], yaw: 45.0, pitch: 26.0168}
+    - {t: 938, pos: [-3187.21079, 27.27038, 486.21079], yaw: 45.0, pitch: 26.5964}
+    - {t: 952, pos: [-3186.41678, 27.97837, 485.41678], yaw: 45.0, pitch: 26.8611}
+    - {t: 962, pos: [-3186.13749, 28.22741, 485.13749], yaw: 45.0, pitch: 26.9542}
+    - {t: 972, pos: [-3186.0, 28.35, 485.0], yaw: 45.0, pitch: 27.0}
   actors:
     - id: morae
       npc: npc/morae
@@ -173,22 +260,23 @@
     - {t: 807, actor: morae, text: cast.film.last_king.morae_3, ticks: 54}
     - {t: 870, text: cast.film.last_king.narration_3, ticks: 84}
   titles:
-    - {t: 122, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 68}
+    - {t: 128, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 65, fade_in: 10, fade_out: 8}
   sounds:
-    - {t: 0, sound: "minecraft:ambient.underwater.loop", volume: 0.8}
-    - {t: 203, sound: "minecraft:block.sand.step", volume: 0.5, pitch: 0.7}
-    - {t: 364, sound: "minecraft:block.enchantment_table.use", volume: 0.5, pitch: 0.6}
-    - {t: 594, sound: "minecraft:item.armor.equip_gold", volume: 0.6, pitch: 0.7}
-    - {t: 607, sound: "minecraft:entity.elder_guardian.curse", volume: 0.5, pitch: 0.6}
-    - {t: 618, sound: "minecraft:entity.warden.heartbeat", volume: 0.8, pitch: 0.6}
-    - {t: 702, sound: "minecraft:entity.warden.roar", volume: 0.4, pitch: 0.5}
+    - {t: 0, sound: 'minecraft:ambient.underwater.loop', volume: 0.8}
+    - {t: 203, sound: 'minecraft:block.sand.step', volume: 0.5, pitch: 0.7}
+    - {t: 364, sound: 'minecraft:block.enchantment_table.use', volume: 0.5, pitch: 0.6}
+    - {t: 594, sound: 'minecraft:item.armor.equip_gold', volume: 0.6, pitch: 0.7}
+    - {t: 607, sound: 'minecraft:entity.elder_guardian.curse', volume: 0.5, pitch: 0.6}
+    - {t: 618, sound: 'minecraft:entity.warden.heartbeat', volume: 0.8, pitch: 0.6}
+    - {t: 702, sound: 'minecraft:entity.warden.roar', volume: 0.4, pitch: 0.5}
   duration: 972
   end: {return: origin}
   # 셰이더 연출: 깊은 바다의 어두운 남색, 군주가 깨어나는 순간 섬광 · 임팩트 프레임
-  look: {letterbox: true, grade: "#6f86b8", grade_strength: 0.55, grain: 0.3, vignette: 0.6, transition: fade, fade_in: 30, fade_out: 25}
+  look: {letterbox: true, grade: '#6f86b8', grade_strength: 0.36, grain: 0.15, vignette: 0.4, transition: fade, fade_in: 30, fade_out: 16}
   fx:
-    - {t: 607, cue: flash, color: "#8fb0ff", ticks: 10}
-    - {t: 607, cue: impact, ticks: 8}
+    - {t: 607, cue: flash, color: '#8fb0ff', ticks: 10}
+    - {t: 607, cue: impact, ticks: 4}
+    - {t: 609, cue: shock, pos: [-3198.5, 17.3, 498.5], color: '#82cafa', size: 6.5, ticks: 44}
 
 # 7장 · 공허의 고래가 보여준 기억 (회상): 30년 전 항구 앞바다. 해일 앞으로 헤엄쳐 가는 폭뢰어 떼와 초록 폭발.
 # 고래의 눈: 아주 높은 곳에서 내려다보다가 바다로 내려가고, 등실의 젊은 한결을 보여 준 뒤 다시 하늘로 올라간다.
@@ -199,23 +287,65 @@
   weather: thunder
   camera:
     # 1. 구름 위에서 내려다보는 항구 (고래의 시선)
-    - {t: 0, pos: [-40, 230, -60], yaw: 0, pitch: 80}
-    - {t: 243, pos: [-40, 160, -70], yaw: 10, pitch: 72}
+    - {t: 0, pos: [-40.0, 230.0, -60.0], yaw: 0.0, pitch: 80.0}
+    - {t: 22, pos: [-40.0, 228.46347, -60.2195], yaw: 0.2195, pitch: 79.8244}
+    - {t: 46, pos: [-40.0, 225.02127, -60.71125], yaw: 0.7112, pitch: 79.431}
+    - {t: 78, pos: [-40.0, 215.57159, -62.0612], yaw: 2.0612, pitch: 78.351}
+    - {t: 122, pos: [-40.0, 194.74074, -65.03704], yaw: 5.037, pitch: 75.9704}
+    - {t: 165, pos: [-40.0, 174.42841, -67.9388], yaw: 7.9388, pitch: 73.649}
+    - {t: 197, pos: [-40.0, 164.97873, -69.28875], yaw: 9.2888, pitch: 72.569}
+    - {t: 221, pos: [-40.0, 161.53653, -69.7805], yaw: 9.7805, pitch: 72.1756}
+    - {t: 243, pos: [-40.0, 160.0, -70.0], yaw: 10.0, pitch: 72.0}
     # 2. 북쪽 먼바다, 해일이 오는 쪽에서 항구를 본다
-    - {t: 244, pos: [-120, 31, -330], yaw: 200, pitch: -10}
-    - {t: 432, pos: [-110, 32, -260], yaw: 185, pitch: -4}
+    - {t: 244, pos: [-120.0, 31.0, -330.0], yaw: 200.0, pitch: -10.0}
+    - {t: 261, pos: [-119.78085, 31.02191, -328.46597], yaw: 199.6713, pitch: -9.8685}
+    - {t: 280, pos: [-119.27327, 31.07267, -324.91288], yaw: 198.9099, pitch: -9.564}
+    - {t: 304, pos: [-117.96345, 31.20365, -315.74418], yaw: 196.9452, pitch: -8.7781}
+    - {t: 338, pos: [-115.0, 31.5, -295.0], yaw: 192.5, pitch: -7.0}
+    - {t: 372, pos: [-112.03655, 31.79635, -274.25582], yaw: 188.0548, pitch: -5.2219}
+    - {t: 396, pos: [-110.72673, 31.92733, -265.08712], yaw: 186.0901, pitch: -4.436}
+    - {t: 415, pos: [-110.21915, 31.97809, -261.53403], yaw: 185.3287, pitch: -4.1315}
+    - {t: 432, pos: [-110.0, 32.0, -260.0], yaw: 185.0, pitch: -4.0}
     # 3. 해일을 향해 헤엄치는 무리를 따라 낮게 달린다
-    - {t: 433, pos: [-60, 34, -190], yaw: 190, pitch: -4}
-    - {t: 621, pos: [-75, 31, -300], yaw: 180, pitch: -6}
+    - {t: 433, pos: [-60.0, 34.0, -190.0], yaw: 190.0, pitch: -4.0}
+    - {t: 450, pos: [-60.32872, 33.93426, -192.41062], yaw: 189.7809, pitch: -4.0438}
+    - {t: 469, pos: [-61.0901, 33.78198, -197.99404], yaw: 189.2733, pitch: -4.1453}
+    - {t: 493, pos: [-63.05482, 33.38904, -212.402], yaw: 187.9635, pitch: -4.4073}
+    - {t: 527, pos: [-67.5, 32.5, -245.0], yaw: 185.0, pitch: -5.0}
+    - {t: 561, pos: [-71.94518, 31.61096, -277.598], yaw: 182.0365, pitch: -5.5927}
+    - {t: 585, pos: [-73.9099, 31.21802, -292.00596], yaw: 180.7267, pitch: -5.8547}
+    - {t: 604, pos: [-74.67128, 31.06574, -297.58938], yaw: 180.2191, pitch: -5.9562}
+    - {t: 621, pos: [-75.0, 31.0, -300.0], yaw: 180.0, pitch: -6.0}
     # 4. 난간 밖에서 젊은 한결 정면: 난간을 붙잡고 무리를 부른다
-    - {t: 622, pos: [-104.5, 88.0, -50.6], yaw: 0, pitch: 34}
-    - {t: 796, pos: [-104.5, 87.9, -50.1], yaw: 0, pitch: 34}
+    - {t: 622, pos: [-104.5, 88.0, -50.6], yaw: 0.0, pitch: 34.0}
+    - {t: 638, pos: [-104.5, 87.99446, -50.57228], yaw: 0.0, pitch: 34.0}
+    - {t: 655, pos: [-104.5, 87.98724, -50.53622], yaw: 0.0, pitch: 34.0}
+    - {t: 678, pos: [-104.5, 87.97383, -50.46916], yaw: 0.0, pitch: 34.0}
+    - {t: 709, pos: [-104.5, 87.95, -50.35], yaw: 0.0, pitch: 34.0}
+    - {t: 740, pos: [-104.5, 87.92617, -50.23084], yaw: 0.0, pitch: 34.0}
+    - {t: 763, pos: [-104.5, 87.91276, -50.16378], yaw: 0.0, pitch: 34.0}
+    - {t: 780, pos: [-104.5, 87.90554, -50.12772], yaw: 0.0, pitch: 34.0}
+    - {t: 796, pos: [-104.5, 87.9, -50.1], yaw: 0.0, pitch: 34.0}
     # 5. 초록 폭발
-    - {t: 797, pos: [-60, 60, -200], yaw: 200, pitch: 5}
-    - {t: 905, pos: [-62, 62, -205], yaw: 200, pitch: 6}
+    - {t: 797, pos: [-60.0, 60.0, -200.0], yaw: 200.0, pitch: 5.0}
+    - {t: 807, pos: [-60.04525, 60.04525, -200.11313], yaw: 200.0, pitch: 5.0226}
+    - {t: 818, pos: [-60.1496, 60.1496, -200.374], yaw: 200.0, pitch: 5.0748}
+    - {t: 832, pos: [-60.42059, 60.42059, -201.05147], yaw: 200.0, pitch: 5.2103}
+    - {t: 851, pos: [-61.0, 61.0, -202.5], yaw: 200.0, pitch: 5.5}
+    - {t: 870, pos: [-61.57941, 61.57941, -203.94853], yaw: 200.0, pitch: 5.7897}
+    - {t: 884, pos: [-61.8504, 61.8504, -204.626], yaw: 200.0, pitch: 5.9252}
+    - {t: 895, pos: [-61.95475, 61.95475, -204.88687], yaw: 200.0, pitch: 5.9774}
+    - {t: 905, pos: [-62.0, 62.0, -205.0], yaw: 200.0, pitch: 6.0}
     # 6. 주저앉은 한결에서 하늘로 곧게 올라간다
-    - {t: 906, pos: [-104.5, 88.0, -50.4], yaw: 0, pitch: 38}
-    - {t: 1215, pos: [-104.5, 190, -72], yaw: 0, pitch: 72}
+    - {t: 906, pos: [-104.5, 88.0, -50.4], yaw: 0.0, pitch: 38.0}
+    - {t: 934, pos: [-104.5, 90.2416, -50.87469], yaw: 0.0, pitch: 38.7472}
+    - {t: 965, pos: [-104.5, 95.3727, -51.96128], yaw: 0.0, pitch: 40.4576}
+    - {t: 1005, pos: [-104.5, 108.94211, -54.8348], yaw: 0.0, pitch: 44.9807}
+    - {t: 1060, pos: [-104.5, 138.70291, -61.13709], yaw: 0.0, pitch: 54.901}
+    - {t: 1116, pos: [-104.5, 169.05789, -67.5652], yaw: 0.0, pitch: 65.0193}
+    - {t: 1156, pos: [-104.5, 182.6273, -70.43872], yaw: 0.0, pitch: 69.5424}
+    - {t: 1187, pos: [-104.5, 187.7584, -71.52531], yaw: 0.0, pitch: 71.2528}
+    - {t: 1215, pos: [-104.5, 190.0, -72.0], yaw: 0.0, pitch: 72.0}
   actors:
     - id: hangyeol
       npc: npc/hangyeol
@@ -254,20 +384,21 @@
     - {t: 932, text: cast.film.void_memory.whale_2, ticks: 108}
     - {t: 1060, text: cast.film.void_memory.whale_5, ticks: 84}
   titles:
-    - {t: 1107, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 81}
+    - {t: 1156, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 62, fade_in: 14, fade_out: 14}
   sounds:
-    - {t: 0, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.6, pitch: 0.5}
-    - {t: 244, sound: "minecraft:weather.rain", volume: 0.9}
-    - {t: 256, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
-    - {t: 446, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
-    - {t: 810, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
-    - {t: 814, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.7}
-    - {t: 906, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.6}
-  duration: 1215
+    - {t: 0, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.6, pitch: 0.5}
+    - {t: 244, sound: 'minecraft:weather.rain', volume: 0.9}
+    - {t: 256, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.6, pitch: 0.8}
+    - {t: 446, sound: 'minecraft:block.beacon.ambient', volume: 0.6, pitch: 1.6}
+    - {t: 810, sound: 'minecraft:entity.generic.explode', volume: 0.9, pitch: 0.6}
+    - {t: 814, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.7, pitch: 0.7}
+    - {t: 906, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.5, pitch: 0.6}
+    - {t: 1156, sound: 'minecraft:block.amethyst_block.resonate', volume: 0.32, pitch: 0.65}
+  duration: 1274
   end: {return: origin}
   # 셰이더 연출: 회상 · 녹색 기운 색보정과 강한 그레인 (green_night와 같은 결), 폭발 순간 초록 섬광 · 임팩트 프레임
-  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 30, fade_color: "#06140c"}
+  look: {letterbox: true, grade: '#8fe0a8', grade_strength: 0.34, grain: 0.2, vignette: 0.38, transition: fade, fade_in: 30, fade_out: 24, fade_color: '#06140c'}
   fx:
-    - {t: 256, cue: flash, color: "#c8d8ff", ticks: 5}
-    - {t: 810, cue: flash, color: "#c8ffd8", ticks: 18}
-    - {t: 810, cue: impact, ticks: 6}
+    - {t: 256, cue: flash, color: '#c8d8ff', ticks: 5}
+    - {t: 810, cue: flash, color: '#c8ffd8', ticks: 12}
+    - {t: 810, cue: impact, ticks: 4}

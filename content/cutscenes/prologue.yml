@@ -10,26 +10,75 @@
   weather: clear
   camera:
     # 1. 쓰러진 표류자를 바로 위에서, 천천히 내려가며 돈다
-    - {t: 0, pos: [-13.5, 50, -88.5], yaw: 0, pitch: 90}
-    - {t: 216, pos: [-13.5, 46.5, -88.5], yaw: 35, pitch: 90}
+    - {t: 0, pos: [-13.5, 50.0, -88.5], yaw: 0.0, pitch: 90.0}
+    - {t: 19, pos: [-13.5, 49.92608, -88.5], yaw: 0.7392, pitch: 90.0}
+    - {t: 41, pos: [-13.5, 49.7498, -88.5], yaw: 2.502, pitch: 90.0}
+    - {t: 69, pos: [-13.5, 49.28583, -88.5], yaw: 7.1417, pitch: 90.0}
+    - {t: 108, pos: [-13.5, 48.25, -88.5], yaw: 17.5, pitch: 90.0}
+    - {t: 147, pos: [-13.5, 47.21417, -88.5], yaw: 27.8583, pitch: 90.0}
+    - {t: 175, pos: [-13.5, 46.7502, -88.5], yaw: 32.498, pitch: 90.0}
+    - {t: 197, pos: [-13.5, 46.57392, -88.5], yaw: 34.2608, pitch: 90.0}
+    - {t: 216, pos: [-13.5, 46.5, -88.5], yaw: 35.0, pitch: 90.0}
     # 2. 부두 서쪽에서 걸어오는 한솔을 옆에서 따라간다
-    - {t: 217, pos: [-34.5, 43.4, -91.8], yaw: 20, pitch: 4}
-    - {t: 392, pos: [-27.5, 43.4, -91.8], yaw: 335, pitch: 4}
+    - {t: 217, pos: [-34.5, 43.4, -91.8], yaw: 20.0, pitch: 4.0}
+    - {t: 233, pos: [-34.3443, 43.4, -91.8], yaw: 18.9991, pitch: 4.0}
+    - {t: 250, pos: [-34.0057, 43.4, -91.8], yaw: 16.8224, pitch: 4.0}
+    - {t: 273, pos: [-33.06644, 43.4, -91.8], yaw: 10.7843, pitch: 4.0}
+    - {t: 305, pos: [-30.964, 43.4, -91.8], yaw: -2.7314, pitch: 4.0}
+    - {t: 336, pos: [-28.93356, 43.4, -91.8], yaw: -15.7843, pitch: 4.0}
+    - {t: 359, pos: [-27.9943, 43.4, -91.8], yaw: -21.8224, pitch: 4.0}
+    - {t: 376, pos: [-27.6557, 43.4, -91.8], yaw: -23.9991, pitch: 4.0}
+    - {t: 392, pos: [-27.5, 43.4, -91.8], yaw: -25.0, pitch: 4.0}
     # 3. 표류자 곁 낮은 자리에서, 달려오는 한솔
-    - {t: 393, pos: [-11.0, 42.6, -87.0], yaw: 96, pitch: -4}
-    - {t: 510, pos: [-11.2, 42.6, -87.1], yaw: 94, pitch: -6}
+    - {t: 393, pos: [-11.0, 42.6, -87.0], yaw: 96.0, pitch: -4.0}
+    - {t: 404, pos: [-11.01136, 42.6, -87.00568], yaw: 95.8864, pitch: -4.1136}
+    - {t: 415, pos: [-11.02524, 42.6, -87.01262], yaw: 95.7476, pitch: -4.2524}
+    - {t: 430, pos: [-11.05102, 42.6, -87.02551], yaw: 95.4898, pitch: -4.5102}
+    - {t: 451, pos: [-11.09879, 42.6, -87.04939], yaw: 95.0121, pitch: -4.9879}
+    - {t: 473, pos: [-11.14898, 42.6, -87.07449], yaw: 94.5102, pitch: -5.4898}
+    - {t: 488, pos: [-11.17476, 42.6, -87.08738], yaw: 94.2524, pitch: -5.7476}
+    - {t: 499, pos: [-11.18864, 42.6, -87.09432], yaw: 94.1136, pitch: -5.8864}
+    - {t: 510, pos: [-11.2, 42.6, -87.1], yaw: 94.0, pitch: -6.0}
     # 4. 표류자의 눈: 깨어나며 한솔을 올려다본다
-    - {t: 511, pos: [-13.4, 42.35, -88.5], yaw: 95, pitch: -36}
-    - {t: 756, pos: [-13.5, 42.4, -88.5], yaw: 88, pitch: -28}
+    - {t: 511, pos: [-13.4, 42.35, -88.5], yaw: 95.0, pitch: -36.0}
+    - {t: 533, pos: [-13.40541, 42.3527, -88.5], yaw: 94.6216, pitch: -35.5676}
+    - {t: 558, pos: [-13.41294, 42.35647, -88.5], yaw: 94.0942, pitch: -34.9648}
+    - {t: 589, pos: [-13.42576, 42.36288, -88.5], yaw: 93.1968, pitch: -33.9392}
+    - {t: 633, pos: [-13.44971, 42.37486, -88.5], yaw: 91.5203, pitch: -32.0232}
+    - {t: 678, pos: [-13.47424, 42.38712, -88.5], yaw: 89.8032, pitch: -30.0608}
+    - {t: 709, pos: [-13.48706, 42.39353, -88.5], yaw: 88.9058, pitch: -29.0352}
+    - {t: 734, pos: [-13.49459, 42.3973, -88.5], yaw: 88.3784, pitch: -28.4324}
+    - {t: 756, pos: [-13.5, 42.4, -88.5], yaw: 88.0, pitch: -28.0}
     # 5. 조금 떨어져서: 석주와 덕수가 달려온다
-    - {t: 757, pos: [-6.5, 46.5, -83.5], yaw: 116, pitch: 22}
-    - {t: 945, pos: [-7.5, 46.0, -83.5], yaw: 118, pitch: 20}
+    - {t: 757, pos: [-6.5, 46.5, -83.5], yaw: 116.0, pitch: 22.0}
+    - {t: 774, pos: [-6.55446, 46.47277, -83.5], yaw: 116.1089, pitch: 21.8911}
+    - {t: 793, pos: [-6.62911, 46.43544, -83.5], yaw: 116.2582, pitch: 21.7418}
+    - {t: 817, pos: [-6.75851, 46.37074, -83.5], yaw: 116.517, pitch: 21.483}
+    - {t: 851, pos: [-7.0, 46.25, -83.5], yaw: 117.0, pitch: 21.0}
+    - {t: 885, pos: [-7.24149, 46.12926, -83.5], yaw: 117.483, pitch: 20.517}
+    - {t: 909, pos: [-7.37089, 46.06456, -83.5], yaw: 117.7418, pitch: 20.2582}
+    - {t: 928, pos: [-7.44554, 46.02723, -83.5], yaw: 117.8911, pitch: 20.1089}
+    - {t: 945, pos: [-7.5, 46.0, -83.5], yaw: 118.0, pitch: 20.0}
     # 6. 한솔 정면 가까이: 경고
-    - {t: 946, pos: [-12.8, 43.1, -88.2], yaw: 98, pitch: 4}
-    - {t: 1120, pos: [-12.6, 43.0, -88.1], yaw: 96, pitch: 3}
+    - {t: 946, pos: [-12.8, 43.1, -88.2], yaw: 98.0, pitch: 4.0}
+    - {t: 962, pos: [-12.78891, 43.09446, -88.19446], yaw: 97.8891, pitch: 3.9446}
+    - {t: 979, pos: [-12.77449, 43.08724, -88.18724], yaw: 97.7449, pitch: 3.8724}
+    - {t: 1002, pos: [-12.74766, 43.07383, -88.17383], yaw: 97.4766, pitch: 3.7383}
+    - {t: 1033, pos: [-12.7, 43.05, -88.15], yaw: 97.0, pitch: 3.5}
+    - {t: 1064, pos: [-12.65234, 43.02617, -88.12617], yaw: 96.5234, pitch: 3.2617}
+    - {t: 1087, pos: [-12.62551, 43.01276, -88.11276], yaw: 96.2551, pitch: 3.1276}
+    - {t: 1104, pos: [-12.61109, 43.00554, -88.10554], yaw: 96.1109, pitch: 3.0554}
+    - {t: 1120, pos: [-12.6, 43.0, -88.1], yaw: 96.0, pitch: 3.0}
     # 7. 하늘로 올라가며 해 뜨는 항구 전경 (오른쪽 위 등대)
-    - {t: 1121, pos: [-14, 47, -95], yaw: 20, pitch: 34}
-    - {t: 1377, pos: [15, 100, -172], yaw: 8, pitch: 26}
+    - {t: 1121, pos: [-14.0, 47.0, -95.0], yaw: 20.0, pitch: 34.0}
+    - {t: 1144, pos: [-13.36995, 48.15146, -96.67288], yaw: 20.0, pitch: 33.6089}
+    - {t: 1170, pos: [-11.8942, 50.84854, -100.59127], yaw: 20.0, pitch: 32.6929}
+    - {t: 1203, pos: [-8.04882, 57.87629, -110.8014], yaw: 20.0, pitch: 30.3062}
+    - {t: 1249, pos: [0.5, 73.5, -133.5], yaw: 20.0, pitch: 25.0}
+    - {t: 1295, pos: [9.04882, 89.12371, -156.1986], yaw: 20.0, pitch: 19.6938}
+    - {t: 1328, pos: [12.8942, 96.15146, -166.40873], yaw: 20.0, pitch: 17.3071}
+    - {t: 1354, pos: [14.36995, 98.84854, -170.32712], yaw: 20.0, pitch: 16.3911}
+    - {t: 1377, pos: [15.0, 100.0, -172.0], yaw: 20.0, pitch: 16.0}
   actors:
     - id: drifter
       viewer: true
@@ -119,17 +168,26 @@
   titles:
     - {t: 1249, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 94, fade_out: 20}
   sounds:
-    - {t: 0, sound: "minecraft:ambient.underwater.exit", volume: 0.5, pitch: 0.6}
-    - {t: 14, sound: "minecraft:block.water.ambient", volume: 0.8}
-    - {t: 405, sound: "minecraft:entity.player.attack.nodamage", volume: 0.4, pitch: 0.7}
-    - {t: 511, sound: "minecraft:entity.player.breath", volume: 0.8, pitch: 0.8}
-    - {t: 520, sound: "minecraft:entity.player.hurt_drown", volume: 0.4, pitch: 0.7}
-    - {t: 756, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.8}
-    - {t: 1121, sound: "minecraft:block.water.ambient", volume: 0.6}
-    - {t: 1249, sound: "minecraft:block.bell.resonate", volume: 0.6, pitch: 0.9}
+    - {t: 0, sound: 'minecraft:ambient.underwater.exit', volume: 0.5, pitch: 0.6}
+    - {t: 14, sound: 'minecraft:block.water.ambient', volume: 0.8}
+    - {t: 405, sound: 'minecraft:block.wood.step', volume: 0.4, pitch: 0.93}
+    - {t: 418, sound: 'minecraft:block.wood.step', volume: 0.24, pitch: 1.05}
+    - {t: 430, sound: 'minecraft:block.wood.step', volume: 0.264, pitch: 0.94}
+    - {t: 441, sound: 'minecraft:block.wood.step', volume: 0.286, pitch: 1.01}
+    - {t: 451, sound: 'minecraft:block.wood.step', volume: 0.306, pitch: 0.91}
+    - {t: 461, sound: 'minecraft:block.wood.step', volume: 0.326, pitch: 1.03}
+    - {t: 471, sound: 'minecraft:block.wood.step', volume: 0.346, pitch: 0.97}
+    - {t: 481, sound: 'minecraft:block.wood.step', volume: 0.366, pitch: 1.01}
+    - {t: 491, sound: 'minecraft:block.wood.step', volume: 0.386, pitch: 0.93}
+    - {t: 511, sound: 'minecraft:entity.player.breath', volume: 0.8, pitch: 0.8}
+    - {t: 520, sound: 'minecraft:entity.player.hurt_drown', volume: 0.4, pitch: 0.7}
+    - {t: 756, sound: 'minecraft:block.bell.use', volume: 0.5, pitch: 0.8}
+    - {t: 1121, sound: 'minecraft:block.water.ambient', volume: 0.6}
+    - {t: 1124, sound: 'minecraft:entity.boat.paddle_water', volume: 0.29, pitch: 0.8}
+    - {t: 1249, sound: 'minecraft:block.bell.resonate', volume: 0.6, pitch: 0.9}
   duration: 1404
   end: {return: origin}
   # 셰이더 연출: 검은 화면에서 천천히 열리는 새벽, 따뜻한 해돋이 색보정. 표류자가 눈을 뜰 때 하얀 섬광
-  look: {letterbox: true, grade: "#ffc89a", grade_strength: 0.35, grain: 0.25, vignette: 0.5, transition: fade, fade_in: 60, fade_out: 30, fade_color: "#000000"}
+  look: {letterbox: true, grade: '#ffc89a', grade_strength: 0.35, grain: 0.12, vignette: 0.36, transition: fade, fade_in: 36, fade_out: 20, fade_color: '#000000'}
   fx:
-    - {t: 511, cue: flash, color: "#ffffff", ticks: 30}
+    - {t: 511, cue: flash, color: '#ffe1b6', ticks: 13}

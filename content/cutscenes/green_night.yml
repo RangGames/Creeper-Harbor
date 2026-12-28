@@ -8,29 +8,85 @@
   weather: thunder
   camera:
     # 1. 폭풍의 북쪽 먼바다에서 어둠 속 등대를 본다
-    - {t: 0, pos: [-85, 32, -300], yaw: 4, pitch: -8}
-    - {t: 202, pos: [-90, 33, -230], yaw: 4, pitch: -9}
+    - {t: 0, pos: [-85.0, 32.0, -300.0], yaw: 4.0, pitch: -8.0}
+    - {t: 18, pos: [-85.10744, 32.02149, -298.49582], yaw: 4.0, pitch: -8.0215}
+    - {t: 38, pos: [-85.35149, 32.0703, -295.07912], yaw: 4.0, pitch: -8.0703}
+    - {t: 65, pos: [-86.03595, 32.20719, -285.49668], yaw: 4.0, pitch: -8.2072}
+    - {t: 101, pos: [-87.5, 32.5, -265.0], yaw: 4.0, pitch: -8.5}
+    - {t: 137, pos: [-88.96405, 32.79281, -244.50332], yaw: 4.0, pitch: -8.7928}
+    - {t: 164, pos: [-89.64851, 32.9297, -234.92088], yaw: 4.0, pitch: -8.9297}
+    - {t: 184, pos: [-89.89256, 32.97851, -231.50418], yaw: 4.0, pitch: -8.9785}
+    - {t: 202, pos: [-90.0, 33.0, -230.0], yaw: 4.0, pitch: -9.0}
     # 2. 등실 안: 등불을 돌보는 젊은 한결
-    - {t: 203, pos: [-107.5, 84.8, -37.0], yaw: 209, pitch: 2}
-    - {t: 378, pos: [-107.0, 84.7, -37.8], yaw: 206, pitch: 3}
+    - {t: 203, pos: [-107.5, 84.8, -37.0], yaw: 209.0, pitch: 2.0}
+    - {t: 219, pos: [-107.47245, 84.79449, -37.04408], yaw: 208.8347, pitch: 2.0551}
+    - {t: 236, pos: [-107.43668, 84.78734, -37.10132], yaw: 208.6201, pitch: 2.1266}
+    - {t: 259, pos: [-107.37024, 84.77405, -37.20761], yaw: 208.2214, pitch: 2.2595}
+    - {t: 291, pos: [-107.24797, 84.74959, -37.40325], yaw: 207.4878, pitch: 2.5041}
+    - {t: 322, pos: [-107.12976, 84.72595, -37.59239], yaw: 206.7786, pitch: 2.7405}
+    - {t: 345, pos: [-107.06332, 84.71266, -37.69868], yaw: 206.3799, pitch: 2.8734}
+    - {t: 362, pos: [-107.02755, 84.70551, -37.75592], yaw: 206.1653, pitch: 2.9449}
+    - {t: 378, pos: [-107.0, 84.7, -37.8], yaw: 206.0, pitch: 3.0}
     # 3. 한결을 뒤따라 북쪽 난간으로 (바다가 열린다)
-    - {t: 379, pos: [-106.5, 84.9, -41.0], yaw: 170, pitch: 0}
-    - {t: 540, pos: [-105.6, 85.0, -43.6], yaw: 176, pitch: -2}
+    - {t: 379, pos: [-106.5, 84.9, -41.0], yaw: 170.0, pitch: 0.0}
+    - {t: 393, pos: [-106.453, 84.90522, -41.13578], yaw: 170.3133, pitch: -0.1044}
+    - {t: 410, pos: [-106.38299, 84.913, -41.33803], yaw: 170.7801, pitch: -0.26}
+    - {t: 431, pos: [-106.26326, 84.9263, -41.68391], yaw: 171.5783, pitch: -0.5261}
+    - {t: 459, pos: [-106.05397, 84.94956, -42.28853], yaw: 172.9735, pitch: -0.9912}
+    - {t: 488, pos: [-105.83674, 84.9737, -42.91609], yaw: 174.4217, pitch: -1.4739}
+    - {t: 509, pos: [-105.71701, 84.987, -43.26197], yaw: 175.2199, pitch: -1.74}
+    - {t: 526, pos: [-105.647, 84.99478, -43.46422], yaw: 175.6867, pitch: -1.8956}
+    - {t: 540, pos: [-105.6, 85.0, -43.6], yaw: 176.0, pitch: -2.0}
     # 4. 난간 밖에서 한결 정면: 해일을 보고 달려가다, 초록 불빛에 멈춰 돌아선다
-    - {t: 541, pos: [-104.5, 88.0, -50.6], yaw: 0, pitch: 34}
-    - {t: 702, pos: [-104.5, 88.3, -50.9], yaw: 0, pitch: 34}
+    - {t: 541, pos: [-104.5, 88.0, -50.6], yaw: 0.0, pitch: 34.0}
+    - {t: 555, pos: [-104.5, 88.01567, -50.61567], yaw: 0.0, pitch: 34.0}
+    - {t: 572, pos: [-104.5, 88.039, -50.639], yaw: 0.0, pitch: 34.0}
+    - {t: 593, pos: [-104.5, 88.07891, -50.67891], yaw: 0.0, pitch: 34.0}
+    - {t: 621, pos: [-104.5, 88.14868, -50.74868], yaw: 0.0, pitch: 34.0}
+    - {t: 650, pos: [-104.5, 88.22109, -50.82109], yaw: 0.0, pitch: 34.0}
+    - {t: 671, pos: [-104.5, 88.261, -50.861], yaw: 0.0, pitch: 34.0}
+    - {t: 688, pos: [-104.5, 88.28433, -50.88433], yaw: 0.0, pitch: 34.0}
+    - {t: 702, pos: [-104.5, 88.3, -50.9], yaw: 0.0, pitch: 34.0}
     # 5. 한결의 어깨 너머로 먼바다
-    - {t: 703, pos: [-104.0, 84.9, -44.6], yaw: 182, pitch: 3}
-    - {t: 796, pos: [-104.1, 84.9, -45.0], yaw: 181, pitch: 2}
+    - {t: 703, pos: [-104.0, 84.9, -44.6], yaw: 182.0, pitch: 3.0}
+    - {t: 711, pos: [-104.00516, 84.9, -44.62065], yaw: 181.9484, pitch: 2.9484}
+    - {t: 721, pos: [-104.01309, 84.9, -44.65235], yaw: 181.8691, pitch: 2.8691}
+    - {t: 733, pos: [-104.02626, 84.9, -44.70503], yaw: 181.7374, pitch: 2.7374}
+    - {t: 749, pos: [-104.04924, 84.9, -44.79695], yaw: 181.5076, pitch: 2.5076}
+    - {t: 766, pos: [-104.07374, 84.9, -44.89497], yaw: 181.2626, pitch: 2.2626}
+    - {t: 778, pos: [-104.08691, 84.9, -44.94765], yaw: 181.1309, pitch: 2.1309}
+    - {t: 788, pos: [-104.09484, 84.9, -44.97935], yaw: 181.0516, pitch: 2.0516}
+    - {t: 796, pos: [-104.1, 84.9, -45.0], yaw: 181.0, pitch: 2.0}
     # 6. 파도 위를 낮게 달려 해일로 향하는 무리를 따라간다
-    - {t: 797, pos: [-70, 31, -150], yaw: 180, pitch: -3}
-    - {t: 945, pos: [-85, 31.5, -290], yaw: 178, pitch: -5}
+    - {t: 797, pos: [-70.0, 31.0, -150.0], yaw: 180.0, pitch: -3.0}
+    - {t: 810, pos: [-70.91703, 31.03057, -158.55891], yaw: 179.8777, pitch: -3.1223}
+    - {t: 825, pos: [-72.12898, 31.07097, -169.87051], yaw: 179.7161, pitch: -3.2839}
+    - {t: 844, pos: [-74.06739, 31.13558, -187.96227], yaw: 179.4577, pitch: -3.5423}
+    - {t: 871, pos: [-77.5, 31.25, -220.0], yaw: 179.0, pitch: -4.0}
+    - {t: 898, pos: [-80.93261, 31.36442, -252.03773], yaw: 178.5423, pitch: -4.4577}
+    - {t: 917, pos: [-82.87102, 31.42903, -270.12949], yaw: 178.2839, pitch: -4.7161}
+    - {t: 932, pos: [-84.08297, 31.46943, -281.44109], yaw: 178.1223, pitch: -4.8777}
+    - {t: 945, pos: [-85.0, 31.5, -290.0], yaw: 178.0, pitch: -5.0}
     # 7. 초록 폭발: 바다 쪽 낮은 곳에서 올려다본 등대
-    - {t: 946, pos: [-95, 40, -130], yaw: 6, pitch: -25}
-    - {t: 1053, pos: [-96, 41, -126], yaw: 6, pitch: -26}
+    - {t: 946, pos: [-95.0, 40.0, -130.0], yaw: 6.0, pitch: -25.0}
+    - {t: 956, pos: [-95.02291, 40.02291, -129.90834], yaw: 6.0, pitch: -25.0229}
+    - {t: 966, pos: [-95.06946, 40.06946, -129.72215], yaw: 6.0, pitch: -25.0695}
+    - {t: 980, pos: [-95.2018, 40.2018, -129.19281], yaw: 6.0, pitch: -25.2018}
+    - {t: 1000, pos: [-95.50841, 40.50841, -127.96636], yaw: 6.0, pitch: -25.5084}
+    - {t: 1019, pos: [-95.7982, 40.7982, -126.80719], yaw: 6.0, pitch: -25.7982}
+    - {t: 1033, pos: [-95.93054, 40.93054, -126.27785], yaw: 6.0, pitch: -25.9305}
+    - {t: 1043, pos: [-95.97709, 40.97709, -126.09166], yaw: 6.0, pitch: -25.9771}
+    - {t: 1053, pos: [-96.0, 41.0, -126.0], yaw: 6.0, pitch: -26.0}
     # 8. 폭발 뒤 고요: 주저앉은 한결 정면에서 천천히 물러난다
-    - {t: 1054, pos: [-104.5, 88.0, -50.2], yaw: 0, pitch: 38}
-    - {t: 1377, pos: [-104.5, 96, -72], yaw: 0, pitch: 24}
+    - {t: 1054, pos: [-104.5, 88.0, -50.2], yaw: 0.0, pitch: 38.0}
+    - {t: 1083, pos: [-104.5, 88.17365, -50.67319], yaw: -0.4124, pitch: 37.5008}
+    - {t: 1115, pos: [-104.5, 88.5665, -51.7437], yaw: -1.3454, pitch: 36.3713}
+    - {t: 1157, pos: [-104.5, 89.62642, -54.63199], yaw: -3.8627, pitch: 33.324}
+    - {t: 1216, pos: [-104.5, 92.02229, -61.16074], yaw: -9.5529, pitch: 26.4359}
+    - {t: 1274, pos: [-104.5, 94.37358, -67.56801], yaw: -15.1373, pitch: 19.676}
+    - {t: 1316, pos: [-104.5, 95.4335, -70.4563], yaw: -17.6546, pitch: 16.6287}
+    - {t: 1348, pos: [-104.5, 95.82635, -71.52681], yaw: -18.5876, pitch: 15.4992}
+    - {t: 1377, pos: [-104.5, 96.0, -72.0], yaw: -19.0, pitch: 15.0}
   actors:
     # 서 있는 한결 (t 1276~1147 숨김)
     - id: hangyeol
@@ -80,24 +136,24 @@
     - {t: 1161, actor: hangyeol, text: cast.film.green_night.hangyeol_5, ticks: 66}
     - {t: 1242, actor: hangyeol, text: cast.film.green_night.hangyeol_6, ticks: 66}
   titles:
-    - {t: 1296, title: npc.cutscene.green_night.title, fade_in: 15, stay: 61, fade_out: 15}
+    - {t: 1318, title: npc.cutscene.green_night.title, fade_in: 12, stay: 50, fade_out: 12}
   sounds:
-    - {t: 0, sound: "minecraft:weather.rain", volume: 0.9}
-    - {t: 14, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
-    - {t: 203, sound: "minecraft:block.fire.ambient", volume: 0.6, pitch: 0.8}
-    - {t: 392, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.5}
-    - {t: 459, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.5, pitch: 0.6}
-    - {t: 645, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
-    - {t: 797, sound: "minecraft:block.beacon.power_select", volume: 0.5, pitch: 1.4}
-    - {t: 945, sound: "minecraft:entity.generic.explode", volume: 1.0, pitch: 0.6}
-    - {t: 949, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.8, pitch: 0.6}
-    - {t: 1054, sound: "minecraft:weather.rain", volume: 0.3}
-  duration: 1377
+    - {t: 0, sound: 'minecraft:weather.rain', volume: 0.9}
+    - {t: 14, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.6, pitch: 0.8}
+    - {t: 203, sound: 'minecraft:block.fire.ambient', volume: 0.6, pitch: 0.8}
+    - {t: 392, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.5, pitch: 0.5}
+    - {t: 459, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.5, pitch: 0.6}
+    - {t: 645, sound: 'minecraft:block.beacon.ambient', volume: 0.6, pitch: 1.6}
+    - {t: 797, sound: 'minecraft:block.beacon.power_select', volume: 0.5, pitch: 1.4}
+    - {t: 945, sound: 'minecraft:entity.generic.explode', volume: 1.0, pitch: 0.6}
+    - {t: 949, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.8, pitch: 0.6}
+    - {t: 1054, sound: 'minecraft:weather.rain', volume: 0.3}
+  duration: 1418
   end: {return: origin}
   # 셰이더 연출: 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 번개와 초록 폭발 순간 섬광 · 임팩트 프레임
-  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 35, fade_color: "#06140c"}
+  look: {letterbox: true, grade: '#8fe0a8', grade_strength: 0.39, grain: 0.22, vignette: 0.4, transition: fade, fade_in: 30, fade_out: 22, fade_color: '#06140c'}
   fx:
-    - {t: 14, cue: flash, color: "#c8d8ff", ticks: 5}
-    - {t: 459, cue: flash, color: "#c8d8ff", ticks: 4}
-    - {t: 945, cue: flash, color: "#c8ffd8", ticks: 22}
-    - {t: 945, cue: impact, ticks: 8}
+    - {t: 14, cue: flash, color: '#c8d8ff', ticks: 5}
+    - {t: 459, cue: flash, color: '#c8d8ff', ticks: 4}
+    - {t: 945, cue: flash, color: '#c8ffd8', ticks: 14}
+    - {t: 945, cue: impact, ticks: 4}
