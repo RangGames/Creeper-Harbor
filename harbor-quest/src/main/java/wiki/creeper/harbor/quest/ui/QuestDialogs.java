@@ -288,7 +288,7 @@ public final class QuestDialogs {
     private void showProgress(
             Player player, QuestDef def, NpcId npc, boolean ready, QuestEntry entry) {
         List<Component> summary = new ArrayList<>();
-        appendDetails(player, def, Optional.of(entry.progress()), false, summary);
+        appendObjectives(player, def, Optional.of(entry.progress()), false, summary);
         var actions = new ArrayList<SpeechChoice>();
         actions.add(
                 SpeechChoice.of(msg().get(ready ? "quest.dialog.turn_in" : "quest.dialog.track")));
@@ -439,7 +439,7 @@ public final class QuestDialogs {
         if (QuestLines.tale(def) && !def.description().isEmpty()) {
             summary.add(QuestLines.aside(Component.text(def.description().getFirst())));
         }
-        appendDetails(player, def, Optional.empty(), false, summary);
+        appendObjectives(player, def, Optional.empty(), false, summary);
         q.npcDialogs()
                 .present(
                         player,
@@ -499,11 +499,12 @@ public final class QuestDialogs {
                                                     net.kyori.adventure.text.Component.text(
                                                             line)))));
         }
-        appendDetails(player, def, progress, completed, body);
+        appendObjectives(player, def, progress, completed, body);
+        appendRewards(player, def, progress, body);
         return body;
     }
 
-    private void appendDetails(
+    private void appendObjectives(
             Player player,
             QuestDef def,
             Optional<Progress> progress,
@@ -525,6 +526,11 @@ public final class QuestDialogs {
                                     Placeholder.unparsed("value", String.valueOf(value)),
                                     Placeholder.unparsed("count", String.valueOf(o.count()))));
         }
+    }
+
+    // Keep reward previews in the quest details, outside the NPC speech pages.
+    private void appendRewards(
+            Player player, QuestDef def, Optional<Progress> progress, List<Component> body) {
         Progress.Snapshot snap =
                 progress.map(Progress::snap)
                         .orElseGet(() -> q.preview(api.players().get(player), def));

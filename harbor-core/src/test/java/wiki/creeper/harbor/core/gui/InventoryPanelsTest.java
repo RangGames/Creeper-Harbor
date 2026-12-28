@@ -40,6 +40,12 @@ class InventoryPanelsTest {
             super.btn(s, w, style, caption);
         }
 
+        @Override
+        void badge(int s, int top, int width, String icon, String label, boolean selected) {
+            if (has(s) && selected) highlights.set(s);
+            super.badge(s, top, width, icon, label, selected);
+        }
+
         Sample(int rows) {
             super(InventoryPage.CATALOG, null, new ItemStack[rows * 9], Component.text("시안 점검"));
         }
@@ -219,6 +225,23 @@ class InventoryPanelsTest {
                         sample.slots.set(MenuGrid.slot(i, n, 0, 5, 9));
                 }
                 assertDoesNotThrow(() -> InventoryPanels.render(sample), page.name());
+            }
+        }
+    }
+
+    @Test
+    void everyRequestCardUsesTheSameHighlight() {
+        for (var page :
+                java.util.List.of(
+                        InventoryPage.DAILY, InventoryPage.WEEKLY, InventoryPage.COLLECT)) {
+            for (int count = 1; count <= ChoicePage.CAPACITY; count++) {
+                var c = new Sample(page);
+                var layout = new ChoicePage(count, 0);
+                c.slots.set(13);
+                for (int i = 0; i < count; i++) c.slots.set(layout.slot(i, page.name()));
+                InventoryPanels.render(c);
+                for (int i = 0; i < count; i++)
+                    assertTrue(c.highlights.get(layout.slot(i, page.name())), page.name());
             }
         }
     }

@@ -427,6 +427,10 @@ final class InventoryPanels {
                 icon,
                 page == InventoryPage.ENCHANT ? c.label("equipped") : c.title,
                 c.value(100, c.lore(13, 0)));
+        boolean request =
+                page == InventoryPage.DAILY
+                        || page == InventoryPage.WEEKLY
+                        || page == InventoryPage.COLLECT;
         int n = c.count(18, 44);
         if (page == InventoryPage.DETAIL) {
             c.note(66, c.value(1, c.value(101, "")));
@@ -441,7 +445,7 @@ final class InventoryPanels {
             if (!c.has(i)) continue;
             String label = c.name(i).replaceFirst("^\\[[^]]+\\] *", "").strip();
             if (n > 4 || (page == InventoryPage.AIRSHIP && n > 3)) {
-                c.btn(i, 34, pos == 0 ? "a" : "card", label);
+                c.btn(i, 34, request || pos == 0 ? "a" : "card", label);
             } else if (page == InventoryPage.DETAIL) {
                 c.btn(i, n > 2 ? 34 : 58, pos == 0 ? "a" : "sm", label);
             } else {
@@ -472,7 +476,7 @@ final class InventoryPanels {
                                         : 34,
                         k,
                         label,
-                        first);
+                        request || first);
             }
             pos++;
         }
