@@ -46,7 +46,11 @@ final class Journal {
     static void draw(StatusLine line, List<Card> cards, int rows) {
         int size = Math.min(cards.size(), 3);
         if (size == 0) return;
-        int base = 132 * Math.clamp(rows - 2, 0, 2);
+        // Title element 3 uses only code 15. Codes 16..387 carry short journal strips
+        // so the shader can reserve the height of one or two cards instead of all three.
+        int group = Math.clamp(rows - 2, 0, 2);
+        int element = size == 3 ? 15 : 3;
+        int base = size == 3 ? 132 * group : 16 + 124 * group + (size == 2 ? 42 : 0);
         List<List<Component>> labels = new ArrayList<>();
         for (int i = 0; i < size; i++) labels.add(goalLines(cards.get(i), i == 2 ? 4 : 2));
         int height = heightPixels(size, labels.getLast().size());
@@ -60,24 +64,28 @@ final class Journal {
                         case 3, 6 -> 5;
                         default -> 1;
                     };
-            line.sprite(15, base + 12 * i, BACKGROUND_X, (char) (0xe348 + tile), 104);
+            line.sprite(element, base + 12 * i, BACKGROUND_X, (char) (0xe348 + tile), 104);
         }
         line.sprite(
-                15, base + 12 * strips, BACKGROUND_X, (char) (0xe356 + (height % 24 - 5) / 2), 104);
+                element,
+                base + 12 * strips,
+                BACKGROUND_X,
+                (char) (0xe356 + (height % 24 - 5) / 2),
+                104);
         for (int i = 0; i < size; i++) {
             Card card = cards.get(i);
             int top = base + titleY(i);
-            line.sprite(15, top, 7, card.main() ? '' : '', card.main() ? 11 : 4);
+            line.sprite(element, top, 7, card.main() ? '' : '', card.main() ? 11 : 4);
             float x = card.main() ? 20 : 12;
             line.label(
-                    15,
+                    element,
                     top,
                     x,
                     fit(card.name(), 96 - x, false)
                             .color(card.main() ? TextColor.color(0xffb62d) : NamedTextColor.WHITE));
             int y = base + firstGoalY(i);
             for (Component label : labels.get(i)) {
-                line.label(15, y, 6.5f, label);
+                line.label(element, y, 6.5f, label);
                 y += GOAL_PITCH;
             }
         }

@@ -168,7 +168,21 @@ void main() {
     // pixels, a dark fringe that showed on light backgrounds
     vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
     #else
-    vec4 texColor = texture(Sampler0, texCoord0);
+    vec2 sampleUV = texCoord0;
+    if (harborHud < -0.5) {
+        // Fit only the canopy and title plate. Preserve the slot artwork pixel for pixel.
+        float y = harborFace.x;
+        float cut = clamp(harborFace.y, 0.0, 23.0);
+        float split = 22.0 + floor(cut * 0.40 + 0.5);
+        float stepY = dFdy(texCoord0.y) / dFdy(y);
+        if (y < cut) discard;
+        if (y < 46.0) {
+            float source = y < split ? (y - cut) * 22.0 / (split - cut)
+                               : 22.0 + (y - split) * 24.0 / (46.0 - split);
+            sampleUV.y += (source - y) * stepY;
+        }
+    }
+    vec4 texColor = texture(Sampler0, sampleUV);
     // Sweep across bright brass and sea-glass accents, keeping dark slot wells steady.
     if (harborGui >= 2.0) {
         float phase = harborGui - 2.0;

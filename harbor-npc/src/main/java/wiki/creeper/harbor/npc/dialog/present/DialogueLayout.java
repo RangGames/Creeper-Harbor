@@ -240,6 +240,14 @@ final class DialogueLayout {
     static final String HIDE = GlyphText.space(512).repeat(16);
     static final String RETURN = GlyphText.space(-512).repeat(16);
 
+    // Only the choices move. Encode the panel height in 128 px steps outside the screen,
+    // on the opposite side from the hidden typewriter suffix. Restore the pen after each group.
+    private static Component menuOffset(int rows, boolean restore) {
+        return Component.text(restore ? HIDE : RETURN)
+                .font(GlyphText.SPACE_FONT)
+                .append(move((restore ? 128 : -128) * (rows - 1)));
+    }
+
     private static Component speechRow(int id, String full, int visible) {
         int split =
                 full.offsetByCodePoints(
@@ -273,9 +281,12 @@ final class DialogueLayout {
         int start = Math.max(0, Math.min(selected - 2, labels.size() - visible));
         int first = MENU_ROWS.length - visible;
         boolean header = menu && !menuTitle.isBlank();
+        int rows = visible + (header ? 1 : 0);
         if (menu) {
-            out.append(art(0xe120 + visible + (header ? 1 : 0), LEFT, 121));
+            out.append(menuOffset(rows, false));
+            out.append(art(0xe120 + rows, LEFT, 121));
             out.append(art(0xe130 + first + selected - start, LEFT, 121));
+            out.append(menuOffset(rows, true));
         }
         if (!labels.isEmpty()) {
             if (many) out.append(art(0xeba2, -75, 8));
@@ -305,6 +316,7 @@ final class DialogueLayout {
         }
         if (labels.isEmpty()) return out.build();
         if (menu) {
+            out.append(menuOffset(rows, false));
             if (header) out.append(row(MENU_ROWS[first - 1], CENTER, fit(menuTitle, 8, 110), GOLD));
             for (int i = start; i < start + visible; i++) {
                 String label = labels.get(i);
@@ -324,6 +336,7 @@ final class DialogueLayout {
                                 value,
                                 i == selected ? AQUA : WHITE));
             }
+            out.append(menuOffset(rows, true));
         }
         if (last()) {
             String tip = tips.get(selected);

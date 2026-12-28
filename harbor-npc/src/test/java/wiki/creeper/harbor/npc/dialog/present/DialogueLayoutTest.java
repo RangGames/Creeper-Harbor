@@ -108,8 +108,11 @@ class DialogueLayoutTest {
     }
 
     private static String visible(DialogueLayout d) {
-        return DialogueLayout.plain(d.render())
-                .replaceAll(DialogueLayout.HIDE + ".*?" + DialogueLayout.RETURN, "");
+        // The menu uses the opposite shift in separate layers. Only a speech row hides a suffix.
+        return d.render().children().stream()
+                .map(DialogueLayout::plain)
+                .map(row -> row.replaceAll(DialogueLayout.HIDE + ".*?" + DialogueLayout.RETURN, ""))
+                .collect(java.util.stream.Collectors.joining());
     }
 
     @Test
@@ -220,6 +223,15 @@ class DialogueLayoutTest {
                         layout("한솔", 17))) {
             do {
                 float pen = 0;
+                int shifts = 0;
+                int rows =
+                        DialogueLayout.plain(d.render())
+                                .codePoints()
+                                .filter(cp -> cp >= 0xe121 && cp <= 0xe127)
+                                .map(cp -> cp - 0xe120)
+                                .findFirst()
+                                .orElse(0);
+                float menuPen = -8192f - 128f * (rows - 1);
                 for (var layer : d.render().children()) {
                     float left = pen;
                     for (var part :
@@ -242,8 +254,20 @@ class DialogueLayoutTest {
                             pen += advance(cp);
                         }
                     }
-                    assertEquals(left, pen);
+                    String layerText = DialogueLayout.plain(layer);
+                    if (layerText.startsWith(DialogueLayout.RETURN)) {
+                        assertEquals(0f, left);
+                        assertEquals(menuPen, pen);
+                        shifts++;
+                    } else if (layerText.startsWith(DialogueLayout.HIDE)) {
+                        assertEquals(menuPen, left);
+                        assertEquals(0f, pen);
+                        shifts++;
+                    } else {
+                        assertEquals(left, pen);
+                    }
                 }
+                assertEquals(rows == 0 ? 0 : 4, shifts);
                 assertEquals(0f, pen);
             } while (d.revealNext());
         }

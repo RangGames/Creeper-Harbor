@@ -90,6 +90,11 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     int dy = lane / 256;
     if (dy > 25) return false;
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    // Reserve room for the centered 182 px boss strip when the two areas intersect.
+    // The status bar follows the game bars. All glyph vertices of a row decode to one index.
+    float statusWidth = ceil(2.0 / ProjMat[0][0] - 0.01);
+    float row = max(0.0, floor((p.y - 1.0) / 19.0));
+    float drop = statusWidth < 600.0 ? max(0.0, 19.0 * row - 5.0) : 0.0;
     // Wallet starts just beyond the profile. Quest rows share the same half-scale artwork.
     // The spare two lanes encode a vertical offset instead of notice opacity and slide.
     // Codes 32..88 are the independent right-hand clock rows. Keep the
@@ -101,18 +106,23 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
         float w = ceil(2.0 / ProjMat[0][0] - 0.01);
         float fraction = chart == 1 ? 0.16 : (chart == 3 ? 0.27 : 0.21);
         float gap = chart == 0 ? 0.0 : ceil(min(w * fraction, guiH * 0.46) * 1.16 + guiH * 0.018);
-        float base = 7.0 + gap + float(part / 3) * 25.0;
+        float base = 7.0 + max(drop, gap) + float(part / 3) * 25.0;
         float y = part % 3 == 0 ? 0.0 : (part % 3 == 1 ? 10.0 : 5.5);
         dest = vec2(w - 110.0, base + y) + q;
         return true;
     }
     if (e == 14) {
-        dest = vec2(112.0, 7.0 + float(lane / 16)) + q;
+        dest = vec2(112.0, 7.0 + drop + float(lane / 16)) + q;
         return true;
     }
-    if (e == 15) {
+    if (e == 15 || (e == 3 && dy > 0)) {
         int code = lane / 16;
-        float y = float(code % 132);
+        // Title codes >= 16 encode one (42 px) or two (82 px) cards. Three keep the legacy lane.
+        int compact = max(0, code - 16);
+        int inner = compact % 124;
+        int group = e == 15 ? code / 132 : compact / 124;
+        float y = e == 15 ? float(code % 132) : float(inner >= 42 ? inner - 42 : inner);
+        float height = e == 15 || statusWidth >= 600.0 ? 132.0 : (inner >= 42 ? 82.0 : 42.0);
         // Journal places only background strips in the second half of the lane.
         // Match the profile and notice fill (128/255) from the atlas fill (179/255).
         if (q.x >= 124.0) {
@@ -120,16 +130,17 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
             alpha = 128.0 / 179.0;
         }
         // Leave room for the pass plus three notices, including a departing row.
-        float minTop = code >= 264 ? 148.0 : (code >= 132 ? 123.0 : 98.0);
-        float scale = min(1.0, (guiH - 30.0 - minTop) / 132.0);
+        float minTop = drop + 98.0 + 25.0 * float(group);
+        float scale = clamp((guiH - 30.0 - minTop) / height, 0.0, 1.0);
         float top = max(minTop, floor(guiH * 0.5) - 66.0);
         dest = vec2(7.5, top) + vec2(q.x, y + q.y) * scale;
         return true;
     }
-    if (e == 0) {
-        dest = vec2(7.0, 7.0) + q;
-    } else if (e == 1) {
-        dest = vec2(7.0, 23.0) + q;
+    if (e == 0 || e == 1) {
+        // A 103 px-wide bitmap has a pen advance of 104. Do not change the advance.
+        float extra = float(max(0, dy - 5));
+        q.x *= (103.0 + extra) / 103.0;
+        dest = vec2(7.0, e == 0 ? 7.0 : 23.0) + q;
     } else if (e == 2) {
         // The player head glyph (face and hat quads, about 8 px) becomes 24x24 at (10, 10)
         vec2 c = vec2(q.x > 4.0 ? 1.0 : 0.0, q.y > 3.5 ? 1.0 : 0.0);
@@ -138,7 +149,9 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     } else if (e == 3) {
         dest = vec2(39.0, 12.0) + q;
     } else if (e == 4) {
-        dest = vec2(39.0, 22.0) + q * 1.3;
+        // The same factor is applied to all vertices of all letters. Center on the old baseline.
+        float s = 1.3 - float(dy) / 40.0;
+        dest = vec2(39.0, 22.0 + floor(9.0 * (1.3 - s) + 0.5) * 0.5) + q * s;
     } else {
         int k = e - 5;
         float top = 47.5 + 25.0 * float(k % 3) + float(dy);
@@ -147,6 +160,7 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
                 : part == 1 ? vec2(7.0, top + 10.0) + q
                 : vec2(13.5, top + 5.5) + q;
     }
+    dest.y += drop;
     alpha = float(a) / 15.0;
     return true;
 }

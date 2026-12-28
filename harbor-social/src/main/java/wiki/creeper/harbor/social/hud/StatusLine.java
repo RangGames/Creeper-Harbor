@@ -49,13 +49,25 @@ final class StatusLine {
     private static final float FACE_WIDTH = 8;
 
     private final TextComponent.Builder out = Component.text();
+    private int extraWidth;
 
     /** The panel: background, title (with its own colours), name and face. */
     StatusLine panel(Component title, float titleWidth, Component name, float nameWidth) {
-        part(PANEL_TOP, OPAQUE, 0, glyphs(PANEL_TOP_GLYPH), PANEL_WIDTH);
-        part(PANEL_BOTTOM, OPAQUE, 0, glyphs(PANEL_BOTTOM_GLYPH), PANEL_WIDTH);
+        // Keep short names unchanged. Leave seven pixels before the clock even at GUI width 320.
+        extraWidth = Math.clamp((int) Math.ceil(nameWidth * 1.3 - 65.0), 0, 20);
+        // Panel dy 1..5 belongs to the activity feed. The name has its own unused dy range.
+        int panelCode = extraWidth == 0 ? 0 : 5 + extraWidth;
+        int shrink =
+                nameWidth <= 50
+                        ? 0
+                        : Math.clamp(
+                                (int) Math.ceil((1.3 - (65.0 + extraWidth) / nameWidth) * 40),
+                                0,
+                                25);
+        part(PANEL_TOP, OPAQUE, panelCode, glyphs(PANEL_TOP_GLYPH), PANEL_WIDTH);
+        part(PANEL_BOTTOM, OPAQUE, panelCode, glyphs(PANEL_BOTTOM_GLYPH), PANEL_WIDTH);
         part(TITLE, OPAQUE, 0, title, titleWidth);
-        part(NAME, OPAQUE, 0, name, nameWidth);
+        part(NAME, OPAQUE, shrink, name, nameWidth);
         return this;
     }
 
@@ -90,6 +102,8 @@ final class StatusLine {
     }
 
     private void place(int element, int code, float x, Component content, float advance) {
+        // Element 14 is shared with the right-aligned clock (codes 32 and up).
+        if (element == 14 && code < 32) x += extraWidth;
         double start = BASE + (element + 16 * code) * (double) LANE + x;
         out.append(Component.text(move(start)).font(FONT));
         out.append(content);

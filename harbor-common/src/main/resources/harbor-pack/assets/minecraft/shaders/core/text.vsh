@@ -102,6 +102,11 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     int dy = lane / 256;
     if (dy > 25) return false;
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    // Reserve room for the centered 182 px boss strip when the two areas intersect.
+    // The status bar follows the game bars. All glyph vertices of a row decode to one index.
+    float statusWidth = ceil(2.0 / ProjMat[0][0] - 0.01);
+    float row = max(0.0, floor((p.y - 1.0) / 19.0));
+    float drop = statusWidth < 600.0 ? max(0.0, 19.0 * row - 5.0) : 0.0;
     // Activity rows use the otherwise stationary profile lanes with a nonzero row index.
     if (e <= 2 && dy >= 1 && dy <= 5) {
         float w = ceil(2.0 / ProjMat[0][0] - 0.01);
@@ -127,18 +132,23 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
         float w = ceil(2.0 / ProjMat[0][0] - 0.01);
         float fraction = chart == 1 ? 0.16 : (chart == 3 ? 0.27 : 0.21);
         float gap = chart == 0 ? 0.0 : ceil(min(w * fraction, guiH * 0.46) * 1.16 + guiH * 0.018);
-        float base = 7.0 + gap + float(part / 3) * 25.0;
+        float base = 7.0 + max(drop, gap) + float(part / 3) * 25.0;
         float y = part % 3 == 0 ? 0.0 : (part % 3 == 1 ? 10.0 : 5.5);
         dest = vec2(w - 110.0, base + y) + q;
         return true;
     }
     if (e == 14) {
-        dest = vec2(112.0, 7.0 + float(lane / 16)) + q;
+        dest = vec2(112.0, 7.0 + drop + float(lane / 16)) + q;
         return true;
     }
-    if (e == 15) {
+    if (e == 15 || (e == 3 && dy > 0)) {
         int code = lane / 16;
-        float y = float(code % 132);
+        // Title codes >= 16 encode one (42 px) or two (82 px) cards. Three keep the legacy lane.
+        int compact = max(0, code - 16);
+        int inner = compact % 124;
+        int group = e == 15 ? code / 132 : compact / 124;
+        float y = e == 15 ? float(code % 132) : float(inner >= 42 ? inner - 42 : inner);
+        float height = e == 15 || statusWidth >= 600.0 ? 132.0 : (inner >= 42 ? 82.0 : 42.0);
         // Journal places only background strips in the second half of the lane.
         // Match the profile and notice fill (128/255) from the atlas fill (179/255).
         if (q.x >= 124.0) {
@@ -146,16 +156,17 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
             alpha = 128.0 / 179.0;
         }
         // Leave room for the pass plus three notices, including a departing row.
-        float minTop = code >= 264 ? 148.0 : (code >= 132 ? 123.0 : 98.0);
-        float scale = min(1.0, (guiH - 30.0 - minTop) / 132.0);
+        float minTop = drop + 98.0 + 25.0 * float(group);
+        float scale = clamp((guiH - 30.0 - minTop) / height, 0.0, 1.0);
         float top = max(minTop, floor(guiH * 0.5) - 66.0);
         dest = vec2(7.5, top) + vec2(q.x, y + q.y) * scale;
         return true;
     }
-    if (e == 0) {
-        dest = vec2(7.0, 7.0) + q;
-    } else if (e == 1) {
-        dest = vec2(7.0, 23.0) + q;
+    if (e == 0 || e == 1) {
+        // A 103 px-wide bitmap has a pen advance of 104. Do not change the advance.
+        float extra = float(max(0, dy - 5));
+        q.x *= (103.0 + extra) / 103.0;
+        dest = vec2(7.0, e == 0 ? 7.0 : 23.0) + q;
     } else if (e == 2) {
         // The player head glyph (face and hat quads, about 8 px) becomes 24x24 at (10, 10)
         vec2 c = vec2(q.x > 4.0 ? 1.0 : 0.0, q.y > 3.5 ? 1.0 : 0.0);
@@ -164,7 +175,9 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     } else if (e == 3) {
         dest = vec2(39.0, 12.0) + q;
     } else if (e == 4) {
-        dest = vec2(39.0, 22.0) + q * 1.3;
+        // The same factor is applied to all vertices of all letters. Center on the old baseline.
+        float s = 1.3 - float(dy) / 40.0;
+        dest = vec2(39.0, 22.0 + floor(9.0 * (1.3 - s) + 0.5) * 0.5) + q * s;
     } else {
         int k = e - 5;
         float top = 47.5 + 25.0 * float(k % 3) + float(dy);
@@ -173,6 +186,7 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
                 : part == 1 ? vec2(7.0, top + 10.0) + q
                 : vec2(13.5, top + 5.5) + q;
     }
+    dest.y += drop;
     alpha = float(a) / 15.0;
     return true;
 }
@@ -284,7 +298,34 @@ void main() {
         vec2 hbDest;
         float hbAlpha;
         vec3 hbFace;
-        if (hbStatus(p, cx, guiH, hbDest, hbAlpha, hbFace)) {
+        // The 197 x 255 auction frame extends 30 GUI pixels above the six-row inventory.
+        // Identify its atlas quad without moving the click targets, tabs or tooltips.
+        float stallTop = floor(guiH * 0.5) - 141.0;
+        float roofClip = max(2.0 - stallTop, 0.0);
+        vec2 stallXY = p - vec2(cx - 97.0, stallTop);
+        vec2 stallEdge = min(abs(stallXY), abs(stallXY - vec2(197.0, 255.0)));
+        if (roofClip > 0.0 && c.rgb == ivec3(255) && max(stallEdge.x, stallEdge.y) < 1.01) {
+            harborHud = -1.0;
+            harborFace = vec3(stallXY.y, roofClip, 0.0);
+        } else
+        // DialogueLayout: choice panel, focus, pointer and labels share one transform.
+        // Both the normal action bar and the unrevealed speech suffix stay in their own lanes.
+        if (p.x < cx - 7900.0 && p.x > cx - 8900.0) {
+            float dx = p.x - cx + 8192.0 - 118.0;
+            float extraRows = floor((124.0 - dx) / 128.0);
+            float localX = dx + 128.0 * extraRows;
+            if (extraRows >= 0.0 && extraRows <= 6.0 && localX >= -3.5 && localX <= 123.5) {
+                float height = 20.0 + 14.0 * extraRows;
+                float oldTop = guiH - 123.0 - height;
+                // Keep a 7 px right inset, clear of the 96 px speaker plate and the first line.
+                // A second boss row may push the top-right status strip down to y=40..60.
+                float roomY = guiH - 96.0 - 63.0;
+                float scale = clamp(min((guiW - cx - 59.0) / 120.0, roomY / height), 0.5, 1.0);
+                float left = min(cx + 118.0, guiW - 7.0 - 120.0 * scale);
+                float top = max(oldTop, min(63.0, guiH - 96.0 - height * scale));
+                move = vec2(left, top) + vec2(localX, p.y - oldTop) * scale - p;
+            }
+        } else if (hbStatus(p, cx, guiH, hbDest, hbAlpha, hbFace)) {
             move = hbDest - p;
             harborHud = 1.0;
             harborFace = hbFace;
@@ -304,7 +345,8 @@ void main() {
             vec2 q = p - center;
             if (abs(q.y) < 9.0) {
                 if (c.r == 84 && abs(q.x) < 22.0) {
-                    move = q * 0.3 + vec2(0.0, -5.5);
+                    float titleShift = floor(roofClip * 0.40 + 0.5) * 0.5;
+                    move = q * 0.3 + vec2(0.0, -5.5 + titleShift);
                 } else if (c.r == 255 && abs(q.x - 27.0) < 20.0) {
                     move.y = 106.0;
                 }
