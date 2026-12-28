@@ -181,21 +181,9 @@ public final class CommandRelay implements Listener {
             return; // a known command with bad arguments
         }
         ServerRole target = infra.role() == ServerRole.LOBBY ? ServerRole.MAIN : ServerRole.LOBBY;
-        if (target == ServerRole.MAIN && (line.equals("부두") || line.equals("부두 이동"))) {
+        if (fromLobbyToDock(player, line)) {
             event.message(null);
-            fromLobbyToDock(player);
             return;
-        }
-        if (target == ServerRole.MAIN && label.equals("부두") && space >= 0) {
-            String targetLine = line.substring(space + 1).strip().replaceAll(" +", " ");
-            if (DockArrival.visitAction(targetLine.split(" ", 2)[0])) {
-                event.message(null);
-                DockArrival.visit(targetLine)
-                        .ifPresentOrElse(
-                                visit -> routeDock(player, visit),
-                                () -> messages.send(player, "relay.unknown"));
-                return;
-            }
         }
         if (!directory.knows(label, target, balance.get())) {
             schedule.request();
@@ -209,7 +197,7 @@ public final class CommandRelay implements Listener {
         event.message(null);
         String command = line;
         if (auto(label)) {
-            // No button: typing the command is the request to move (e.g. /부두 from the lobby)
+            // No button: typing the command is the request to move
             go(player, target, label, command);
             return;
         }
@@ -254,12 +242,26 @@ public final class CommandRelay implements Listener {
         return false;
     }
 
-    /** Main thread: remember the command, then move the player. */
     public boolean fromLobbyToDock(Player player) {
+        return fromLobbyToDock(player, "부두 이동");
+    }
+
+    /** Handle all dock aliases here, including invalid arguments. Never queue a dock typo. */
+    public boolean fromLobbyToDock(Player player, String line) {
         if (infra.role() != ServerRole.LOBBY) return false;
-        if (balance.get().bool("command_relay.enabled", true))
-            routeDock(player, DockArrival.PERSONAL);
-        else messages.send(player, "relay.unknown");
+        var parsed = DockCommand.parse(line);
+        if (parsed.isEmpty()) return false;
+        var command = parsed.orElseThrow();
+        if (command.args().equals("나가기")) {
+            messages.send(player, "world.housing.not_in_plot");
+        } else if (!balance.get().bool("command_relay.enabled", true) || line.length() > MAX_LINE) {
+            messages.send(player, "relay.unknown");
+        } else {
+            command.arrival()
+                    .ifPresentOrElse(
+                            arrival -> routeDock(player, arrival),
+                            () -> messages.send(player, "relay.unknown"));
+        }
         return true;
     }
 
@@ -267,15 +269,14 @@ public final class CommandRelay implements Listener {
         Balance config = balance.get();
         String server = config.string("world.housing.server").orElse("").strip();
         if (server.isEmpty() || CommandDirectory.mainDestination(server, config)) {
-            // Single-server housing still requires normal departure admission.
-            go(player, ServerRole.MAIN, arrival.isFleet() ? "선단" : "부두", arrival.command());
-        } else {
-            window.travel(player, () -> directDock(player, server, arrival));
+            messages.send(player, "relay.unavailable");
+            return;
         }
+        window.travel(player, () -> directDock(player, server, arrival));
     }
 
     private void directDock(Player player, String server, DockArrival arrival) {
-        if (!directory.knowsDock(server, balance.get(), arrival.isFleet())) {
+        if (!directory.knowsDock(server, balance.get(), arrival.label())) {
             schedule.request();
             messages.send(player, "relay.unavailable");
             return;
@@ -291,7 +292,7 @@ public final class CommandRelay implements Listener {
                                             || !"OK".equals(saved)
                                             || !player.isOnline()
                                             || !directory.knowsDock(
-                                                    server, balance.get(), arrival.isFleet())) {
+                                                    server, balance.get(), arrival.label())) {
                                         cancelDock(player, key, ticket);
                                         return;
                                     }

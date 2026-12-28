@@ -119,15 +119,15 @@ final class CommandDirectory {
                 .anyMatch(source -> eligible(source, target, balance));
     }
 
-    boolean knowsDock(String destination, Balance balance, boolean fleet) {
+    boolean knowsDock(String destination, Balance balance, String label) {
         long now = System.currentTimeMillis();
         Presence beat = servers.get(destination);
         return beat != null
                 && beat.active(ServerRole.MAIN.key(), now)
                 && dockSource(index.getOrDefault("부두", List.of()), destination, balance, now)
-                && (!fleet
+                && (label.equals("부두")
                         || dockSource(
-                                index.getOrDefault("선단", List.of()), destination, balance, now));
+                                index.getOrDefault(label, List.of()), destination, balance, now));
     }
 
     static boolean dockSource(List<Source> sources, String destination, Balance balance, long now) {

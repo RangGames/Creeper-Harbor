@@ -95,7 +95,7 @@ final class QuickMenuClicks implements Listener {
                                                 FlagService.Scope.PERM,
                                                 USED_FLAG);
                             }
-                            if (command.equals("부두 이동") && relay.fromLobbyToDock(player)) return;
+                            if (relay.fromLobbyToDock(player, command)) return;
                             var viaProxy = proxyCommands.get(command);
                             if (viaProxy != null) {
                                 viaProxy.accept(proxy, player);

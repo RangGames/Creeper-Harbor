@@ -250,7 +250,7 @@ final class DockSafety implements Listener {
 
     private void checkWaiting(Player player) {
         if (!player.isOnline() || !staging(player.getWorld())) return;
-        if (DockDirectory.browsing(player)) {
+        if (wiki.creeper.harbor.core.gui.Menu.anyOpen(player)) {
             var _ = kit.tasks().later(200, () -> checkWaiting(player));
         } else returns.leave(player);
     }
