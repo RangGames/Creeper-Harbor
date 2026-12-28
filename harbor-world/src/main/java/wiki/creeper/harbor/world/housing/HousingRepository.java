@@ -42,7 +42,8 @@ public final class HousingRepository {
             float spawnYaw,
             int redstone,
             Set<UUID> members,
-            Set<UUID> builders) {
+            Set<UUID> builders,
+            Map<UUID, FleetRights.Member> rights) {
 
         public PlotRow {
             members = Set.copyOf(members);
@@ -96,7 +97,8 @@ public final class HousingRepository {
                                 rs.getFloat(13),
                                 rs.getInt(14),
                                 Set.of(),
-                                Set.of());
+                                Set.of(),
+                                Map.of());
             }
         }
         if (row == null) {
@@ -132,7 +134,8 @@ public final class HousingRepository {
                         row.spawnYaw(),
                         row.redstone(),
                         members,
-                        builders));
+                        builders,
+                        builders.isEmpty() ? Map.of() : FleetRights.load(c, row.owner())));
     }
 
     public static long create(

@@ -60,6 +60,8 @@ public final class HousingManager implements HousingService, Listener {
         CompletableFuture<Void> pending = CompletableFuture.completedFuture(null);
         final List<Location> pendingEntries = new ArrayList<>();
 
+        java.util.Map<UUID, FleetRights.Member> rights = java.util.Map.of();
+        long accessVersion;
         long edits;
 
         void afterSave(Runnable refresh) {
@@ -146,6 +148,14 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     /** Plot protection Listener (register it right after this object). */
+    FleetBuild builds() {
+        return protection.builds;
+    }
+
+    public void finishBuilds() {
+        builds().close();
+    }
+
     public Listener protection() {
         return protection;
     }
@@ -187,6 +197,7 @@ public final class HousingManager implements HousingService, Listener {
         Bukkit.getPluginManager().registerEvents(modes, kit.plugin());
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
         store.subscribe();
+        builds().start();
         plates.start();
         for (Player p : Bukkit.getOnlinePlayers()) {
             var _ = loadOwner(p.getUniqueId());

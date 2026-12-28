@@ -87,7 +87,10 @@ public final class DecorPlacement implements Listener {
         if (plot.isEmpty()) {
             return;
         }
-        event.setAllowed(housing.can(event.player(), plot.get().info, PlotPermission.BUILD));
+        event.setAllowed(
+                housing.can(event.player(), plot.get().info, PlotPermission.BUILD)
+                        && housing.builds()
+                                .extra(event.player(), event.location().getBlock(), false));
         Optional<DecorDef> d = def(event.item());
         if (d.isEmpty() || !event.allowed()) {
             return;
@@ -392,6 +395,7 @@ public final class DecorPlacement implements Listener {
         Optional<HousingManager.PlotState> plot = housing.stateAt(target.getLocation());
         if (plot.isEmpty()
                 || !housing.can(player, plot.get().info, PlotPermission.BUILD)
+                || !housing.builds().extra(player, target, true)
                 || !target.getType().isAir()) {
             kit.actionBar(player, "world.housing.no_build");
             return;
@@ -445,7 +449,8 @@ public final class DecorPlacement implements Listener {
         Optional<HousingManager.PlotState> plot = housing.stateAt(WorldKit.loc(box));
         if (!player.isSneaking()
                 || plot.isEmpty()
-                || !housing.can(player, plot.get().info, PlotPermission.BUILD)) {
+                || !housing.can(player, plot.get().info, PlotPermission.BUILD)
+                || !housing.builds().extra(player, WorldKit.loc(box).getBlock(), false)) {
             return;
         }
         String displayId =

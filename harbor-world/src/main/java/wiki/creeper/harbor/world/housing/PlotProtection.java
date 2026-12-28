@@ -54,11 +54,13 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 public final class PlotProtection implements Listener {
 
     private final WorldKit kit;
+    final FleetBuild builds;
     private final PlotStore store;
 
     PlotProtection(WorldKit kit, PlotStore store) {
         this.kit = kit;
         this.store = store;
+        this.builds = new FleetBuild(kit, store);
     }
 
     boolean allowedAt(Player player, Location at) {
@@ -89,6 +91,10 @@ public final class PlotProtection implements Listener {
                                 .anyMatch(b -> !allowedAt(player, b.getLocation())))) {
             event.setCancelled(true);
             kit.actionBar(player, "world.housing.no_build");
+            return;
+        }
+        if (!builds.allowPlace(event)) {
+            event.setCancelled(true);
             return;
         }
         if (PlotLimits.REDSTONE.contains(block.getType())) {
@@ -143,6 +149,11 @@ public final class PlotProtection implements Listener {
                 || !DockBag.active(player)
                 || kit.api().players().frozen(player.getUniqueId())
                 || !allowedAt(player, block.getLocation())) {
+            event.setCancelled(true);
+            clear(player);
+            return;
+        }
+        if (!builds.allowBreak(player, block, false)) {
             event.setCancelled(true);
             clear(player);
             return;
@@ -208,6 +219,10 @@ public final class PlotProtection implements Listener {
             kit.actionBar(event.getPlayer(), "world.decor.empty_container");
             return;
         }
+        if (!builds.allowBreak(event.getPlayer(), block, true)) {
+            event.setCancelled(true);
+            return;
+        }
         if (DockMaterials.furnitureCheck(kit, event)) return;
         block = DockMaterials.anchor(block);
         var placed =
@@ -240,6 +255,17 @@ public final class PlotProtection implements Listener {
                                 saveRedstone(s);
                             });
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void logBreak(BlockBreakEvent e) {
+        if (housing(e.getBlock().getWorld()) && !DockMaterials.furnitureCheck(kit, e))
+            builds.broken(e);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void logPlace(BlockPlaceEvent e) {
+        if (e.canBuild() && housing(e.getBlock().getWorld())) builds.placed(e);
     }
 
     private void saveRedstone(PlotState s) {
@@ -368,7 +394,8 @@ public final class PlotProtection implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBucket(PlayerBucketEmptyEvent event) {
         if (housing(event.getBlock().getWorld())
-                && !allowedAt(event.getPlayer(), event.getBlock().getLocation())) {
+                && (!allowedAt(event.getPlayer(), event.getBlock().getLocation())
+                        || !builds.extra(event.getPlayer(), event.getBlock(), false))) {
             event.setCancelled(true);
         }
     }
@@ -376,7 +403,8 @@ public final class PlotProtection implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBucket(PlayerBucketFillEvent event) {
         if (housing(event.getBlock().getWorld())
-                && !allowedAt(event.getPlayer(), event.getBlock().getLocation())) {
+                && (!allowedAt(event.getPlayer(), event.getBlock().getLocation())
+                        || !builds.extra(event.getPlayer(), event.getBlock(), false))) {
             event.setCancelled(true);
         }
     }
@@ -526,7 +554,9 @@ public final class PlotProtection implements Listener {
             org.bukkit.block.BlockFace direction,
             boolean extending) {
         var home = store.stateAt(piston.getLocation()).orElse(null);
-        if (home == null || (extending && PlotLimits.outside(home, piston.getRelative(direction))))
+        if (home == null
+                || (!blocks.isEmpty() && !home.info.builders().isEmpty())
+                || (extending && PlotLimits.outside(home, piston.getRelative(direction))))
             return true;
         for (Block b : blocks) {
             if (PlotLimits.outside(home, b) || PlotLimits.outside(home, b.getRelative(direction)))
@@ -546,6 +576,9 @@ public final class PlotProtection implements Listener {
         if (a.isEmpty()
                 || b.isEmpty()
                 || a.get() != b.get()
+                || (!a.get().info.builders().isEmpty()
+                        && !event.getToBlock().isEmpty()
+                        && !event.getToBlock().isLiquid())
                 || PlotLimits.entry(b.get(), event.getToBlock().getLocation())) {
             event.setCancelled(true);
         }

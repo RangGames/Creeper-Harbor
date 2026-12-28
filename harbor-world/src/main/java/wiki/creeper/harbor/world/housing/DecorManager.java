@@ -58,6 +58,7 @@ public final class DecorManager implements Listener {
         this.shop = new DecorShop(kit, payments, bestTier, this, catalogue);
         this.placement = new DecorPlacement(kit, housing, this);
         this.crafting = new DecorCrafting(kit, housing, this, placement);
+        housing.builds().decor = this;
         this.carry = new DecorCarry(kit, this);
         housing.onPlotEntry(this::resume);
     }
@@ -369,10 +370,13 @@ public final class DecorManager implements Listener {
         }
         DockTool.choose(
                 player,
+                housing.builds(),
                 choice -> {
                     // The player may have changed plots or started a handoff with the dialog open.
                     if (DockBag.active(player)
                             && canBuild(player)
+                            && (choice != DockTool.Mode.INSTANT
+                                    || housing.builds().allowInstant(player))
                             && DockTool.issue(player, choice)) {
                         kit.api().players().saveSoon(player.getUniqueId());
                     }

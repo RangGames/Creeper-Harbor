@@ -160,6 +160,8 @@ final class PlotStore {
             return;
         }
         if (state == null) return;
+        long version = ++state.accessVersion;
+        state.rights = Map.of();
         var expected = state.info;
         var profile = state.profile;
         var _ =
@@ -180,7 +182,8 @@ final class PlotStore {
                                 raw -> {
                                     Optional<HousingRepository.PlotRow> row =
                                             raw.map(o -> (HousingRepository.PlotRow) o[0]);
-                                    if (loaded.get(plotId) != state) {
+                                    if (loaded.get(plotId) != state
+                                            || state.accessVersion != version) {
                                         return; // It was unloaded or reloaded in the meantime
                                     }
                                     if (row.isEmpty()
@@ -196,6 +199,7 @@ final class PlotStore {
                                         return;
                                     }
                                     state.info = info(row.get());
+                                    state.rights = row.get().rights();
                                     state.profile = (PlotProfile) raw.get()[1];
                                     changed.accept(state);
                                 },
@@ -363,6 +367,7 @@ final class PlotStore {
         }
         PlotState state = new PlotState(info(row), anchors, row.redstone());
         state.profile = (PlotProfile) raw.get()[2];
+        state.rights = row.rights();
         loaded.put(row.plotId(), state);
         byOwner.put(row.owner(), row.plotId());
         Bukkit.getPluginManager().callEvent(new PlotLoadedEvent(state.info));

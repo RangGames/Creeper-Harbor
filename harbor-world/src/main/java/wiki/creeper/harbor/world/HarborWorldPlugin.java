@@ -69,6 +69,7 @@ import wiki.creeper.harbor.world.treasure.TreasureManager;
  */
 public final class HarborWorldPlugin extends HarborModule {
 
+    private @Nullable HousingManager docks;
     private @Nullable TreasureManager treasures;
     private @Nullable DecorManager decorManager;
     private @Nullable VoyageGuide guide;
@@ -117,6 +118,7 @@ public final class HarborWorldPlugin extends HarborModule {
         SeaEventScheduler scheduler = new SeaEventScheduler(kit, sea, tournament);
         HousingManager housing = new HousingManager(kit, router, bestTier);
         DecorManager decor = new DecorManager(kit, housing, payments, bestTier);
+        this.docks = housing;
         this.decorManager = decor;
         housing.useDecor(decor::buildingTool, decor::openShop);
         housing.usePayments(payments);
@@ -421,6 +423,7 @@ public final class HarborWorldPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        if (docks != null) docks.finishBuilds();
         if (treasures != null) treasures.shutdown();
         if (guide != null) guide.shutdown();
         ShipManager s = ships;

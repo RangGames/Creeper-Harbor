@@ -120,7 +120,7 @@ final class DockTool {
         }
     }
 
-    static void choose(Player player, Consumer<Mode> select) {
+    static void choose(Player player, FleetBuild builds, Consumer<Mode> select) {
         var current = Mode.PRECISE;
         for (var item : player.getInventory().getContents()) {
             if (matches(item)) {
@@ -129,6 +129,15 @@ final class DockTool {
             }
         }
         Menu menu = new Menu(Component.text("건축 도구 속도 선택"), 4).oneShot();
+        if (builds.captainHere(player)) {
+            menu.button(
+                    28,
+                    MenuIcons.of(
+                            Material.WRITABLE_BOOK,
+                            Component.text("선단 건축 관리", NamedTextColor.GOLD),
+                            List.of(Component.text("선원 권한 · 기록 · 개인별 롤백"))),
+                    e -> menu.afterClick(player, () -> builds.open(player)));
+        }
         menu.caption(1, current.level + "단계");
         for (Mode mode : Mode.values()) {
             int slot = 10 + 3 * (mode.level - 1);
