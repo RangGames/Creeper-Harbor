@@ -40,19 +40,26 @@ public final class MenuLore {
         boolean wrapLore = !out.equals(lines);
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         boolean hideAttributes = showsAttributes(item, display);
-        if (!wrapLore && !hideAttributes) return item;
+        // Profile metadata draws the portrait but also adds a technical line to the tooltip.
+        boolean hideProfile =
+                item.hasData(DataComponentTypes.PROFILE)
+                        && (display == null
+                                || (!display.hideTooltip()
+                                        && !display.hiddenComponents()
+                                                .contains(DataComponentTypes.PROFILE)));
+        if (!wrapLore && !hideAttributes && !hideProfile) return item;
 
         var button = item.clone();
         if (wrapLore) button.setData(DataComponentTypes.LORE, ItemLore.lore(out));
-        if (hideAttributes) {
+        if (hideAttributes || hideProfile) {
             var builder = TooltipDisplay.tooltipDisplay();
             if (display != null) {
                 builder.splitLines(display.splitLines())
                         .hiddenComponents(display.hiddenComponents());
             }
-            button.setData(
-                    DataComponentTypes.TOOLTIP_DISPLAY,
-                    builder.addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
+            if (hideAttributes) builder.addHiddenComponents(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+            if (hideProfile) builder.addHiddenComponents(DataComponentTypes.PROFILE);
+            button.setData(DataComponentTypes.TOOLTIP_DISPLAY, builder.build());
         }
         return button;
     }
