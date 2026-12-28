@@ -331,7 +331,18 @@ final class CatalogPanels {
                     "ShopMenus#openShop",
                     "ShopMenus#openTitles",
                     "EditorPickers#show" -> {
-                c.grid(0, b - 1);
+                boolean departments =
+                        key.equals("DecorShop#openShop") && c.value(1, "").equals("departments");
+                if (departments) {
+                    for (int slot : new int[] {0, 2, 4, 6}) {
+                        int width = slot == 6 ? 52 : 34;
+                        int left = 8 + 18 * slot;
+                        c.tile(c.selected(slot) ? "a" : "b", left, 23, width, 16);
+                        c.text(left + width / 2, 31, width - 4, c.name(slot), PAPER);
+                        c.cover(slot, left, 23, width, 16);
+                    }
+                }
+                c.grid(departments ? 9 : 0, b - 1);
                 c.arrows();
                 if (key.equals("DecorShop#openPalette")) {
                     c.btn(b + 3, 34, "a", "모두 꺼내기");

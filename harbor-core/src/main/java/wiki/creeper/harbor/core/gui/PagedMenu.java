@@ -24,6 +24,9 @@ public final class PagedMenu<T> extends Menu {
     private final int perPage;
     private final java.util.Map<Integer, Entry> extras = new java.util.HashMap<>();
     private int page;
+    private final List<Tab> tabs;
+
+    public record Tab(int column, ItemStack icon, boolean active, Menu.ClickHandler onClick) {}
 
     public PagedMenu(
             Component title,
@@ -32,7 +35,22 @@ public final class PagedMenu<T> extends Menu {
             Function<T, Entry> render,
             ItemStack previous,
             ItemStack next) {
+        this(title, rows, items, render, previous, next, List.of());
+    }
+
+    public PagedMenu(
+            Component title,
+            int rows,
+            List<T> items,
+            Function<T, Entry> render,
+            ItemStack previous,
+            ItemStack next,
+            List<Tab> tabs) {
         super(title, rows);
+        this.tabs = List.copyOf(tabs);
+        if (!tabs.isEmpty() && (rows < 3 || layout() == InventoryPage.PICK_FISH)) {
+            throw new IllegalArgumentException("Tabs require a header, contents and footer");
+        }
         if (rows < 2) {
             throw new IllegalArgumentException("페이지 GUI는 2줄 이상이어야 합니다");
         }
@@ -40,7 +58,10 @@ public final class PagedMenu<T> extends Menu {
         this.render = render;
         this.previous = previous;
         this.next = next;
-        this.perPage = layout() == InventoryPage.PICK_FISH ? 36 : (rows - 1) * 9;
+        this.perPage =
+                layout() == InventoryPage.PICK_FISH
+                        ? 36
+                        : (rows - 1 - (tabs.isEmpty() ? 0 : 1)) * 9;
         band(rows - 1);
     }
 
@@ -69,13 +90,23 @@ public final class PagedMenu<T> extends Menu {
         for (int slot = 0; slot < size(); slot++) {
             clear(slot);
         }
+        int firstRow = tabs.isEmpty() ? 0 : 1;
+        for (Tab tab : tabs) {
+            button(tab.column(), tab.icon(), tab.onClick());
+            selected(tab.column(), tab.active());
+        }
         int start = page * perPage;
         for (int i = 0; i < perPage && start + i < items.size(); i++) {
             Entry entry = render.apply(items.get(start + i));
             button(
                     layout() == InventoryPage.PICK_FISH
                             ? i
-                            : MenuGrid.slot(i, items.size() - start, 0, size() / 9 - 1, 9),
+                            : MenuGrid.slot(
+                                    i,
+                                    items.size() - start,
+                                    firstRow,
+                                    size() / 9 - 1 - firstRow,
+                                    9),
                     entry.icon(),
                     entry.onClick());
         }

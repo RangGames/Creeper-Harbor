@@ -275,6 +275,37 @@ class InventoryPanelsTest {
     }
 
     @Test
+    void dockShopHighlightsOneDepartmentAndReservesTheHeader() {
+        for (int active : new int[] {0, 2, 4, 6}) {
+            var sample =
+                    new Sample(6) {
+                        @Override
+                        String value(int index, String fallback) {
+                            return index == 1 ? "departments" : fallback;
+                        }
+
+                        @Override
+                        void tile(String style, int left, int top, int width, int height) {
+                            if (top == 23) {
+                                int column = (left - 8) / 18;
+                                assertEquals(column == active ? "a" : "b", style);
+                                assertEquals(column == 6 ? 52 : 34, width);
+                                highlights.set(column);
+                            }
+                            super.tile(style, left, top, width, height);
+                        }
+                    };
+            for (int slot : new int[] {0, 2, 4, 6}) sample.slots.set(slot);
+            sample.selections.set(active);
+            sample.slots.set(9, 45);
+            sample.finish(CatalogPanels.draw(sample, "DecorShop#openShop"));
+            assertEquals(4, sample.highlights.cardinality());
+            assertEquals(36, sample.cells.cardinality());
+            assertEquals(9, sample.cells.nextSetBit(0));
+        }
+    }
+
+    @Test
     void catalogPagesUseDeployedSlotRowsAndAvailableGlyphs() {
         for (String key : CatalogPanels.KEYS) {
             assertEquals(InventoryPage.CATALOG, InventoryPage.lookup(key));

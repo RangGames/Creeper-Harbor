@@ -93,10 +93,51 @@ final class DecorShop {
     }
 
     void openShop(Player player, boolean souvenirs, BooleanSupplier active) {
+        openShop(player, souvenirs, active, Department.BLOCK, null);
+    }
+
+    enum Department {
+        BLOCK("블록", Material.OAK_PLANKS),
+        FURNITURE("가구", Material.BARREL),
+        TANK("수조", Material.TROPICAL_FISH_BUCKET),
+        SPECIAL("특별 아이템", Material.NETHER_STAR);
+
+        final String label;
+        final Material icon;
+
+        Department(String label, Material icon) {
+            this.label = label;
+            this.icon = icon;
+        }
+
+        static Department of(DecorDef d) {
+            return switch (d.kind()) {
+                case BLOCK -> BLOCK;
+                case TANK -> TANK;
+                case FURNITURE -> {
+                    String id = d.id().path();
+                    yield d.category().equals("statue")
+                                    || d.category().equals("special")
+                                    || id.endsWith("_plushie")
+                                    || id.contains("hot_air_balloon")
+                            ? SPECIAL
+                            : FURNITURE;
+                }
+            };
+        }
+    }
+
+    private void openShop(
+            Player player,
+            boolean souvenirs,
+            BooleanSupplier active,
+            Department selected,
+            @Nullable PagedMenu<?> previous) {
         MessageService msg = kit.api().messages();
         List<DecorDef> defs =
                 new ArrayList<>(kit.api().content().snapshot().all(DecorDef.TYPE).values());
         if (souvenirs) defs.removeIf(d -> !souvenir(d));
+        else defs.removeIf(d -> Department.of(d) != selected);
         defs.sort(
                 Comparator.comparingInt(
                                 (DecorDef d) ->
@@ -114,9 +155,41 @@ final class DecorShop {
                         .thenAcceptAsync(
                                 tier -> {
                                     if (!player.isOnline()
+                                            || (previous != null
+                                                    && player.getOpenInventory()
+                                                                    .getTopInventory()
+                                                                    .getHolder(false)
+                                                            != previous)
                                             || !active.getAsBoolean()
                                             || kit.api().players().frozen(player.getUniqueId()))
                                         return;
+                                    List<PagedMenu.Tab> tabs = new ArrayList<>();
+                                    if (!souvenirs) {
+                                        for (Department tab : Department.values()) {
+                                            tabs.add(
+                                                    new PagedMenu.Tab(
+                                                            tabs.size() * 2,
+                                                            Icons.of(
+                                                                    tab.icon,
+                                                                    Component.text(tab.label),
+                                                                    List.of()),
+                                                            selected == tab,
+                                                            e -> {
+                                                                if (selected != tab
+                                                                        && active.getAsBoolean()) {
+                                                                    openShop(
+                                                                            player,
+                                                                            false,
+                                                                            active,
+                                                                            tab,
+                                                                            (PagedMenu<?>)
+                                                                                    e.getInventory()
+                                                                                            .getHolder(
+                                                                                                    false));
+                                                                }
+                                                            }));
+                                        }
+                                    }
                                     PagedMenu<DecorDef> menu =
                                             new PagedMenu<>(
                                                     msg.get(
@@ -145,7 +218,9 @@ final class DecorShop {
                                                     Icons.of(
                                                             Material.ARROW,
                                                             msg.get("world.decor.next"),
-                                                            List.of()));
+                                                            List.of()),
+                                                    tabs);
+                                    if (!souvenirs) menu.caption(1, "departments");
                                     menu.show(player, 0);
                                 },
                                 kit.tasks().main());
