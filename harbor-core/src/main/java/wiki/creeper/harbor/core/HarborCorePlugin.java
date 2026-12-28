@@ -646,6 +646,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             mail.registerCommands(event.registrar());
                             groupCommands.register(event.registrar(), tasks.main());
                             fleets.register(event.registrar());
+                            if (infra.role() == ServerRole.LOBBY)
+                                new wiki.creeper.harbor.core.relay.LobbyDocks(
+                                                commandRelay, database, groups)
+                                        .register(event.registrar());
                             fxSettings.register(event.registrar());
                         });
 
