@@ -110,7 +110,10 @@ final class ChestMenu {
                                                             "shards", String.valueOf(exchange))));
             ItemStack icon =
                     def.map(d -> ui.cosmeticIcon(d, info, hints))
-                            .orElse(named(Material.PAPER, Component.text(e.cosmetic().path())));
+                            .orElse(
+                                    named(
+                                            Material.PAPER,
+                                            ui.msg().get("display_fallback.cosmetic")));
             menu.button(
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, entries.size() - start, 1, 4, COLUMNS),
@@ -185,7 +188,9 @@ final class ChestMenu {
                                     player,
                                     p.duplicate() ? "shop.chest.pull_duplicate" : "shop.chest.pull",
                                     Placeholder.unparsed("name", chests.name(p.cosmetic())),
-                                    Placeholder.unparsed("grade", p.grade().key()),
+                                    Placeholder.component(
+                                            "grade",
+                                            ui.msg().get("collection.grade." + p.grade().key())),
                                     Placeholder.unparsed("shards", String.valueOf(p.shards())));
                 }
                 player.closeInventory();

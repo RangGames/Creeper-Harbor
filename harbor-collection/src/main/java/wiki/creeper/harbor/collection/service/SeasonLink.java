@@ -47,12 +47,12 @@ public final class SeasonLink {
         this.log = log;
     }
 
-    /** Title display name (reward track screen). The key itself if the key is wrong. */
+    /** Title display name (reward track screen). Use the unknown title label for invalid keys. */
     public net.kyori.adventure.text.Component titleName(String key) {
         try {
             return SeasonServices.titles().display(TitleId.of(key));
         } catch (IllegalArgumentException e) {
-            return net.kyori.adventure.text.Component.text(key);
+            return api.messages().get("season.title.menu.unknown_name");
         }
     }
 

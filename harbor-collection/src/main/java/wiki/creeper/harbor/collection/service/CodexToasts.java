@@ -196,7 +196,7 @@ final class CodexToasts {
         String region =
                 snapshot.get(RegionDef.TYPE, fish.region().id())
                         .map(RegionDef::name)
-                        .orElse(fish.region().id().name());
+                        .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
         JsonObject display = new JsonObject();
         display.add("icon", icon(base, itemModel));
         display.add(

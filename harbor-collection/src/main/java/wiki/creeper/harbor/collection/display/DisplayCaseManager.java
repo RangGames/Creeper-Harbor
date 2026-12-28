@@ -332,7 +332,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
                         .snapshot()
                         .get(FishDef.TYPE, row.fish().id())
                         .map(FishDef::name)
-                        .orElse(row.fish().id().name());
+                        .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
         api.messages()
                 .send(player, "collection.display.returned", Placeholder.unparsed("name", name));
     }

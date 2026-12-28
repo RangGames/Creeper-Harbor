@@ -167,7 +167,9 @@ public final class NpcCommands {
 
     private Component sourceName(ReputationSource source) {
         String key = "npc.reputation.source." + source.key();
-        return api.messages().has(key) ? api.messages().get(key) : Component.text(source.key());
+        return api.messages().has(key)
+                ? api.messages().get(key)
+                : api.messages().get("npc.reputation.source.other");
     }
 
     /** Open the notebook or jump to a resident by the name visible to this player. */

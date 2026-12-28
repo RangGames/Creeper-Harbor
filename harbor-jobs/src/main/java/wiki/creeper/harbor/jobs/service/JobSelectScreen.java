@@ -300,7 +300,14 @@ final class JobSelectScreen implements Listener {
     /** Puts the current line on the character and the panels. */
     private void show(Session s) {
         JobLine line = s.lines.get(s.index);
-        String name = m.lineDef(line).map(d -> d.name(2)).orElse(line.key());
+        String name =
+                m.lineDef(line)
+                        .map(d -> d.name(2))
+                        .orElseGet(
+                                () ->
+                                        m.api()
+                                                .messages()
+                                                .plainText("display_fallback." + line.key()));
         if (s.pose != null) {
             s.pose.pose(line.key());
         }

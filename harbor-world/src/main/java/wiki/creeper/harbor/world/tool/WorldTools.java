@@ -403,7 +403,12 @@ public final class WorldTools implements Listener {
         if (region == null) {
             return kit.api().messages().get("world.tools.telescope.all_waters");
         }
-        String name = kit.index().get(region).map(e -> e.info().name()).orElse(region.id().name());
+        String name =
+                kit.index()
+                        .get(region)
+                        .map(e -> e.info().name())
+                        .orElseGet(
+                                () -> kit.api().messages().plainText("world_hud.places.unknown"));
         return MiniMessage.miniMessage().deserialize(name);
     }
 

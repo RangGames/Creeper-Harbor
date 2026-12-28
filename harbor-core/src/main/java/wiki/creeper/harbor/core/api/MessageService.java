@@ -10,10 +10,16 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  */
 public interface MessageService {
 
-    /** If the key is missing, shows the key name as is and logs a warning once. */
+    /** Missing translations are logged once and never shown as keys. */
     Component get(String key, TagResolver... resolvers);
 
     void send(Audience audience, String key, TagResolver... resolvers);
+
+    /** Localized label for string-only UI fields. */
+    default String plainText(String key) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(get(key));
+    }
 
     boolean has(String key);
 }

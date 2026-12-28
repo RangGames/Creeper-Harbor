@@ -35,7 +35,7 @@ public record SeaGuide(WorldKit kit) {
                 : kit.index()
                         .get(region)
                         .map(r -> name(r.def().name()))
-                        .orElse(Component.text(region.toString()));
+                        .orElseGet(() -> kit.api().messages().get("world_hud.places.unknown"));
     }
 
     Component left(Instant until) {

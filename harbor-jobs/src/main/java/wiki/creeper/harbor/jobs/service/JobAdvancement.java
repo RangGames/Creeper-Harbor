@@ -123,7 +123,14 @@ final class JobAdvancement {
             long cost,
             CompletableFuture<AdvanceResult> result) {
         if (result.isDone()) return;
-        String name = m.lineDef(line).map(d -> d.name(target.level())).orElse(line.key());
+        String name =
+                m.lineDef(line)
+                        .map(d -> d.name(target.level()))
+                        .orElseGet(
+                                () ->
+                                        m.api()
+                                                .messages()
+                                                .plainText("display_fallback." + line.key()));
         m.api()
                 .dialogs()
                 .confirm(
@@ -268,7 +275,14 @@ final class JobAdvancement {
         Bukkit.getPluginManager().callEvent(new JobAdvancedEvent(hp.uuid(), target, line));
         Player player = Bukkit.getPlayer(hp.uuid());
         if (player != null) {
-            String name = m.lineDef(line).map(d -> d.name(target.level())).orElse(line.key());
+            String name =
+                    m.lineDef(line)
+                            .map(d -> d.name(target.level()))
+                            .orElseGet(
+                                    () ->
+                                            m.api()
+                                                    .messages()
+                                                    .plainText("display_fallback." + line.key()));
             var cutscene = m.advanceCutscene();
             if (cutscene != null && cutscene.test(player)) {
                 m.api()

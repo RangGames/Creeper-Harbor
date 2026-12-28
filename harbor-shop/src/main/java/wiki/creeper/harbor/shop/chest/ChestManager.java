@@ -267,6 +267,8 @@ public final class ChestManager {
 
     /** For display: cosmetic name. */
     public String name(HarborId cosmetic) {
-        return rt.cosmetic(cosmetic).map(CosmeticDef::name).orElse(cosmetic.toString());
+        return rt.cosmetic(cosmetic)
+                .map(CosmeticDef::name)
+                .orElseGet(() -> rt.api().messages().plainText("display_fallback.cosmetic"));
     }
 }

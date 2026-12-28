@@ -31,12 +31,15 @@ final class IngredientNames {
                     Component.text(
                             snapshot.get(ItemDef.TYPE, id.id())
                                     .map(ItemDef::name)
-                                    .orElse(id.toString()));
+                                    .orElseGet(
+                                            () ->
+                                                    api.messages()
+                                                            .plainText("display_fallback.item")));
             case RecipeDef.Vanilla(var key, var _) -> {
                 if (key.equals("minecraft:potion")) yield api.messages().get("gather.water_bottle");
                 Material material = Material.matchMaterial(key);
                 yield material == null
-                        ? Component.text(key)
+                        ? api.messages().get("display_fallback.item")
                         : Component.translatable(material.translationKey());
             }
             case RecipeDef.FishMatch match -> {
@@ -50,7 +53,11 @@ final class IngredientNames {
                                                     f ->
                                                             snapshot.get(FishDef.TYPE, f.id())
                                                                     .map(FishDef::name)
-                                                                    .orElse(f.toString()))
+                                                                    .orElseGet(
+                                                                            () ->
+                                                                                    api.messages()
+                                                                                            .plainText(
+                                                                                                    "display_fallback.fish")))
                                             .toList()));
                 }
                 var region = match.region();

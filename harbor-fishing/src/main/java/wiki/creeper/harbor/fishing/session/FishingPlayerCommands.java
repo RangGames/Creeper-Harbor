@@ -74,7 +74,7 @@ final class FishingPlayerCommands {
                         .snapshot()
                         .get(RegionDef.TYPE, key.region().id())
                         .map(RegionDef::name)
-                        .orElse(key.region().id().name());
+                        .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
         messages.send(
                 player,
                 "fishing.forecast.now",
@@ -194,7 +194,11 @@ final class FishingPlayerCommands {
                                                 .snapshot()
                                                 .get(FishDef.TYPE, big.id())
                                                 .map(FishDef::name)
-                                                .orElse(big.toString())),
+                                                .orElseGet(
+                                                        () ->
+                                                                api.messages()
+                                                                        .plainText(
+                                                                                "display_fallback.fish"))),
                                 Placeholder.unparsed(
                                         "size", String.format(Locale.ROOT, "%.1f", today.bigCm())));
         Menu menu =

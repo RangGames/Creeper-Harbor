@@ -47,7 +47,10 @@ final class TrapMenu {
     void open(Player player, TrapRow row) {
         MessageService msg = api.messages();
         var definition = api.content().snapshot().get(ItemDef.TYPE, row.item().id());
-        String trapName = definition.map(ItemDef::name).orElse(row.item().toString());
+        String trapName =
+                definition
+                        .map(ItemDef::name)
+                        .orElseGet(() -> api.messages().plainText("display_fallback.trap"));
         Menu menu =
                 new Menu(
                         msg.get("fishing.trap.menu.title", Placeholder.unparsed("name", trapName)),

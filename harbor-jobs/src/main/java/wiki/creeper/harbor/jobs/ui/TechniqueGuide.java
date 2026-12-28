@@ -25,11 +25,14 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
         return Placeholder.unparsed(key, Long.toString(n));
     }
 
-    static String effects(List<SkillNode.Effect> values) {
+    private String effects(List<SkillNode.Effect> values) {
         return values.stream()
                 .map(
                         effect -> {
-                            var description = SkillEffectText.of(effect, effect.stat().key());
+                            var description =
+                                    SkillEffectText.of(
+                                            effect,
+                                            api.messages().plainText("display_fallback.stat"));
                             return description.label() + " " + description.value();
                         })
                 .collect(Collectors.joining(" · "));

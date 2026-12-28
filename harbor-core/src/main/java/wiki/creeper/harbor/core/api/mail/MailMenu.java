@@ -165,8 +165,9 @@ final class MailMenu {
         lore.add(
                 api.messages()
                         .get(
-                                api.messages().has(sourceKey) ? sourceKey : "economy.mail.from",
-                                Placeholder.unparsed("source", mail.source())));
+                                api.messages().has(sourceKey)
+                                        ? sourceKey
+                                        : "economy.mail.source.other"));
         lore.add(
                 api.messages()
                         .get(

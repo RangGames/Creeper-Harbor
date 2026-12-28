@@ -112,7 +112,12 @@ final class KitchenShelf {
                                     String region =
                                             snap.get(RegionDef.TYPE, f.region().id())
                                                     .map(RegionDef::name)
-                                                    .orElse(f.region().id().name());
+                                                    .orElseGet(
+                                                            () ->
+                                                                    kitchen.api
+                                                                            .messages()
+                                                                            .plainText(
+                                                                                    "world_hud.places.unknown"));
                                     var parts = new ArrayList<String>();
                                     parts.add(region);
                                     for (String t : f.time())
@@ -173,7 +178,10 @@ final class KitchenShelf {
                 String name =
                         r == null || hidden(r)
                                 ? label("unknown")
-                                : kitchen.craft.resultDef(r).map(ItemDef::name).orElse(key);
+                                : kitchen.craft
+                                        .resultDef(r)
+                                        .map(ItemDef::name)
+                                        .orElseGet(() -> label("unknown"));
                 if (page.split() > 0)
                     name = label(n < page.split() ? "soup" : "side") + " · " + name;
                 lore.add(

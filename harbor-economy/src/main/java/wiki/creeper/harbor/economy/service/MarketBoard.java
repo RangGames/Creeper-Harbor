@@ -263,7 +263,12 @@ final class MarketBoard {
                                         "economy.market.board.fish",
                                         Placeholder.unparsed("no", String.valueOf(f.no())),
                                         Placeholder.unparsed("name", f.name()),
-                                        Placeholder.unparsed("grade", f.grade().key())),
+                                        Placeholder.component(
+                                                "grade",
+                                                api.messages()
+                                                        .get(
+                                                                "collection.grade."
+                                                                        + f.grade().key()))),
                         lore);
         ItemModels.apply(stack, f.model());
         if (top.contains(id)) {

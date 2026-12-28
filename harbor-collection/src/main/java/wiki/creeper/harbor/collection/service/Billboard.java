@@ -181,7 +181,8 @@ public final class Billboard implements Listener {
                                 .snapshot()
                                 .get(RegionDef.TYPE, region.id())
                                 .map(RegionDef::name)
-                                .orElse(region.id().name());
+                                .orElseGet(
+                                        () -> api.messages().plainText("world_hud.places.unknown"));
                 lines.add(
                         msg.get(
                                 "collection.billboard.region_title",
@@ -228,7 +229,10 @@ public final class Billboard implements Listener {
                                     .snapshot()
                                     .get(FishDef.TYPE, w.fish().id())
                                     .map(FishDef::name)
-                                    .orElse(w.fish().id().name());
+                                    .orElseGet(
+                                            () ->
+                                                    api.messages()
+                                                            .plainText("display_fallback.fish"));
                     lines.add(
                             msg.get(
                                     "collection.billboard.weekly_line",

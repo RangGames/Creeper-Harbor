@@ -142,7 +142,7 @@ public final class ReturnMenu {
         return rt.cosmetic(key)
                 .map(d -> d.name())
                 .or(() -> rt.snapshot().get(BundleDef.TYPE, key).map(BundleDef::name))
-                .orElse(key.name());
+                .orElseGet(() -> rt.api().messages().plainText("display_fallback.product"));
     }
 
     private ItemStack icon(Receipt r) {

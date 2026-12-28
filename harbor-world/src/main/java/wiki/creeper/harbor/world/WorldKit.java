@@ -170,7 +170,7 @@ public final class WorldKit {
                 .snapshot()
                 .get(ItemDef.TYPE, item.id())
                 .map(ItemDef::name)
-                .orElse(item.id().name());
+                .orElseGet(() -> api.messages().plainText("display_fallback.item"));
     }
 
     public Optional<ItemStack> createItem(HarborId item, int amount) {

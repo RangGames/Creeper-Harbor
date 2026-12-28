@@ -309,7 +309,7 @@ public final class FoodManager implements Listener {
                 .snapshot()
                 .get(ItemDef.TYPE, item.id())
                 .map(ItemDef::name)
-                .orElse(item.toString());
+                .orElseGet(() -> api.messages().plainText("display_fallback.item"));
     }
 
     private double stat(UUID uuid, String key) {

@@ -186,7 +186,11 @@ final class ChartMaps {
                                 g.fillRect(0, 0, 128, 128);
                                 g.setColor(new Color(0x645432));
                                 g.drawRect(4, 4, 119, 119);
-                                String label = id.id().name();
+                                String label =
+                                        content.get()
+                                                .get(RegionDef.TYPE, id.id())
+                                                .map(RegionDef::name)
+                                                .orElse("…");
                                 g.drawString(
                                         label,
                                         Math.max(

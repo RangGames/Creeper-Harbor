@@ -229,7 +229,7 @@ final class DisplayCaseMenus {
                 .snapshot()
                 .get(FishDef.TYPE, row.fish().id())
                 .map(FishDef::name)
-                .orElse(row.fish().id().name());
+                .orElseGet(() -> api.messages().plainText("display_fallback.fish"));
     }
 
     /** Info lines: name and owner, size and stars, first catch date, server rank. */

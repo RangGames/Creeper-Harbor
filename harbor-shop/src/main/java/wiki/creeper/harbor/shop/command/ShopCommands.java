@@ -287,7 +287,7 @@ public final class ShopCommands {
         String key = "shop.reason." + reason.toLowerCase(Locale.ROOT);
         return rt.api().messages().has(key)
                 ? PlainTextComponentSerializer.plainText().serialize(rt.api().messages().get(key))
-                : reason;
+                : rt.api().messages().plainText("economy.history.reason.other");
     }
 
     private void festivalInfo(Player player) {

@@ -275,7 +275,7 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                 .snapshot()
                 .get(wiki.creeper.harbor.world.content.ShipDef.TYPE, ship)
                 .map(wiki.creeper.harbor.world.content.ShipDef::name)
-                .orElse(ship.name());
+                .orElseGet(() -> kit.api().messages().plainText("display_fallback.ship"));
     }
 
     @Override

@@ -202,14 +202,14 @@ final class MilestoneMenu {
     }
 
     /**
-     * Stat name is collection.stat.<key> (the key itself if missing); ratio values are shown as %.
+     * Stat name is collection.stat.<key> (a generic bonus if missing); ratio values are shown as %.
      */
     Component stat(StatBonus bonus) {
         String key = bonus.stat().key();
         Component name =
                 msg().has("collection.stat." + key)
                         ? msg().get("collection.stat." + key)
-                        : Component.text(key);
+                        : msg().get("display_fallback.stat");
         double v = bonus.value();
         String value =
                 Math.abs(v) < 1

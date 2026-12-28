@@ -748,7 +748,8 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
 
     @Override
     public Component displayName(Player viewer, NpcId id) {
-        return def(id).map(d -> mini(nameFor(viewer, d))).orElse(Component.text(id.toString()));
+        return def(id).map(d -> mini(nameFor(viewer, d)))
+                .orElseGet(() -> api.messages().get("display_fallback.npc"));
     }
 
     /** The role paired with the currently visible variant, without the overhead NPC prefix. */

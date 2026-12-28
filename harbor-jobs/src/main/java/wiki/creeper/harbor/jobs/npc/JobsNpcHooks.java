@@ -75,7 +75,13 @@ public final class JobsNpcHooks {
                 continue;
             }
             lines.add(line);
-            String name = jobs.lineDef(line).map(d -> d.name(tier)).orElse(line.key());
+            String name =
+                    jobs.lineDef(line)
+                            .map(d -> d.name(tier))
+                            .orElseGet(
+                                    () ->
+                                            api.messages()
+                                                    .plainText("display_fallback." + line.key()));
             choices.add(new Dialogs.Choice(Component.text(name), Component.empty()));
         }
         ChoiceMenu.show(
@@ -97,7 +103,15 @@ public final class JobsNpcHooks {
                 choices,
                 index -> {
                     JobLine next = lines.get(index);
-                    String name = jobs.lineDef(next).map(d -> d.name(tier)).orElse(next.key());
+                    String name =
+                            jobs.lineDef(next)
+                                    .map(d -> d.name(tier))
+                                    .orElseGet(
+                                            () ->
+                                                    api.messages()
+                                                            .plainText(
+                                                                    "display_fallback."
+                                                                            + next.key()));
                     api.dialogs()
                             .confirm(
                                     player,

@@ -602,7 +602,7 @@ public final class CollectionManager
                 .snapshot()
                 .get(RegionDef.TYPE, region.id())
                 .map(RegionDef::name)
-                .orElse(region.id().name());
+                .orElseGet(() -> api.messages().plainText("world_hud.places.unknown"));
     }
 
     public static String fmt(double size) {

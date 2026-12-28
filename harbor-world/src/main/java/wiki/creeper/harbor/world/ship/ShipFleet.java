@@ -53,7 +53,8 @@ final class ShipFleet {
                 row.shipId(),
                 row.owner(),
                 row.type(),
-                def.map(ShipDef::name).orElse(row.type().name()),
+                def.map(ShipDef::name)
+                        .orElseGet(() -> kit.api().messages().plainText("display_fallback.ship")),
                 row.upgrades(),
                 row.durability(),
                 max,

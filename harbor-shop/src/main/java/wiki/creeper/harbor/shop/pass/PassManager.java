@@ -329,7 +329,14 @@ public final class PassManager implements SeasonPassService, Listener {
                             "shop.pass.reward_cosmetic",
                             Placeholder.unparsed(
                                     "name",
-                                    rt.cosmetic(c).map(CosmeticDef::name).orElse(c.toString())));
+                                    rt.cosmetic(c)
+                                            .map(CosmeticDef::name)
+                                            .orElseGet(
+                                                    () ->
+                                                            rt.api()
+                                                                    .messages()
+                                                                    .plainText(
+                                                                            "display_fallback.cosmetic"))));
         }
         if (claimed.pearls() > 0) {
             rt.api()

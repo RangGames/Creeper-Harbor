@@ -159,7 +159,7 @@ final class LedgerHistoryMenu {
         Component reason =
                 api.messages().has(reasonKey)
                         ? api.messages().get(reasonKey)
-                        : Component.text(r.reason());
+                        : api.messages().get("economy.history.reason.other");
         TagResolver[] tags = {
             Placeholder.unparsed("amount", String.valueOf(Math.abs(r.delta()))),
             Placeholder.unparsed("balance", String.valueOf(r.balanceAfter())),

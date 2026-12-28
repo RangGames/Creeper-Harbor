@@ -233,7 +233,7 @@ final class ShipyardService {
                                     "path",
                                     kit.api().messages().has("world.yard.path." + path.key())
                                             ? plain("world.yard.path." + path.key())
-                                            : path.key()),
+                                            : plain("display_fallback.ship_upgrade")),
                             Placeholder.unparsed("level", String.valueOf(nextLevel)),
                             Placeholder.unparsed("price", String.valueOf(cost)));
                 });

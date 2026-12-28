@@ -411,7 +411,7 @@ final class CollectionMenu {
                 .snapshot()
                 .get(ItemDef.TYPE, item.id())
                 .map(d -> MiniMessage.miniMessage().stripTags(d.name()))
-                .orElse(item.id().name());
+                .orElseGet(() -> api.messages().plainText("display_fallback.item"));
     }
 
     private static String list(List<String> values) {

@@ -194,7 +194,13 @@ public final class JobsManager implements JobsService, Listener {
                                                 "job",
                                                 lineDef(line)
                                                         .map(d -> d.name(2))
-                                                        .orElse(line.key()))),
+                                                        .orElseGet(
+                                                                () ->
+                                                                        api().messages()
+                                                                                .plainText(
+                                                                                        "display_fallback."
+                                                                                                + line
+                                                                                                        .key())))),
                 () -> {});
     }
 

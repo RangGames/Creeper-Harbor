@@ -381,7 +381,11 @@ public final class FurnitureManager implements Listener {
         bar(
                 player,
                 "furniture.removed",
-                Placeholder.unparsed("name", def.map(FurnitureDef::name).orElse(id.toString())));
+                Placeholder.unparsed(
+                        "name",
+                        def.map(FurnitureDef::name)
+                                .orElseGet(
+                                        () -> messages.plainText("display_fallback.furniture"))));
     }
 
     /** Item stored at placement (or a fresh one if it cannot be read). */

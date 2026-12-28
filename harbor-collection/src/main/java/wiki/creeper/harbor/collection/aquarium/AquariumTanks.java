@@ -294,10 +294,7 @@ public final class AquariumTanks {
             lines.add(
                     api.messages().has(key)
                             ? api.messages().get(key)
-                            : api.messages()
-                                    .get(
-                                            "collection.aquarium.tank_label",
-                                            Placeholder.unparsed("tank", tank.id())));
+                            : api.messages().get("display_fallback.tank"));
             layout.forEach(
                     (fish, tankId) -> {
                         SpeciesRow row = rows.get(fish);
@@ -309,7 +306,11 @@ public final class AquariumTanks {
                                         .snapshot()
                                         .get(FishDef.TYPE, fish.id())
                                         .map(FishDef::name)
-                                        .orElse(fish.id().name());
+                                        .orElseGet(
+                                                () ->
+                                                        api.messages()
+                                                                .plainText(
+                                                                        "display_fallback.fish"));
                         lines.add(
                                 api.messages()
                                         .get(

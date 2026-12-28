@@ -500,7 +500,9 @@ final class PassMenu {
         HarborId cosmetic = r.cosmetic();
         String title = r.title();
         if (cosmetic != null)
-            return rt.cosmetic(cosmetic).map(CosmeticDef::name).orElse(cosmetic.path());
+            return rt.cosmetic(cosmetic)
+                    .map(CosmeticDef::name)
+                    .orElseGet(() -> rt.api().messages().plainText("display_fallback.cosmetic"));
         if (title != null)
             return PlainTextComponentSerializer.plainText()
                     .serialize(SeasonServices.titles().display(TitleId.of(title)));

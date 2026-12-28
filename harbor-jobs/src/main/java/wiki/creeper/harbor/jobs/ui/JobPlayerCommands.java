@@ -179,7 +179,8 @@ record JobPlayerCommands(
                 (stat, value) -> {
                     var display =
                             SkillEffectText.of(
-                                    new SkillNode.Effect(stat, Modifier.Op.ADD, value), stat.key());
+                                    new SkillNode.Effect(stat, Modifier.Op.ADD, value),
+                                    api.messages().plainText("display_fallback.stat"));
                     api.messages()
                             .send(
                                     player,

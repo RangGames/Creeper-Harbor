@@ -37,17 +37,21 @@ final class ProxyText {
     Component get(String key, TagResolver... resolvers) {
         String raw = lookup(key);
         return raw == null
-                ? Component.text(key)
+                ? Component.text(unavailable())
                 : MiniMessage.miniMessage().deserialize(raw, resolvers);
     }
 
     /**
-     * Raw text without tag parsing (for short words used as placeholder values). The key if
-     * missing.
+     * Raw text without tag parsing (for short words used as placeholder values). Falls back to the
+     * same safe text as get().
      */
     String raw(String key) {
         String raw = lookup(key);
-        return raw == null ? key : raw;
+        return raw == null ? unavailable() : raw;
+    }
+
+    private String unavailable() {
+        return defaults.getOrDefault("common.unavailable", "…");
     }
 
     /** Time display (server time zone). null gives the common.permanent text. */

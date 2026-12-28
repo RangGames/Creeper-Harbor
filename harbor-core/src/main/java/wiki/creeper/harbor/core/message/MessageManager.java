@@ -64,7 +64,8 @@ public final class MessageManager implements MessageService {
                             if (warnedMissing.add(key)) {
                                 log.warn("messages_ko.yml에 키가 없습니다: {}", key);
                             }
-                            return Component.text(key);
+                            return Component.text(
+                                    messages.get().get("display_fallback.message").orElse("…"));
                         });
     }
 
