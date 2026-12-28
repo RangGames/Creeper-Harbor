@@ -249,12 +249,12 @@ public final class CraftManager implements CraftService {
             RecipeDef recipe) {
         RecipeDef.Unlock u = recipe.unlock();
         var visited = u.visited();
-        var quest = u.quest();
         return net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver(
                 Placeholder.unparsed("tier", String.valueOf(u.jobTier())),
                 Placeholder.unparsed("level", String.valueOf(u.level())),
-                Placeholder.unparsed("region", visited == null ? "" : visited.id().name()),
-                Placeholder.unparsed("quest", quest == null ? "" : quest.id().name()));
+                Placeholder.unparsed(
+                        "region",
+                        visited == null ? "" : new IngredientNames(api).regionName(visited)));
     }
 
     // ------------------------------------------------------------------ Rules

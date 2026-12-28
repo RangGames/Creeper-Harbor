@@ -7,6 +7,8 @@ import org.bukkit.Material;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.content.type.RegionDef;
+import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 
@@ -53,10 +55,7 @@ final class IngredientNames {
                 }
                 var region = match.region();
                 if (region != null) {
-                    parts.add(
-                            api.messages().has("economy.craft.region." + region.id().name())
-                                    ? plain("economy.craft.region." + region.id().name())
-                                    : region.id().name());
+                    parts.add(regionName(region));
                 }
                 var grade = match.gradeMin();
                 if (grade != null) {
@@ -65,6 +64,16 @@ final class IngredientNames {
                 yield Component.text(String.join(" ", parts) + " " + plain("economy.craft.fish"));
             }
         };
+    }
+
+    String regionName(RegionId region) {
+        String key = "economy.craft.region." + region.id().name();
+        if (api.messages().has(key)) return plain(key);
+        return api.content()
+                .snapshot()
+                .get(RegionDef.TYPE, region.id())
+                .map(RegionDef::name)
+                .orElseGet(() -> plain("world_hud.places.unknown"));
     }
 
     private String plain(String key) {

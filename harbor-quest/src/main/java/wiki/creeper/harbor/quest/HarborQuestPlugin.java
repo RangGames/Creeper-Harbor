@@ -171,7 +171,7 @@ public final class HarborQuestPlugin extends HarborModule {
         registry.register(RegionProgressProvider.class, engine, this, ServicePriority.Lowest);
         if (!lobby && getServer().getPluginManager().isPluginEnabled("Harbor-World")) {
             ctx.listen(new wiki.creeper.harbor.quest.bridge.VoyagePractice(engine));
-            var _ = WorldRegionProgress.register(this);
+            var _ = WorldRegionProgress.register(this, engine);
         }
         registry.register(ChronicleService.class, s.chronicle(), this, ServicePriority.Normal);
         registry.register(

@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.QuestTitleProvider;
 import wiki.creeper.harbor.world.api.UnlockStatus;
 import wiki.creeper.harbor.world.api.event.RegionBlockedEvent;
 
@@ -122,10 +123,31 @@ public final class RegionBarrier implements Listener {
                                 "world.unlock.header",
                                 Placeholder.parsed("name", region.def().name())));
         for (UnlockStatus.Requirement r : status.missing()) {
-            body.add(requirement(kit.api().messages(), r));
+            if (r.kind() == UnlockStatus.Kind.QUEST) {
+                var quest = region.def().unlock().quest();
+                var title =
+                        quest == null
+                                ? Optional.<String>empty()
+                                : kit.api()
+                                        .service(QuestTitleProvider.class)
+                                        .flatMap(provider -> provider.title(quest));
+                body.add(questRequirement(kit.api().messages(), title));
+            } else {
+                body.add(requirement(kit.api().messages(), r));
+            }
         }
         player.sendMessage(
                 Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), body));
+    }
+
+    static Component questRequirement(MessageService messages, Optional<String> title) {
+        return title.filter(name -> !name.isBlank())
+                .map(
+                        name ->
+                                messages.get(
+                                        "world.unlock.req.quest",
+                                        Placeholder.unparsed("detail", name)))
+                .orElseGet(() -> messages.get("world.unlock.req.flag"));
     }
 
     static Component requirement(MessageService messages, UnlockStatus.Requirement r) {

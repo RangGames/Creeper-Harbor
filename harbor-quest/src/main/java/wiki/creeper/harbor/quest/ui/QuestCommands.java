@@ -142,7 +142,7 @@ public final class QuestCommands {
                 .then(
                         Commands.literal("추적")
                                 .then(
-                                        args.questArgument(true)
+                                        args.activeArgument()
                                                 .executes(
                                                         ctx ->
                                                                 run(
@@ -153,7 +153,7 @@ public final class QuestCommands {
                 .then(
                         Commands.literal("포기")
                                 .then(
-                                        args.questArgument(true)
+                                        args.activeArgument()
                                                 .executes(
                                                         ctx ->
                                                                 run(
@@ -179,7 +179,7 @@ public final class QuestCommands {
     }
 
     private void trackCommand(CommandContext<CommandSourceStack> ctx, Player p) {
-        Optional<QuestDef> d = args.quest(ctx);
+        Optional<QuestDef> d = args.activeQuest(ctx, p);
         if (d.isEmpty()) {
             api.messages().send(p, "quest.error.unknown");
         } else if (!engine().track(p, d.get().id())) {
@@ -188,7 +188,7 @@ public final class QuestCommands {
     }
 
     private void abandonCommand(CommandContext<CommandSourceStack> ctx, Player p) {
-        Optional<QuestDef> d = args.quest(ctx);
+        Optional<QuestDef> d = args.activeQuest(ctx, p);
         if (d.isEmpty()) {
             api.messages().send(p, "quest.error.unknown");
         } else {
@@ -221,7 +221,7 @@ public final class QuestCommands {
                                             return Command.SINGLE_SUCCESS;
                                         })
                                 .then(
-                                        args.questArgument(false)
+                                        args.adminQuestArgument()
                                                 .executes(
                                                         ctx -> {
                                                             if (ctx.getSource().getExecutor()
@@ -258,7 +258,7 @@ public final class QuestCommands {
                                         QuestCommandArgs.target()
                                                 .executes(ctx -> actions.info(ctx, false))
                                                 .then(
-                                                        args.questArgument(false)
+                                                        args.adminQuestArgument()
                                                                 .executes(
                                                                         ctx ->
                                                                                 actions.info(
@@ -270,7 +270,7 @@ public final class QuestCommands {
                                 .then(
                                         QuestCommandArgs.target()
                                                 .then(
-                                                        args.questArgument(false)
+                                                        args.adminQuestArgument()
                                                                 .then(
                                                                         Commands.argument(
                                                                                         "state",
@@ -294,7 +294,7 @@ public final class QuestCommands {
                                 .then(
                                         QuestCommandArgs.target()
                                                 .then(
-                                                        args.questArgument(false)
+                                                        args.adminQuestArgument()
                                                                 .then(
                                                                         Commands.argument(
                                                                                         "key",
@@ -316,7 +316,7 @@ public final class QuestCommands {
                                 .then(
                                         QuestCommandArgs.target()
                                                 .then(
-                                                        args.questArgument(false)
+                                                        args.adminQuestArgument()
                                                                 .executes(
                                                                         ctx ->
                                                                                 actions.complete(
@@ -336,7 +336,7 @@ public final class QuestCommands {
                                 .then(
                                         QuestCommandArgs.target()
                                                 .then(
-                                                        args.questArgument(false)
+                                                        args.adminQuestArgument()
                                                                 .executes(actions::reset))))
                 .then(
                         Commands.literal("board")

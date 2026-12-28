@@ -7,6 +7,9 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import wiki.creeper.harbor.npc.api.ResidentVisibility;
 import wiki.creeper.harbor.quest.api.RegionProgressProvider;
+import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.service.QuestEngine;
+import wiki.creeper.harbor.world.api.QuestTitleProvider;
 import wiki.creeper.harbor.world.api.RegionService;
 
 /**
@@ -26,11 +29,17 @@ public final class WorldRegionProgress {
                 service.ships(owner).stream().anyMatch(ship -> ship.type().path().equals(path)));
     }
 
-    public static boolean register(Plugin plugin) {
+    public static boolean register(Plugin plugin, QuestEngine engine) {
         RegionService regions = Bukkit.getServicesManager().load(RegionService.class);
         if (regions == null) {
             return false;
         }
+        Bukkit.getServicesManager()
+                .register(
+                        QuestTitleProvider.class,
+                        id -> engine.def(id).map(QuestDef::name),
+                        plugin,
+                        ServicePriority.Normal);
         ResidentVisibility visibility =
                 (player, destination) ->
                         ResidentVisibility.discovered(
