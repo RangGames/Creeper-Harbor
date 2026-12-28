@@ -41,6 +41,14 @@ def verify(play, lobby):
         for obj in row["objectives"]:
             if obj["type"] == "talk":
                 assert obj["target"] in npcs
+    # Daon's intermediate exchange must not fall back to automatic talk progress.
+    knots = lessons["1_10_knots"]
+    ask, catch, home = knots["objectives"]
+    assert ask["type"] == "talk" and ask["target"] == ask["waypoint"] == "npc/post"
+    assert catch["type"] == "catch" and catch["count"] == 1 and home["target"] == "npc/bawi"
+    scene = questions["1_10_knots"][ask["key"]]
+    assert all(scene[k].strip() for k in ("line", "a", "b", "reply_a", "reply_b"))
+    assert not {"retry_a", "retry_b"}.intersection(scene)
     # Only a direct narrative handoff should gate another lesson. Other lessons can overlap.
     links = {
         "2_06_soup": "2_05_echo",
