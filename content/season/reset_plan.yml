@@ -70,6 +70,7 @@ tables:
   # ---- keep, season 열 없음 (이월)
   - {table: world_islet_books, scope: full, policy: keep}
   - {table: housing_display, scope: full, policy: keep}   # Collection 개인 어항 전시 (플롯과 함께 이월)
+  - {table: housing_tank_theme, scope: full, policy: keep}   # 수조 테마는 물고기를 비워도 유지한다.
 
 gate:                     # 새 시즌 첫 접속 정리 (SeasonGate)
   keep_vanilla: false     # season_reset 표시가 없는 바닐라 아이템도 지운다 (제안)

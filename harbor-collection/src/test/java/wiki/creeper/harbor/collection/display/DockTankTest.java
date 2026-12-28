@@ -82,7 +82,7 @@ class DockTankTest {
     }
 
     @Test
-    void sharedFloorHonorsCustomThemeAndIgnoresLockedSlots() {
+    void sharedThemeSurvivesEmptyFishSlots() {
         var view = dock();
         var rules =
                 new DisplayCaseRules(
@@ -99,17 +99,23 @@ class DockTankTest {
                         List.of(
                                 new DisplayCaseRules.Theme(
                                         CORAL, "minecraft:brain_coral_block", null)));
-        var slots = List.of(0, 2, 3, 6);
-        view.replace(6, fish(6, true));
-        assertEquals(-1, DisplayCaseRenderer.floorSlot(slots, view, rules));
-        view.replace(0, fish(0, false));
-        assertEquals(0, DisplayCaseRenderer.floorSlot(slots, view, rules));
-        view.replace(3, fish(3, true));
-        assertEquals(3, DisplayCaseRenderer.floorSlot(slots, view, rules));
-        view.replace(2, fish(2, true));
-        assertEquals(2, DisplayCaseRenderer.floorSlot(slots, view, rules));
+        var shared =
+                DisplayCaseManager.sharedThemes(
+                        Map.of(2, CORAL, 3, CORAL, 5, CORAL), Map.of(2, 0, 3, 0), rules);
+        assertEquals(Map.of(0, CORAL, 5, CORAL), shared);
+        view.tankThemes.putAll(shared);
+        view.replace(2, fish(2, false));
         view.replace(2, null);
-        assertEquals(3, DisplayCaseRenderer.floorSlot(slots, view, rules));
+        assertEquals(shared, view.tankThemes);
+    }
+
+    @Test
+    void tankChoicesUseLocalRows() {
+        assertEquals(13, DisplayCaseMenus.choicePosition(1, 0));
+        assertEquals(11, DisplayCaseMenus.choicePosition(2, 0));
+        assertEquals(15, DisplayCaseMenus.choicePosition(2, 1));
+        assertEquals(20, DisplayCaseMenus.choicePosition(4, 2));
+        assertEquals(24, DisplayCaseMenus.choicePosition(4, 3));
     }
 
     @Test

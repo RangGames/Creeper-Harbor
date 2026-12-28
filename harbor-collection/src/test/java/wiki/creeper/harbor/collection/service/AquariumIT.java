@@ -248,6 +248,8 @@ class AquariumIT {
         Instant caught = Instant.parse("2026-12-05T11:00:00Z");
         try (var c = ds.getConnection()) {
             c.setAutoCommit(false);
+            assertTrue(DisplayRepository.setTheme(c, 1, 1, theme));
+            assertEquals(theme, DisplayRepository.themes(c, 1).get(1));
             DisplayRepository.upsert(c, 1, owner, new DisplaySlot(1, A, 40.2, 2, caught, null));
             DisplayRepository.upsert(c, 1, owner, new DisplaySlot(2, B, 13.8, 5, caught, null));
             assertTrue(DisplayRepository.setTheme(c, 1, 1, theme));
@@ -260,6 +262,15 @@ class AquariumIT {
                     DisplayRepository.load(c, 1).getFirst());
             assertTrue(DisplayRepository.delete(c, 1, 1));
             assertFalse(DisplayRepository.delete(c, 1, 1));
+            assertEquals(theme, DisplayRepository.themes(c, 1).get(1));
+            DisplayRepository.setTheme(c, 1, 1, null);
+            assertTrue(DisplayRepository.themes(c, 1).isEmpty());
+            DisplayRepository.setTheme(c, 77, 3, theme);
+            var chosen = java.util.Map.of(0, theme);
+            DisplayRepository.reconcileThemes(c, 77, DisplayRepository.themes(c, 77), chosen);
+            assertEquals(chosen, DisplayRepository.themes(c, 77));
+            DisplayRepository.clearPlot(c, 77);
+            assertTrue(DisplayRepository.themes(c, 77).isEmpty());
             assertEquals(
                     List.of(new DisplaySlot(2, B, 13.8, 5, caught, null)),
                     DisplayRepository.load(c, 1));

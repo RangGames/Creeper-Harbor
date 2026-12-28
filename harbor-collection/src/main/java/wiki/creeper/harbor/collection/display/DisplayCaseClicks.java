@@ -126,7 +126,7 @@ final class DisplayCaseClicks implements Listener {
         boolean editor =
                 housing.can(player, view.plot, PlotPermission.EDIT_DISPLAY) && !player.isSneaking();
         SlotView sv = view.views.get(ref.slot());
-        if (sv != null && sv.mates.size() > 1) {
+        if (sv != null && (editor || sv.mates.size() > 1)) {
             if (editor) {
                 menus.openTank(player, view, sv.mates);
             } else if (!hover.showing(player, ref)) {
@@ -135,7 +135,7 @@ final class DisplayCaseClicks implements Listener {
             return;
         }
         if (editor) {
-            menus.openEditor(player, view, ref.slot());
+            menus.openTank(player, view, java.util.List.of(ref.slot()));
         } else if (!hover.showing(player, ref)) {
             menus.showInfo(player, view, ref.slot());
         }

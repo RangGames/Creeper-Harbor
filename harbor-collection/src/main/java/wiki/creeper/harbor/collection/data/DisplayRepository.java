@@ -7,7 +7,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +25,8 @@ public final class DisplayRepository {
         List<DisplaySlot> result = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT slot, fish_id, size, quality, first_caught, theme FROM housing_display"
-                                + " WHERE plot_id = ? ORDER BY slot")) {
+                        "SELECT d.slot, fish_id, size, quality, first_caught, t.theme FROM housing_display d LEFT JOIN housing_tank_theme t USING (plot_id, slot)"
+                                + " WHERE d.plot_id = ? ORDER BY d.slot")) {
             ps.setLong(1, plotId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -79,6 +78,10 @@ public final class DisplayRepository {
 
     /** Called inside the transaction that retires or reassigns this plot. */
     public static void clearPlot(Connection c, long plotId) throws SQLException {
+        try (var ps = c.prepareStatement("DELETE FROM housing_tank_theme WHERE plot_id=?")) {
+            ps.setLong(1, plotId);
+            ps.executeUpdate();
+        }
         try (var ps = c.prepareStatement("DELETE FROM housing_display WHERE plot_id=?")) {
             ps.setLong(1, plotId);
             ps.executeUpdate();
@@ -94,28 +97,52 @@ public final class DisplayRepository {
         }
     }
 
+    public static java.util.Map<Integer, HarborId> themes(Connection c, long plotId)
+            throws SQLException {
+        var result = new java.util.TreeMap<Integer, HarborId>();
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT slot,theme FROM housing_tank_theme WHERE plot_id=? ORDER BY slot")) {
+            ps.setLong(1, plotId);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int slot = rs.getInt(1);
+                    HarborId.tryParse(rs.getString(2)).ifPresent(id -> result.put(slot, id));
+                }
+            }
+        }
+        return result;
+    }
+
     public static boolean setTheme(Connection c, long plotId, int slot, @Nullable HarborId theme)
             throws SQLException {
-        try (PreparedStatement ps =
+        try (var ps =
                 c.prepareStatement(
-                        "UPDATE housing_display SET theme = ?, updated_at = CURRENT_TIMESTAMP(3)"
-                                + " WHERE plot_id = ? AND slot = ?")) {
-            if (theme == null) {
-                ps.setNull(1, Types.VARCHAR);
-            } else {
-                ps.setString(1, theme.toString());
-            }
-            ps.setLong(2, plotId);
-            ps.setInt(3, slot);
-            return ps.executeUpdate() == 1;
+                        theme == null
+                                ? "DELETE FROM housing_tank_theme WHERE plot_id=? AND slot=?"
+                                : "INSERT INTO housing_tank_theme (plot_id,slot,theme) VALUES (?,?,?) ON DUPLICATE KEY UPDATE theme=VALUES(theme)")) {
+            ps.setLong(1, plotId);
+            ps.setInt(2, slot);
+            if (theme != null) ps.setString(3, theme.toString());
+            ps.executeUpdate();
+            return true;
         }
     }
 
-    /** Reverts slots lost from the theme slot count to the default theme (D14). */
-    public static void revertThemes(Connection c, long plotId, List<Integer> slots)
+    /** Consolidate legacy per-fish themes and remove excess cosmetic themes. */
+    public static void reconcileThemes(
+            Connection c,
+            long plotId,
+            java.util.Map<Integer, HarborId> original,
+            java.util.Map<Integer, HarborId> chosen)
             throws SQLException {
-        for (int slot : slots) {
-            setTheme(c, plotId, slot, null);
+        for (var entry : chosen.entrySet()) {
+            int slot = entry.getKey();
+            if (!entry.getValue().equals(original.get(slot)))
+                setTheme(c, plotId, slot, entry.getValue());
+        }
+        for (int slot : original.keySet()) {
+            if (!chosen.containsKey(slot)) setTheme(c, plotId, slot, null);
         }
     }
 }

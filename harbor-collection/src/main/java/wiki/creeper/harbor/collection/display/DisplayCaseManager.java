@@ -90,12 +90,15 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     private @Nullable BukkitTask task;
     private long ticks;
 
+    private final HousingService housing;
+
     record SlotRef(long plotId, int slot) {}
 
     /** One loaded plot. */
     static final class PlotView {
         PlotInfo plot;
         final Map<Integer, DisplaySlot> rows = new TreeMap<>();
+        final Map<Integer, HarborId> tankThemes = new TreeMap<>();
         final Map<Integer, SlotView> views = new HashMap<>();
         private final Map<Integer, Long> revisions = new HashMap<>();
 
@@ -191,6 +194,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
             HousingService housing,
             NpcBridge npc,
             ShopThemes themes) {
+        this.housing = housing;
         this.api = api;
         this.tasks = tasks;
         this.log = log;
@@ -301,10 +305,11 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         }
         // Take the row out of memory now so the redraw below never shows the old fish
         DisplaySlot row = view == null ? null : view.replace(slot, null);
-        if (view == null || row != null || !event.added()) {
+        boolean wasThemed = view != null && view.tankThemes.remove(slot) != null;
+        if (view == null || row != null || wasThemed || !event.added()) {
             UUID owner = event.plot().owner();
             var _ =
-                    clear(null, plotId, slot)
+                    edits.removeAnchor(plotId, slot)
                             .thenAccept(
                                     removed -> {
                                         if (removed && !event.added()) {
@@ -364,7 +369,15 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
                                         return CompletableFuture.<Void>completedFuture(null);
                                     var rows =
                                             api.database()
-                                                    .async(c -> DisplayRepository.load(c, id));
+                                                    .async(
+                                                            c ->
+                                                                    new Snapshot(
+                                                                            DisplayRepository.load(
+                                                                                    c, id),
+                                                                            DisplayRepository
+                                                                                    .themes(
+                                                                                            c,
+                                                                                            id)));
                                     var donor =
                                             CompletableFuture.supplyAsync(
                                                     () ->
@@ -404,37 +417,56 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     }
 
     /** Bundles of async results. */
-    private record RowsDonor(List<DisplaySlot> rows, int donorExtra) {}
+    private record Snapshot(List<DisplaySlot> fish, Map<Integer, HarborId> themes) {}
 
-    private record Loaded(List<DisplaySlot> rows, int donorExtra, int bestTier) {}
+    private record RowsDonor(Snapshot rows, int donorExtra) {}
+
+    private record Loaded(Snapshot rows, int donorExtra, int bestTier) {}
+
+    /** Match the original renderer: first valid custom theme in slot order wins. */
+    static Map<Integer, HarborId> sharedThemes(
+            Map<Integer, HarborId> saved, Map<Integer, Integer> heads, DisplayCaseRules rules) {
+        Map<Integer, HarborId> result = new TreeMap<>();
+        new TreeMap<>(saved)
+                .forEach(
+                        (slot, id) -> {
+                            int head = heads.getOrDefault(slot, slot);
+                            HarborId existing = result.get(head);
+                            if (existing == null || rules.theme(existing).isEmpty())
+                                result.put(head, id);
+                        });
+        return result;
+    }
 
     private void onLoaded(PlotInfo plot, Loaded loaded) {
         long id = plot.plotId();
         DisplayCaseRules rules = rules();
         PlotView view = new PlotView(plot);
-        loaded.rows().stream()
+        loaded.rows().fish().stream()
                 .filter(r -> published(r.fish()))
-                .forEach(r -> view.rows.put(r.slot(), r));
+                .forEach(r -> view.rows.put(r.slot(), withTheme(r, null)));
         view.slotCount = rules.slotCount(loaded.bestTier());
         view.themeSlots = rules.themeSlotCount(loaded.donorExtra());
-        // D14: if a donation ended and theme slots shrank, revert only the excess slots' themes
-        List<Integer> themed = new ArrayList<>();
-        view.rows
-                .values()
-                .forEach(
-                        r -> {
-                            if (r.theme() != null) {
-                                themed.add(r.slot());
-                            }
-                        });
-        List<Integer> revert = DisplayCaseRules.themesToRevert(themed, view.themeSlots);
-        if (!revert.isEmpty()) {
-            for (int slot : revert) {
-                DisplaySlot r = view.rows.get(slot);
-                if (r != null) {
-                    view.rows.put(slot, withTheme(r, null));
-                }
-            }
+        var heads = new HashMap<Integer, Integer>();
+        var anchors = housing.displayAnchors(id);
+        var first = new HashMap<wiki.creeper.harbor.world.api.TankBounds, Integer>();
+        for (var anchor : anchors) first.merge(housing.tankOf(anchor), anchor.slot(), Integer::min);
+        for (var anchor : anchors) heads.put(anchor.slot(), first.get(housing.tankOf(anchor)));
+        var original = loaded.rows().themes();
+        view.tankThemes.putAll(sharedThemes(original, heads, rules));
+        var limited =
+                view.tankThemes.entrySet().stream()
+                        .filter(
+                                e ->
+                                        rules.theme(e.getValue())
+                                                .filter(t -> !t.builtin())
+                                                .isPresent())
+                        .map(Map.Entry::getKey)
+                        .toList();
+        var revert = DisplayCaseRules.themesToRevert(limited, view.themeSlots);
+        revert.forEach(view.tankThemes::remove);
+        var chosen = Map.copyOf(view.tankThemes);
+        if (!chosen.equals(original)) {
             var _ =
                     operations
                             .submit(
@@ -442,14 +474,22 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
                                     () ->
                                             api.database()
                                                     .asyncVoid(
-                                                            c ->
-                                                                    DisplayRepository.revertThemes(
-                                                                            c, id, revert)))
+                                                            conn ->
+                                                                    DisplayRepository
+                                                                            .reconcileThemes(
+                                                                                    conn, id,
+                                                                                    original,
+                                                                                    chosen)))
                             .whenComplete(
-                                    (ignored, error) -> {
+                                    (_, error) -> {
                                         if (error != null)
-                                            log.error("개인 어항 테마 초기화 실패: 플롯 {}", id, error);
+                                            log.error(
+                                                    "Tank theme migration failed for {}",
+                                                    id,
+                                                    error);
                                     });
+        }
+        if (!revert.isEmpty()) {
             Player owner = Bukkit.getPlayer(plot.owner());
             if (owner != null) {
                 api.messages().send(owner, "collection.display.theme_reverted");

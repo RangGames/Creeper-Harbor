@@ -161,7 +161,6 @@ final class DisplayCaseEdits {
                                                 return reject(
                                                         editor,
                                                         "collection.display.not_registered");
-                                            DisplaySlot old = target.view().rows.get(slot);
                                             DisplaySlot row =
                                                     new DisplaySlot(
                                                             slot,
@@ -169,7 +168,7 @@ final class DisplayCaseEdits {
                                                             entry.maxSize(),
                                                             entry.bestQuality(),
                                                             entry.firstCaught(),
-                                                            old == null ? null : old.theme());
+                                                            null);
                                             return api.database()
                                                     .asyncVoid(
                                                             c -> {
@@ -197,21 +196,31 @@ final class DisplayCaseEdits {
 
     CompletableFuture<Boolean> setTheme(
             Player editor, long plot, int slot, @Nullable HarborId theme) {
+        PlotView initial = plots.get(plot);
+        var tank = initial == null ? null : initial.views.get(slot);
+        if (tank == null) return reject(editor, "collection.display.changed_tank");
+        int head = tank.head(slot);
         return submit(
                 editor,
                 plot,
-                slot,
+                head,
                 target -> {
-                    PlotView view = target.view();
-                    DisplaySlot row = view.rows.get(slot);
-                    if (row == null) return reject(editor, "collection.display.empty");
-                    if (theme != null) {
-                        if (manager.rules().theme(theme).isEmpty()
-                                || !themes.owns(target.owner(), theme))
+                    var view = target.view();
+                    var style = manager.rules().theme(theme).orElse(null);
+                    if (style == null) return reject(editor, "collection.display.theme_not_owned");
+                    boolean paid = theme != null && !style.builtin();
+                    if (theme != null && !style.builtin()) {
+                        if (!themes.owns(target.owner(), theme))
                             return reject(editor, "collection.display.theme_not_owned");
                         long others =
-                                view.rows.values().stream()
-                                        .filter(r -> r.slot() != slot && r.theme() != null)
+                                view.tankThemes.entrySet().stream()
+                                        .filter(
+                                                e ->
+                                                        e.getKey() != head
+                                                                && manager.rules()
+                                                                        .theme(e.getValue())
+                                                                        .filter(t -> !t.builtin())
+                                                                        .isPresent())
                                         .count();
                         if (others >= view.themeSlots) {
                             api.messages()
@@ -225,35 +234,28 @@ final class DisplayCaseEdits {
                     }
                     var use = Bukkit.getServicesManager().load(AquariumThemeUse.class);
                     return api.database()
-                            .async(
-                                    c -> {
-                                        PlotDisplays.requireSlot(c, plot, target.owner(), slot);
-                                        boolean saved =
-                                                DisplayRepository.setTheme(c, plot, slot, theme);
-                                        if (saved
+                            .asyncVoid(
+                                    conn -> {
+                                        PlotDisplays.requireSlot(conn, plot, target.owner(), head);
+                                        if (paid
                                                 && theme != null
                                                 && use != null
-                                                && !use.activate(c, target.owner(), theme)) {
+                                                && !use.activate(conn, target.owner(), theme))
                                             throw new java.sql.SQLException(
-                                                    "Theme ownership changed during selection");
-                                        }
-                                        return saved;
+                                                    "Theme ownership changed");
+                                        DisplayRepository.setTheme(conn, plot, head, theme);
                                     })
                             .thenApplyAsync(
-                                    ok -> {
-                                        if (!ok) {
-                                            if (editor.isOnline())
-                                                api.messages()
-                                                        .send(
-                                                                editor,
-                                                                "collection.display.save_failed");
-                                            return false;
-                                        }
-                                        return update(
-                                                editor,
-                                                target,
-                                                DisplayCaseManager.withTheme(row, theme),
-                                                "collection.display.theme_set");
+                                    _ -> {
+                                        if (!current(target)) return false;
+                                        if (theme == null) view.tankThemes.remove(head);
+                                        else view.tankThemes.put(head, theme);
+                                        view.replace(head, view.rows.get(head));
+                                        manager.render(view);
+                                        if (editor.isOnline())
+                                            api.messages()
+                                                    .send(editor, "collection.display.theme_set");
+                                        return true;
                                     },
                                     tasks.main());
                 });
@@ -296,13 +298,27 @@ final class DisplayCaseEdits {
                                                         && ok,
                                         tasks.main());
                     });
+        return clearWithoutEditor(plot, slot, false);
+    }
+
+    CompletableFuture<Boolean> removeAnchor(long plot, int slot) {
+        return clearWithoutEditor(plot, slot, true);
+    }
+
+    private CompletableFuture<Boolean> clearWithoutEditor(long plot, int slot, boolean removed) {
         // A removed anchor needs cleanup even when the plot is already unloaded.
         return operations
                 .submit(
                         plot,
                         () ->
                                 api.database()
-                                        .async(c -> DisplayRepository.delete(c, plot, slot))
+                                        .async(
+                                                c -> {
+                                                    if (removed)
+                                                        DisplayRepository.setTheme(
+                                                                c, plot, slot, null);
+                                                    return DisplayRepository.delete(c, plot, slot);
+                                                })
                                         .thenApplyAsync(
                                                 ok -> {
                                                     PlotView now = plots.get(plot);

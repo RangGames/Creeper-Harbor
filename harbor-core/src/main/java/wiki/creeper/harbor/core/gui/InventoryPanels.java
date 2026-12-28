@@ -206,7 +206,13 @@ final class InventoryPanels {
                         if (!c.has(40)) c.note(103, c.label("exhibit_hint"));
                         yield c.label("exhibit");
                     }
-                    case TANK, DONATE, CARGO -> {
+                    case TANK -> {
+                        c.band(0, c.value(0, ""));
+                        for (int i = 9; i < c.bottom; i++) c.btn(i, 70, "sm", c.name(i));
+                        c.btn(c.bottom + 4, 92, "a", c.name(c.bottom + 4));
+                        yield c.title;
+                    }
+                    case DONATE, CARGO -> {
                         c.grid(0, c.size - 1);
                         yield c.title;
                     }

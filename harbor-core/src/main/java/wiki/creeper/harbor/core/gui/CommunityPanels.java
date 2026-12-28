@@ -155,15 +155,17 @@ final class CommunityPanels {
                 yield c.label("island");
             }
             case EDIT_TANK -> {
-                c.band(0, c.title);
-                for (int i = 11; i <= 15; i++) c.btn(i, 34, i <= 12 ? "a" : "sm", c.name(i));
-                c.note(66, c.label("tank_hint"));
-                yield c.label("edit_tank");
+                c.band(0, c.value(0, ""));
+                c.btn(11, 70, "a", c.name(11));
+                c.btn(15, 70, "sm", c.name(15));
+                c.btn(22, 70, "sm", c.name(22));
+                yield c.title;
             }
             case THEME -> {
                 c.band(0, c.label("theme_hint"));
-                for (int i = 9; i < c.bottom; i++) if (c.selected(i)) c.box(i, "a", 16);
-                c.note(y(c.bottom), c.value(1, c.title));
+                for (int i = 9; i < c.bottom; i++)
+                    c.btn(i, 52, c.selected(i) ? "a" : "sm", c.name(i));
+                c.btn(c.bottom + 4, 70, "sm", c.name(c.bottom + 4));
                 yield c.label("theme");
             }
             case FLAGS -> {

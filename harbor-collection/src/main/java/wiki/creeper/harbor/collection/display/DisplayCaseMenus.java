@@ -44,14 +44,10 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.core.task.Tasks;
 
-/**
- * Visitor info display and the edit menus of a personal aquarium slot. The menus are small pickers:
- * a handful of choices are centred in their row, longer lists use 7 columns with a margin on both
- * sides, and the fish picker is a {@link PagedMenu}.
- */
+/** Tank controls, individual fish slots and the paged collection picker. */
 final class DisplayCaseMenus {
 
-    private static final int COLUMNS = 7;
+    private static final int COLUMNS = 3;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -180,45 +176,51 @@ final class DisplayCaseMenus {
         spawnLabel(player, view, sv.label, tankLines(view, sv, false));
     }
 
-    /**
-     * Editor click on a tank holding several fish: pick which fish to change. A tank that fits one
-     * row is centred in it.
-     */
+    static int choicePosition(int count, int index) {
+        return 9 * (1 + index / 2)
+                + (index == count - 1 && count % 2 == 1 ? 4 : 2 + 4 * (index % 2));
+    }
+
+    private Component themeLabel(@Nullable HarborId theme) {
+        return api.messages()
+                .get("collection.display.theme_labels." + (theme == null ? "sand" : theme.name()));
+    }
+
     void openTank(Player player, PlotView view, List<Integer> slots) {
         MessageService msg = api.messages();
-        int rows = Math.clamp((slots.size() + 8) / 9, 1, 6);
-        int first = rows == 1 ? (9 - slots.size()) / 2 : 0;
-        Component hint = msg.get("collection.display.tank_pick_hint");
-        Menu menu =
-                new Menu(
-                        msg.get(
-                                "collection.display.tank_menu_title",
-                                Placeholder.unparsed("count", String.valueOf(slots.size()))),
-                        rows);
-        for (int i = 0; i < slots.size() && i < 54; i++) {
+        int head = slots.getFirst();
+        int rows = 2 + (slots.size() + 1) / 2;
+        Menu menu = new Menu(msg.get("collection.display.tank_menu_title"), rows);
+        var label = themeLabel(view.tankThemes.get(head));
+        menu.caption(
+                0,
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(
+                                msg.get(
+                                        "collection.display.tank_summary",
+                                        Placeholder.unparsed("count", String.valueOf(slots.size())),
+                                        Placeholder.component("theme", label))));
+        for (int i = 0; i < slots.size(); i++) {
             int slot = slots.get(i);
-            Component line = tankLine(view, slot, i + 1);
-            DisplaySlot row = view.rows.get(slot);
-            ItemStack icon;
-            if (!DisplayCaseRules.slotOpen(slot, view.slotCount)) {
-                icon = named(Material.BARRIER, line);
-            } else if (row == null) {
-                icon = named(Material.GLASS, line);
-                lore(icon, List.of(hint));
-            } else {
-                icon =
-                        api.content()
-                                .snapshot()
-                                .get(FishDef.TYPE, row.fish().id())
-                                .map(f -> icon(f, null))
-                                .orElse(named(Material.COD, line));
-                lore(icon, List.of(line, Component.empty(), hint));
-            }
+            boolean open = DisplayCaseRules.slotOpen(slot, view.slotCount);
+            var icon =
+                    named(
+                            open ? Material.TROPICAL_FISH : Material.BARRIER,
+                            msg.get(
+                                    "collection.display.tank_choice",
+                                    Placeholder.unparsed("n", String.valueOf(i + 1))));
+            lore(icon, List.of(tankLine(view, slot, i + 1)));
             menu.button(
-                    first + i,
+                    choicePosition(slots.size(), i),
                     icon,
                     edit(player, view, slot, () -> openEditor(player, view, slot)));
         }
+        var style = named(Material.PRISMARINE_CRYSTALS, msg.get("collection.display.menu_theme"));
+        lore(style, List.of(label));
+        menu.button(
+                (rows - 1) * 9 + 4,
+                style,
+                edit(player, view, head, () -> openThemePicker(player, view, head)));
         menu.open(player);
     }
 
@@ -292,10 +294,6 @@ final class DisplayCaseMenus {
         };
     }
 
-    /**
-     * Middle row, centred: pick the fish, change the theme and, only when a fish is on display,
-     * empty the slot.
-     */
     void openEditor(Player player, PlotView view, int slot) {
         MessageService msg = api.messages();
         if (!DisplayCaseRules.slotOpen(slot, view.slotCount)) {
@@ -306,40 +304,46 @@ final class DisplayCaseMenus {
                             Placeholder.unparsed("count", String.valueOf(view.slotCount)));
             return;
         }
-        long plotId = view.plot.plotId();
+        var sv = view.views.get(slot);
+        if (sv == null) return;
+        var slots = sv.mates;
         Menu menu =
                 new Menu(
                         msg.get(
-                                "collection.display.menu_title",
-                                Placeholder.unparsed("slot", String.valueOf(slot + 1)),
-                                Placeholder.unparsed("count", String.valueOf(view.slotCount))),
+                                "collection.display.tank_choice",
+                                Placeholder.unparsed("n", String.valueOf(slots.indexOf(slot) + 1))),
                         3);
-        boolean filled = view.rows.containsKey(slot);
+        var fish = view.rows.get(slot);
+        menu.caption(
+                0,
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(
+                                fish == null
+                                        ? msg.get("collection.display.empty_slot")
+                                        : Component.text(fishName(fish))));
         menu.button(
-                filled ? 11 : 12,
+                11,
                 named(Material.TROPICAL_FISH, msg.get("collection.display.menu_fish")),
                 edit(player, view, slot, () -> openFishPicker(player, view, slot, menu)));
         menu.button(
-                filled ? 13 : 14,
-                named(
-                        Material.PRISMARINE_CRYSTALS,
-                        msg.get(
-                                "collection.display.menu_theme",
-                                Placeholder.unparsed("slots", String.valueOf(view.themeSlots)))),
-                edit(player, view, slot, () -> openThemePicker(player, view, slot)));
-        if (filled) {
-            menu.button(
-                    15,
-                    named(Material.BARRIER, msg.get("collection.display.menu_clear")),
-                    edit(
-                            player,
-                            view,
-                            slot,
-                            () -> {
-                                player.closeInventory();
-                                var _ = manager.clear(player, plotId, slot);
-                            }));
-        }
+                15,
+                named(Material.BARRIER, msg.get("collection.display.menu_clear")),
+                edit(
+                        player,
+                        view,
+                        slot,
+                        () -> {
+                            if (!view.rows.containsKey(slot)) {
+                                msg.send(player, "collection.display.empty");
+                                return;
+                            }
+                            player.closeInventory();
+                            var _ = manager.clear(player, view.plot.plotId(), slot);
+                        }));
+        menu.button(
+                22,
+                named(Material.ARROW, msg.get("collection.display.back")),
+                edit(player, view, slot, () -> openTank(player, view, slots)));
         menu.open(player);
     }
 
@@ -410,68 +414,60 @@ final class DisplayCaseMenus {
     }
 
     private void openThemePicker(Player player, PlotView view, int slot) {
-        var display = view.rows.get(slot);
-        if (display == null) {
-            api.messages().send(player, "collection.display.empty");
-            return;
-        }
-        DisplayCaseRules rules = manager.rules();
-        MessageService msg = api.messages();
-        UUID owner = view.plot.owner();
+        var sv = view.views.get(slot);
+        if (sv == null) return;
+        var rules = manager.rules();
+        var msg = api.messages();
         List<DisplayCaseRules.Theme> options = new ArrayList<>();
         options.add(rules.defaultTheme());
-        for (DisplayCaseRules.Theme t : rules.themes()) {
-            HarborId cosmetic = t.cosmetic();
-            if (cosmetic != null && themes.owns(owner, cosmetic)) {
-                options.add(t);
-            }
-        }
-        long plotId = view.plot.plotId();
-        // Up to seven themes sit centred in the middle row; more use rows of seven
-        int count = Math.min(options.size(), 4 * COLUMNS);
-        boolean oneRow = count <= COLUMNS;
-        Menu menu =
-                new Menu(
-                        msg.get("collection.display.theme_title"),
-                        oneRow ? 3 : (count + COLUMNS - 1) / COLUMNS + 2);
-        Component hint = msg.get("collection.display.theme_hint");
-        for (int i = 0; i < count; i++) {
-            DisplayCaseRules.Theme t = options.get(i);
-            HarborId cosmetic = t.cosmetic();
-            Material icon =
-                    Optional.ofNullable(Material.matchMaterial(t.floor()))
-                            .filter(Material::isItem)
-                            .orElse(Material.SAND);
-            Component label =
-                    cosmetic == null
-                            ? msg.get("collection.display.theme_default")
-                            : msg.get(
-                                    "collection.display.theme_name",
-                                    Placeholder.unparsed("id", cosmetic.name()));
-            ItemStack button = named(icon, label);
+        options.addAll(rules.themes());
+        int rows = 2 + (options.size() + COLUMNS - 1) / COLUMNS;
+        Menu menu = new Menu(msg.get("collection.display.theme_title"), rows);
+        for (int i = 0; i < options.size(); i++) {
+            var t = options.get(i);
+            HarborId id = t.cosmetic();
+            boolean locked = id != null && !t.builtin() && !themes.owns(view.plot.owner(), id);
+            Component label = themeLabel(id);
+            Component hint =
+                    msg.get(
+                            locked && id != null
+                                    ? "collection.display.obtain." + id.name()
+                                    : "collection.display.theme_hint");
+            var button =
+                    named(
+                            locked
+                                    ? Material.BARRIER
+                                    : Optional.ofNullable(Material.matchMaterial(t.floor()))
+                                            .filter(Material::isItem)
+                                            .orElse(Material.SAND),
+                            locked
+                                    ? msg.get(
+                                            "collection.display.locked",
+                                            Placeholder.component("theme", label))
+                                    : label);
             lore(button, List.of(hint));
-            int position =
-                    oneRow ? 9 + (9 - count) / 2 + i : 9 * (1 + i / COLUMNS) + 1 + i % COLUMNS;
-            boolean selected = java.util.Objects.equals(display.theme(), cosmetic);
-            menu.selected(position, selected);
-            if (selected)
-                menu.caption(
-                        1,
-                        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-                                .plainText()
-                                .serialize(label));
+            int pos = 9 * (1 + i / COLUMNS) + 1 + 3 * (i % COLUMNS);
+            menu.selected(pos, java.util.Objects.equals(view.tankThemes.get(slot), id));
             menu.button(
-                    position,
+                    pos,
                     button,
                     edit(
                             player,
                             view,
                             slot,
                             () -> {
+                                if (locked) {
+                                    player.sendMessage(hint);
+                                    return;
+                                }
                                 player.closeInventory();
-                                var _ = manager.setTheme(player, plotId, slot, cosmetic);
+                                var _ = manager.setTheme(player, view.plot.plotId(), slot, id);
                             }));
         }
+        menu.button(
+                (rows - 1) * 9 + 4,
+                named(Material.ARROW, msg.get("collection.display.back")),
+                edit(player, view, slot, () -> openTank(player, view, sv.mates)));
         menu.open(player);
     }
 

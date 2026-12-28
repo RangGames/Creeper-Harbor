@@ -23,7 +23,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param baseSlots base display slots ("12. World · Housing · Traps" ch. 4: 6 base slots)
  * @param repBonus highest cross-season reputation tier → extra slots (only the single highest stage
  *     reached, not cumulative. 5.4 reputation table: tier 3 +2, tier 5 +4)
- * @param baseThemeSlots base theme slots (number of slots that can hold a non-default theme)
+ * @param baseThemeSlots base theme slots (number of tanks that can hold a cosmetic theme)
  * @param partBudget rig part budget per plot (beyond it, simple rigs are used)
  * @param viewRadius also visible to players outside the plot within this distance
  * @param infoSeconds how long visitor click info is shown
@@ -53,7 +53,11 @@ public record DisplayCaseRules(
      * @param floor Block Display block laid on the tank floor (minecraft:sand …)
      * @param particle ambient particle (bubble …; none if absent)
      */
-    public record Theme(@Nullable HarborId cosmetic, String floor, @Nullable String particle) {}
+    public record Theme(@Nullable HarborId cosmetic, String floor, @Nullable String particle) {
+        public boolean builtin() {
+            return cosmetic == null || cosmetic.path().startsWith("tank_theme/");
+        }
+    }
 
     public static final ContentType.Single<DisplayCaseRules> TYPE =
             new ContentType.Single<>(
@@ -194,16 +198,19 @@ public record DisplayCaseRules(
     }
 
     private static Theme theme(YamlNode t, ParseContext ctx, boolean needsCosmetic) {
-        t.allowOnly(Set.of("cosmetic", "floor", "particle"));
+        t.allowOnly(Set.of("cosmetic", "builtin", "floor", "particle"));
         HarborId cosmetic = null;
         Optional<YamlNode> c = t.get("cosmetic");
-        if (c.isPresent()) {
+        if (t.get("builtin").isPresent()) {
+            if (c.isPresent() || !needsCosmetic) t.error("기본 제공 테마와 치장 테마를 함께 지정할 수 없습니다");
+            cosmetic = t.get("builtin").flatMap(n -> n.asId("tank_theme/")).orElse(null);
+        } else if (c.isPresent()) {
             cosmetic = c.get().asId("cosmetic/").orElse(null);
             if (cosmetic != null) {
                 ctx.ref("cosmetic", cosmetic, c.get().pos());
             }
         } else if (needsCosmetic) {
-            t.error("themes 항목에는 cosmetic이 있어야 합니다");
+            t.error("themes 항목에는 builtin 또는 cosmetic이 있어야 합니다");
         }
         return new Theme(
                 cosmetic,

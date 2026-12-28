@@ -165,12 +165,16 @@ final class DisplayCaseRenderer {
             double rz = b.single() ? radius : Math.max(radius, b.sizeZ() / 2.0 - 0.35);
             // Room for one fish: 0.7 of a block in a 1×1 tank, more across a wider tank
             double room = 0.7 * Math.min(b.sizeX(), b.sizeZ());
-            int floorSlot = floorSlot(slots, view, rules);
+            var theme =
+                    rules.theme(view.tankThemes.get(slots.getFirst())).orElse(rules.defaultTheme());
             for (DisplayAnchor a : members) {
                 SlotView sv = new SlotView(center, tankBoxes.getFirst(), b, label, rx, ry, rz);
                 sv.mates = slots;
                 if (a.slot() == slots.getFirst()) {
                     sv.boxes = List.copyOf(tankBoxes);
+                    BlockDisplay base = floor(world, b, theme);
+                    if (base != null) sv.props.add(base);
+                    sv.particle = theme.particle() == null ? null : particle(theme.particle());
                     // The tank's own model goes with the first slot, filled or empty
                     Display model = tankModel(world, b, a);
                     if (model != null) {
@@ -182,15 +186,6 @@ final class DisplayCaseRenderer {
                 if (row == null || !DisplayCaseRules.slotOpen(a.slot(), view.slotCount)) {
                     continue;
                 }
-                DisplayCaseRules.Theme theme =
-                        rules.theme(row.theme()).orElse(rules.defaultTheme());
-                if (a.slot() == floorSlot) {
-                    BlockDisplay floor = floor(world, b, theme);
-                    if (floor != null) {
-                        sv.props.add(floor);
-                    }
-                }
-                sv.particle = theme.particle() == null ? null : particle(theme.particle());
                 spawnFish(sv, a, row, plan, simple, hasSimple, room, viewers);
             }
         }
@@ -204,18 +199,6 @@ final class DisplayCaseRenderer {
             }
         }
         return true;
-    }
-
-    // The tank shares one floor. Prefer the first valid custom theme in slot order.
-    static int floorSlot(List<Integer> slots, PlotView view, DisplayCaseRules rules) {
-        int first = -1;
-        for (int slot : slots) {
-            DisplaySlot row = view.rows.get(slot);
-            if (row == null || !DisplayCaseRules.slotOpen(slot, view.slotCount)) continue;
-            if (row.theme() != null && rules.theme(row.theme()).isPresent()) return slot;
-            if (first < 0) first = slot;
-        }
-        return first;
     }
 
     /** The fish of one slot: real rig, simple rig or nothing by the part budget plan. */
