@@ -1021,7 +1021,7 @@
   name: "한쪽 귀가 먹먹해"
   type: "region"
   description:
-    - "파도 소리가 너무 커서 내 말이 안 들린다고? /설정에서 소리와 셰이더를 조절할 수 있어."
+    - "파도 소리가 너무 커서 내 말이 안 들린다고? /설정에서 소리와 쉐이더를 조절할 수 있어."
     - "G를 눌러 /항구수첩을 열어 보고 /도움말에서 명령어도 찾아보게."
   requires: {quests: [quest/main/ch1_first_cast]}
   start_npc: "npc/bawi"
