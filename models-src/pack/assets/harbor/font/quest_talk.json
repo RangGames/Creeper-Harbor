@@ -1,0 +1,5 @@
+{
+  "providers": [
+    {"type": "bitmap", "file": "harbor:font/quest_talk.png", "height": 16, "ascent": 16, "chars": ["\ue004"]}
+  ]
+}

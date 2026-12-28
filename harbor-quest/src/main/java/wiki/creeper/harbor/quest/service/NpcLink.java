@@ -21,6 +21,7 @@ import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.ui.QuestDialogs;
 
@@ -105,7 +106,8 @@ public final class NpcLink {
                 plugin,
                 "quest:pending",
                 (ctx, args) -> {
-                    QuestMarker m = marker(ctx.player(), ctx.npc());
+                    // A talk badge must not change quick-click routing (e.g. plaza counters).
+                    QuestMarker m = marker(ctx.player(), ctx.npc(), false);
                     return m == QuestMarker.AVAILABLE
                             || m == QuestMarker.AVAILABLE_MAIN
                             || m == QuestMarker.TURN_IN;
@@ -222,10 +224,14 @@ public final class NpcLink {
     // ------------------------------------------------------------------ Markers
 
     /**
-     * Priority: yellow ? (turn in) > gold ! (main accept) > ! (accept) > gray ? (in progress or
-     * week locked). Hidden quests show no marker.
+     * Priority: current conversation > yellow ? (turn in) > gold ! (main accept) > ! (accept) >
+     * gray ? (in progress or week locked). Hidden quests show no marker.
      */
     QuestMarker marker(Player player, NpcId npc) {
+        return marker(player, npc, true);
+    }
+
+    private QuestMarker marker(Player player, NpcId npc, boolean showTalk) {
         Optional<HarborPlayer> found = engine.api.players().get(player.getUniqueId());
         if (found.isEmpty()) {
             return QuestMarker.NONE;
@@ -242,6 +248,12 @@ public final class NpcLink {
                 continue;
             }
             QuestEngine.Avail avail = engine.avail(hp, def);
+            if (showTalk && avail.state() == QuestState.ACTIVE) {
+                var entry = hp.get(QuestEngine.COMPONENT).entry(def.id());
+                if (entry.isPresent() && currentSpeaker(def, entry.get().progress(), npc)) {
+                    return QuestMarker.TALK;
+                }
+            }
             if (def.type().board() && (!ends || avail.state() != QuestState.READY)) continue;
             QuestMarker m =
                     switch (engine.visibleState(player, def, avail.state())) {
@@ -260,11 +272,21 @@ public final class NpcLink {
                         default -> QuestMarker.NONE;
                     };
             best = QuestMarker.max(best, m);
-            if (best == QuestMarker.TURN_IN) {
+            if (!showTalk && best == QuestMarker.TURN_IN) {
                 return best;
             }
         }
         return best;
+    }
+
+    static boolean currentSpeaker(QuestDef def, Progress progress, NpcId npc) {
+        for (Objective o : QuestMachine.current(def, progress)) {
+            if (o.type().equals("talk")
+                    && QuestEngine.npcOf(def, o).filter(npc::equals).isPresent()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean involves(QuestDef def, NpcId npc) {

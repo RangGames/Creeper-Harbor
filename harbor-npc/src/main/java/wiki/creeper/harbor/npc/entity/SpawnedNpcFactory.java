@@ -58,12 +58,16 @@ final class SpawnedNpcFactory {
                         m,
                         text(
                                 markerAt,
-                                api.messages()
-                                        .get(
-                                                "npc.marker."
-                                                        + m.name()
-                                                                .toLowerCase(
-                                                                        java.util.Locale.ROOT)),
+                                m == QuestMarker.TALK
+                                        ? NpcManager.mini(
+                                                "<!shadow><white><font:harbor:quest_talk>\ue004")
+                                        : api.messages()
+                                                .get(
+                                                        "npc.marker."
+                                                                + m.name()
+                                                                        .toLowerCase(
+                                                                                java.util.Locale
+                                                                                        .ROOT)),
                                 false,
                                 tag));
             }
