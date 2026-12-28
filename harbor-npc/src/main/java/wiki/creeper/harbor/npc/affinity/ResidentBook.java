@@ -31,6 +31,7 @@ import wiki.creeper.harbor.npc.api.AffinityLevel;
 import wiki.creeper.harbor.npc.api.DialogService;
 import wiki.creeper.harbor.npc.api.GiftReaction;
 import wiki.creeper.harbor.npc.api.ResidentGuide;
+import wiki.creeper.harbor.npc.api.ResidentVisibility;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.data.AffinityState;
 import wiki.creeper.harbor.npc.entity.MannequinBody;
@@ -45,7 +46,12 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
     }
 
     private record Row(
-            NpcDef npc, String name, AffinityState state, double distance, boolean canGift) {}
+            NpcDef npc,
+            String name,
+            AffinityState state,
+            double distance,
+            boolean canGift,
+            boolean hidden) {}
 
     private static final int PAGE_SIZE = 5;
     private final HarborApi api;
@@ -127,8 +133,10 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
             if (!npcs.placedHere(npc) || (!resident && !met)) continue;
             var at = npcs.location(npc.id());
             if (at.isEmpty() && !met) continue;
+            boolean hidden =
+                    at.isPresent() && !ResidentVisibility.allowed(api, p.getUniqueId(), at.get());
             double distance =
-                    at.filter(l -> p.getWorld().equals(l.getWorld()))
+                    at.filter(l -> !hidden && p.getWorld().equals(l.getWorld()))
                             .map(here::distance)
                             .orElse(Double.POSITIVE_INFINITY);
             boolean canGift =
@@ -136,7 +144,14 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
                             && at.isPresent()
                             && state.giftsOn(today) < affinity.balance().giftsPerDay();
             if ((tab == Tab.GIFT && !canGift) || (tab == Tab.NEAR && distance > radius)) continue;
-            rows.add(new Row(npc, plain(npcs.displayName(p, npc.id())), state, distance, canGift));
+            rows.add(
+                    new Row(
+                            npc,
+                            plain(npcs.displayName(p, npc.id())),
+                            state,
+                            distance,
+                            canGift,
+                            hidden));
         }
         Comparator<Row> byDistance = Comparator.comparingDouble(Row::distance);
         Comparator<Row> byPoints =
@@ -163,16 +178,18 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
             NpcId id = row.npc().id();
             AffinityLevel level = affinity.levelInfo(p.getUniqueId(), id);
             String status =
-                    row.canGift()
-                            ? "gift_ready"
-                            : (Double.isFinite(row.distance()) ? "gift_done" : "absent");
+                    row.hidden()
+                            ? "guide.locked"
+                            : row.canGift()
+                                    ? "gift_ready"
+                                    : (Double.isFinite(row.distance()) ? "gift_done" : "absent");
             menu.caption(slot, row.name());
             menu.caption(slot + 1, level.name());
             menu.caption(slot + 2, text(status));
             menu.selected(slot, row.canGift());
             var lore = new ArrayList<Component>();
             lore.add(points(p, id));
-            lore.add(msg(status));
+            lore.add(msg(row.hidden() ? "guide.unvisited" : status));
             if (Double.isFinite(row.distance()))
                 lore.add(msg("distance", v("meters", Math.round(row.distance()))));
             lore.add(msg("view"));
@@ -263,14 +280,15 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
         preference(menu, p, npc, 31, GiftReaction.LIKE);
         preference(menu, p, npc, 40, GiftReaction.DISLIKE);
         button(menu, p, 46, "list", List.of(), () -> list(p, tab, page));
+        boolean hidden = hidden(p, id);
         boolean active =
                 api.service(ResidentGuide.class).map(g -> g.following(p, id)).orElse(false);
         button(
                 menu,
                 p,
                 49,
-                active ? "guide.stop" : "guide.go",
-                List.of(msg("guide.hint")),
+                active ? "guide.stop" : hidden ? "guide.locked" : "guide.go",
+                List.of(msg(hidden && !active ? "guide.unvisited" : "guide.hint")),
                 () -> {
                     p.closeInventory();
                     api.service(ResidentGuide.class)
@@ -374,7 +392,14 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
                 .orElseGet(() -> msg("points_max", v("points", number)));
     }
 
+    private boolean hidden(Player p, NpcId id) {
+        return npcs.location(id)
+                .filter(at -> !ResidentVisibility.allowed(api, p.getUniqueId(), at))
+                .isPresent();
+    }
+
     private String fullName(Player p, NpcId id) {
+        if (hidden(p, id)) return plain(npcs.displayName(p, id));
         return (npcs.dialogTitle(p, id) + " " + plain(npcs.displayName(p, id))).strip();
     }
 

@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
+import wiki.creeper.harbor.npc.api.ResidentVisibility;
 import wiki.creeper.harbor.quest.api.RegionProgressProvider;
 import wiki.creeper.harbor.world.api.RegionService;
 
@@ -30,6 +31,13 @@ public final class WorldRegionProgress {
         if (regions == null) {
             return false;
         }
+        ResidentVisibility visibility =
+                (player, destination) ->
+                        ResidentVisibility.discovered(
+                                regions.regionAt(destination).map(info -> info.id()),
+                                region -> regions.hasVisited(player, region));
+        Bukkit.getServicesManager()
+                .register(ResidentVisibility.class, visibility, plugin, ServicePriority.Normal);
         RegionProgressProvider provider =
                 uuid -> {
                     Player player = Bukkit.getPlayer(uuid);

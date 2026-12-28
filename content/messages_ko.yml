@@ -6953,6 +6953,8 @@ resident:
   discover: "<gray>직접 선물한 물건의 반응만 기록돼요."
   guide:
     go: "길찾기"
+    locked: "미방문"
+    unvisited: "<gray>이 주민이 있는 해역을 먼저 방문하면 위치와 길찾기가 열려요."
     stop: "안내 끄기"
     hint: "<gray>도착하면 원래 길안내로 돌아가요."
     off: "<gray>주민 길안내를 마쳤어요."

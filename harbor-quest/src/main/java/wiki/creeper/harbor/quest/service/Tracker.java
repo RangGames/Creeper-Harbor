@@ -22,6 +22,7 @@ import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.npc.api.ResidentVisibility;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -71,6 +72,10 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
             engine.api.messages().send(player, "resident.guide.away");
             return;
         }
+        if (!ResidentVisibility.allowed(engine.api, id, dest)) {
+            engine.api.messages().send(player, "resident.guide.unvisited");
+            return;
+        }
         if (atResident(player, dest)) {
             engine.api.messages().send(player, "resident.guide.here");
             return;
@@ -100,6 +105,7 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
         var dest = engine.deps.npcs().location(npc).orElse(null);
         if (dest == null
                 || !player.getWorld().equals(dest.getWorld())
+                || !ResidentVisibility.allowed(engine.api, id, dest)
                 || atResident(player, dest)) {
             residents.remove(id);
             lastWaypoint.remove(id);
