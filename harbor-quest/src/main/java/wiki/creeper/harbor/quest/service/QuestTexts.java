@@ -67,8 +67,23 @@ final class QuestTexts {
 
     private String baseText(Player viewer, QuestDef def, Objective o) {
         String variant = TaleStories.actionLabel(engine, viewer, def, o);
-        if (variant != null) return variant;
-        String text = o.text();
+        String text = variant != null ? variant : o.text();
+        if (o.type().equals("talk")) {
+            var npc = QuestEngine.npcOf(def, o);
+            if (npc.isPresent()) {
+                String name = plain(engine.deps.npcs().displayName(viewer, npc.get())).strip();
+                if (!name.isBlank() && !name.equals(npc.get().toString())) {
+                    String detail = text == null ? "" : text;
+                    if (npc.get().id().path().equals("npc/hermit")) {
+                        detail =
+                                detail.replace("늪지 은둔자", "은둔자")
+                                        .replace("은둔자", name)
+                                        .replace("한결", name);
+                    }
+                    return TalkLabel.format(name, detail, def.name());
+                }
+            }
+        }
         if (text != null) {
             return text;
         }
