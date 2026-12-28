@@ -76,6 +76,50 @@ final class HousingReturn {
                                 });
     }
 
+    private static final String LOBBY = "lobby";
+
+    // Only replace an earlier Play return point once the direct trip actually reached Island.
+    void fromLobby(Player player) {
+        if (!player.hasPermission("harbor.world.housing")) {
+            toLobby(player);
+            return;
+        }
+        String key = KEY + player.getUniqueId();
+        var _ =
+                kit.tasks()
+                        .supplyAsync(
+                                () ->
+                                        kit.api()
+                                                .redis()
+                                                .sync()
+                                                .set(key, LOBBY, SetArgs.Builder.ex(TTL_SECONDS)))
+                        .whenCompleteAsync(
+                                (saved, error) -> {
+                                    if (!player.isOnline()) return;
+                                    if (error != null
+                                            || !"OK".equals(saved)
+                                            || !player.performCommand("부두 이동")) {
+                                        kit.send(player, "world.route.failed");
+                                        toLobby(player);
+                                    }
+                                },
+                                kit.tasks().main());
+    }
+
+    private void toLobby(Player player) {
+        var _ =
+                kit.api()
+                        .proxy()
+                        .requestLobby(player.getUniqueId(), "housing_leave")
+                        .whenCompleteAsync(
+                                (result, error) -> {
+                                    if (player.isOnline()
+                                            && (error != null || result == null || !result.ok()))
+                                        kit.send(player, "world.route.failed");
+                                },
+                                kit.tasks().main());
+    }
+
     /** Sends the player back (main thread). */
     void leave(Player player) {
         String key = KEY + player.getUniqueId();
@@ -90,6 +134,10 @@ final class HousingReturn {
                         .thenAcceptAsync(
                                 raw -> {
                                     if (!player.isOnline()) {
+                                        return;
+                                    }
+                                    if (raw.filter(LOBBY::equals).isPresent()) {
+                                        toLobby(player);
                                         return;
                                     }
                                     Point point = destination(raw);

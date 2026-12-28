@@ -246,10 +246,56 @@ public final class CommandRelay implements Listener {
     /** Main thread: remember the command, then move the player. */
     public boolean fromLobbyToDock(Player player) {
         if (infra.role() != ServerRole.LOBBY) return false;
-        if (balance.get().bool("command_relay.enabled", true))
+        Balance config = balance.get();
+        String server = config.string("world.housing.server").orElse("").strip();
+        if (!config.bool("command_relay.enabled", true)) {
+            messages.send(player, "relay.unknown");
+        } else if (server.isEmpty() || CommandDirectory.mainDestination(server, config)) {
+            // Single-server housing still requires normal departure admission.
             go(player, ServerRole.MAIN, "부두", "부두 이동");
-        else messages.send(player, "relay.unknown");
+        } else {
+            window.travel(player, () -> directDock(player, server));
+        }
         return true;
+    }
+
+    private void directDock(Player player, String server) {
+        if (!directory.knowsDock(server, balance.get())) {
+            schedule.request();
+            messages.send(player, "relay.unavailable");
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        String key = DockArrival.PREFIX + uuid;
+        String ticket = DockArrival.ticket(server);
+        var _ =
+                tasks.supplyAsync(() -> redis.sync().set(key, ticket, SetArgs.Builder.nx().ex(60)))
+                        .whenCompleteAsync(
+                                (saved, error) -> {
+                                    if (error != null
+                                            || !"OK".equals(saved)
+                                            || !player.isOnline()
+                                            || !directory.knowsDock(server, balance.get())) {
+                                        cancelDock(player, key, ticket);
+                                        return;
+                                    }
+                                    var _ =
+                                            proxy.requestMove(uuid, server, "housing")
+                                                    .whenCompleteAsync(
+                                                            (result, failure) -> {
+                                                                if (failure != null
+                                                                        || result == null
+                                                                        || !result.ok())
+                                                                    cancelDock(player, key, ticket);
+                                                            },
+                                                            tasks.main());
+                                },
+                                tasks.main());
+    }
+
+    private void cancelDock(Player player, String key, String ticket) {
+        var _ = tasks.async(() -> clearIfCurrent(key, ticket));
+        if (player.isOnline()) messages.send(player, "relay.unavailable");
     }
 
     static boolean fleetTravel(String line) {
@@ -338,12 +384,16 @@ public final class CommandRelay implements Listener {
 
     /** A denial of an earlier transfer must never clear the player's newer request. Blocking. */
     private boolean clearIfCurrent(UUID uuid, String value) {
+        return clearIfCurrent(PENDING_PREFIX + uuid, value);
+    }
+
+    private boolean clearIfCurrent(String key, String value) {
         Long removed =
                 redis.sync()
                         .eval(
                                 CLEAR_IF_CURRENT,
                                 ScriptOutputType.INTEGER,
-                                new String[] {PENDING_PREFIX + uuid},
+                                new String[] {key},
                                 value);
         return Long.valueOf(1L).equals(removed);
     }

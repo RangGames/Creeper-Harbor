@@ -176,14 +176,13 @@ public final class HousingManager implements HousingService, Listener {
         menu.useDecor(buildingTool, shop);
     }
 
-    private CompletableFuture<Boolean> prepareArrival(Player player, Location target) {
-        return travel.prepare(player, target);
-    }
-
     public void start() {
         HousingWorld.ensure(kit);
         World first = Bukkit.getWorlds().getFirst();
-        router.docks(safety.staging(first) ? first.getSpawnLocation() : null, this::prepareArrival);
+        router.docks(
+                returns::fromLobby,
+                safety.staging(first) ? first.getSpawnLocation() : null,
+                travel::prepare);
         travel.register();
         Bukkit.getPluginManager().registerEvents(modes, kit.plugin());
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);

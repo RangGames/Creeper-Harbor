@@ -15,6 +15,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.FxService;
+import wiki.creeper.harbor.core.relay.DockArrival;
 import wiki.creeper.harbor.world.WorldKit;
 
 /**
@@ -32,7 +33,7 @@ public final class ServerRouter implements Listener {
     /** Destination (by content world name). */
     public record Destination(String world, double x, double y, double z, float yaw) {}
 
-    private static final String KEY = "harbor:world:arrive:";
+    private static final String KEY = DockArrival.PREFIX;
     private static final long TTL_SECONDS = 60;
 
     private final WorldKit kit;
@@ -42,11 +43,15 @@ public final class ServerRouter implements Listener {
                     Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
             prepareDock = (p, loc) -> java.util.concurrent.CompletableFuture.completedFuture(true);
 
+    private java.util.function.Consumer<Player> lobbyDock = p -> {};
+
     public void docks(
+            java.util.function.Consumer<Player> fromLobby,
             @Nullable Location waiting,
             java.util.function.BiFunction<
                             Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
                     prepare) {
+        lobbyDock = fromLobby;
         dockWaiting = waiting;
         prepareDock = prepare;
     }
@@ -253,6 +258,14 @@ public final class ServerRouter implements Listener {
                                     try {
                                         JsonObject json =
                                                 JsonParser.parseString(raw).getAsJsonObject();
+                                        if (json.has("dockHome")) {
+                                            if (dockWaiting != null
+                                                    && DockArrival.matches(
+                                                            json, kit.api().infra().serverId())) {
+                                                lobbyDock.accept(player);
+                                            }
+                                            return;
+                                        }
                                         World world =
                                                 kit.bukkitWorld(json.get("world").getAsString());
                                         if (world == null) {

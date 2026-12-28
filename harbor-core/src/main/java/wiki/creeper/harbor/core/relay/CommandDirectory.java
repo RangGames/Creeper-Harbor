@@ -119,6 +119,25 @@ final class CommandDirectory {
                 .anyMatch(source -> eligible(source, target, balance));
     }
 
+    boolean knowsDock(String destination, Balance balance) {
+        long now = System.currentTimeMillis();
+        Presence beat = servers.get(destination);
+        return beat != null
+                && beat.active(ServerRole.MAIN.key(), now)
+                && dockSource(index.getOrDefault("부두", List.of()), destination, balance, now);
+    }
+
+    static boolean dockSource(List<Source> sources, String destination, Balance balance, long now) {
+        long oldest = now - 2 * intervalMillis(balance);
+        return sources.stream()
+                .anyMatch(
+                        s ->
+                                s.role() == ServerRole.MAIN
+                                        && destination.equals(s.server())
+                                        && s.at() >= oldest
+                                        && s.at() <= now);
+    }
+
     boolean knows(String label, ServerRole target, Balance balance) {
         long now = System.currentTimeMillis();
         return matches(
