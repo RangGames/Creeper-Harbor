@@ -107,6 +107,7 @@ public final class TrapManager implements TrapService, Listener {
     }
 
     public void start() {
+        api.players().register(TrapProgress.COMPONENT);
         views.start();
         retrieval.start();
         int ticks =
@@ -145,7 +146,7 @@ public final class TrapManager implements TrapService, Listener {
     }
 
     /**
-     * Briefly delays server moves while trap work is in progress (up to 5 seconds, Core decides).
+     * Briefly delays server moves while trap work is in progress (up to 4 seconds, Core decides).
      */
     public HandoffBlocker.Verdict handoffVerdict(Player player) {
         CompletableFuture<?> pending = inFlight.get(player.getUniqueId());
@@ -306,6 +307,16 @@ public final class TrapManager implements TrapService, Listener {
         var _ =
                 placement.place(
                         player, hand, player.getInventory().getHeldItemSlot(), def.get(), target);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+        var session = api.players().get(event.getPlayer().getUniqueId()).orElse(null);
+        if (session == null) return;
+        var batches = session.get(TrapProgress.COMPONENT).pending();
+        if (batches.isEmpty()) return;
+        // Let quest and collection listeners finish joining before replaying manual harvests.
+        var _ = tasks.later(1, () -> harvests.resume(session, null));
     }
 
     @EventHandler
@@ -526,13 +537,21 @@ public final class TrapManager implements TrapService, Listener {
                                                         : TrapAction.Outcome.NOT_OWNER,
                                                 trapId));
                             }
-                            if (!owner.isOnline()) {
+                            if (!harvests.current(uuid, owner)) {
                                 return CompletableFuture.completedFuture(
                                         TrapAction.of(TrapAction.Outcome.FAILED, trapId));
                             }
                             return calculate(owner, trapId)
                                     .thenComposeAsync(
-                                            calc -> action.apply(calc.row()), tasks.main());
+                                            calc ->
+                                                    harvests.current(uuid, owner)
+                                                            ? action.apply(calc.row())
+                                                            : CompletableFuture.completedFuture(
+                                                                    TrapAction.of(
+                                                                            TrapAction.Outcome
+                                                                                    .FAILED,
+                                                                            trapId)),
+                                            tasks.main());
                         },
                         tasks.main())
                 .exceptionally(

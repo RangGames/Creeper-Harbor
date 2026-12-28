@@ -27,6 +27,7 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -54,7 +55,11 @@ final class TrapHarvest {
     private final NamespacedKey sourceKey;
     private final Set<UUID> settling = new HashSet<>();
 
-    private record Award(List<TrapPayout.Letter> letters, List<HarborItem.Fish> fish) {}
+    private record Award(List<TrapPayout.Letter> letters, List<HarborItem.Fish> fish) {
+        TrapProgress.Batch batch(TrapRow row) {
+            return new TrapProgress.Batch(letters.getFirst().ref(), row.id(), row.region(), fish);
+        }
+    }
 
     TrapHarvest(
             Plugin plugin,
@@ -91,9 +96,13 @@ final class TrapHarvest {
                 && !api.players().frozen(owner);
     }
 
+    @SuppressWarnings("ReferenceEquality")
+    boolean current(UUID owner, Player player) {
+        return !api.players().frozen(owner) && Bukkit.getPlayer(owner) == player && active(player);
+    }
+
     private boolean ready(Player player, TrapRow row) {
-        return active(player)
-                && player.getUniqueId().equals(row.owner())
+        return current(row.owner(), player)
                 && row.season() == traps.season()
                 && !settling.contains(row.owner());
     }
@@ -163,9 +172,15 @@ final class TrapHarvest {
                                         var taken =
                                                 TrapPayout.harvest(
                                                         c, row.id(), row.owner(), letters, now);
-                                        return new Award(
-                                                taken.stream().map(letters::get).toList(),
-                                                taken.stream().map(fish::get).toList());
+                                        var award =
+                                                new Award(
+                                                        taken.stream().map(letters::get).toList(),
+                                                        taken.stream().map(fish::get).toList());
+                                        if (!taken.isEmpty()) {
+                                            TrapProgress.stage(
+                                                    c, row.owner(), row.season(), award.batch(row));
+                                        }
+                                        return award;
                                     }));
         } catch (RuntimeException error) {
             log.warn("통발 수확 준비 실패 ({})", row.id(), error);
@@ -183,6 +198,10 @@ final class TrapHarvest {
             CompletableFuture<Award> work) {
         UUID owner = row.owner();
         Menu screen = menu ? currentMenu(player) : null;
+        var session = api.players().get(player);
+        // A direct disconnect skips the proxy blocker. Finish the transaction before releasing the
+        // lock.
+        api.players().holdSession(owner, work);
         settling.add(owner);
         return traps.track(
                 owner,
@@ -191,17 +210,20 @@ final class TrapHarvest {
                             if (error != null || award == null || award.letters().isEmpty()) {
                                 settling.remove(owner);
                                 if (error != null) log.warn("통발 정산 실패 ({})", row.id(), error);
-                                if (screen != null) reopen(player, row.id(), screen);
+                                if (screen != null && current(owner, player))
+                                    reopen(player, row.id(), screen);
                                 if (error == null && !remove) {
                                     return TrapAction.of(TrapAction.Outcome.EMPTY, row.id());
                                 }
-                                return failed(player, row);
+                                return current(owner, player)
+                                        ? failed(player, row)
+                                        : TrapAction.of(TrapAction.Outcome.FAILED, row.id());
                             }
                             var _ =
                                     TrapPayout.deliver(
                                                     award.letters(),
                                                     ref ->
-                                                            active(player)
+                                                            current(owner, player)
                                                                     ? mail.autoClaimItem(
                                                                             player,
                                                                             TrapPayout.SOURCE,
@@ -223,38 +245,96 @@ final class TrapHarvest {
                                                     tasks.main());
                             if (remove) {
                                 blocks.demolish(row.world(), row.x(), row.y(), row.z(), row.id());
-                                if (active(player)) {
+                                if (current(owner, player)) {
                                     if (screen != null && screen.showing(player))
                                         player.closeInventory();
                                     api.messages().send(player, "fishing.trap.removed");
                                 }
                                 return new TrapAction(TrapAction.Outcome.OK, row.id(), row.bait());
                             }
-                            if (active(player)) {
-                                announce(player, row, award.fish());
-                                if (screen != null) reopen(player, row.id(), screen);
-                            }
+                            resume(session, award.batch(row));
+                            if (screen != null && current(owner, player))
+                                reopen(player, row.id(), screen);
                             return new TrapAction(
                                     TrapAction.Outcome.OK, row.id(), award.fish().size());
                         },
                         tasks.main()));
     }
 
-    private void announce(Player player, TrapRow row, List<HarborItem.Fish> fish) {
-        api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
-                .ifPresent(
-                        jobs ->
-                                jobs.practice(
-                                        row.owner(),
-                                        wiki.creeper.harbor.jobs.api.Practice.PRODUCTION,
-                                        fish.size()));
-        api.messages()
-                .send(
-                        player,
-                        "fishing.trap.harvested",
-                        Placeholder.unparsed("count", String.valueOf(fish.size())));
-        Bukkit.getPluginManager()
-                .callEvent(new TrapHarvestEvent(player, row.id(), row.region(), fish));
+    /** Only the matching gameplay session may emit an event. No mail is issued on replay. */
+    @SuppressWarnings("ReferenceEquality")
+    void resume(HarborPlayer session, TrapProgress.@Nullable Batch fresh) {
+        UUID owner = session.uuid();
+        if (api.players().get(owner).orElse(null) != session
+                || session.season().value() != traps.season()) return;
+        if (!TrapProgress.ready(
+                api.infra().role(), Bukkit.getPluginManager()::isPluginEnabled, fresh == null))
+            return;
+        if (api.players().frozen(owner)) {
+            // An aborted handoff leaves this session online. A successful one loads the journal
+            // there.
+            var _ = tasks.later(20, () -> resume(session, fresh));
+            return;
+        }
+        Player player = Bukkit.getPlayer(owner);
+        if (player == null || !player.isOnline()) return;
+        if (player.isDead()) {
+            var _ = tasks.later(20, () -> resume(session, fresh));
+            return;
+        }
+        var batches =
+                fresh == null ? session.get(TrapProgress.COMPONENT).pending() : List.of(fresh);
+        if (batches.isEmpty()) return;
+        api.writeBehind().stagePlayer(owner, () -> credit(player, session, batches));
+    }
+
+    @SuppressWarnings("ReferenceEquality")
+    private void credit(Player player, HarborPlayer session, List<TrapProgress.Batch> batches) {
+        UUID owner = session.uuid();
+        var state = session.get(TrapProgress.COMPONENT);
+        for (var batch : batches) {
+            if (state.credited().contains(batch.ref())) continue;
+            var fish = batch.fish();
+            api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
+                    .ifPresent(
+                            jobs ->
+                                    jobs.practice(
+                                            owner,
+                                            wiki.creeper.harbor.jobs.api.Practice.PRODUCTION,
+                                            fish.size()));
+            Bukkit.getPluginManager()
+                    .callEvent(new TrapHarvestEvent(player, batch.trap(), batch.region(), fish));
+            state = state.credit(batch);
+            session.set(TrapProgress.COMPONENT, state);
+            api.messages()
+                    .send(
+                            player,
+                            "fishing.trap.harvested",
+                            Placeholder.unparsed("count", String.valueOf(fish.size())));
+        }
+        if (state.credited().isEmpty()) return;
+        var snapshot = state;
+        var _ =
+                api.players()
+                        .saveNow(owner)
+                        .whenCompleteAsync(
+                                (_, error) -> {
+                                    if (error != null) {
+                                        log.warn("통발 수확 진행 저장 재시도 대기", error);
+                                        return;
+                                    }
+                                    if (api.players().get(owner).orElse(null) == session
+                                            && !api.players().frozen(owner)
+                                            && session.get(TrapProgress.COMPONENT) == snapshot) {
+                                        // Later saves need not issue the same deletes after this
+                                        // snapshot has committed.
+                                        session.set(
+                                                TrapProgress.COMPONENT,
+                                                new TrapProgress.State(
+                                                        snapshot.pending(), Set.of()));
+                                    }
+                                },
+                                tasks.main());
     }
 
     /**
@@ -299,13 +379,14 @@ final class TrapHarvest {
     }
 
     private void reopen(Player player, long id, Menu shown) {
-        if (!active(player) || !shown.showing(player)) return;
+        UUID owner = player.getUniqueId();
+        if (!current(owner, player) || !shown.showing(player)) return;
         var _ =
                 api.database()
                         .async(c -> TrapRepository.byId(c, id, false))
                         .whenCompleteAsync(
                                 (row, error) -> {
-                                    if (!active(player) || !shown.showing(player)) return;
+                                    if (!current(owner, player) || !shown.showing(player)) return;
                                     if (error == null && row.isPresent()) {
                                         menu.open(player, row.get());
                                     } else {

@@ -26,6 +26,7 @@ tables:
   - {table: npc_affinity, policy: archive_reset}
   - {table: npc_reputation_log, policy: archive_reset}
   - {table: traps, policy: archive_reset}
+  - {table: fishing_trap_progress, policy: archive_reset}
   - {table: weekly_counter, policy: archive_reset}
   - {table: mailbox, policy: archive_reset}
   - {table: admin_delivery, policy: archive_reset}
