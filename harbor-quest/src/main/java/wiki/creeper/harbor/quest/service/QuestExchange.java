@@ -47,8 +47,13 @@ public final class QuestExchange {
     }
 
     public Optional<List<Component>> hint(NpcId npc) {
+        return hint(npc, java.util.function.UnaryOperator.identity());
+    }
+
+    public Optional<List<Component>> hint(
+            NpcId npc, java.util.function.UnaryOperator<String> display) {
         if (!npc.equals(def.startNpc())) return Optional.empty();
-        return line("hint").map(QuestExchange::pages);
+        return line("hint").map(display).map(QuestExchange::pages);
     }
 
     Optional<Closing> ending() {

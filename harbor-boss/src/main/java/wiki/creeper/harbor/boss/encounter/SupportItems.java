@@ -27,6 +27,7 @@ import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.core.api.WaypointService;
 
 /**
@@ -158,14 +159,17 @@ public final class SupportItems implements Listener {
                     || BossItems.loc(p).distanceSquared(at) > r2) {
                 continue;
             }
+            boolean known = RegionCoordinates.visited(api, p.getUniqueId(), e.def.region());
             api.messages()
                     .send(
                             p,
                             "boss.support.flare_alert",
                             Placeholder.unparsed("player", player.getName()),
                             Placeholder.component("boss", e.bossName()),
-                            Placeholder.unparsed("x", String.valueOf(center.getBlockX())),
-                            Placeholder.unparsed("z", String.valueOf(center.getBlockZ())));
+                            Placeholder.unparsed(
+                                    "x", known ? String.valueOf(center.getBlockX()) : "?"),
+                            Placeholder.unparsed(
+                                    "z", known ? String.valueOf(center.getBlockZ()) : "?"));
             api.waypoints()
                     .set(
                             p,

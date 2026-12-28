@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.ContentNames;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
 import wiki.creeper.harbor.world.api.FishingSpot;
@@ -60,9 +61,15 @@ public record SeaGuide(WorldKit kit) {
     }
 
     java.util.List<Component> instructions(
-            SeaEventType type, @Nullable RegionId region, @Nullable String area) {
+            org.bukkit.command.CommandSender viewer,
+            SeaEventType type,
+            @Nullable RegionId region,
+            @Nullable String area) {
         Component hint = msg(type.key());
-        if (region != null && area != null) {
+        if (region != null
+                && area != null
+                && (!(viewer instanceof Player player)
+                        || RegionCoordinates.visited(kit.api(), player.getUniqueId(), region))) {
             var entry = kit.index().get(region).orElse(null);
             if (entry != null)
                 for (var shape : entry.areas()) {
@@ -87,10 +94,10 @@ public record SeaGuide(WorldKit kit) {
         return n == Math.rint(n) ? Long.toString((long) n) : Double.toString(n);
     }
 
-    Component notice(ActiveSeaEvent e, String key) {
+    Component notice(org.bukkit.command.CommandSender viewer, ActiveSeaEvent e, String key) {
         var line = line(key, e.name(), e.region(), key.equals("warn") ? e.startsAt() : e.endsAt());
         if (key.equals("live") || key.equals("warn"))
-            for (var part : instructions(e.type(), e.region(), e.area()))
+            for (var part : instructions(viewer, e.type(), e.region(), e.area()))
                 line = line.appendNewline().append(part);
         return line.clickEvent(CommandClicks.run("/해상"));
     }

@@ -10,6 +10,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.quest.api.QuestRewardSummary;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.logic.NotifyStyles;
@@ -59,7 +60,11 @@ final class QuestNotifier {
                             .get(def.id().equals(CRAB) ? "quest.bawi_crab" : "quest.bawi_gather");
             engine.deps
                     .dialogs()
-                    .say(player, wiki.creeper.harbor.common.id.NpcId.parse("npc/bawi"), tip, null);
+                    .say(
+                            player,
+                            wiki.creeper.harbor.common.id.NpcId.parse("npc/bawi"),
+                            RegionCoordinates.filter(engine.api, player, tip),
+                            null);
         }
         player.playSound(player, Sound.UI_TOAST_IN, 1f, 1.2f);
     }

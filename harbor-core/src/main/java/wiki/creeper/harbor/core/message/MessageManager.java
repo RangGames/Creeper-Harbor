@@ -18,6 +18,7 @@ import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 
 /** messages_ko.yml + MiniMessage. Thread-safe since it only reads the snapshot. */
 public final class MessageManager implements MessageService {
@@ -99,6 +100,21 @@ public final class MessageManager implements MessageService {
     @Override
     public void send(Audience audience, String key, TagResolver... resolvers) {
         Component message = get(key, resolvers);
+        if (audience instanceof org.bukkit.entity.Player player
+                && switch (key) {
+                    case "world.ship.starter",
+                            "world.yard.guide",
+                            "dungeon.enter.too_far",
+                            "dungeon.guide.directions",
+                            "gather.guide",
+                            "gather.visit",
+                            "cast.aircrew.tip" ->
+                            true;
+                    default -> false;
+                })
+            message =
+                    RegionCoordinates.filter(
+                            wiki.creeper.harbor.core.api.Harbor.api(), player, message);
         if (!ActivityFeed.notice(audience, key, message)) audience.sendMessage(message);
     }
 

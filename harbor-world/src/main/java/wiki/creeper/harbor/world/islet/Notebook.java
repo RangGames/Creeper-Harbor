@@ -74,7 +74,8 @@ final class Notebook {
     }
 
     private Component details(Player p, Island a) {
-        if (islands.book(p).has(a, Logbook.DISCOVER))
+        if (islands.book(p).has(a, Logbook.DISCOVER)
+                && islands.regions.hasVisited(p.getUniqueId(), a.region()))
             return text("located", part("name", islands.name(a)), arg("x", a.x()), arg("z", a.z()));
         var at = WorldKit.loc(p);
         int direction =
@@ -196,10 +197,11 @@ final class Notebook {
                         "sharing",
                         part("name", islands.name(a)),
                         part("area", area(a)),
-                        arg("x", a.x()),
-                        arg("z", a.z()),
+                        arg("x", "?"),
+                        arg("z", "?"),
                         arg("minutes", a.minutes(System.currentTimeMillis())));
-        if (!p.performCommand("선단 채팅 " + plain(label))) kit.send(p, "islet.unavailable");
+        if (!p.performCommand("선단 채팅 " + plain(label).replace(" X ? Z ?", "")))
+            kit.send(p, "islet.unavailable");
     }
 
     private void catalog(Player p) {

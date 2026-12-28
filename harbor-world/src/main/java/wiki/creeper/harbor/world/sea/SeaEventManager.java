@@ -258,7 +258,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
     private void inform(ActiveSeaEvent e) {
         var seen = informed.computeIfAbsent(e.runId(), r -> new HashSet<>());
         for (Player p : affected(e))
-            if (seen.add(p.getUniqueId())) p.sendMessage(guide.notice(e, "live"));
+            if (seen.add(p.getUniqueId())) p.sendMessage(guide.notice(p, e, "live"));
     }
 
     private void syncFishing(ActiveSeaEvent e) {
@@ -286,7 +286,8 @@ public final class SeaEventManager implements SeaEventService, Listener {
         if (e.phase() == ActiveSeaEvent.Phase.WARN) {
             if (!finished && pending != null)
                 for (Player p : affected(e))
-                    if (pending.contains(p.getUniqueId())) p.sendMessage(guide.notice(e, "cancel"));
+                    if (pending.contains(p.getUniqueId()))
+                        p.sendMessage(guide.notice(p, e, "cancel"));
             return;
         }
         kit.log().info("Sea event closed: {} finished={}", e.runId(), finished);
@@ -294,7 +295,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
         if (seen != null)
             for (Player p : Bukkit.getOnlinePlayers())
                 if (seen.contains(p.getUniqueId()))
-                    p.sendMessage(guide.notice(e, finished ? "end" : "cancel"));
+                    p.sendMessage(guide.notice(p, e, finished ? "end" : "cancel"));
         TournamentManager t = tournaments;
         if (t != null && e.type() == SeaEventType.TOURNAMENT) {
             t.end(e, finished);
@@ -402,7 +403,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
                 continue;
             }
             done.add(p.getUniqueId());
-            p.sendMessage(guide.notice(e, "warn"));
+            p.sendMessage(guide.notice(p, e, "warn"));
             if (e.type() != SeaEventType.STORM) continue;
             if (fx.enabled(p)) {
                 // The shader draws the warning on the horizon in the event's direction instead

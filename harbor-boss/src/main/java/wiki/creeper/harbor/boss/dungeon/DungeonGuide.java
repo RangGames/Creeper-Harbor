@@ -23,6 +23,7 @@ import wiki.creeper.harbor.boss.logic.DungeonPlan;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.npc.api.NpcService;
 import wiki.creeper.harbor.season.api.LimitResult;
@@ -105,7 +106,10 @@ final class DungeonGuide implements Listener {
                                 key ->
                                         new Dialogs.Choice(
                                                 msg.get("dungeon.guide." + key),
-                                                msg.get("dungeon.guide." + key + "_tip")))
+                                                RegionCoordinates.filter(
+                                                        mgr.api,
+                                                        player,
+                                                        msg.get("dungeon.guide." + key + "_tip"))))
                         .toList();
         mgr.api
                 .dialogs()
@@ -157,6 +161,14 @@ final class DungeonGuide implements Listener {
     }
 
     private void coordinates(Audience sender, String key, Location at) {
+        if (sender instanceof Player p
+                && !RegionCoordinates.visited(
+                        mgr.api,
+                        p.getUniqueId(),
+                        wiki.creeper.harbor.common.id.RegionId.parse("region/harbor"))) {
+            mgr.messages().send(p, "resident.guide.unvisited");
+            return;
+        }
         mgr.messages()
                 .send(
                         sender,

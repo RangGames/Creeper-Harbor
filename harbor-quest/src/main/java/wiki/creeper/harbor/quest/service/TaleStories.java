@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.npc.api.AffinitySource;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -55,6 +56,12 @@ public final class TaleStories {
         return side == 1 ? "_a" : "_b";
     }
 
+    public static List<String> visibleDescription(QuestEngine engine, Player player, QuestDef def) {
+        return def.description().stream()
+                .map(line -> RegionCoordinates.filter(engine.api, player, line))
+                .toList();
+    }
+
     /** Only lines addressed to the player belong over the NPC's head. */
     public static List<Component> offer(QuestEngine engine, Player player, QuestDef def) {
         var story = branch(engine, def);
@@ -65,14 +72,15 @@ public final class TaleStories {
                     prior == 0
                             ? ""
                             : messages.get(story.path() + ".intro" + suffix(prior)).orElse("");
-            return QuestLines.taleSpeech(def.description(), intro).stream()
+            return QuestLines.taleSpeech(visibleDescription(engine, player, def), intro).stream()
                     .map(line -> (Component) Component.text(line))
                     .toList();
         }
         var voice = new QuestExchange(def, messages).voice();
         List<Component> pages = new ArrayList<>();
-        for (String line : voice.map(List::of).orElse(def.description())) {
-            for (String page : QuestLines.pages(line)) pages.add(Component.text(page));
+        for (String line : voice.map(List::of).orElse(visibleDescription(engine, player, def))) {
+            for (String page : QuestLines.pages(RegionCoordinates.filter(engine.api, player, line)))
+                pages.add(Component.text(page));
         }
         return List.copyOf(pages);
     }
@@ -80,9 +88,9 @@ public final class TaleStories {
     public static List<String> description(QuestEngine engine, Player player, QuestDef def) {
         var story = branch(engine, def);
         if (story == null) {
-            if (def.type().board()) return def.description();
+            if (def.type().board()) return visibleDescription(engine, player, def);
             boolean mixed = def.main() || QuestExchange.read(engine, def).voice().isPresent();
-            return def.description().stream()
+            return visibleDescription(engine, player, def).stream()
                     .map(line -> mixed ? QuestLines.printed(line) : QuestLines.quoted(line))
                     .flatMap(line -> QuestLines.wrap(line).stream())
                     .toList();
@@ -94,7 +102,7 @@ public final class TaleStories {
         var messages = engine.snapshot().single(Messages.TYPE);
         var entry = data.entries().get(def.id());
         List<String> history = new ArrayList<>();
-        var desc = def.description();
+        var desc = visibleDescription(engine, player, def);
         if (!desc.isEmpty()) history.add("(" + desc.getFirst() + ")");
         if (progress != null
                 && entry != null

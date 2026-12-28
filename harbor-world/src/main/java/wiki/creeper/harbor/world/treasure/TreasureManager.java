@@ -84,6 +84,7 @@ public final class TreasureManager
     private static final String WAYPOINT_OWNER = "treasure";
 
     private final WorldKit kit;
+    private final RegionService regions;
     private final TreasureSettlements settlements = new TreasureSettlements();
     private final Set<UUID> digging = new HashSet<>();
     private final TreasureFx fx;
@@ -91,6 +92,7 @@ public final class TreasureManager
     private final FloatingBarrels barrels;
 
     public TreasureManager(WorldKit kit, RegionService regions) {
+        this.regions = regions;
         barrels = new FloatingBarrels(kit, regions);
         this.kit = kit;
         this.fx = new TreasureFx(kit);
@@ -229,15 +231,9 @@ public final class TreasureManager
         if (old != null) {
             lore.addAll(old.lines());
         }
+        // Maps are transferable. Resolve coordinates for the current holder, never the item.
         lore.add(
-                kit.api()
-                        .messages()
-                        .get(
-                                "world.treasure.lore",
-                                Placeholder.parsed("region", region.get().def().name()),
-                                Placeholder.unparsed("x", String.valueOf(Math.round(fx))),
-                                Placeholder.unparsed("z", String.valueOf(Math.round(fz))))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+                Component.text(region.get().def().name()).decoration(TextDecoration.ITALIC, false));
         map.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         return Optional.of(map);
     }
@@ -245,6 +241,51 @@ public final class TreasureManager
     @Override
     public boolean isTreasureMap(ItemStack stack) {
         return read(stack).isPresent();
+    }
+
+    // Legacy maps kept the original owner's hint in lore. Match only that generated line.
+    private void removeLegacyHint(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasData(DataComponentTypes.LORE)) return;
+        var data = read(stack).orElse(null);
+        if (data == null) return;
+        var region = kit.index().get(data.region()).orElse(null);
+        ItemLore old = stack.getData(DataComponentTypes.LORE);
+        if (region == null || old == null || old.lines().isEmpty()) return;
+        var lines = new ArrayList<>(old.lines());
+        var plain =
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var legacy =
+                kit.api()
+                        .messages()
+                        .get(
+                                "world.treasure.lore",
+                                Placeholder.parsed("region", region.def().name()),
+                                Placeholder.unparsed("x", Long.toString(Math.round(data.fx()))),
+                                Placeholder.unparsed("z", Long.toString(Math.round(data.fz()))));
+        if (!plain.serialize(lines.getLast()).equals(plain.serialize(legacy))) return;
+        lines.set(
+                lines.size() - 1,
+                Component.text(region.def().name()).decoration(TextDecoration.ITALIC, false));
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+    }
+
+    @EventHandler
+    public void onMapJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+        for (var stack : event.getPlayer().getInventory().getContents()) removeLegacyHint(stack);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMapPickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player) removeLegacyHint(event.getItem().getItemStack());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMapOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (event.getInventory().getHolder(false) instanceof org.bukkit.block.Container
+                || event.getInventory().getType()
+                        == org.bukkit.event.inventory.InventoryType.ENDER_CHEST) {
+            for (var stack : event.getInventory().getContents()) removeLegacyHint(stack);
+        }
     }
 
     private Optional<MapData> read(@Nullable ItemStack stack) {
@@ -323,12 +364,29 @@ public final class TreasureManager
                             b.treasureClaimRadius(),
                             site.get().getY() - at.getY());
             waypoint(player, new Location(at.getWorld(), tx, site.get().getY(), tz));
-            kit.actionBar(
-                    player,
-                    precise ? "world.treasure.near" : "world.treasure.far",
-                    Placeholder.unparsed("distance", String.valueOf(distance)),
-                    Placeholder.unparsed("depth", depth),
-                    Placeholder.unparsed("arrow", arrow(at.getYaw(), dx, dz)));
+            var hint =
+                    kit.api()
+                            .messages()
+                            .get(
+                                    precise ? "world.treasure.near" : "world.treasure.far",
+                                    Placeholder.unparsed("distance", String.valueOf(distance)),
+                                    Placeholder.unparsed("depth", depth),
+                                    Placeholder.unparsed("arrow", arrow(at.getYaw(), dx, dz)));
+            if (regions.hasVisited(player.getUniqueId(), data.get().region())) {
+                hint =
+                        hint.appendSpace()
+                                .append(
+                                        kit.api()
+                                                .messages()
+                                                .get(
+                                                        "world.atlas.approx",
+                                                        Placeholder.unparsed(
+                                                                "x", Long.toString(Math.round(tx))),
+                                                        Placeholder.unparsed(
+                                                                "z",
+                                                                Long.toString(Math.round(tz)))));
+            }
+            kit.api().ui().actionBar(player, hint);
             if (precise && !fx.mark(player, "treasure", site.get(), TreasureFx.TREASURE, 20)) {
                 player.spawnParticle(
                         Particle.END_ROD,

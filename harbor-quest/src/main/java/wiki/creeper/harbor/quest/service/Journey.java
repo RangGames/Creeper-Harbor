@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.core.api.event.CurrencyChangedEvent;
 import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
 import wiki.creeper.harbor.fishing.api.CatchSource;
@@ -151,7 +152,7 @@ public final class Journey implements Listener {
     }
 
     void send(Player p, String key, Object... values) {
-        p.sendMessage(line(key, values));
+        p.sendMessage(RegionCoordinates.filter(engine.api, p, line(key, values)));
     }
 
     void link(Player p, String key, String page, Object... values) {

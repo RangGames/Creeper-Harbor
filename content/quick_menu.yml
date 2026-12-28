@@ -41,7 +41,7 @@ buttons:
   - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [main], skin: beige, icon: fish}
   - {label: "기록과 수집", tooltip: "<gray>도감 · 최대어 · 수족관<newline><gray>퀘스트 · 연대기 · 스킬", command: "항구수첩 어획과수집", roles: [main], skin: beige, icon: collection}
   - {label: "채집과 물때", tooltip: "<gray>풀숲 · 나뭇잎 · 물속 · 갯벌<newline><gray>다음 물때와 손 갈퀴 사용법", command: "채집", roles: [main], skin: beige, icon: harvest}
-  - {label: "여관 요리책", tooltip: "<gray>재료와 조리법 · 오늘의 주문<newline><gray>항구 (3,52,3) · 늪지 (973,48,-898) 화로 우클릭", command: "요리", roles: [main], skin: beige, icon: cooking}
+  - {label: "여관 요리책", tooltip: "<gray>재료와 조리법 · 오늘의 주문<newline><gray>항구 · 늪지 여관의 화로 우클릭", command: "요리", roles: [main], skin: beige, icon: cooking}
   - {label: "근처 작업대", tooltip: "<gray>길드 작업대 · 여관 화로 · 조선소", command: "제작", roles: [main], skin: beige, icon: anvil}
   - {label: "개인 가방", tooltip: "<gray>엔더 상자 27칸 · 서버 이동 후에도 보관", command: "가방", roles: [main], skin: beige, icon: bag}
   - {label: "치장 보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", roles: [main], skin: beige, icon: chest}

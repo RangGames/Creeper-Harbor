@@ -88,14 +88,14 @@ public final class SeaReport implements Listener {
         var active = events.active();
         if (active.isEmpty()) sender.sendMessage(guide.msg("empty"));
         for (var e : active) {
-            sender.sendMessage(guide.notice(e, "live"));
+            sender.sendMessage(guide.notice(sender, e, "live"));
             if (!e.fishEffects().isEmpty()
                     && !kit.api()
                             .service(FishingService.class)
                             .map(f -> f.activeSeaEvents().contains(e.runId()))
                             .orElse(false)) sender.sendMessage(guide.msg("syncing"));
         }
-        for (var e : events.upcoming()) sender.sendMessage(guide.notice(e, "warn"));
+        for (var e : events.upcoming()) sender.sendMessage(guide.notice(sender, e, "warn"));
         var today = LocalDate.now(kit.api().time().zone());
         var future = pending;
         if (future == null || future.isDone()) {
@@ -222,7 +222,10 @@ public final class SeaReport implements Listener {
                     Component.empty()
                             .append(label(s))
                             .appendSpace()
-                            .append(guide.position(p, s))
+                            .append(
+                                    regions.hasVisited(p.getUniqueId(), s.region())
+                                            ? guide.position(p, s)
+                                            : kit.api().messages().get("resident.guide.locked"))
                             .clickEvent(CommandClicks.run("/어장 " + token(s))));
         return 1;
     }

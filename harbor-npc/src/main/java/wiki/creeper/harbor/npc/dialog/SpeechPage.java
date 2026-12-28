@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.api.SpeechChoice;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Button;
@@ -62,6 +63,7 @@ record SpeechPage(
                                 .get(
                                         node.pages().get(s.page),
                                         Placeholder.unparsed("player", player.getName()));
+        if (body != null) body = RegionCoordinates.filter(api, player, body);
         if (body != null && node.pages().get(s.page).endsWith(".scene")) {
             title = Component.empty();
             body =

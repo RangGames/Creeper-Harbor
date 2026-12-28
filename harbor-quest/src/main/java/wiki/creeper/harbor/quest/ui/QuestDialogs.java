@@ -14,6 +14,7 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
@@ -259,7 +260,9 @@ public final class QuestDialogs {
         var snapshot = engine().data(player.getUniqueId()).entry(def.id());
         if (snapshot.isEmpty()) return;
         if (!ready) {
-            var hint = QuestExchange.read(engine(), def).hint(npc);
+            var hint =
+                    QuestExchange.read(engine(), def)
+                            .hint(npc, line -> RegionCoordinates.filter(api, player, line));
             if (hint.isPresent()) {
                 q.npcDialogs()
                         .present(
@@ -437,7 +440,11 @@ public final class QuestDialogs {
     private void confirmOffer(Player player, QuestDef def, NpcId npc, Consumer<Boolean> result) {
         List<Component> summary = new ArrayList<>();
         if (QuestLines.tale(def) && !def.description().isEmpty()) {
-            summary.add(QuestLines.aside(Component.text(def.description().getFirst())));
+            summary.add(
+                    QuestLines.aside(
+                            Component.text(
+                                    TaleStories.visibleDescription(engine(), player, def)
+                                            .getFirst())));
         }
         appendObjectives(player, def, Optional.empty(), false, summary);
         q.npcDialogs()

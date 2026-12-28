@@ -21,6 +21,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.fishing.api.SeaEventMessage;
 import wiki.creeper.harbor.fishing.api.TrapInfo;
 import wiki.creeper.harbor.fishing.content.SeaEventPresets;
@@ -217,7 +218,19 @@ final class FishingAdminSubcommands {
                                                                 "region", regionName(t.region())),
                                                         Placeholder.unparsed(
                                                                 "pos",
-                                                                t.x() + " " + t.y() + " " + t.z()),
+                                                                sender instanceof Player viewer
+                                                                                && viewer.getUniqueId()
+                                                                                        .equals(
+                                                                                                owner)
+                                                                                && !RegionCoordinates
+                                                                                        .visited(
+                                                                                                api,
+                                                                                                owner,
+                                                                                                t
+                                                                                                        .region())
+                                                                        ? "???"
+                                                                        : t.x() + " " + t.y() + " "
+                                                                                + t.z()),
                                                         Placeholder.unparsed(
                                                                 "minutes",
                                                                 String.valueOf(cycleMin)),

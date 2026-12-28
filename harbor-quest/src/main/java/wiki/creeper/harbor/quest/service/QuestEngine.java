@@ -540,6 +540,10 @@ public final class QuestEngine
             p.sendMessage("현재 월드에서는 시작 NPC를 찾을 수 없어요.");
             return;
         }
+        if (!wiki.creeper.harbor.npc.api.ResidentVisibility.allowed(api, id, dest)) {
+            api.messages().send(p, "resident.guide.unvisited");
+            return;
+        }
         tracker().offers.put(id, d.id());
         p.sendMessage(
                 net.kyori.adventure.text.Component.text("길찾기 · ")

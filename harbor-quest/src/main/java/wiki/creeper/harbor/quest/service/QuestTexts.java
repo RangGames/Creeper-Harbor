@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.ContentNames;
+import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.season.api.HallOfFameEntry;
@@ -43,7 +44,7 @@ final class QuestTexts {
      * name and amount.
      */
     String objectiveText(Player viewer, QuestDef def, Objective o) {
-        String label = baseText(viewer, def, o);
+        String label = RegionCoordinates.filter(engine.api, viewer, baseText(viewer, def, o));
         var messages = engine.api.messages();
         var quality = o.qualityMin();
         if (quality != null
@@ -130,7 +131,7 @@ final class QuestTexts {
             case POINT -> plain(messages.get("quest.target.point"));
             case NAME ->
                     o.text() != null
-                            ? o.text()
+                            ? RegionCoordinates.filter(engine.api, viewer, o.text())
                             : messages.plainText(
                                     o.type().equals("practice")
                                             ? "display_fallback.practice"

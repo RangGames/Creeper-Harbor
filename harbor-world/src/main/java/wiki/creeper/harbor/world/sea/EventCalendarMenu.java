@@ -362,7 +362,7 @@ public final class EventCalendarMenu {
                 List<Component> lore = new ArrayList<>();
                 lore.add(line(e));
                 lore.add(sea.where(e.region()));
-                lore.addAll(sea.instructions(def.type(), e.region(), def.area()));
+                lore.addAll(sea.instructions(player, def.type(), e.region(), def.area()));
                 lore.add(sea.msg("help"));
                 if (e.state().equals("FORECAST"))
                     lore.add(text("예상 일정 · 시작 " + def.warnMinutes() + "분 전 예고", YELLOW));
