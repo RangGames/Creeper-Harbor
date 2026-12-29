@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -42,7 +43,38 @@ final class AquariumProgress {
     private volatile Status status = new Status(0, 0, 0, 0, 0);
     private volatile Set<FishId> donated = Set.of();
 
-    record Snapshot(AquariumState state, List<SpeciesRow> species, boolean raised) {}
+    record Participation(int goal, Map<FishId, Integer> credits, int earned, int total) {
+        static Participation count(int goal, Set<FishId> visible, Map<FishId, Integer> donors) {
+            var counts = new java.util.HashMap<FishId, Integer>();
+            int earned = 0;
+            for (var fish : visible) {
+                int count = Math.min(goal, donors.getOrDefault(fish, 0));
+                counts.put(fish, count);
+                earned += count;
+            }
+            return new Participation(goal, Map.copyOf(counts), earned, visible.size() * goal);
+        }
+
+        double rate() {
+            return total == 0 ? 0 : (double) earned / total;
+        }
+
+        boolean needed(FishId fish) {
+            return credits.getOrDefault(fish, 0) < goal;
+        }
+    }
+
+    private Participation participation = Participation.count(1, Set.of(), Map.of());
+
+    Participation participation() {
+        return participation;
+    }
+
+    record Snapshot(
+            AquariumState state,
+            List<SpeciesRow> species,
+            Participation participation,
+            boolean raised) {}
 
     AquariumProgress(HarborApi api, Tasks tasks, Logger log, AquariumTanks tanks) {
         this.api = api;
@@ -144,12 +176,7 @@ final class AquariumProgress {
                                                                 || !season.equals(
                                                                         api.infra().season()))
                                                             return false;
-                                                        apply(
-                                                                season,
-                                                                rules,
-                                                                visible.size(),
-                                                                snapshot,
-                                                                publish);
+                                                        apply(season, rules, snapshot, publish);
                                                         return snapshot.raised();
                                                     },
                                                     tasks.main());
@@ -181,12 +208,18 @@ final class AquariumProgress {
                 CollectionRepository.species(c, season).stream()
                         .filter(row -> visible.contains(row.fish()))
                         .toList();
+        var tally =
+                Participation.count(
+                        CollectionRepository.donorGoal(c, season, rules.donorsPerSpecies()),
+                        visible,
+                        CollectionRepository.donorsByFish(c, season));
         int target = current.stage();
         if (!readOnly) {
             for (var stage : rules.stages()) {
                 boolean earned =
-                        visible.size() > 0
-                                && rows.size() >= AquariumView.needed(stage.rate(), visible.size());
+                        tally.total() > 0
+                                && tally.earned()
+                                        >= AquariumView.needed(stage.rate(), tally.total());
                 if (earned || stage.stage() == force) target = Math.max(target, stage.stage());
             }
         }
@@ -195,19 +228,20 @@ final class AquariumProgress {
         return new Snapshot(
                 new AquariumState(current.points(), rows.size(), raised ? target : current.stage()),
                 rows,
+                tally,
                 raised);
     }
 
-    private void apply(
-            SeasonId season, AquariumRules rules, int total, Snapshot snapshot, boolean publish) {
+    private void apply(SeasonId season, AquariumRules rules, Snapshot snapshot, boolean publish) {
         var data = snapshot.state();
         int stage = data.stage();
+        participation = snapshot.participation();
         status =
                 new Status(
                         data.points(),
                         data.speciesCount(),
-                        total,
-                        total == 0 ? 0 : (double) data.speciesCount() / total,
+                        participation.credits().size(),
+                        participation.rate(),
                         stage);
         Set<FishId> ids = new HashSet<>();
         snapshot.species().forEach(r -> ids.add(r.fish()));

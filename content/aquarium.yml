@@ -3,6 +3,7 @@
 points: {common: 1, uncommon: 2, rare: 5, epic: 15, legendary: 60}   # 제안값
 quality_bonus: 0.1          # × (1 + 0.1 × (★ − 1))
 first_species_mult: 3       # 서버에 처음 기부되는 어종
+donors_per_species: 5       # 어종별 서로 다른 기부자 목표 (제안값). 시즌 인원이 더 적으면 해당 인원까지만 인정
 per_player_species_cap: 5   # 같은 어종 한 사람 시즌 점수 인정 마리 수
 
 stages:                     # 기부율 (제안값). structure: 이 단계에서 붙일 구조물 템플릿 (월드 generated/<ns>/structures/<path>.nbt)

@@ -21,9 +21,9 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
 
 /**
  * Aquarium rules (aquarium.yml, proposed, docs 20 4.3·4.4). Points are used only for personal
- * contribution ranking; the stage is decided by the donation rate (distinct species ÷ donatable
- * species count). Tank display (tanks) and structures (structure) run only on the main server (the
- * server that has the world).
+ * contribution ranking; the stage is decided by the donation rate (distinct donor credits ÷ target
+ * credit species count). Tank display (tanks) and structures (structure) run only on the main
+ * server (the server that has the world).
  *
  * @param qualityBonus quality bonus × (1 + qualityBonus × (★ − 1))
  * @param firstSpeciesMult point multiplier for a species donated to the server for the first time
@@ -36,6 +36,7 @@ public record AquariumRules(
         double qualityBonus,
         double firstSpeciesMult,
         int perPlayerSpeciesCap,
+        int donorsPerSpecies,
         List<Stage> stages,
         Display display) {
 
@@ -148,6 +149,7 @@ public record AquariumRules(
                         "quality_bonus",
                         "first_species_mult",
                         "per_player_species_cap",
+                        "donors_per_species",
                         "stages",
                         "display"));
         Map<Grade, Integer> points = new EnumMap<>(Grade.class);
@@ -205,6 +207,7 @@ public record AquariumRules(
                 node.number("quality_bonus", 0.1),
                 node.number("first_species_mult", 3),
                 node.integer("per_player_species_cap", 5, 1, 1000),
+                node.integer("donors_per_species", 5, 1, 1000),
                 List.copyOf(stages),
                 display);
     }

@@ -238,7 +238,7 @@ public final class CollectionCommands {
     private int aquariumMenu(CommandContext<CommandSourceStack> ctx) {
         if (ctx.getSource().getExecutor() instanceof Player player) {
             new AquariumMenu(api, aquarium, collection)
-                    .open(player, AquariumView.Filter.MISSING, 0);
+                    .open(player, AquariumView.Filter.AVAILABLE, 0);
             return Command.SINGLE_SUCCESS;
         }
         return aquariumStatus(ctx);
@@ -267,6 +267,12 @@ public final class CollectionCommands {
                         "collection.aquarium.status",
                         Placeholder.unparsed("stage", String.valueOf(s.stage())),
                         Placeholder.unparsed("species", String.valueOf(s.species())),
+                        Placeholder.unparsed(
+                                "earned", String.valueOf(aquarium.participation().earned())),
+                        Placeholder.unparsed(
+                                "total", String.valueOf(aquarium.participation().total())),
+                        Placeholder.unparsed(
+                                "goal", String.valueOf(aquarium.participation().goal())),
                         Placeholder.unparsed("donatable", String.valueOf(s.donatable())),
                         Placeholder.unparsed(
                                 "rate", String.format(Locale.ROOT, "%.1f", s.rate() * 100)),

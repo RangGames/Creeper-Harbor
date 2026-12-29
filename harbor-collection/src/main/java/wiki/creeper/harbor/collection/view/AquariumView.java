@@ -19,6 +19,7 @@ public final class AquariumView {
 
     /** Species filter. */
     public enum Filter {
+        AVAILABLE,
         MISSING,
         DONATED,
         ALL;
@@ -31,14 +32,15 @@ public final class AquariumView {
             return switch (this) {
                 case MISSING -> DONATED;
                 case DONATED -> ALL;
-                case ALL -> MISSING;
+                case ALL -> AVAILABLE;
+                case AVAILABLE -> MISSING;
             };
         }
     }
 
     /**
-     * One stage row. needed is the species count required for this stage (donatable species ×
-     * threshold, rounded up).
+     * One stage row. needed is the credit count required for this stage (total credits × threshold,
+     * rounded up).
      */
     public record StageRow(AquariumRules.Stage stage, int needed, boolean reached, boolean next) {}
 
@@ -76,12 +78,12 @@ public final class AquariumView {
         return List.copyOf(out);
     }
 
-    /** Species count needed to pass the threshold (rounded up). */
+    /** Credits needed to pass the threshold (rounded up). */
     public static int needed(double rate, int donatable) {
         return (int) Math.ceil(rate * donatable - 1e-9);
     }
 
-    /** Additional species needed for the next stage (empty if there is no next stage). */
+    /** Additional credits needed for the next stage (empty if there is no next stage). */
     public static Optional<Integer> remaining(List<StageRow> stages, int species) {
         return stages.stream()
                 .filter(StageRow::next)
@@ -99,13 +101,15 @@ public final class AquariumView {
             Map<FishId, Integer> donatable,
             Set<FishId> donated,
             Map<FishId, Integer> inventory,
-            Filter filter) {
+            Filter filter,
+            java.util.function.Predicate<FishId> canHelp) {
         List<SpeciesRow> out = new ArrayList<>();
         donatable.forEach(
                 (fish, no) -> {
                     boolean d = donated.contains(fish);
                     boolean keep =
                             switch (filter) {
+                                case AVAILABLE -> canHelp.test(fish);
                                 case ALL -> true;
                                 case DONATED -> d;
                                 case MISSING -> !d;

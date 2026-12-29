@@ -78,7 +78,7 @@ final class AquariumMenu {
         AquariumService.Status status = aquarium.status();
         AquariumRules rules = aquarium.rules();
         List<AquariumView.StageRow> stages =
-                AquariumView.stages(rules, status.stage(), status.donatable());
+                AquariumView.stages(rules, status.stage(), aquarium.participation().total());
         int season = api.infra().season().value();
         Map<FishId, Integer> donatable = new LinkedHashMap<>();
         Map<FishId, FishDef> defs = new HashMap<>();
@@ -88,9 +88,15 @@ final class AquariumMenu {
                 defs.put(f.id(), f);
             }
         }
+        CollectionData mine = collection.data(viewer.getUniqueId());
+        var tally = aquarium.participation();
         List<AquariumView.SpeciesRow> rows =
                 AquariumView.species(
-                        donatable, aquarium.donatedSpecies(), inventory(viewer), filter);
+                        donatable,
+                        aquarium.donatedSpecies(),
+                        inventory(viewer),
+                        filter,
+                        fish -> tally.needed(fish) && mine.donations().getOrDefault(fish, 0) == 0);
         int pages = CollectionView.pages(rows.size(), PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
@@ -108,7 +114,6 @@ final class AquariumMenu {
                 control("book", Material.BOOK, Component.text("물고기 도감"), List.of(), false),
                 e -> menu.afterClick(viewer, () -> viewer.performCommand("도감")));
         controls(menu, viewer, filter);
-        CollectionData mine = collection.data(viewer.getUniqueId());
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < rows.size(); i++) {
             AquariumView.SpeciesRow row = rows.get(start + i);
@@ -182,7 +187,15 @@ final class AquariumMenu {
                                 Placeholder.unparsed(
                                         "donatable", String.valueOf(status.donatable()))));
         lore.add(Component.empty());
-        AquariumView.remaining(stages, status.species())
+        var tally = aquarium.participation();
+        lore.add(
+                msg().get(
+                                "collection.aquarium.menu.credits",
+                                Placeholder.unparsed("earned", String.valueOf(tally.earned())),
+                                Placeholder.unparsed("total", String.valueOf(tally.total())),
+                                Placeholder.unparsed("goal", String.valueOf(tally.goal()))));
+        lore.add(msg().get("collection.aquarium.menu.rule"));
+        AquariumView.remaining(stages, tally.earned())
                 .ifPresentOrElse(
                         left ->
                                 lore.add(
@@ -314,6 +327,21 @@ final class AquariumMenu {
                                 row.donated()
                                         ? "collection.aquarium.menu.donated"
                                         : "collection.aquarium.menu.missing"));
+        var tally = aquarium.participation();
+        lore.add(
+                msg().get(
+                                "collection.aquarium.menu.donors",
+                                Placeholder.unparsed(
+                                        "count",
+                                        String.valueOf(tally.credits().getOrDefault(fish.id(), 0))),
+                                Placeholder.unparsed("goal", String.valueOf(tally.goal()))));
+        lore.add(
+                msg().get(
+                                !tally.needed(fish.id())
+                                        ? "collection.aquarium.menu.full"
+                                        : mine.donations().getOrDefault(fish.id(), 0) > 0
+                                                ? "collection.aquarium.menu.already"
+                                                : "collection.aquarium.menu.can_help"));
         if (!known) {
             lore.add(
                     msg().get(

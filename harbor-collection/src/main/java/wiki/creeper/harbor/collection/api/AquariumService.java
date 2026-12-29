@@ -12,8 +12,8 @@ import org.bukkit.inventory.ItemStack;
 public interface AquariumService {
 
     /**
-     * State. rate is distinct species donated this season ÷ donatable species (excluding mythic and
-     * release_only).
+     * Species counts describe the exhibits. Rate measures distinct donors per eligible species,
+     * capped separately for each species, divided by the seasonal target across all species.
      */
     record Status(long points, int species, int donatable, double rate, int stage) {}
 

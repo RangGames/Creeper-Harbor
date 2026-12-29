@@ -204,6 +204,10 @@ public final class AquariumManager implements AquariumService, AquariumDelivery,
         return flow.donateSlot(player, slot, source, changedKey, declined);
     }
 
+    AquariumProgress.Participation participation() {
+        return progress.participation();
+    }
+
     /** Species donated this season (memory cache, progress screen). */
     Set<FishId> donatedSpecies() {
         return progress.donated();

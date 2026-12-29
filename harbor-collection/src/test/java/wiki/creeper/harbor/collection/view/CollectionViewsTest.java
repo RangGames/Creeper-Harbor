@@ -130,6 +130,7 @@ class CollectionViewsTest {
                         0,
                         1,
                         5,
+                        5,
                         List.of(
                                 new AquariumRules.Stage(2, 0.25, "s2", List.of(), null),
                                 new AquariumRules.Stage(1, 0.10, "s1", List.of(), null)),
@@ -149,14 +150,33 @@ class CollectionViewsTest {
         donatable.put(x, 1);
         donatable.put(y, 2);
         donatable.put(z, 3);
+        var available =
+                AquariumView.species(
+                        donatable,
+                        Set.of(x, y),
+                        Map.of(x, 4),
+                        AquariumView.Filter.AVAILABLE,
+                        fish -> !fish.equals(y));
+        assertEquals(List.of(x, z), available.stream().map(AquariumView.SpeciesRow::fish).toList());
+        assertTrue(available.getFirst().donated());
+        assertEquals(AquariumView.Filter.MISSING, AquariumView.Filter.AVAILABLE.next());
         List<AquariumView.SpeciesRow> missing =
                 AquariumView.species(
-                        donatable, Set.of(x), Map.of(z, 7), AquariumView.Filter.MISSING);
+                        donatable,
+                        Set.of(x),
+                        Map.of(z, 7),
+                        AquariumView.Filter.MISSING,
+                        fish -> true);
         assertEquals(List.of(z, y), missing.stream().map(AquariumView.SpeciesRow::fish).toList());
         assertEquals(7, missing.getFirst().inventorySlot());
         assertEquals(
                 List.of(x),
-                AquariumView.species(donatable, Set.of(x), Map.of(), AquariumView.Filter.DONATED)
+                AquariumView.species(
+                                donatable,
+                                Set.of(x),
+                                Map.of(),
+                                AquariumView.Filter.DONATED,
+                                fish -> true)
                         .stream()
                         .map(AquariumView.SpeciesRow::fish)
                         .toList());

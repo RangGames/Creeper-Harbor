@@ -53,6 +53,7 @@ class AquariumIT {
                     0.1,
                     3,
                     5,
+                    5,
                     List.of(
                             new AquariumRules.Stage(1, 0.5, "one", List.of(), null),
                             new AquariumRules.Stage(2, 0.8, "two", List.of(), null)),
@@ -68,6 +69,71 @@ class AquariumIT {
         ds = new HikariDataSource(cfg);
         for (String module : List.of("common", "core", "collection"))
             Migrations.migrate(ds, module, getClass().getClassLoader());
+    }
+
+    @Test
+    void distinctDonorsFillOneCreditPerSpeciesAndNeverRevokeUnlocks() throws SQLException {
+        var season = new SeasonId(115);
+        var visible = Set.of(A, B);
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            try (var insert =
+                    c.prepareStatement("INSERT INTO player_season(uuid,season) VALUES (?,115)")) {
+                for (UUID id : List.of(first, second)) {
+                    insert.setObject(1, id);
+                    insert.executeUpdate();
+                }
+                AquariumTx.record(c, season, first, List.of(GOBY, GOBY, GOBY), RULES, false);
+                var single = AquariumProgress.load(c, season, RULES, visible, false, false, 0);
+                assertEquals(0.25, single.participation().rate());
+                assertEquals(1, single.state().speciesCount());
+                assertEquals(0, single.state().stage());
+                assertTrue(single.participation().needed(A));
+                AquariumTx.record(c, season, second, List.of(GOBY), RULES, false);
+                var unlocked = AquariumProgress.load(c, season, RULES, visible, false, false, 0);
+                assertEquals(0.5, unlocked.participation().rate());
+                assertFalse(unlocked.participation().needed(A));
+                assertTrue(unlocked.raised());
+                for (int i = 0; i < 5; i++) {
+                    var id = UUID.randomUUID();
+                    insert.setObject(1, id);
+                    insert.executeUpdate();
+                    AquariumTx.record(c, season, id, List.of(GOBY), RULES, false);
+                }
+                var capped = AquariumProgress.load(c, season, RULES, visible, false, true, 0);
+                assertEquals(5, capped.participation().earned());
+                assertEquals(10, capped.participation().total());
+                assertEquals(0.5, capped.participation().rate());
+                assertFalse(capped.raised());
+                var excluded = AquariumProgress.load(c, season, RULES, Set.of(B), true, false, 0);
+                assertEquals(0, excluded.participation().rate());
+                assertEquals(1, excluded.state().stage());
+                AquariumTx.record(c, season, first, List.of(MACKEREL), RULES, false);
+                AquariumTx.record(c, season, second, List.of(MACKEREL), RULES, false);
+                assertEquals(
+                        0.7,
+                        AquariumProgress.load(c, season, RULES, visible, false, false, 0)
+                                .participation()
+                                .rate());
+                AquariumTx.record(c, season, UUID.randomUUID(), List.of(MACKEREL), RULES, false);
+                var view = AquariumProgress.load(c, season, RULES, visible, true, false, 0);
+                assertEquals(0.8, view.participation().rate());
+                assertEquals(1, view.state().stage());
+                assertEquals(
+                        2,
+                        AquariumProgress.load(c, season, RULES, visible, false, false, 0)
+                                .state()
+                                .stage());
+                assertEquals(
+                        0,
+                        AquariumProgress.load(c, season, RULES, Set.of(), true, false, 0)
+                                .participation()
+                                .rate());
+            }
+            c.rollback();
+        }
     }
 
     @AfterAll

@@ -400,6 +400,34 @@ public final class CollectionRepository {
         }
     }
 
+    /** One credit per player and fish, including direct and quest donations. */
+    public static Map<FishId, Integer> donorsByFish(Connection c, SeasonId season)
+            throws SQLException {
+        Map<FishId, Integer> donors = new HashMap<>();
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT fish_id, COUNT(DISTINCT uuid) FROM aquarium_donation WHERE season=? GROUP BY fish_id")) {
+            ps.setInt(1, season.value());
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int count = rs.getInt(2);
+                    parse(rs.getString(1)).ifPresent(id -> donors.put(id, count));
+                }
+            }
+        }
+        return donors;
+    }
+
+    public static int donorGoal(Connection c, SeasonId season, int cap) throws SQLException {
+        try (var ps = c.prepareStatement("SELECT COUNT(*) FROM player_season WHERE season=?")) {
+            ps.setInt(1, season.value());
+            try (var rs = ps.executeQuery()) {
+                rs.next();
+                return Math.clamp(rs.getLong(1), 1, cap);
+            }
+        }
+    }
+
     /** Species donated this season (in donation order). */
     public static List<SpeciesRow> species(Connection c, SeasonId season) throws SQLException {
         List<SpeciesRow> rows = new ArrayList<>();
