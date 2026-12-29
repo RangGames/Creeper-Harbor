@@ -256,7 +256,7 @@ public final class CollectionRepository {
                 c.prepareStatement(
                         "SELECT t.fish_id, t.league, t.uuid, COALESCE(p.name, '?'), t.size, t.caught_at FROM ("
                                 + " SELECT fish_id, league, uuid, size, caught_at,"
-                                + " ROW_NUMBER() OVER (PARTITION BY fish_id, league ORDER BY size DESC, caught_at) AS rn"
+                                + " ROW_NUMBER() OVER (PARTITION BY fish_id, league ORDER BY size DESC, caught_at, uuid) AS rn"
                                 + " FROM records WHERE season = ?) t LEFT JOIN players p ON p.uuid = t.uuid WHERE t.rn <= ?")) {
             ps.setInt(1, season.value());
             ps.setInt(2, n);
@@ -280,13 +280,31 @@ public final class CollectionRepository {
         return rows;
     }
 
+    public static java.util.Optional<Double> leagueBest(
+            Connection c, FishId fish, SeasonId season, String league, UUID id)
+            throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT size FROM records WHERE fish_id=? AND season=? AND league=? AND uuid=?")) {
+            ps.setString(1, fish.toString());
+            ps.setInt(2, season.value());
+            ps.setString(3, league);
+            ps.setString(4, id.toString());
+            try (var rs = ps.executeQuery()) {
+                return rs.next()
+                        ? java.util.Optional.of(rs.getDouble(1))
+                        : java.util.Optional.empty();
+            }
+        }
+    }
+
     /** My rank in that league (from 1). 0 if there is no record. */
     public static int rank(Connection c, FishId fish, SeasonId season, String league, UUID uuid)
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT 1 + (SELECT COUNT(*) FROM records r2 WHERE r2.fish_id = r.fish_id AND r2.season = r.season"
-                                + " AND r2.league = r.league AND (r2.size > r.size OR (r2.size = r.size AND r2.caught_at < r.caught_at)))"
+                                + " AND r2.league = r.league AND (r2.size > r.size OR (r2.size = r.size AND (r2.caught_at < r.caught_at OR (r2.caught_at=r.caught_at AND r2.uuid < r.uuid)))))"
                                 + " FROM records r WHERE r.fish_id = ? AND r.season = ? AND r.league = ? AND r.uuid = ?")) {
             ps.setString(1, fish.toString());
             ps.setInt(2, season.value());

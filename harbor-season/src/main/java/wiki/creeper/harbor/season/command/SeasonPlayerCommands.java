@@ -12,6 +12,8 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -21,6 +23,7 @@ import wiki.creeper.harbor.season.SeasonContentView;
 import wiki.creeper.harbor.season.api.League;
 import wiki.creeper.harbor.season.api.OwnedTitle;
 import wiki.creeper.harbor.season.api.SeasonNames;
+import wiki.creeper.harbor.season.api.SeasonPhase;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.season.clock.SeasonClockManager;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
@@ -74,6 +77,13 @@ final class SeasonPlayerCommands {
                 "현재 시즌·주차·다음 초기화",
                 List.of());
         commands.register(
+                Commands.literal("리그")
+                        .requires(src -> src.getSender().hasPermission(PERM_PLAYER))
+                        .executes(this::league)
+                        .build(),
+                "시즌 낚시 리그 성적·승급·보상",
+                List.of());
+        commands.register(
                 Commands.literal("랭킹")
                         .requires(
                                 src ->
@@ -91,11 +101,23 @@ final class SeasonPlayerCommands {
                                                                 null))
                                         .then(
                                                 Commands.argument(
-                                                                "league", StringArgumentType.word())
+                                                                "league",
+                                                                StringArgumentType.greedyString())
                                                         .suggests(
                                                                 (c, b) -> {
                                                                     for (League l :
-                                                                            League.values()) {
+                                                                            rankings.boardDef(
+                                                                                            StringArgumentType
+                                                                                                    .getString(
+                                                                                                            c,
+                                                                                                            "board"))
+                                                                                    .map(
+                                                                                            RankingBoardDef
+                                                                                                    ::leagues)
+                                                                                    .orElse(
+                                                                                            List
+                                                                                                    .of())) {
+                                                                        b.suggest(l.label);
                                                                         b.suggest(l.key());
                                                                     }
                                                                     return b.buildFuture();
@@ -191,7 +213,7 @@ final class SeasonPlayerCommands {
                         Placeholder.unparsed("weeks", String.valueOf(clock.weeks())),
                         Placeholder.unparsed(
                                 "start",
-                                Formats.date(clock.startsAt().toInstant(), api.infra().zone())),
+                                Formats.date(clock.weekStart(1).toInstant(), api.infra().zone())),
                         Placeholder.unparsed(
                                 "end",
                                 Formats.date(clock.endsAt().toInstant(), api.infra().zone())));
@@ -201,6 +223,113 @@ final class SeasonPlayerCommands {
                         "season.info.resets",
                         Placeholder.component("daily", remaining(clock.nextDailyReset())),
                         Placeholder.component("weekly", remaining(clock.nextWeeklyReset())));
+        if (week == 0) line(sender, clock.weeks() + "주 진행 · 리그 마감 " + date(clock.endsAt()));
+        else if (week <= clock.weeks())
+            line(
+                    sender,
+                    "이번 주차 종료 "
+                            + date(clock.weekStart(week + 1))
+                            + " · 남은 정규 주차 "
+                            + (clock.weeks() - week)
+                            + "주");
+        line(sender, "리그 " + phase() + " · 정규 기간 종료 시 점수 마감 · 시즌 전환 때 최종 순위 보관");
+        line(sender, "전환 시 초기화 · 레벨, 직업, 골드, 물비늘, 시즌 도감과 리그 점수");
+        line(sender, "이월 · 메인 퀘스트, 누적 도감, 영구 칭호, 치장품");
+        var next =
+                content.defs().seasons().stream()
+                        .filter(d -> d.season() > clock.current().value())
+                        .findFirst();
+        line(
+                sender,
+                next.map(
+                                d ->
+                                        "다음 "
+                                                + d.name()
+                                                + " · "
+                                                + date(
+                                                        d.startsAt(
+                                                                api.infra().zone(),
+                                                                api.infra().dailyReset()))
+                                                + " 예정 · "
+                                                + d.weeks()
+                                                + "주")
+                        .orElse("다음 시즌 일정 미정"));
+        link(sender, "/리그", "내 등급과 승급 기준");
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private String date(ZonedDateTime t) {
+        return Formats.date(t.toInstant(), api.infra().zone());
+    }
+
+    private String phase() {
+        if (clock.state() == SeasonPhase.TRANSITIONING) return "정산 중";
+        if (clock.state() == SeasonPhase.ARCHIVED || clock.extended()) return "마감";
+        return clock.week() == 0 || clock.state() == SeasonPhase.PLANNED ? "개막 전" : "진행 중";
+    }
+
+    private static void line(CommandSender sender, String s) {
+        sender.sendMessage(Component.text(s, NamedTextColor.GRAY));
+    }
+
+    private static void link(CommandSender sender, String command, String hint) {
+        sender.sendMessage(
+                Component.text("[" + command + "] ", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.runCommand(command))
+                        .append(Component.text(hint, NamedTextColor.WHITE)));
+    }
+
+    private int league(CommandContext<CommandSourceStack> ctx) {
+        var sender = ctx.getSource().getSender();
+        sender.sendMessage(
+                Component.text(clock.displayName() + " · 낚시 리그 " + phase(), NamedTextColor.GOLD));
+        line(
+                sender,
+                date(clock.weekStart(1))
+                        + " ~ "
+                        + date(clock.endsAt())
+                        + " ("
+                        + api.infra().zone()
+                        + ")");
+        if (ctx.getSource().getExecutor() instanceof Player p) {
+            var me = rankings.standing(p.getUniqueId());
+            var current = me.division();
+            var target = current == League.BRONZE ? League.SILVER : League.GOLD;
+            sender.sendMessage(
+                    Component.text(
+                            current.label
+                                    + " · "
+                                    + me.points()
+                                    + "점 · "
+                                    + (me.rank() == 0 ? "순위 없음" : "전체 " + me.rank() + "위")
+                                    + " · "
+                                    + (current == League.GOLD
+                                            ? "최고 등급"
+                                            : target.label
+                                                    + "까지 "
+                                                    + (target.threshold - me.points())
+                                                    + "점"),
+                            NamedTextColor.YELLOW));
+            if (me.weeks() > 0)
+                line(
+                        sender,
+                        "참가 "
+                                + me.weeks()
+                                + "주 · 최근 "
+                                + me.latestWeek()
+                                + "주차 +"
+                                + me.latestPoints()
+                                + "점");
+        }
+        line(sender, "토요일 20~21시 주간 낚시 대회 · 물고기를 낚으면 자동 참가");
+        line(sender, "1위 100점 · 2~3위 75점 · 4~10위 50점 · 11위 이하 25점");
+        line(sender, "공식 대회 정산 후 주차별 최고 성적만 누적 · 동점은 먼저 달성한 순");
+        line(sender, "브론즈 0점 · 실버 150점 · 골드 350점 · 시즌 중 강등 없음");
+        line(sender, "영구 칭호 · 첫 득점 항구의 도전자 · 실버 물결의 승부사 · 골드 황금 물결의 주인");
+        line(sender, "최대어는 포획 당시 등급과 전체에 기록 · 전직 무관");
+        link(sender, "/랭킹 league", "시즌 순위 및 등급별 순위");
+        link(sender, "/랭킹 tournament", "주간 대회 성적");
+        link(sender, "/칭호", "받은 칭호 장착");
         return Command.SINGLE_SUCCESS;
     }
 
@@ -225,6 +354,7 @@ final class SeasonPlayerCommands {
             return 0;
         }
         if (board == null) {
+            link(p, "/리그", "시즌 낚시 리그 · 승급과 칭호");
             rankingMenu.home(p);
             return Command.SINGLE_SUCCESS;
         }
@@ -238,10 +368,18 @@ final class SeasonPlayerCommands {
             api.messages().send(p, "season.ranking.unknown_board");
             return 0;
         }
-        League l =
-                league == null
-                        ? def.defaultLeague()
-                        : League.parse(league).orElse(def.defaultLeague());
+        League l = league == null ? def.defaultLeague() : League.parse(league.strip()).orElse(null);
+        if (l == null || !def.leagues().contains(l)) {
+            line(
+                    p,
+                    "사용 가능한 리그 · "
+                            + String.join(
+                                    ", ",
+                                    def.leagues().stream()
+                                            .map(v -> v.label + " (" + v.key() + ")")
+                                            .toList()));
+            return 0;
+        }
         rankingMenu.open(p, def.id(), l, 0);
         return Command.SINGLE_SUCCESS;
     }

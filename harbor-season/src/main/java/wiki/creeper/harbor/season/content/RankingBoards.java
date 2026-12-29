@@ -78,7 +78,9 @@ public record RankingBoards(List<RankingBoardDef> boards) {
             if (leagues.isEmpty()) {
                 leagues.add(League.ALL);
             }
-            if ((source.equals(COLLECTION_SEASON) || source.equals(BOSS_RECORDS))
+            if ((source.equals(LEVEL)
+                            || source.equals(COLLECTION_SEASON)
+                            || source.equals(BOSS_RECORDS))
                     && leagues.stream().anyMatch(l -> l != League.ALL)) {
                 node.error("source: " + source + "는 리그 all만 지원합니다");
             }

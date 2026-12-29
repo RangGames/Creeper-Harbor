@@ -90,7 +90,7 @@ class RankOrderTest {
     void builtinSqlUsesArchiveSchema() {
         String sql = BuiltinSources.recordsSql("archive_s3");
         assertEquals(true, sql.contains("FROM `archive_s3`.records r"));
-        assertEquals(true, BuiltinSources.levelSql(null, true).contains("AND s.job_tier = ?"));
+        assertEquals(false, BuiltinSources.levelSql(null).contains("job_tier"));
         org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class, () -> SchemaName.prefix("harbor; DROP"));
     }

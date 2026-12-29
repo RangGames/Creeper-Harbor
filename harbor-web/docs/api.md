@@ -108,7 +108,7 @@ Access-Control-Allow-Methods: GET, OPTIONS
 ```json
 {"ok": true, "data": <경로마다 다름>}
 {"ok": false, "error": {"code": "player_not_found", "message": "플레이어를 찾지 못했습니다: Steve"}}
-{"ok": false, "error": {"code": "bad_parameter", "message": "league는 tier1, tier2, all 중 하나여야 합니다: tier9", "param": "league", "allowed": ["tier1", "tier2", "all"]}}
+{"ok": false, "error": {"code": "bad_parameter", "message": "league는 bronze, silver, gold, all 중 하나여야 합니다: tier9", "param": "league", "allowed": ["bronze", "silver", "gold", "all"]}}
 ```
 
 - 분기는 `error.code`로 한다. `message`는 사람이 읽는 한국어이고 바뀔 수 있다.
@@ -153,7 +153,7 @@ Access-Control-Allow-Methods: GET, OPTIONS
 | 크기 | cm, 소수 첫째 자리 (`41.2`) |
 | 품질 | 별 개수 1~5 정수 |
 | 등급 (`grade`) | `common`·`uncommon`·`rare`·`epic`·`legendary`·`mythic` |
-| 리그 | 쿼리와 응답 모두 소문자 `tier1`·`tier2`·`all` |
+| 리그 | 쿼리와 응답 모두 소문자 `bronze`·`silver`·`gold`·`all` |
 | 필드 이름 | **모든 REST 응답과 웹훅 `json` 본문은 snake_case**다 (모듈 레코드도 명시적으로 옮겨 쓴다). Redis를 직접 구독할 때의 원본 메시지도 같은 snake_case다 ([events.md](events.md#2-redis-메시지-형식)) |
 | enum 성격의 값 | 소문자 키 (`currency: "gold"`, `league: "all"`, `reason: "fish_sell"`, `state: "completed"`). 쿼리 파라미터가 받는 값과 같다 |
 | 목록 | 페이지가 있는 목록(`/v1/events`, `/v1/auctions`)은 `{items, next, …}` 객체, 페이지가 없는 목록은 배열 |
@@ -392,16 +392,16 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/records?fish=harbor:fish/h
 | 파라미터 | 기본 | 값 |
 |---|---|---|
 | `fish` | (필수) | `harbor:fish/<이름>` 또는 `fish/<이름>`. 없거나 틀리면 404 `fish_not_found` |
-| `league` | `all` | `tier1`·`tier2`·`all` (그 밖은 400 `bad_parameter`) |
+| `league` | `all` | `bronze`·`silver`·`gold`·`all` (그 밖은 400 `bad_parameter`) |
 | `limit` | 10 | 1~10 |
 
-이번 시즌의 그 어종 최대어 상위(크기 내림차순, `rank`는 1부터). 기록이 없으면 빈 배열. 리그는 기록 당시 직업 단계로 정해진다.
+이번 시즌의 그 어종 최대어 상위(크기 내림차순, `rank`는 1부터). 기록이 없으면 빈 배열. 리그는 포획 당시의 시즌 낚시 리그 등급로 정해진다.
 
 ### GET /v1/rankings
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/rankings
-# {"ok":true,"data":[{"id":"level","name":"<gold>시즌 레벨","leagues":["all","tier1","tier2"],"size":100}, …]}
+# {"ok":true,"data":[{"id":"level","name":"<gold>시즌 레벨","leagues":["all"],"size":100}, …]}
 ```
 
 `name`은 MiniMessage 원문이다 (`<gold>` 같은 태그를 지우거나 해석해서 쓴다). `leagues`의 첫째가 기본 리그.
@@ -409,16 +409,16 @@ curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/rankings
 ### GET /v1/rankings/{board}
 
 ```bash
-curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/rankings/level?league=tier1"
+curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/rankings/level?league=all"
 ```
 
 ```json
-{"ok":true,"data":{"board":"level","league":"tier1","season":1,"computed_at":"2026-11-20T12:00:00.004Z","entries":[
+{"ok":true,"data":{"board":"level","league":"all","season":1,"computed_at":"2026-11-20T12:00:00.004Z","entries":[
   {"rank":1,"uuid":"069a…","name":"Steve","value":52.0,"secondary":18200.0,"achieved_at":"2026-11-19T22:41:10Z","members":1}]}}
 ```
 
 - 집계 캐시(보드별 `refresh`, 기본 10분)를 읽는다. `computed_at`으로 집계 시각을 보여 줄 수 있다.
-- 아직 집계 전이거나 그 보드가 이 리그를 집계하지 않으면 `entries: []`, `computed_at: "1970-01-01T00:00:00Z"`.
+- 해당 보드가 지원하지 않는 리그는 400 `bad_parameter`로 응답한다. 시즌 리그 순위는 `/v1/rankings/league`에서 조회한다. 아직 집계 전이면 `entries: []`, `computed_at: "1970-01-01T00:00:00Z"`.
 - `league`는 쿼리와 같은 소문자 키. `league`가 허용 값이 아니면 400 `bad_parameter`. `value`·`secondary`는 항상 실수 표기(`52.0`)다. `value` 단위는 보드의 source에 따른다 (최대어 cm, 레벨, 도감 수, 보스 처치 시간 ms 등). `uuid`는 없으면 키가 없다. 동점은 먼저 달성한 사람이 위다.
 
 ## 9. 웹 백엔드 구현 권장

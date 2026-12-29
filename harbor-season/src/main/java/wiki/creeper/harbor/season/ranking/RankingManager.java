@@ -53,6 +53,39 @@ public final class RankingManager implements RankingService {
     /** ranking_snapshot.week value for the season-final snapshot (proposed). */
     public static final int FINAL_WEEK = 0;
 
+    private final SeasonLeague leagueSource;
+
+    @Override
+    public SeasonLeague.Standing standing(UUID player) {
+        return leagueSource.standing(player);
+    }
+
+    public void rewardLeague(wiki.creeper.harbor.season.title.TitleManager titles) {
+        if (clock.week() == 0 || clock.state() != wiki.creeper.harbor.season.api.SeasonPhase.ACTIVE)
+            return;
+        int season = clock.current().value();
+        var grants = api.database().async(c -> leagueSource.settleSeason(c, season, null)).join();
+        if (!grants.isEmpty())
+            tasks.main()
+                    .execute(
+                            () ->
+                                    grants.forEach(
+                                            g ->
+                                                    titles.afterGrant(
+                                                            g.player(),
+                                                            g.title(),
+                                                            "league:" + season)));
+    }
+
+    private void refreshLeague() {
+        if (clock.week() == 0) return;
+        try {
+            api.database().asyncVoid(leagueSource::refresh).join();
+        } catch (RuntimeException ex) {
+            log.error("시즌 리그 갱신 실패", ex);
+        }
+    }
+
     private final HarborApi api;
     private final SeasonContentView content;
     private final SeasonClock clock;
@@ -71,6 +104,8 @@ public final class RankingManager implements RankingService {
         this.tasks = tasks;
         this.log = log;
         BuiltinSources.all(content).forEach(this::registerSource);
+        leagueSource = new SeasonLeague(clock);
+        registerSource(leagueSource);
     }
 
     /**
@@ -105,11 +140,21 @@ public final class RankingManager implements RankingService {
                         period,
                         period,
                         () -> {
-                            var _ = tasks.async(this::leaderTick);
+                            var _ =
+                                    tasks.async(
+                                            () -> {
+                                                refreshLeague();
+                                                leaderTick();
+                                            });
                         });
         // A freshly started server has an empty cache, so it fills it once itself (without
         // publishing)
-        var _ = tasks.async(() -> computeAll(false, false));
+        var _ =
+                tasks.async(
+                        () -> {
+                            refreshLeague();
+                            computeAll(false, false);
+                        });
     }
 
     // ------------------------------------------------------------------ RankingService
@@ -324,6 +369,8 @@ public final class RankingManager implements RankingService {
     public int snapshot(Connection c, int season, int week, @Nullable String schema)
             throws SQLException {
         int total = 0;
+        if (week == FINAL_WEEK && schema != null && boardDef("league").isPresent())
+            leagueSource.settleSeason(c, season, schema);
         Instant now = Instant.now();
         for (RankingBoardDef def : boards()) {
             RankingSource source = sources.get(def.source());

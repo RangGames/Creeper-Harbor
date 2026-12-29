@@ -107,7 +107,13 @@ final class RecordBoard {
         UUID uuid = hp.uuid();
         SeasonId season = hp.season();
         String name = hp.name();
-        for (String league : CollectionManager.leagues(hp.jobTier())) {
+        for (String league :
+                List.of(
+                        wiki.creeper.harbor.season.api.SeasonServices.rankings()
+                                .standing(uuid)
+                                .division()
+                                .key(),
+                        "all")) {
             Optional<RecordEntry> mine = mine(fish.id().toString(), league, uuid);
             if (mine.isPresent() && mine.get().size() >= size) {
                 continue;
@@ -228,7 +234,8 @@ final class RecordBoard {
                     next.sort(
                             Comparator.comparingDouble(RecordEntry::size)
                                     .reversed()
-                                    .thenComparing(RecordEntry::caughtAt));
+                                    .thenComparing(RecordEntry::caughtAt)
+                                    .thenComparing(e -> e.player().toString()));
                     return List.copyOf(next.subList(0, Math.min(TOP, next.size())));
                 });
         List<RecordEntry> after = top.getOrDefault(fish + "|" + league, List.of());

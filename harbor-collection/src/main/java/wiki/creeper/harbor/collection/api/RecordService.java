@@ -6,12 +6,12 @@ import java.util.UUID;
 import wiki.creeper.harbor.common.id.FishId;
 
 /**
- * Biggest-catch records (Season rankings and hall of fame, collection details). Leagues: tier1 ·
- * tier2 · all.
+ * Biggest-catch records (Season rankings and hall of fame, collection details). Leagues: bronze,
+ * silver, gold, all.
  */
 public interface RecordService {
 
-    List<String> LEAGUES = List.of("tier1", "tier2", "all");
+    List<String> LEAGUES = List.of("bronze", "silver", "gold", "all");
 
     /** Personal max size from the cumulative collection. */
     Optional<Double> personalBest(UUID player, FishId fish);

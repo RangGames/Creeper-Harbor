@@ -191,8 +191,35 @@ final class RecordsMenu {
                 36,
                 MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
                 e -> back.run());
-        menu.button(40, mine(viewer, fish, top), null);
+        var player = viewer.getUniqueId();
+        var best =
+                top.stream()
+                        .filter(entry -> entry.player().equals(player))
+                        .map(RecordEntry::size)
+                        .findFirst();
+        if (best.isPresent() || top.size() < TOP) {
+            menu.button(40, mine(viewer, fish, top, best), null);
+            menu.open(viewer);
+            return;
+        }
+        menu.button(40, MenuItems.icon(Material.CLOCK, Component.text("내 기록 조회 중")), null);
         menu.open(viewer);
+        var _ =
+                collection
+                        .leagueBest(player, fish.id(), league)
+                        .whenComplete(
+                                (size, error) -> {
+                                    if (!menu.showing(viewer)) return;
+                                    menu.button(
+                                            40,
+                                            error == null
+                                                    ? mine(viewer, fish, top, size)
+                                                    : MenuItems.icon(
+                                                            Material.PAPER,
+                                                            Component.text(
+                                                                    "기록을 불러오지 못했습니다. 다시 열어 주세요.")),
+                                            null);
+                                });
     }
 
     private ItemStack head(RecordEntry entry, int rank) {
@@ -224,10 +251,10 @@ final class RecordsMenu {
     }
 
     /** My rank · this season's best · size remaining to TOP 10. */
-    private ItemStack mine(Player viewer, FishDef fish, List<RecordEntry> top) {
+    private ItemStack mine(
+            Player viewer, FishDef fish, List<RecordEntry> top, Optional<Double> season) {
         UUID uuid = viewer.getUniqueId();
-        Optional<CollectionEntry> season =
-                collection.entry(uuid, fish.id(), CollectionScope.SEASON);
+
         Optional<CollectionEntry> total = collection.entry(uuid, fish.id(), CollectionScope.TOTAL);
         List<Component> lore = new ArrayList<>();
         OptionalInt rank = RecordRanks.rank(top, uuid);
@@ -237,7 +264,7 @@ final class RecordsMenu {
                                     "collection.records.my_rank",
                                     Placeholder.unparsed("rank", String.valueOf(rank.getAsInt()))));
         } else if (season.isPresent()) {
-            OptionalDouble gap = RecordRanks.gapToTop(top, season.get().maxSize(), TOP);
+            OptionalDouble gap = RecordRanks.gapToTop(top, season.get(), TOP);
             lore.add(
                     msg().get(
                                     "collection.records.my_out",
@@ -252,8 +279,7 @@ final class RecordsMenu {
                                 msg().get(
                                                 "collection.records.my_season",
                                                 Placeholder.unparsed(
-                                                        "size",
-                                                        CollectionManager.fmt(e.maxSize())))));
+                                                        "size", CollectionManager.fmt(e)))));
         total.ifPresent(
                 e ->
                         lore.add(

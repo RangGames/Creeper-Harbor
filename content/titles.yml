@@ -80,3 +80,7 @@
 - {id: title/fleet_legend, name: "<gold>전설의 항해사", style: legendary, source_hint: "선단 10레벨 기념품"}
 
 - {id: title/sea_soulmate, name: "<aqua>바다의 단짝", style: special, source_hint: "유저 친밀도 5레벨 달성"}
+
+- {id: title/league_bronze, name: "<#DA9768>항구의 도전자", style: common, source_hint: "시즌 리그 첫 득점"}
+- {id: title/league_silver, name: "<#DAE8F1>물결의 승부사", style: rare, source_hint: "시즌 리그 실버 달성 (150점)"}
+- {id: title/league_gold, name: "<gold>황금 물결의 주인", style: legendary, source_hint: "시즌 리그 골드 달성 (350점)"}

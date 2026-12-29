@@ -9,7 +9,7 @@ page_seconds: 10
 lines: 10
 pages:
   - {board: mackerel, league: all}
-  - {board: mackerel, league: tier1}
+  - {board: league, league: all}
   - {board: hairtail, league: all}
   - {board: codex, league: all}
   - {region: region/harbor}

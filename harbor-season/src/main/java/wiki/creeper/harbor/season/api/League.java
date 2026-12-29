@@ -1,18 +1,22 @@
 package wiki.creeper.harbor.season.api;
 
 import java.util.Optional;
-import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Keyed;
 
-/**
- * Ranking league ('11. Data design' records.league). Determined by the job tier at the time of the
- * record; later job changes do not change that record's league. Keys match Collection's
- * records.league values.
- */
+/** The division at catch time is retained after promotion. */
 public enum League implements Keyed {
-    TIER1,
-    TIER2,
-    ALL;
+    ALL("전체", -1),
+    BRONZE("브론즈", 0),
+    SILVER("실버", 150),
+    GOLD("골드", 350);
+
+    public final String label;
+    public final int threshold;
+
+    League(String label, int threshold) {
+        this.label = label;
+        this.threshold = threshold;
+    }
 
     @Override
     public String key() {
@@ -20,15 +24,15 @@ public enum League implements Keyed {
     }
 
     public static Optional<League> parse(String raw) {
+        for (League l : values()) if (l.label.equals(raw)) return Optional.of(l);
         return Keyed.fromKey(League.class, raw);
     }
 
-    /** Job tier for the league (empty Optional for ALL). */
-    public Optional<JobTier> tier() {
-        return switch (this) {
-            case TIER1 -> Optional.of(JobTier.FIRST);
-            case TIER2 -> Optional.of(JobTier.SECOND);
-            case ALL -> Optional.empty();
-        };
+    public static League at(int points) {
+        return points >= GOLD.threshold ? GOLD : points >= SILVER.threshold ? SILVER : BRONZE;
+    }
+
+    public TitleId trophy() {
+        return TitleId.of("league_" + key());
     }
 }

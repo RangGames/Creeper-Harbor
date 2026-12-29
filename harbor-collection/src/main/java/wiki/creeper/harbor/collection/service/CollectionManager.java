@@ -46,7 +46,6 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.Grade;
-import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.ContentNames;
@@ -422,13 +421,11 @@ public final class CollectionManager
 
     // ------------------------------------------------------------------ biggest-fish records
 
-    /** Leagues: 1st tier -> tier1 and all, 2nd tier -> tier2 and all, 3rd tier -> all. */
-    static List<String> leagues(JobTier tier) {
-        return switch (tier) {
-            case FIRST -> List.of("tier1", "all");
-            case SECOND -> List.of("tier2", "all");
-            case THIRD -> List.of("all");
-        };
+    CompletableFuture<Optional<Double>> leagueBest(UUID player, FishId fish, String league) {
+        var season = api.infra().season();
+        return api.database()
+                .async(db -> CollectionRepository.leagueBest(db, fish, season, league, player))
+                .thenApplyAsync(result -> result, tasks.main());
     }
 
     @Override

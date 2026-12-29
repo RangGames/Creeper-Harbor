@@ -1001,7 +1001,7 @@ collection:
     title: "최대어 기록 · <name>"
     league: "<gray><name>"
     league_selected: "<gold>▶ <name>"
-    league_hint: "<gray>리그: 1차 직업은 1차·전체, 2차는 2차·전체, 3차는 전체 리그에 오릅니다"
+    league_hint: "<gray>포획 당시 등급과 전체에 기록됩니다. 승급 안내 /리그"
     rank_1: "<gold>1위 <white><player>"
     rank_2: "<white>2위 <player>"
     rank_3: "<#cd7f32>3위 <white><player>"
@@ -1011,7 +1011,7 @@ collection:
     mine: "<aqua>내 기록"
     my_rank: "<gold>이번 시즌 <rank>위"
     my_out: "<gray>TOP 10 밖 · <white><gap>cm</white> 더 크면 들어갑니다"
-    my_none: "<gray>이번 시즌 아직 잡지 못했습니다"
+    my_none: "<gray>이번 시즌 이 리그에 기록이 없습니다"
     my_season: "<gray>이번 시즌 최고 <white><size>cm"
     my_total: "<gray>누적 최고 <white><size>cm"
   # /도감 보상 트랙
@@ -1041,8 +1041,9 @@ collection:
     legendary: "전설"
     mythic: "신화"
   league:
-    tier1: "1차 리그"
-    tier2: "2차 리그"
+    bronze: "브론즈 리그"
+    silver: "실버 리그"
+    gold: "골드 리그"
     all: "전체 리그"
   stat:
     exp_gain: "경험치"
@@ -1839,8 +1840,9 @@ season:
     previous: "이전"
     next: "다음"
   league:
-    tier1: "1차 리그"
-    tier2: "2차 리그"
+    bronze: "브론즈 리그"
+    silver: "실버 리그"
+    gold: "골드 리그"
     all: "전체 리그"
   ranking:
     board_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>이 랭킹 보기"
@@ -6016,7 +6018,7 @@ fish_show:
   removed: "<aqua>전시를 내렸어요."
   no_plot: "<gray>먼저 /부두 이동으로 내 부두를 만들어 주세요."
   error: "<red>기록을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."
-  score: "<gold>주간 낚시 대회 <white>· 이번 시즌 참가 <runs>회<newline><gray>지난 대회 중 개인 최고 <aqua><best>점 <gray>· 최다 <aqua><most>마리"
+  score: "<gold>주간 낚시 대회 <white>· 이번 시즌 참가 <runs>회<newline><gray>지난 대회 중 개인 최고 <aqua><best>점 <gray>· 최다 <aqua><most>마리<newline><aqua><click:run_command:'/리그'>[/리그]</click> <gray>시즌 점수와 승급 보상 보기"
   first: "<yellow>첫 도전 <white>· 대회 중 낚싯대로 첫 한 마리를 낚아 보세요."
   goal: "<yellow>다음 도전 <white>· <points>점 또는 <fish>마리 달성하기"
   now: "<aqua>진행 중 <white>· 이번 대회 <score>점, <count>마리"

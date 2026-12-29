@@ -35,7 +35,7 @@ public final class RankingMenu {
     private static final int PER_PAGE = 4 * COLUMNS;
 
     /** League tabs in the top row by number of leagues (1-3), centred. */
-    private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}};
+    private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}, {2, 3, 5, 6}};
 
     private final HarborRankMenu harbor;
 
@@ -123,7 +123,7 @@ public final class RankingMenu {
                     ev -> open(viewer, next.id(), next.defaultLeague(), 0));
         }
         List<League> leagues = def.leagues();
-        int[] leagueSlots = LEAGUE_SLOTS[Math.clamp(leagues.size(), 1, 3) - 1];
+        int[] leagueSlots = LEAGUE_SLOTS[Math.clamp(leagues.size(), 1, 4) - 1];
         for (int i = 0; i < leagues.size() && i < leagueSlots.length; i++) {
             League target = leagues.get(i);
             boolean selected = target == shown;
