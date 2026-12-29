@@ -162,6 +162,23 @@ final class CastHandler {
         s.clearCast();
         s.state = SessionState.CAST;
         s.settings = FishingSettings.of(api.flags(), uuid);
+        var rod = player.getInventory().getItemInMainHand();
+        s.rodSizeLuck =
+                ctx.rods()
+                        .rodDef(rod)
+                        .filter(
+                                def ->
+                                        def.type()
+                                                == wiki.creeper.harbor.common.content.type.ItemDef
+                                                        .Type.ROD)
+                        .map(
+                                def ->
+                                        b.rodSizeLuck(
+                                                def.stats()
+                                                        .getOrDefault("forge_cap", 3.0)
+                                                        .intValue(),
+                                                ForgeRod.level(rod)))
+                        .orElse(0.0);
         s.hook = hook;
         s.bait = bait;
         s.waitTicks = waitTicks;

@@ -216,7 +216,9 @@ public final class CollectionManager
         FishDef fish = event.fish();
         double size = event.item().sizeCm();
         int quality = event.item().quality().stars();
-        if (size < fish.sizeMin() - 0.05 || size > fish.sizeMax() + 0.05) {
+        if (!Double.isFinite(size)
+                || size < fish.sizeMin() - 0.05
+                || size > wiki.creeper.harbor.fishing.roll.QualityRoller.recordLimit(fish) + 0.05) {
             log.warn("크기가 범위를 벗어난 포획은 기록하지 않습니다: {} {} {}cm", player.getName(), fish.id(), size);
             return;
         }

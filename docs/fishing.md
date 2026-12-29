@@ -16,7 +16,7 @@
   - 물고기가 ◀◀/▶▶ 쪽으로 도망치면 A/D를 같은 쪽으로 누르고 있어야 제 속도로 감긴다.
   - 등급이 높을수록 체력·텐션 상승·패턴 수가 늘어난다. 패턴은 돌진·잠수·점프·지침이다.
   - 텐션이 85%를 넘으면 화면 가장자리 경고가 뜬다. 줄 강도 1당 텐션 한계가 +8%다.
-- **크기와 품질:** 크기는 어종의 `size_cm` 범위에서 정한다. 품질 ★1~★5는 백분위 경계(★2 40%, ★3 70%, ★4 90%, ★5 98%)로 정하고, 직업 단계 상한을 넘으면 깎인다. 상한 때문에 깎이면 "놓친 대어" 안내가 나오고 횟수를 센다. 횟수는 `fishing_state.missed_big`(시즌별)에 저장돼 재접속·서버 이동 뒤에도 남고, 길드 마스터·전직 퀘스트 쪽은 `FishingService.missedBigCount`로 읽고 `resetMissedBig`로 지운다.
+- **크기와 품질:** 길이와 품질은 별도로 추첨한다. 대어 운은 양쪽에 적용하고 전직 상한은 별에만 적용한다. 일반 길이는 어종별 `size_cm` 안에서 정한다. 직접 낚시에는 캐스팅 시점의 낚싯대 강화 한도와 현재 강화 단계가 길이 보정에 추가된다. 기본 초대어 확률은 0.1%이며, 희귀 +10은 0.21%다. 초대어는 일반 최대 길이를 0.1cm 이상 초과하며 최대 120%까지 도감과 기록에 반영된다. 통발과 별도 지급에는 초대어를 적용하지 않는다. 품질 ★1~★5는 백분위 경계(★2 40%, ★3 70%, ★4 90%, ★5 98%)로 정하고, 직업 단계 상한을 넘으면 깎인다. 상한 때문에 깎이면 "품질 상한 도달" 안내가 나오고 횟수를 센다. 횟수는 `fishing_state.missed_big`(시즌별)에 저장돼 재접속·서버 이동 뒤에도 남고, 길드 마스터·전직 퀘스트 쪽은 `FishingService.missedBigCount`로 읽고 `resetMissedBig`로 지운다.
 - **조건부 미끼·부품 보정:** 아이템 stats에 `weight_bonus.<조건>[+<조건>]`을 두면 조건이 모두 맞는 어종의 가중치가 `1 + 값`배가 된다. 조건은 어종 tags, 시간대(dawn·day·dusk·night), 지역 이름(frost_fjord 등)이다. 같은 값이 희귀·영웅 등급에도 "그 등급 후보 중 맞는 어종의 가중치 비율 × 값"만큼 붙는다 (미끼 범주, +60% 상한 안). 그래서 지역 전체에 맞는 보정(얼음 벌레의 협만 +15%)은 희귀 이상 +15%와 같다.
   - 밀가루 떡밥 `fresh` +10%, 새우 미끼 `sea` +10%, 야광 미끼 `night` +15%, 얼음 벌레 `frost_fjord` +15%, 반짝이 루어 `carnivore+day` +15%.
   - `<스탯>.<조건>`은 조건이 맞을 때만 더한다 (야광 찌 `bite_wait.night` −10%: 밤 낚시 입질 대기).
@@ -129,6 +129,7 @@
 | `line_strength_step` | 줄 강도 1당 텐션 한계 증가 |
 | `grade_exp` · `first_catch_mult` · `region_exp_mult` | 등급별 경험치, 첫 포획 배율, 지역 배율 |
 | `minigame` | `release_rate` `reel_per_tick` `safe_low` `safe_width` `escape_ticks` `warn_tension`, 등급별 `hp` `tension_rise` `patterns` `pattern_interval_s` |
+| `size` | 낚싯대별 길이 보정과 초대어 확률 |
 | `quality` | 품질 경계, `tier_cap` |
 | `long_cast.distance` | 원투 기준 거리 |
 | `trap` | `cycle_h` `min_cycle_h` `max_cycles` `bait_capacity` `base_count` `max_count` `revenue_cap` `hourly_gold` `slot_price` `max_extra_slots` `retrieve_days` `buoy_radius` `refund_bait_item` |

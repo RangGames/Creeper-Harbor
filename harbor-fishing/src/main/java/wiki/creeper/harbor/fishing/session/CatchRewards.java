@@ -192,7 +192,13 @@ final class CatchRewards {
         Quality cap = jobs.qualityCap(uuid);
         QualityRoller.Rolled rolled =
                 QualityRoller.roll(
-                        fish, ctx.stat(uuid, "size_luck"), cap, b.qualityBounds(), random);
+                        fish,
+                        ctx.stat(uuid, "size_luck"),
+                        cap,
+                        b.qualityBounds(),
+                        random,
+                        s.rodSizeLuck,
+                        b.trophyChance(s.rodSizeLuck));
         Quality forced = s.forcedQuality;
         if (forced != null) {
             rolled = new QualityRoller.Rolled(rolled.sizeCm(), forced, false);

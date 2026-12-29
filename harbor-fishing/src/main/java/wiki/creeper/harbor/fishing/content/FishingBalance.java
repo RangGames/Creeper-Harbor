@@ -9,6 +9,25 @@ import wiki.creeper.harbor.common.model.Grade;
  */
 public record FishingBalance(Balance balance) {
 
+    /** Proposed size bonus, using the same progression as the forge. */
+    public double rodSizeLuck(int forgeCap, int level) {
+        int cap = Math.clamp(forgeCap, 3, 10);
+        return Math.clamp(
+                (cap - 3) * balance.number("fishing.size.per_cap", 0.01)
+                        + Math.clamp(level, 0, cap)
+                                * balance.number("fishing.size.per_level", 0.015),
+                0,
+                1);
+    }
+
+    public double trophyChance(double rodLuck) {
+        return Math.clamp(
+                balance.number("fishing.size.trophy_chance", 0.001)
+                        + rodLuck * balance.number("fishing.size.trophy_per_luck", 0.005),
+                0,
+                1);
+    }
+
     public double gradeWeight(Grade grade) {
         double fallback =
                 switch (grade) {

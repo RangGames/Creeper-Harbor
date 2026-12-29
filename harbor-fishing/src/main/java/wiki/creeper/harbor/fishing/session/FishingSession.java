@@ -48,6 +48,7 @@ final class FishingSession {
             Instant expiresAt,
             @Nullable Runnable targetBite) {}
 
+    double rodSizeLuck;
     SessionState state = SessionState.IDLE;
     @Nullable FishDef fish;
     @Nullable RegionId region;
@@ -109,6 +110,7 @@ final class FishingSession {
     @Nullable Quality forcedQuality;
 
     void clearCast() {
+        rodSizeLuck = 0;
         state = SessionState.IDLE;
         fish = null;
         region = null;

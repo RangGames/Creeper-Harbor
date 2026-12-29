@@ -86,6 +86,11 @@ fishing:
     epic: {hp: 600, tension_rise: 0.030, patterns: 3, pattern_interval_s: 2.5}
     legendary: {hp: 1200, tension_rise: 0.035, patterns: 4, pattern_interval_s: 2}
     warn_tension: 0.85              # 이 이상이면 화면 가장자리 경고 (WorldBorderService)
+  size:                  # Direct angling only (proposed)
+    per_cap: 0.01
+    per_level: 0.015
+    trophy_chance: 0.001
+    trophy_per_luck: 0.005
   quality:               # 4.5 품질 경계 (백분위)
     star2: 0.40
     star3: 0.70

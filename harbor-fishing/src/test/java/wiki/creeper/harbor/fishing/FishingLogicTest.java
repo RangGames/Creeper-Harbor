@@ -51,6 +51,8 @@ class FishingLogicTest {
     void qualityIsCappedByJobTier() {
         SplittableRandom random = new SplittableRandom(1);
         int capped = 0;
+        int aboveOldLimit = 0;
+        int atOldLimit = 0;
         for (int i = 0; i < 10_000; i++) {
             QualityRoller.Rolled r =
                     QualityRoller.roll(fish(Grade.COMMON), 0, Quality.of(3), BOUNDS, random);
@@ -58,12 +60,65 @@ class FishingLogicTest {
             assertTrue(r.sizeCm() >= 20 && r.sizeCm() <= 40);
             if (r.capped()) {
                 capped++;
-                // Just below the top of the cap quality's range (0.90 × 20cm range)
-                assertEquals(38.0, r.sizeCm(), 0.05);
+                if (r.sizeCm() > 38) aboveOldLimit++;
+                if (r.sizeCm() == 38) atOldLimit++;
             }
         }
+        assertTrue(aboveOldLimit > 60 && aboveOldLimit < 140);
+        assertTrue(atOldLimit < 20);
         // ★4 or higher chance 10%
         assertTrue(capped > 800 && capped < 1200, "capped=" + capped);
+    }
+
+    @Test
+    void rodProgressionAndTrophiesDoNotDependOnJobTier() {
+        var fish = fish(Grade.COMMON);
+        var low = new SplittableRandom(42);
+        var high = new SplittableRandom(42);
+        var basic = new SplittableRandom(42);
+        double bonus = BALANCE.rodSizeLuck(10, 10);
+        assertEquals(0, BALANCE.rodSizeLuck(3, 0));
+        assertEquals(0.22, bonus, 1e-10);
+        assertEquals(BALANCE.rodSizeLuck(5, 5), BALANCE.rodSizeLuck(5, 10));
+        assertEquals(48, QualityRoller.recordLimit(fish));
+        int trophies = 0;
+        int plain = 0;
+        int smallFive = 0;
+        double gain = 0;
+        for (int i = 0; i < 200000; i++) {
+            var a =
+                    QualityRoller.roll(
+                            fish,
+                            0,
+                            Quality.of(3),
+                            BOUNDS,
+                            low,
+                            bonus,
+                            BALANCE.trophyChance(bonus));
+            var b =
+                    QualityRoller.roll(
+                            fish,
+                            0,
+                            Quality.of(5),
+                            BOUNDS,
+                            high,
+                            bonus,
+                            BALANCE.trophyChance(bonus));
+            var c =
+                    QualityRoller.roll(
+                            fish, 0, Quality.of(5), BOUNDS, basic, 0, BALANCE.trophyChance(0));
+            assertEquals(a.sizeCm(), b.sizeCm());
+            assertEquals(b.quality(), c.quality());
+            assertTrue(a.sizeCm() >= 20 && a.sizeCm() <= 48);
+            gain += b.sizeCm() - c.sizeCm();
+            if (b.sizeCm() > 40) trophies++;
+            if (c.sizeCm() > 40) plain++;
+            if (b.sizeCm() < 25 && b.quality().stars() == 5) smallFive++;
+        }
+        assertTrue(plain > 125 && plain < 275);
+        assertTrue(trophies > 300 && trophies < 540);
+        assertTrue(smallFive > 500);
+        assertTrue(gain / 200000 > 0.8);
     }
 
     @Test
