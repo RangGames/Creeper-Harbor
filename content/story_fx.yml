@@ -18,7 +18,7 @@ lighthouse:
   dark_strength: 0.4
   beam_color: "#5dffa0"
   strength: 0.4            # 빛줄기·등 빛·플레어 전체 세기 (1.0이면 화려하다, 제안값)
-  period_ticks: 480
+  period_ticks: 240
   reach: 384
   ignite: {ticks: 90, radius: 18, color: "#d8ffe6", shock_radius: 70, impact_ticks: 0}   # impact_ticks 0 = 임팩트 프레임 끔
 beats:

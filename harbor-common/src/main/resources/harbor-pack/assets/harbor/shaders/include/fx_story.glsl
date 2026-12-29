@@ -53,15 +53,14 @@ Lighthouse readLighthouse(sampler2D bus) {
     return L;
 }
 
-/** Heading of beam k (two opposite beams) now: unit vector tilted a little toward the sea. */
+/** Heading of beam k (two opposite beams) now: horizontal unit vector through the lamp. */
 vec3 beamDir(Lighthouse L, float now, int k) {
     float a = fract(now / L.period) * TAU + float(k) * PI;
-    // The harbor lamp is 56.6 blocks above the water. Aim about 177 blocks offshore.
-    return normalize(vec3(sin(a), -0.32, cos(a)));
+    return vec3(sin(a), 0.0, cos(a));
 }
 
 // Half-angle spread of each beam (tan): the light fans out from the lamp instead of a tube
-const float BEAM_SPREAD = 0.072;
+const float BEAM_SPREAD = 0.195;
 
 float beamRadius(float u) {
     return 0.5 + u * BEAM_SPREAD;
@@ -82,7 +81,7 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float r = beamRadius(u);
     if (dist > r * 2.5) return vec3(0.0);
     float dens = exp(-hbSquare(dist / r));
-    float core = exp(-hbSquare(dist / (r * 0.3)));
+    float core = exp(-hbSquare(dist / (r * 0.48)));
     // Looking along the beam crosses more of it
     float path = inversesqrt(0.32 + den);
     // The fan spreads the same light over a wider cone: dimmer the further it reaches
@@ -99,23 +98,24 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float dust = noiseTex(vec2(u * 0.012 - s.now * 0.0015, dist / r * 0.35 + k * 0.5)).r;
     float shafts = 0.8 + 0.2 * rays * dust;
     vec3 hot = mix(L.col, vec3(1.0), 0.6);
-    return (L.col * dens * shafts * 0.62 + hot * core * 0.47) * path * along;
+    return (L.col * dens * shafts * 0.84 + hot * core * 0.30) * path * along;
 }
 
 /** Light the beam throws on the scene: a glinting path on the sea, lit faces in the cone. */
 vec3 beamSurface(Lighthouse L, Scene s, vec3 b) {
     if (s.sky) return vec3(0.0);
     vec3 v = s.wp - L.lamp;
-    float u = dot(v, b);
-    if (u <= 0.0 || u > L.reach) return vec3(0.0);
-    float r = beamRadius(u);
-    float fall = exp(-u / L.reach * 2.5) * smoothstep(8.0, 30.0, u);
     bool water = s.surface && abs(s.wp.y - s.waterY) < 1.5;
+    // Keep the existing reflection track 177 blocks offshore without tilting the aerial cones.
+    vec3 axis = water ? normalize(vec3(b.x, -0.32, b.z)) : b;
+    float u = dot(v, axis);
+    if (u <= 0.0 || u > L.reach) return vec3(0.0);
+    float r = water ? 0.5 + u * 0.072 : beamRadius(u);
+    float fall = exp(-u / L.reach * 2.5) * smoothstep(8.0, 30.0, u);
     if (water) {
-        // Project the tilted cone onto the water, including vertical separation.
         vec2 h = normalize(b.xz);
         float side = dot(v.xz, vec2(-h.y,h.x));
-        float height = v.y - b.y * u;
+        float height = v.y - axis.y * u;
         float wedge = exp(-hbSquare(side / (r * 1.12)) - hbSquare(height / (r * 1.25)));
         if (wedge < 0.001) return vec3(0.0);
         vec2 g = s.wp.xz;

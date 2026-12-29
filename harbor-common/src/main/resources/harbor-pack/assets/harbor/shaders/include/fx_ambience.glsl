@@ -197,7 +197,9 @@ vec4 ambClouds(Amb a, vec3 rd, float now) {
     vec2 p = uv + wind + vec2(6.8, 10.4);
     float detail = smoothstep(0.04, 0.32, rd.y);
     float n = ambCloudField(p, detail);
-    float dens = smoothstep(-0.11, 0.17, n - 0.029);
+    // Group the remaining clouds into banks with larger gaps of clear sky.
+    float clearing = 0.12 + 0.14 * ambPuff(p * 0.36);
+    float dens = smoothstep(-0.11, 0.17, n - clearing);
     float wisp = smoothstep(0.09, 0.52, ambPuff(p * vec2(0.74, 2.4) + 42.1)) * 0.23;
     float n2 = ambCloudField(p + a.light.xz * 0.23, detail);
     float lit = smoothstep(-0.46, 0.20, n - n2 - n * 0.22);
