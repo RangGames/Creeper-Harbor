@@ -18,14 +18,21 @@ final class SeaPassage {
     private int until;
     private int event;
     private float initialYaw;
-    private boolean escaped;
+    private final HullLog.Steering steering = new HullLog.Steering();
+    boolean encounter;
     private int impact;
     private int warning;
     private @Nullable Player viewer;
     private @Nullable BossBar gauge;
     double effect;
 
-    void sample(WorldKit kit, MarineTrade trade, Afloat a, Player driver, Location at) {
+    void sample(
+            WorldKit kit,
+            MarineTrade trade,
+            ShipFleet fleet,
+            Afloat a,
+            Player driver,
+            Location at) {
         if (!driver.equals(viewer)) {
             reset();
             viewer = driver;
@@ -74,7 +81,7 @@ final class SeaPassage {
             if (remaining <= 0) {
                 event = ThreadLocalRandom.current().nextInt(3);
                 initialYaw = yaw;
-                escaped = false;
+                steering.begin();
                 until = a.ticks + 20 * Math.clamp(b.integer("world.voyage.encounter_s", 12), 3, 60);
                 warning =
                         SeaConditions.warningTicks(
@@ -88,11 +95,14 @@ final class SeaPassage {
         }
         boolean active = a.ticks < until;
         boolean left = event == 1;
-        if (active && event != 0 && !escaped && SeaConditions.steered(yaw, initialYaw, left)) {
-            escaped = true;
+        if (active
+                && event != 0
+                && sailed > .25
+                && SeaConditions.steered(yaw, initialYaw, left)
+                && steering.turn(a.ticks, impact)) {
             kit.send(driver, "world.ocean.escape");
         }
-        boolean success = active && (event == 0 || escaped);
+        boolean success = active && (event == 0 || steering.escaped());
         boolean danger = active && !success;
         boolean approaching = danger && a.ticks < impact;
         double surge = active ? Math.clamp(b.number("world.voyage.surge", 0.2), 0, 0.4) : 0;
@@ -104,6 +114,42 @@ final class SeaPassage {
                         approaching,
                         hull.equals("icebreaker"),
                         Math.clamp(b.number("world.voyage.max_drag", 0.12), 0, 0.35));
+        encounter = active;
+        boolean hit = danger && steering.hit(sailed > .25, a.ticks, impact);
+        int max = fleet.info(a.row).maxDurability();
+        if (sailed > .25) {
+            int hp = a.row.durability();
+            int level =
+                    a.row.upgrades()
+                            .getOrDefault(wiki.creeper.harbor.world.api.UpgradePath.HULL, 0);
+            var owner = org.bukkit.Bukkit.getPlayer(a.row.owner());
+            double cost =
+                    HullLog.cost(
+                            hull,
+                            !driver.getWorld().isDayTime(),
+                            hit,
+                            sailed,
+                            level,
+                            Math.clamp(b.number("world.voyage.wear_m", 600), 50., 10000.),
+                            Math.clamp(b.number("world.voyage.wave_damage", 3), 0., 10.),
+                            owner == null ? 1 : kit.stat(owner, "boat_damage", 1.0));
+            var step = a.row.log.sail(hp, max, sailed, cost);
+            a.row = a.row.sailed(step.hp(), step.log());
+            fleet.replace(a.row);
+            if (step.hp() != hp) {
+                var _ = fleet.saveState(a.row);
+                if (hit || HullLog.penalty(step.hp(), max) > HullLog.penalty(hp, max))
+                    kit.send(
+                            driver,
+                            "world.ocean.hull_hit",
+                            Placeholder.unparsed("lost", String.valueOf(hp - step.hp())),
+                            Placeholder.unparsed("hp", String.valueOf(step.hp())),
+                            Placeholder.unparsed("max", String.valueOf(max)));
+            }
+        }
+        int penalty = HullLog.penalty(a.row.durability(), max);
+        int chain = steering.bonus();
+        effect = (1 + effect) * (1 + (chain - penalty) / 100.) - 1;
         if (success && sailed > 0.25)
             driver.spawnParticle(Particle.SPLASH, at, 12, 1, 0.25, 1, 0.02);
         String status = !active ? "calm" : success ? "rush" : left ? "left" : "right";
@@ -112,6 +158,9 @@ final class SeaPassage {
                         .messages()
                         .get(
                                 "world.ocean.flow",
+                                Placeholder.unparsed("hp", String.valueOf(a.row.durability())),
+                                Placeholder.unparsed("max", String.valueOf(max)),
+                                Placeholder.unparsed("chain", String.valueOf(chain)),
                                 Placeholder.unparsed("wind", SeaConditions.arrow(sea.wind(), yaw)),
                                 Placeholder.unparsed(
                                         "tide", SeaConditions.arrow(sea.current(), yaw)),
@@ -141,8 +190,11 @@ final class SeaPassage {
      * Anchor hazards to the initial course, so turning away never rotates the hazard with the boat.
      */
     void warn(Player driver, Location at, int ticks) {
-        if (ticks >= until || event == 0 || escaped || ticks % 4 != 0 || !driver.equals(viewer))
-            return;
+        if (ticks >= until
+                || event == 0
+                || steering.escaped()
+                || ticks % 4 != 0
+                || !driver.equals(viewer)) return;
         double yaw = Math.toRadians(initialYaw);
         double dx = -Math.sin(yaw), dz = Math.cos(yaw);
         double approach = Math.max(0, impact - ticks) / (double) warning;
@@ -174,6 +226,8 @@ final class SeaPassage {
         practiceDistance = 0;
         gauge = null;
         until = 0;
+        steering.reset();
+        encounter = false;
         x = Double.NaN;
         effect = 0;
     }

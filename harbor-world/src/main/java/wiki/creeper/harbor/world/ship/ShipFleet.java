@@ -159,15 +159,7 @@ final class ShipFleet {
         var previous = writes.getOrDefault(id, CompletableFuture.completedFuture(null));
         var save =
                 previous.handle((_, _) -> (Void) null)
-                        .thenCompose(
-                                _ ->
-                                        db.asyncVoid(
-                                                c ->
-                                                        ShipRepository.updateState(
-                                                                c,
-                                                                id,
-                                                                row.durability(),
-                                                                row.state())));
+                        .thenCompose(_ -> db.asyncVoid(c -> ShipRepository.updateState(c, row)));
         writes.put(id, save);
         var _ =
                 save.whenComplete(

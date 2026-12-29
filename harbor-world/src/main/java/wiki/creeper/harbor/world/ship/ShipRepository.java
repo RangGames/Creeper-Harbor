@@ -32,6 +32,7 @@ public final class ShipRepository {
         private final HarborId type;
         private final Map<UpgradePath, Integer> upgrades;
         private final int durability;
+        final HullLog log;
         private final ShipState state;
         private final byte @Nullable [] cargo;
 
@@ -43,13 +44,34 @@ public final class ShipRepository {
                 int durability,
                 ShipState state,
                 byte @Nullable [] cargo) {
+            this(
+                    shipId,
+                    owner,
+                    type,
+                    upgrades,
+                    durability,
+                    state,
+                    cargo == null ? null : cargo.clone(),
+                    HullLog.EMPTY);
+        }
+
+        private Row(
+                long shipId,
+                UUID owner,
+                HarborId type,
+                Map<UpgradePath, Integer> upgrades,
+                int durability,
+                ShipState state,
+                byte @Nullable [] cargo,
+                HullLog log) {
+            this.log = log;
             this.shipId = shipId;
             this.owner = owner;
             this.type = type;
             this.upgrades = Map.copyOf(upgrades);
             this.durability = durability;
             this.state = state;
-            this.cargo = cargo == null ? null : cargo.clone();
+            this.cargo = cargo;
         }
 
         public long shipId() {
@@ -81,15 +103,27 @@ public final class ShipRepository {
         }
 
         public Row withDurability(int value, ShipState newState) {
-            return new Row(shipId, owner, type, upgrades, value, newState, cargo);
+            return new Row(shipId, owner, type, upgrades, value, newState, cargo, log);
+        }
+
+        Row sailed(int hp, HullLog history) {
+            return new Row(shipId, owner, type, upgrades, hp, state, cargo, history);
         }
 
         public Row withCargo(byte @Nullable [] bytes) {
-            return new Row(shipId, owner, type, upgrades, durability, state, bytes);
+            return new Row(
+                    shipId,
+                    owner,
+                    type,
+                    upgrades,
+                    durability,
+                    state,
+                    bytes == null ? null : bytes.clone(),
+                    log);
         }
 
         public Row withUpgrades(Map<UpgradePath, Integer> next, int newDurability) {
-            return new Row(shipId, owner, type, next, newDurability, state, cargo);
+            return new Row(shipId, owner, type, next, newDurability, state, cargo, log);
         }
     }
 
@@ -97,7 +131,7 @@ public final class ShipRepository {
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT ship_id, type, upgrades, durability, state, cargo FROM ships "
+                        "SELECT ship_id, type, upgrades, durability, state, cargo, voyage_m, hull_wear FROM ships "
                                 + "WHERE owner = ? AND season = ? ORDER BY ship_id")) {
             ps.setObject(1, owner);
             ps.setInt(2, season);
@@ -123,7 +157,8 @@ public final class ShipRepository {
                                     parseUpgrades(rs.getString(3)),
                                     rs.getInt(4),
                                     state,
-                                    rs.getBytes(6)));
+                                    rs.getBytes(6),
+                                    new HullLog(rs.getDouble(7), rs.getDouble(8))));
                 }
             }
         }
@@ -200,14 +235,15 @@ public final class ShipRepository {
         }
     }
 
-    public static void updateState(Connection c, long shipId, int durability, ShipState state)
-            throws SQLException {
+    static void updateState(Connection c, Row row) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "UPDATE ships SET durability = ?, state = ? WHERE ship_id = ?")) {
-            ps.setInt(1, durability);
-            ps.setString(2, state.name());
-            ps.setLong(3, shipId);
+                        "UPDATE ships SET durability = ?, state = ?, voyage_m=?, hull_wear=? WHERE ship_id = ?")) {
+            ps.setInt(1, row.durability());
+            ps.setString(2, row.state().name());
+            ps.setDouble(3, row.log.metres());
+            ps.setDouble(4, row.log.fraction());
+            ps.setLong(5, row.shipId());
             ps.executeUpdate();
         }
     }

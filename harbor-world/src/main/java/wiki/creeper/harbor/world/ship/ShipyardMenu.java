@@ -86,6 +86,19 @@ final class ShipyardMenu {
                                         "max",
                                         String.valueOf(
                                                 ShipMath.maxDurability(def, r.upgrades())))));
+                lore.add(
+                        msg.get(
+                                "world.ocean.mileage",
+                                Placeholder.unparsed(
+                                        "distance", Long.toString((long) r.log.metres())),
+                                Placeholder.unparsed(
+                                        "penalty",
+                                        String.valueOf(
+                                                HullLog.penalty(
+                                                        r.durability(),
+                                                        ShipMath.maxDurability(
+                                                                def, r.upgrades()))))));
+                lore.add(msg.get("world.ocean.maintenance"));
                 lore.add(Component.empty());
                 lore.add(msg.get("world.yard.lore.manage"));
             } else {

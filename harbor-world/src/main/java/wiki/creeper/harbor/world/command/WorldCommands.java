@@ -475,7 +475,15 @@ public final class WorldCommands {
                     player,
                     "world.ship.info",
                     Placeholder.unparsed("name", s.name()),
-                    Placeholder.unparsed("state", s.state().name()),
+                    Placeholder.component(
+                            "state",
+                            kit.api()
+                                    .messages()
+                                    .get(
+                                            "world.ocean.state_"
+                                                    + s.state()
+                                                            .name()
+                                                            .toLowerCase(java.util.Locale.ROOT))),
                     Placeholder.unparsed("durability", String.valueOf(s.durability())),
                     Placeholder.unparsed("max", String.valueOf(s.maxDurability())),
                     Placeholder.unparsed(

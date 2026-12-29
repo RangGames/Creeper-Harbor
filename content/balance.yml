@@ -873,6 +873,8 @@ world:
     wind: 0.12
     current: 0.08
     encounter_m: 360
+    wear_m: 600
+    wave_damage: 3
     encounter_s: 12
     warning_s: 3
     max_drag: 0.12

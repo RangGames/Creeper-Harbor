@@ -160,7 +160,7 @@ final class ShipNavigator {
                                             == Material.WATER);
             if (driver == null) a.passage.reset();
             else if (a.ticks % 10 == 0) {
-                if (water) a.passage.sample(kit, trade, a, driver, pos);
+                if (water) a.passage.sample(kit, trade, fleet, a, driver, pos);
                 else a.passage.reset();
             }
             var input = driver == null ? null : driver.getCurrentInput();
@@ -198,7 +198,7 @@ final class ShipNavigator {
                                 accel,
                                 mult);
                 mult *= a.cruise.bonus();
-                if (a.ticks % 20 == 0 && straight && a.ticks >= 15 && a.passage.effect == 0) {
+                if (a.ticks % 20 == 0 && straight && a.ticks >= 15 && !a.passage.encounter) {
                     kit.actionBar(
                             driver,
                             "world.yard.knots",
@@ -355,7 +355,9 @@ final class ShipNavigator {
             fleet.replace(a.row);
             if (next <= 0) {
                 wreck(a);
-            } else if (owner != null && a.boat.getPassengers().contains(owner)) {
+            } else {
+                var _ = fleet.saveState(a.row);
+                if (owner == null || !a.boat.getPassengers().contains(owner)) continue;
                 kit.actionBar(
                         owner,
                         "world.ship.storm_damage",
