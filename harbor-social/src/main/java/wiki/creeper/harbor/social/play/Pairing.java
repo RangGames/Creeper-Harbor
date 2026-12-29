@@ -13,6 +13,7 @@ final class Pairing {
     private final Map<UUID, Long> queue = new LinkedHashMap<>();
     private final Map<UUID, UUID> partners = new HashMap<>();
     private final Map<UUID, Long> caught = new HashMap<>();
+    private final Map<UUID, String> pending = new HashMap<>();
     private final Map<UUID, Long> greetings = new HashMap<>();
     private final Map<Pair, Long> greeted = new HashMap<>();
 
@@ -83,9 +84,11 @@ final class Pairing {
             partners.remove(mate);
             greetings.remove(mate);
             caught.remove(mate);
+            pending.remove(mate);
         }
         greetings.remove(id);
         caught.remove(id);
+        pending.remove(id);
         return mate;
     }
 
@@ -95,11 +98,21 @@ final class Pairing {
         greeted.values().removeIf(expiry -> expiry <= now);
     }
 
-    boolean catchTogether(UUID id, long now) {
+    // Hold the opening catch until both players have actually fished.
+    record Catch(UUID actor, String species) {}
+
+    List<Catch> catches(UUID id, String species, long now) {
         UUID mate = partner(id);
-        if (mate == null) return false;
+        if (mate == null) return List.of();
         caught.put(id, now + 90000);
-        return caught.getOrDefault(mate, 0L) > now;
+        if (caught.getOrDefault(mate, 0L) <= now) {
+            pending.remove(mate);
+            pending.put(id, species);
+            return List.of();
+        }
+        String first = pending.remove(mate);
+        var current = new Catch(id, species);
+        return first == null ? List.of(current) : List.of(new Catch(mate, first), current);
     }
 
     enum Greeting {

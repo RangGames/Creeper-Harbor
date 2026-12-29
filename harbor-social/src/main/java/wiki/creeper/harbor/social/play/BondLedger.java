@@ -198,6 +198,31 @@ final class BondLedger {
         rewardIfReady(c, prizes, player, day, task);
     }
 
+    // Serialize the whole crew in the same UUID order as two-player activities.
+    static Map<Pair, Outcome> haul(Connection c, List<UUID> crew, String detail, int day, long now)
+            throws SQLException {
+        var ids = crew.stream().distinct().sorted(Comparator.comparing(UUID::toString)).toList();
+        if (ids.size() < 2 || ids.size() > TeamHaul.CAPACITY || ids.size() != crew.size())
+            return Map.of();
+        for (UUID id : ids) lock(c, id);
+        Map<Pair, Outcome> result = new LinkedHashMap<>();
+        for (int i = 0; i < ids.size(); i++) {
+            UUID a = ids.get(i);
+            if (value(c, "SELECT 1 FROM social_companion_optout WHERE uuid=?", a) > 0)
+                return Map.of();
+            for (int j = i + 1; j < ids.size(); j++) {
+                UUID b = ids.get(j);
+                if (blocked(c, a, b)) return Map.of();
+                result.put(Pair.of(a, b), Outcome.NONE);
+            }
+        }
+        for (var entry : result.entrySet()) {
+            Pair pair = entry.getKey();
+            entry.setValue(credit(c, pair.a(), pair.b(), "협동낚시", detail, day, now));
+        }
+        return result;
+    }
+
     static Outcome credit(
             Connection c,
             UUID actor,

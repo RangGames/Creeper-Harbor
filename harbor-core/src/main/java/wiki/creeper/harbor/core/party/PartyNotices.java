@@ -166,6 +166,16 @@ final class PartyNotices {
                                         "초대취소 " + op.targetName() + " " + invite.get().token()));
         } else if (op.kind() == PartyChange.Kind.CREATE || op.kind() == PartyChange.Kind.ACCEPT) {
             line = line.append(button("list_button", "목록"));
+            if (op.kind() == PartyChange.Kind.ACCEPT
+                    && player.hasPermission("harbor.social")
+                    && player.hasPermission("harbor.party")
+                    && api.service(CompanionService.class).isPresent())
+                line =
+                        line.appendSpace()
+                                .append(
+                                        api.messages()
+                                                .get("companions.board")
+                                                .clickEvent(GroupButtons.run("동행 퀘스트")));
         }
         player.sendMessage(line);
         if (op.kind() == PartyChange.Kind.KICK && service.partyOf(op.actor()).isEmpty())

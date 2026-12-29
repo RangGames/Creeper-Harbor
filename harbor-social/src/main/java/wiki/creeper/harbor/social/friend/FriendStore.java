@@ -211,9 +211,12 @@ public final class FriendStore {
     /** Makes the pair friends and drops their requests both ways. */
     private static void link(Connection c, Pair pair) throws SQLException {
         try (PreparedStatement ps =
-                c.prepareStatement("INSERT IGNORE INTO social_friend (a, b) VALUES (?, ?)")) {
+                c.prepareStatement(
+                        "INSERT IGNORE INTO social_friend (a, b, points) VALUES (?, ?, COALESCE((SELECT points FROM social_bond WHERE a=? AND b=?),0))")) {
             ps.setObject(1, pair.a());
             ps.setObject(2, pair.b());
+            ps.setObject(3, pair.a());
+            ps.setObject(4, pair.b());
             ps.executeUpdate();
         }
         dropRequests(c, pair);

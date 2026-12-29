@@ -18,9 +18,12 @@ class PairingTest {
         assertTrue(pairs.answer(b, ticket, true, 200));
         assertFalse(pairs.answer(b, ticket, true, 300));
         assertEquals(b, pairs.partner(a));
-        assertFalse(pairs.catchTogether(a, 300));
-        assertTrue(pairs.catchTogether(b, 400));
-        assertFalse(pairs.catchTogether(a, 90400));
+        assertTrue(pairs.catches(a, "A", 300).isEmpty());
+        assertEquals(
+                List.of(new Pairing.Catch(a, "A"), new Pairing.Catch(b, "B")),
+                pairs.catches(b, "B", 400));
+        assertEquals(List.of(new Pairing.Catch(b, "B")), pairs.catches(b, "B", 401));
+        assertTrue(pairs.catches(a, "A", 90401).isEmpty());
         assertEquals(Pairing.Greeting.WAIT, pairs.greet(a, 1000));
         assertEquals(Pairing.Greeting.COOLDOWN, pairs.greet(a, 2000));
         assertEquals(Pairing.Greeting.RETURN, pairs.greet(b, 2000));

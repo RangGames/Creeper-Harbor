@@ -38,7 +38,7 @@ public final class Companions implements CompanionService, Listener {
         this.social = social;
         this.presence = presence;
         store = new BondStore(social);
-        fishing = new TeamFishing(social, this);
+        fishing = new TeamFishing(social, this, store);
         table = new SharedTable(social, this);
         ctx.listen(this);
         fishing.register(ctx);
@@ -230,10 +230,11 @@ public final class Companions implements CompanionService, Listener {
 
     void caught(Player p, String species) {
         var other = partner(p);
-        if (other != null
-                && allowed(p, other, 24)
-                && pairs.catchTogether(p.getUniqueId(), System.currentTimeMillis()))
-            credit(p, other, "낚시", species);
+        if (other == null || !allowed(p, other, 24)) return;
+        for (var fish : pairs.catches(p.getUniqueId(), species, System.currentTimeMillis())) {
+            if (fish.actor().equals(p.getUniqueId())) credit(p, other, "낚시", fish.species());
+            else credit(other, p, "낚시", fish.species());
+        }
     }
 
     private void toggle(Player p, boolean off) {
@@ -311,11 +312,32 @@ public final class Companions implements CompanionService, Listener {
                                         .appendSpace()
                                         .append(button("end", "퀘스트 해제")));
                     else if (pairs.busy(id)) p.sendMessage(button("end", "퀘스트 해제"));
-                    else
+                    else {
+                        social.api()
+                                .parties()
+                                .flatMap(service -> service.partyOf(id))
+                                .ifPresent(
+                                        party -> {
+                                            for (UUID member : party.players()) {
+                                                var peer = Bukkit.getPlayer(member);
+                                                if (peer != null
+                                                        && allowed(p, peer, 48)
+                                                        && !pairs.busy(member))
+                                                    p.sendMessage(
+                                                            Component.text(peer.getName() + " ")
+                                                                    .append(
+                                                                            button(
+                                                                                    "invite",
+                                                                                    "퀘스트 초대 "
+                                                                                            + peer
+                                                                                                    .getName())));
+                                            }
+                                        });
                         p.sendMessage(
                                 button("match", "퀘스트 매칭")
                                         .appendSpace()
                                         .append(button("invite_list", "퀘스트 초대")));
+                    }
                     p.sendMessage(
                             button("fish", "낚시")
                                     .appendSpace()

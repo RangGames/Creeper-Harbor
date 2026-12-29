@@ -30,7 +30,10 @@ public final class TeamFishing {
     private final Map<UUID, Long> cooldown = new HashMap<>();
     private boolean enabled;
 
-    public TeamFishing(Social social, Companions hub) {
+    private final BondStore store;
+
+    public TeamFishing(Social social, Companions hub, BondStore store) {
+        this.store = store;
         this.social = social;
         this.hub = hub;
     }
@@ -214,11 +217,30 @@ public final class TeamFishing {
         String names = crew.stream().map(Player::getName).collect(Collectors.joining(", "));
         String info = "대형 " + haul.species + " · " + names;
         String detail = haul.token + "|" + info.substring(0, Math.min(info.length(), 128));
-        for (Player p : crew) {
-            p.sendMessage(msg("success", text("fish", haul.species), text("crew", names)));
-            if (!p.getUniqueId().equals(haul.host()))
-                hub.credit(crew.getFirst(), p, "협동낚시", detail);
-        }
+        var _ =
+                store.haul(crew.stream().map(Player::getUniqueId).toList(), detail)
+                        .whenCompleteAsync(
+                                (lines, error) -> {
+                                    if (error != null)
+                                        social.log()
+                                                .warn("Failed to record cooperative catch", error);
+                                    for (Player player : crew) {
+                                        if (!player.isOnline()) continue;
+                                        if (error != null || lines == null || lines.isEmpty()) {
+                                            player.sendMessage(msg("ended"));
+                                            continue;
+                                        }
+                                        player.sendMessage(
+                                                msg(
+                                                        "success",
+                                                        text("fish", haul.species),
+                                                        text("crew", names)));
+                                        for (String row :
+                                                lines.getOrDefault(player.getUniqueId(), List.of()))
+                                            player.sendMessage(Component.text(row));
+                                    }
+                                },
+                                social.main());
     }
 
     private static boolean matches(TeamHaul haul, String[] args, int index) {

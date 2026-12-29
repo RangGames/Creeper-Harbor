@@ -25,6 +25,35 @@ public final class BondStore {
         return Math.toIntExact(LocalDate.now(ZoneId.of("Asia/Seoul")).toEpochDay());
     }
 
+    CompletableFuture<Map<UUID, List<String>>> haul(List<UUID> crew, String detail) {
+        int today = day();
+        long now = System.currentTimeMillis();
+        return social.api()
+                .database()
+                .async(c -> BondLedger.haul(c, crew, detail, today, now))
+                .thenApplyAsync(
+                        results -> {
+                            Map<UUID, List<String>> rows = new HashMap<>();
+                            if (!results.isEmpty())
+                                for (var id : crew) rows.put(id, new ArrayList<>());
+                            results.forEach(
+                                    (pair, result) -> {
+                                        var lines = finish(result);
+                                        for (UUID id : List.of(pair.a(), pair.b())) {
+                                            var peer = org.bukkit.Bukkit.getPlayer(pair.other(id));
+                                            if (peer != null)
+                                                for (String line : lines)
+                                                    rows.computeIfAbsent(
+                                                                    id,
+                                                                    ignored -> new ArrayList<>())
+                                                            .add(peer.getName() + " · " + line);
+                                        }
+                                    });
+                            return rows;
+                        },
+                        social.main());
+    }
+
     public CompletableFuture<List<String>> credit(UUID a, UUID b, String activity, String detail) {
         int today = day();
         long now = System.currentTimeMillis();

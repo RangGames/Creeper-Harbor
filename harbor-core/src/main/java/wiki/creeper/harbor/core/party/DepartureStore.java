@@ -117,6 +117,8 @@ final class DepartureStore {
         local actor=ARGV[4]
         if redis.call('GET',KEYS[4]..actor)~='owned:'..ARGV[5] then return 'moving' end
         if op=='POST' then
+          local prior=row(actor)
+          if current(prior) and prior.owner~=prior.leader then return 'pending' end
           if actor~=e.owner or e.owner~=e.leader or not current(e) then return 'host' end
         elseif op=='APPLY' then
           if actor~=e.owner or actor==e.leader or not eligible(actor,false) then return 'guest' end

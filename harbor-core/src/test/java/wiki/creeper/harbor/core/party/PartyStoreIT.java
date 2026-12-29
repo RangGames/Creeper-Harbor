@@ -348,6 +348,13 @@ class PartyStoreIT {
         var ticket = next.apply(b, "B");
         assertEquals("ok", guests.change(b, DepartureStore.Kind.APPLY, ticket));
         assertEquals("pending", guests.change(b, DepartureStore.Kind.APPLY, next.apply(b, "B")));
+        assertEquals(
+                "pending",
+                guests.change(
+                        b,
+                        DepartureStore.Kind.POST,
+                        DepartureStore.Entry.post(b, "B", "낚시", System.currentTimeMillis())));
+        assertTrue(guests.list().contains(ticket));
         assertEquals("stale", hosts.change(a, DepartureStore.Kind.DECLINE, old));
         assertEquals(
                 "stale_request",

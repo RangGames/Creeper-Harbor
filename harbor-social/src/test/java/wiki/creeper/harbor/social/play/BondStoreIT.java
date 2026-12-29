@@ -53,6 +53,7 @@ class BondStoreIT {
                     String q = sql.strip();
                     if (!q.isEmpty()
                             && (file.contains("V9__")
+                                    || q.startsWith("CREATE TABLE social_friend_request (")
                                     || q.startsWith("CREATE TABLE social_friend (")
                                     || q.startsWith("CREATE TABLE social_block (")
                                     || q.startsWith("CREATE TABLE titles ("))) p.execute(q);
@@ -186,5 +187,106 @@ class BondStoreIT {
                     credit(c, b, a, "낚시", "농어", DAY + 1, 300);
                     assertEquals(320, points(c, pair));
                 });
+    }
+
+    @Test
+    void fullCrewReplaysSameLandingWhileDiningAndChoosing() throws SQLException {
+        UUID fourth = UUID.randomUUID();
+        var crew = List.of(a, b, other, fourth);
+        database.txVoid(
+                c -> {
+                    write(c, "INSERT INTO players VALUES(?,?)", fourth, "four");
+                    for (UUID id : crew) select(c, id, DAY, 3);
+                });
+        var event = new TeamHaul(a, "농어", 24, 5000, 15000);
+        for (UUID id : crew.subList(1, 4)) assertTrue(event.join(id, 100));
+        assertFalse(event.join(UUID.randomUUID(), 100));
+        assertTrue(event.start(a, 101));
+        for (int stage = 1; stage <= 3; stage++) {
+            for (UUID id : crew) {
+                var result = event.move(id, event.token, stage, event.target(id), 102);
+                assertEquals(
+                        !id.equals(fourth)
+                                ? TeamHaul.Result.READY
+                                : stage == 3 ? TeamHaul.Result.LANDED : TeamHaul.Result.NEXT,
+                        result);
+            }
+        }
+        var table = new TableSeats(b, null, 9000, 3);
+        var work = new ArrayList<CompletableFuture<?>>();
+        for (UUID id : crew) {
+            work.add(database.async(c -> haul(c, crew, event.token + "|농어", DAY, 103)));
+            work.add(database.async(c -> select(c, id, DAY, 2)));
+            if (!id.equals(b)) {
+                assertTrue(table.begin(id, 104));
+                assertFalse(table.begin(b, 104));
+                table.finish(id, true);
+                assertFalse(table.begin(id, 105));
+                work.add(database.async(c -> credit(c, b, id, "식사", "회", DAY, 105)));
+            }
+        }
+        CompletableFuture.allOf(work.toArray(CompletableFuture[]::new)).join();
+        assertEquals(0, table.remaining());
+        database.txVoid(
+                c -> {
+                    assertEquals(
+                            6,
+                            value(
+                                    c,
+                                    "SELECT COUNT(*) FROM social_bond_memory WHERE catch_id=?",
+                                    UUID.fromString(event.token)));
+                    for (UUID id : crew) {
+                        assertEquals(3, pending(c, id).size());
+                        for (UUID peer : crew)
+                            if (!id.equals(peer))
+                                assertEquals(
+                                        id.equals(b) || peer.equals(b) ? 9 : 5,
+                                        points(c, Pair.of(id, peer)));
+                    }
+                    write(c, "INSERT INTO social_block(owner,target) VALUES(?,?)", other, fourth);
+                    assertTrue(haul(c, crew, UUID.randomUUID() + "|농어", DAY, 106).isEmpty());
+                    assertEquals(5, points(c, Pair.of(a, other)));
+                });
+    }
+
+    @Test
+    void twoAnglersFinishTogetherAndCannotCarryProgressToNewPartner() throws SQLException {
+        var session = new Pairing();
+        session.enqueue(a, 0);
+        session.enqueue(b, 0);
+        assertEquals(b, session.match(a, 1, (x, y) -> true));
+        database.txVoid(
+                c -> {
+                    select(c, a, DAY, 1);
+                    select(c, b, DAY, 1);
+                    for (int i = 0; i < 10; i++)
+                        for (UUID id : List.of(a, b))
+                            for (var fish : session.catches(id, "농어", 1000L * i + 2))
+                                credit(
+                                        c,
+                                        fish.actor(),
+                                        Objects.requireNonNull(session.partner(fish.actor())),
+                                        "낚시",
+                                        fish.species(),
+                                        DAY,
+                                        1000L * i + 2);
+                    assertEquals(1, pending(c, a).size());
+                    assertEquals(1, pending(c, b).size());
+                    assertEquals(20, points(c, Pair.of(a, b)));
+                });
+        session.clear(b);
+        session.enqueue(a, 12000);
+        session.enqueue(other, 12000);
+        assertEquals(other, session.match(a, 12001, (x, y) -> true));
+        assertTrue(session.catches(other, "농어", 12002).isEmpty());
+    }
+
+    @Test
+    void existingBondAppearsOnBothFriendLists() throws SQLException {
+        database.txVoid(c -> credit(c, a, b, "식사", "회", DAY, 100));
+        var friends = new wiki.creeper.harbor.social.friend.FriendStore(database);
+        friends.handshake(b, a, 50).join();
+        for (UUID id : List.of(a, b))
+            assertEquals(4, friends.friends(id).join().getFirst().points());
     }
 }
