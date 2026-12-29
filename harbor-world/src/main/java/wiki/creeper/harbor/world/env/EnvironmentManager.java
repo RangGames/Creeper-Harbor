@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,6 +20,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityAirChangeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
@@ -290,6 +293,34 @@ public final class EnvironmentManager implements Listener {
             player.damage(b.oxygenDamage() * kit.stat(player, "debuff_damage", 1.0));
         }
         return next;
+    }
+
+    // Peaceful healing and saturation can erase each drowning hit before the next one.
+    // Leave damage timing to vanilla or the trench oxygen gauge, including protected zones.
+    @EventHandler(ignoreCancelled = true)
+    public void onRegainHealth(EntityRegainHealthEvent event) {
+        if (event.getEntity() instanceof Player player
+                && blocksRecovery(
+                        event.getRegainReason(),
+                        player.getWorld().getDifficulty(),
+                        player.getGameMode(),
+                        player.getRemainingAir(),
+                        player.isUnderWater())) {
+            event.setCancelled(true);
+        }
+    }
+
+    static boolean blocksRecovery(
+            RegainReason reason,
+            Difficulty difficulty,
+            GameMode mode,
+            int air,
+            boolean underwater) {
+        return difficulty == Difficulty.PEACEFUL
+                && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE)
+                && underwater
+                && air <= 0
+                && (reason == RegainReason.REGEN || reason == RegainReason.SATIATED);
     }
 
     // An old sea warning must not clear the dock border on the next environment tick.

@@ -1,8 +1,12 @@
 package wiki.creeper.harbor.world.env;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.bukkit.Difficulty;
+import org.bukkit.GameMode;
+import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 import org.junit.jupiter.api.Test;
 
 class EnvironmentManagerTest {
@@ -26,6 +30,41 @@ class EnvironmentManagerTest {
                 assertEquals(seconds == 0, next == 0);
                 if (tick == 320) assertTrue(next > 0);
                 air = next;
+            }
+        }
+    }
+
+    @Test
+    void exhaustedDiversCannotPassivelyHealThroughDrowning() {
+        for (GameMode mode : new GameMode[] {GameMode.SURVIVAL, GameMode.ADVENTURE}) {
+            for (RegainReason reason :
+                    new RegainReason[] {RegainReason.REGEN, RegainReason.SATIATED}) {
+                for (int air = -20; air <= 0; air++) {
+                    assertTrue(
+                            EnvironmentManager.blocksRecovery(
+                                    reason, Difficulty.PEACEFUL, mode, air, true));
+                }
+                assertFalse(
+                        EnvironmentManager.blocksRecovery(
+                                reason, Difficulty.PEACEFUL, mode, 1, true));
+                assertFalse(
+                        EnvironmentManager.blocksRecovery(
+                                reason, Difficulty.PEACEFUL, mode, -1, false));
+            }
+        }
+    }
+
+    @Test
+    void otherDifficultiesModesAndHealingSourcesRemainUnchanged() {
+        for (Difficulty d : Difficulty.values()) {
+            for (GameMode mode : GameMode.values()) {
+                for (RegainReason reason : RegainReason.values()) {
+                    if (d == Difficulty.PEACEFUL
+                            && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE)
+                            && (reason == RegainReason.REGEN || reason == RegainReason.SATIATED))
+                        continue;
+                    assertFalse(EnvironmentManager.blocksRecovery(reason, d, mode, 0, true));
+                }
             }
         }
     }
