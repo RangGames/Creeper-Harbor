@@ -166,6 +166,11 @@ public final class Gathering implements Listener {
     }
 
     @EventHandler
+    public void enter(wiki.creeper.harbor.world.api.event.RegionEnterEvent e) {
+        fleet.entered(e.getPlayer().getUniqueId(), e.region().toString());
+    }
+
+    @EventHandler
     public void visit(RegionFirstVisitEvent e) {
         Activity.record(api, e.getPlayer().getUniqueId(), 0, 0, 1, 0);
         fleet.earn(e.getPlayer().getUniqueId(), "탐험", 1);

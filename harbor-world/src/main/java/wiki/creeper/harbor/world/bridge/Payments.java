@@ -98,6 +98,13 @@ public interface Payments {
                                     player,
                                     wiki.creeper.harbor.core.api.StatKey.of("repair_cost"),
                                     1.0);
+            stat *=
+                    kit.api()
+                            .modifiers()
+                            .apply(
+                                    player,
+                                    wiki.creeper.harbor.core.api.StatKey.of("fleet_ship_repair"),
+                                    1.0);
             return wiki.creeper.harbor.world.ship.ShipMath.repairCost(
                     price,
                     kit.balance().repairRate(broken),

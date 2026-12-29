@@ -96,6 +96,10 @@ final class FleetScreen {
         if (!p.isOnline()) return;
         Crew m = view.crew();
         String cmd = a.cmd();
+        if (m != null && java.util.Set.of("의뢰", "증표", "혜택", "기여도").contains(cmd)) {
+            FleetRewards.show(api, p, cmd, view.rows());
+            return;
+        }
         if (cmd.isEmpty() || cmd.equals("정보")) {
             opened.put(
                     p.getUniqueId(),

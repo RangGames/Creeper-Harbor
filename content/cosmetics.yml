@@ -132,3 +132,4 @@
 
 - {id: cosmetic/frame_laurel, name: "금빛 월계관 테두리", category: title_frame, grade: legendary, availability: free, glyph: "✦", color: "<gold>"}
 - {id: cosmetic/frame_deep, name: "심해의 결정 테두리", category: title_frame, grade: epic, availability: free, glyph: "◆", color: "<aqua>"}
+- {id: cosmetic/fleet_glow, name: "선단의 청록 물결", category: line_fx, grade: epic, availability: free, particle: dust, particle_color: "#39dabc", giftable: false}

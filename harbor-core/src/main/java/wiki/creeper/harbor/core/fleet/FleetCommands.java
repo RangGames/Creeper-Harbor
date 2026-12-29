@@ -43,6 +43,7 @@ final class FleetCommands {
 
     static String command(String input) {
         return switch (input.toLowerCase(Locale.ROOT)) {
+            case "퀘스트" -> "의뢰";
             case "창설", "만들기", "create" -> "생성";
             case "채트", "말", "chat" -> "채팅";
             case "멤버", "선원", "선단원", "members" -> "명단";
@@ -178,10 +179,7 @@ final class FleetCommands {
         } else if (PLAYER.contains(cmd)) {
             return resolve(p, cmd, arg, d);
         } else if (cmd.equals("상점") && arg.isEmpty()) {
-            p.sendMessage(FleetText.line("shop"));
-            option(p, "미끼", "상점", "bait");
-            option(p, "깃발", "상점", "flag");
-            option(p, "액자", "상점", "frame");
+            return fleet.execute(p, "증표", "", "", null);
         } else if (cmd.equals("버프") && arg.isEmpty()) {
             var rules = fleet.rules();
             p.sendMessage(FleetText.line("boost", rules.cost(), rules.duration()));

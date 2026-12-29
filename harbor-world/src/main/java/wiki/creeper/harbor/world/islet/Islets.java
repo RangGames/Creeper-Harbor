@@ -378,6 +378,9 @@ public final class Islets implements IsletService, Listener {
         StarterTools.wear(kit.api(), p, GatheringDrops.RAKE);
         save(p, data.claim(a, s.index).add(key, count));
         kit.journey(p, "sample");
+        kit.api()
+                .service(wiki.creeper.harbor.core.api.FleetService.class)
+                .ifPresent(service -> service.earn(p.getUniqueId(), "발굴", 1));
         return stack;
     }
 

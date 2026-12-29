@@ -37,7 +37,12 @@ public final class FleetEvents {
                         "낚시",
                         1,
                         new FleetService.Catch(
-                                e.fish().id().toString(), e.fish().name(), e.item().sizeCm()));
+                                e.fish().id().toString(),
+                                e.fish().name(),
+                                e.item().sizeCm(),
+                                e.fish().grade() == wiki.creeper.harbor.common.model.Grade.LEGENDARY
+                                        || e.fish().grade()
+                                                == wiki.creeper.harbor.common.model.Grade.MYTHIC));
         }
     }
 

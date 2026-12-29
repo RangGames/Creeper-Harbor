@@ -396,6 +396,19 @@ final class PlotPresence implements Listener {
                 state.info.builders().isEmpty()
                         ? "world.housing.personal_exit_hint"
                         : "world.housing.fleet_exit_hint");
+        // Fleet plots grow by sixteen blocks per level, starting at 48.
+        if (!state.info.builders().isEmpty() && state.info.size() >= 192) {
+            player.spawnParticle(
+                    org.bukkit.Particle.GLOW,
+                    player.getX(),
+                    player.getY() + 1,
+                    player.getZ(),
+                    22,
+                    1.8,
+                    0.6,
+                    1.8,
+                    0.01);
+        }
         countVisit(player, state);
     }
 

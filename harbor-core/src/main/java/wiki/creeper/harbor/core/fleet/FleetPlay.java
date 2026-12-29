@@ -63,10 +63,14 @@ final class FleetPlay {
             long now,
             Params cfg,
             @Nullable Catch fish,
-            FleetDock dock)
+            FleetDock dock,
+            String region)
             throws SQLException {
         Crew m = get(c, u, true);
-        if (m == null || m.closing() > 0 || !TASKS.containsKey(task)) return -1;
+        if (m == null
+                || m.closing() > 0
+                || (!TASKS.containsKey(task) && !task.equals("발굴") && !task.equals("해역")))
+            return -1;
         UUID id = m.id();
         int lv = level(m.xp(), cfg.step());
         if (lv >= 4 && fish != null) {
@@ -82,18 +86,28 @@ final class FleetPlay {
         }
         int n = Math.min(amount, cfg.cap() - (int) earned(c, id, u, day, task));
         if (n <= 0) return -1;
-        increment(c, id, u, day, task, n);
+        boolean eligible = FleetContracts.mature(c, u, now);
+        var bonus = FleetContracts.advance(c, m, u, day, task, n, fish, region, eligible);
         int start = week(day);
-        int bonus = 0;
-        if (count(c, id, start, start + 6, task) >= TASKS.get(task)
-                && unlock(c, id, "week/" + start + "/" + task, u)) {
-            bonus = 25;
-            log(c, id, u, "의뢰", task + " 완료 · 경험치와 보급점 +25");
-        }
+        if (task.equals("해역")) n = 0;
+        int extra =
+                eligible && task.equals("채집") && lv >= 3
+                        ? (lv >= 9 ? 6 : 3)
+                        : eligible && task.equals("요리") && lv >= 4 ? 3 : 0;
+        long previous = extra == 0 ? 0 : count(c, id, start, start + 6, task);
+        if (n > 0) increment(c, id, u, day, task, n);
+        int gain = (int) (((previous + n) * extra) / 100 - (previous * extra) / 100);
         String buff = m.until() > now ? m.buff() : "";
-        int xp = n * (buff.equals("순풍") || m.festival() > now ? 2 : 1) + bonus;
-        int coins = n * (buff.equals("만선") ? 2 : 1);
-        int cargo = n * (buff.equals("보급") ? 2 : 1);
+        int requested =
+                (n + gain) * (eligible && (buff.equals("순풍") || m.festival() > now) ? 2 : 1)
+                        + bonus.regular();
+        if (requested == 0 && bonus.special() == 0) return -1;
+        long weekly = count(c, id, start, start + 6, "주간성장");
+        int regular = (int) Math.min(requested, Math.max(0, FleetContracts.WEEK_LIMIT - weekly));
+        if (regular > 0) increment(c, id, u, day, "주간성장", regular);
+        int xp = regular + bonus.special();
+        int coins = n * (eligible && buff.equals("만선") ? 2 : 1);
+        int cargo = n * (eligible && buff.equals("보급") ? 2 : 1);
         update(
                 c,
                 "UPDATE social_crew SET credit=credit+?, coins=coins+?,cargo=cargo+?,active_day=? WHERE uuid=?",
@@ -106,7 +120,7 @@ final class FleetPlay {
                 c,
                 "UPDATE social_fleet SET xp=xp+?,supplies=supplies+? WHERE id=?",
                 xp,
-                n + bonus,
+                n + bonus.regular() + bonus.special(),
                 id);
         if (level(m.xp() + xp, cfg.step()) == lv) return -1;
         log(c, id, u, "성장", "Lv." + level(m.xp() + xp, cfg.step()));
@@ -160,6 +174,7 @@ final class FleetPlay {
                 }
             }
             case "상점" -> {
+                if (FleetRewards.GOODS.containsKey(s)) return FleetRewards.buy(c, a, lv, mail);
                 require(
                         s.equals("미끼") || s.equals("깃발") || s.equals("액자"),
                         FleetText.text("shop_item"));

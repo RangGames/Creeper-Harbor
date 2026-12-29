@@ -20,7 +20,7 @@ final class FleetViews {
     static final Set<String> READ =
             Set.of(
                     "", "정보", "목록", "순위", "초대장", "신청", "보낸초대", "내신청", "조회", "명단", "대화", "기록", "수족관",
-                    "의뢰", "깃발", "문양", "원정대", "보급고");
+                    "혜택", "기여도", "증표", "의뢰", "깃발", "문양", "원정대", "보급고");
 
     record Person(UUID id, String name, int grade) {}
 
@@ -51,7 +51,7 @@ final class FleetViews {
     static View load(Connection c, Action a) throws SQLException {
         String cmd = a.cmd();
         int week = week(a.day());
-        Crew m = get(c, a.target() != null ? a.target() : a.who(), false);
+        Crew m = get(c, a.target() != null ? a.target() : a.who(), cmd.equals("의뢰"));
         int offset = Math.max(0, FleetPlay.quantity(a.arg()) - 1) * 10;
         if (cmd.equals("목록"))
             return View.page(
@@ -68,7 +68,7 @@ final class FleetViews {
                     m,
                     lines(
                             c,
-                            "SELECT CONCAT(f.name,' · 활동 ',SUM(t.amount),' · 응원 ',(SELECT COUNT(*) FROM social_fleet_like l WHERE l.fleet=f.id AND week_id=?)) FROM social_fleet f JOIN social_fleet_count t ON t.fleet=f.id WHERE NOT f.closed AND t.day_id BETWEEN ? AND ? AND t.task<>'출고' GROUP BY f.id,f.name ORDER BY SUM(t.amount) DESC,f.name LIMIT 11 OFFSET ?",
+                            "SELECT CONCAT(f.name,' · 활동 ',SUM(t.amount),' · 응원 ',(SELECT COUNT(*) FROM social_fleet_like l WHERE l.fleet=f.id AND week_id=?)) FROM social_fleet f JOIN social_fleet_count t ON t.fleet=f.id WHERE NOT f.closed AND t.day_id BETWEEN ? AND ? AND t.task NOT IN ('출고','주간성장') GROUP BY f.id,f.name ORDER BY SUM(t.amount) DESC,f.name LIMIT 11 OFFSET ?",
                             week,
                             week,
                             week + 6,
@@ -182,20 +182,7 @@ final class FleetViews {
                                 id,
                                 offset);
                     }
-                    case "의뢰" -> {
-                        List<String> list = new ArrayList<>();
-                        for (String task : new TreeSet<>(TASKS.keySet())) {
-                            long total = FleetPlay.count(c, id, week, week + 6, task);
-                            int goal = Objects.requireNonNull(TASKS.get(task));
-                            list.add(
-                                    total >= goal
-                                            ? FleetText.text("complete", task, total, goal)
-                                            : FleetText.text(
-                                                    "progress", task, total, goal, goal - total));
-                        }
-                        list.add(FleetText.text("weekly", a.rules().cap()));
-                        yield list;
-                    }
+                    case "의뢰", "증표", "혜택", "기여도" -> FleetRewards.info(c, m, a);
                     case "문양" -> {
                         require(m.rank() >= 3, FleetText.text("edit_rank"));
                         yield List.of();

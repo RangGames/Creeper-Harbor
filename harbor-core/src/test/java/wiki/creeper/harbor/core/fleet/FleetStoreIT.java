@@ -78,6 +78,9 @@ class FleetStoreIT {
         try (var con =
                 DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword())) {
             ddl(con, "social", "V7__fleets");
+            ddl(con, "social", "V8__fleet_contracts");
+            ddl(con, "season", "V1__season", "titles");
+            ddl(con, "shop", "V1__shop", "cosmetics_owned");
             ddl(con, "social", "V1__social", "social_block");
             ddl(con, "world", "V1__world", "housing_member", "housing_plot");
             ddl(con, "world", "V2__housing_profile", "housing_profile");
@@ -585,6 +588,178 @@ class FleetStoreIT {
                     assertTrue(FleetAquarium.catches(conn, captain).isEmpty());
                     update(conn, "UPDATE social_fleet SET closed=TRUE WHERE id=?", id);
                     assertTrue(FleetAquarium.catches(conn, id).orElseThrow().isEmpty());
+                });
+    }
+
+    @Test
+    void sharedContractsAndWallet() throws Exception {
+        database.txVoid(
+                conn -> {
+                    var rows = FleetContracts.board(conn, id, 20250);
+                    assertEquals(10, rows.size());
+                    assertEquals(3, rows.stream().filter(r -> r.period() > 0).count());
+                    assertEquals(5, rows.stream().filter(r -> r.period() < 0).count());
+                    assertEquals(rows, FleetContracts.board(conn, id, 20250));
+                    assertFalse(FleetContracts.mature(conn, captain, now));
+                    update(
+                            conn,
+                            "UPDATE social_crew SET joined_at=NOW()-INTERVAL 2 DAY WHERE uuid=?",
+                            captain);
+                    assertTrue(FleetContracts.mature(conn, captain, now));
+                    for (int i = 0; i < 12; i++)
+                        FleetPlay.earn(
+                                conn,
+                                captain,
+                                "낚시",
+                                1,
+                                20250,
+                                now,
+                                PARAMS,
+                                new FleetService.Catch("cod", "대구", 20, true),
+                                DOCK,
+                                "");
+                    assertEquals(
+                            10,
+                            num(
+                                    conn,
+                                    "SELECT progress FROM social_fleet_contract WHERE fleet=? AND code='전설'",
+                                    id));
+                    assertEquals(
+                            0,
+                            num(
+                                    conn,
+                                    "SELECT COUNT(*) FROM social_fleet_contract WHERE fleet=? AND code='어종' AND progress>1",
+                                    id));
+                    assertTrue(
+                            num(
+                                            conn,
+                                            "SELECT tokens FROM social_fleet_wallet WHERE uuid=?",
+                                            captain)
+                                    >= 110);
+                    assertEquals(10, FleetContracts.board(conn, id, 20257).size());
+                    assertEquals(
+                            10,
+                            num(
+                                    conn,
+                                    "SELECT progress FROM social_fleet_contract WHERE fleet=? AND code='전설'",
+                                    id));
+                    update(conn, "UPDATE social_fleet_wallet SET tokens=50 WHERE uuid=?", captain);
+                });
+        Action purchase = act(captain, "상점", "야광미끼", "", null);
+        assertThrows(
+                Denied.class, () -> database.tx(conn -> FleetRewards.buy(conn, purchase, 2, null)));
+        database.txVoid(
+                conn -> {
+                    assertEquals(
+                            50,
+                            num(
+                                    conn,
+                                    "SELECT tokens FROM social_fleet_wallet WHERE uuid=?",
+                                    captain));
+                    FleetRewards.buy(conn, purchase, 2, db -> {});
+                    assertEquals(
+                            0,
+                            num(
+                                    conn,
+                                    "SELECT tokens FROM social_fleet_wallet WHERE uuid=?",
+                                    captain));
+                    assertThrows(
+                            Denied.class, () -> FleetRewards.buy(conn, purchase, 2, db -> fail()));
+                });
+    }
+
+    @Test
+    void sharedCreditAndWeeklyLimit() throws Exception {
+        database.txVoid(
+                conn -> {
+                    add(conn, id, b, 0, 20250);
+                    update(
+                            conn,
+                            "UPDATE social_crew SET joined_at=NOW()-INTERVAL 3 DAY WHERE fleet=?",
+                            id);
+                    var original = FleetContracts.board(conn, id, 20250);
+                    update(conn, "UPDATE social_crew SET active_day=0 WHERE uuid=?", b);
+                    assertEquals(original, FleetContracts.board(conn, id, 20250));
+                    FleetPlay.increment(conn, id, captain, 20250, "주간성장", 1249);
+                    for (int i = 0; i < 11; i++)
+                        FleetPlay.earn(
+                                conn,
+                                i % 2 == 0 ? captain : b,
+                                "낚시",
+                                1,
+                                20250,
+                                now,
+                                PARAMS,
+                                new FleetService.Catch("cod", "대구", 20, true),
+                                DOCK,
+                                "");
+                    assertEquals(501, num(conn, "SELECT xp FROM social_fleet WHERE id=?", id));
+                    for (UUID member : List.of(captain, b))
+                        assertTrue(
+                                num(
+                                                conn,
+                                                "SELECT tokens FROM social_fleet_wallet WHERE uuid=?",
+                                                member)
+                                        >= 105);
+                    assertEquals(10, FleetRewards.PERKS.size());
+                    for (String command : List.of("증표", "의뢰", "혜택", "기여도")) {
+                        assertFalse(
+                                FleetViews.load(conn, act(captain, command, "", "", null))
+                                        .rows()
+                                        .isEmpty());
+                    }
+                });
+    }
+
+    @Test
+    void souvenirsCannotBeClaimedTwice() throws Exception {
+        var a = act(captain, "상점", "가로등", "", null);
+        database.txVoid(
+                conn -> {
+                    update(
+                            conn,
+                            "UPDATE social_crew SET joined_at=NOW()-INTERVAL 3 DAY WHERE uuid=?",
+                            captain);
+                    assertThrows(Denied.class, () -> FleetRewards.buy(conn, a, 6, db -> fail()));
+                    FleetRewards.buy(conn, a, 7, db -> {});
+                    assertThrows(Denied.class, () -> FleetRewards.buy(conn, a, 10, db -> fail()));
+                });
+    }
+
+    @Test
+    void duplicateCosmeticAndTitleRollBack() throws Exception {
+        database.txVoid(
+                conn -> {
+                    update(
+                            conn,
+                            "UPDATE social_crew SET joined_at=NOW()-INTERVAL 3 DAY WHERE uuid=?",
+                            captain);
+                    update(
+                            conn,
+                            "INSERT INTO social_fleet_wallet(uuid,tokens) VALUES(?,6000)",
+                            captain);
+                });
+        for (String item : List.of("칭호", "물결")) {
+            var a = act(captain, "상점", item, "", null);
+            database.tx(conn -> FleetRewards.buy(conn, a, 2, null));
+            assertThrows(
+                    Denied.class, () -> database.tx(conn -> FleetRewards.buy(conn, a, 2, null)));
+        }
+        database.txVoid(
+                conn -> {
+                    assertEquals(
+                            3000,
+                            num(
+                                    conn,
+                                    "SELECT tokens FROM social_fleet_wallet WHERE uuid=?",
+                                    captain));
+                    assertEquals(1, num(conn, "SELECT COUNT(*) FROM titles WHERE uuid=?", captain));
+                    assertEquals(
+                            1,
+                            num(
+                                    conn,
+                                    "SELECT COUNT(*) FROM cosmetics_owned WHERE uuid=?",
+                                    captain));
                 });
     }
 }

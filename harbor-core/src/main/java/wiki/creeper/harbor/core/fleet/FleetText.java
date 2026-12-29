@@ -113,7 +113,7 @@ final class FleetText {
                                     new Entry("저장", "help_6_8"))));
     static final List<String> COMMANDS =
             java.util.stream.Stream.concat(
-                            java.util.stream.Stream.of("도움말", "정보"),
+                            java.util.stream.Stream.of("도움말", "정보", "혜택", "기여도", "증표", "퀘스트"),
                             TOPICS.stream()
                                     .flatMap(t -> t.entries().stream())
                                     .map(e -> e.syntax().split(" ", 2)[0]))
@@ -153,7 +153,7 @@ final class FleetText {
             case "버프" -> FleetPlay.BUFFS;
             case "원정" -> List.of("참가", "모집", "종료");
             case "창고" -> List.of("입고", "출고");
-            case "상점" -> List.of("미끼", "깃발", "액자");
+            case "상점" -> FleetRewards.options();
             case "탈퇴", "승계" -> List.of("확인");
             case "해산" -> List.of("예약", "취소", "확정");
             default -> List.of();

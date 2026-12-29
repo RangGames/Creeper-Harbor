@@ -71,7 +71,7 @@ public final class Fleet implements Listener, FleetService {
                         });
         var _ =
                 tasks.timer(
-                        20, 12000, () -> Bukkit.getOnlinePlayers().forEach(p -> active(p, false)));
+                        20, 1200, () -> Bukkit.getOnlinePlayers().forEach(p -> active(p, false)));
     }
 
     public void register(Commands registrar) {
@@ -151,6 +151,7 @@ public final class Fleet implements Listener, FleetService {
     @EventHandler
     public void quit(PlayerQuitEvent e) {
         screen.quit(e.getPlayer().getUniqueId());
+        api.modifiers().removeSource(e.getPlayer().getUniqueId(), "fleet:level");
         drafts.remove(e.getPlayer().getUniqueId());
         lastChat.remove(e.getPlayer().getUniqueId());
     }
@@ -160,9 +161,10 @@ public final class Fleet implements Listener, FleetService {
         active(e.getPlayer(), true);
     }
 
-    private record Greeting(String notice, FleetRequests.@Nullable Incoming pending) {}
+    private record Greeting(int level, String notice, FleetRequests.@Nullable Incoming pending) {}
 
     private void active(Player p, boolean notify) {
+        var cfg = rules();
         UUID id = p.getUniqueId();
         int today = day();
         long now = System.currentTimeMillis();
@@ -176,19 +178,27 @@ public final class Fleet implements Listener, FleetService {
                                             today,
                                             id,
                                             today);
-                                    if (!notify) return new Greeting("", null);
+
                                     Crew m = get(c, id, false);
+                                    int level =
+                                            m != null
+                                                            && m.closing() == 0
+                                                            && FleetContracts.mature(c, id, now)
+                                                    ? FleetRules.level(m.xp(), cfg.step())
+                                                    : 0;
+                                    if (!notify) return new Greeting(level, "", null);
                                     String notice =
                                             m == null || m.notice().isBlank()
                                                     ? ""
                                                     : FleetText.text(
                                                             "notice", m.name(), m.notice());
                                     return new Greeting(
-                                            notice, FleetRequests.pending(c, id, m, now));
+                                            level, notice, FleetRequests.pending(c, id, m, now));
                                 })
                         .thenAcceptAsync(
                                 g -> {
                                     if (!p.isOnline() || api.players().frozen(id)) return;
+                                    FleetRewards.apply(api.modifiers(), id, g.level());
                                     if (!g.notice().isEmpty())
                                         p.sendMessage(FleetText.plain(g.notice()));
                                     var incoming = g.pending();
@@ -222,6 +232,16 @@ public final class Fleet implements Listener, FleetService {
 
     @Override
     public void earn(UUID player, String task, int n, FleetService.@Nullable Catch fish) {
+        activity(player, task, n, fish, "");
+    }
+
+    @Override
+    public void entered(UUID player, String region) {
+        activity(player, "해역", 1, null, region);
+    }
+
+    private void activity(
+            UUID player, String task, int n, FleetService.@Nullable Catch fish, String region) {
         if (n <= 0) return;
         var port = dock();
         var cfg = rules();
@@ -229,7 +249,11 @@ public final class Fleet implements Listener, FleetService {
         long now = System.currentTimeMillis();
         var _ =
                 api.database()
-                        .async(c -> FleetPlay.earn(c, player, task, n, today, now, cfg, fish, port))
+                        .async(
+                                c ->
+                                        FleetPlay.earn(
+                                                c, player, task, n, today, now, cfg, fish, port,
+                                                region))
                         .thenAcceptAsync(this::refresh, tasks.main())
                         .exceptionally(this::report);
     }
@@ -305,6 +329,9 @@ public final class Fleet implements Listener, FleetService {
                             Reply reply = done.reply();
                             refresh(reply.refresh());
                             feed.send(p, done);
+                            if (p.isOnline()) active(p, false);
+                            Player other = target == null ? null : Bukkit.getPlayer(target);
+                            if (other != null) active(other, false);
                             if (mail != null)
                                 api.mail().ifPresent(service -> service.notifyArrived(u));
                             if (!p.isOnline() || api.players().frozen(u))
@@ -429,6 +456,8 @@ public final class Fleet implements Listener, FleetService {
     private @Nullable SqlConsumer mail(Action a) {
         UUID u = a.who();
         String cmd = a.cmd(), s = a.arg(), d = a.detail();
+        if (cmd.equals("상점") && FleetRewards.GOODS.containsKey(s))
+            return FleetRewards.mail(api, u, s);
         int n =
                 cmd.equals("창고") && s.equals("출고")
                         ? FleetPlay.quantity(d)

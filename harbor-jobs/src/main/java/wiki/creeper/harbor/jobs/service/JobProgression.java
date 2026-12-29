@@ -56,6 +56,13 @@ final class JobProgression {
             }
         }
         amount *= api.modifiers().value(player, JobsManager.EXP_GAIN);
+        if (grant.source() == ExpSource.FISHING)
+            amount *=
+                    api.modifiers()
+                            .apply(
+                                    player,
+                                    wiki.creeper.harbor.core.api.StatKey.of("fleet_fishing_exp"),
+                                    1.0);
         JobExpGainEvent event = new JobExpGainEvent(player, grant.source(), amount);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
