@@ -3,7 +3,7 @@
   name: 항해 일지 · CBT
   levels: 50
   exp_per_level: 1000
-  prices: {premium: 990, premium_plus: 1990, upgrade: 1000, level: 100}   # upgrade·level은 제안값
+  prices: {premium: 990, premium_plus: 1790, upgrade: 800, level: 100, plus_step: 60}
   premium_plus_levels: 10
   exp_sources:
     quest_daily: 200

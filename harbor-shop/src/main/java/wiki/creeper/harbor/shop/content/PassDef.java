@@ -39,7 +39,11 @@ public record PassDef(
      * @param upgrade extra price for premium → premium+ (proposed value: the difference)
      * @param level price of buying one level (proposed value 100)
      */
-    public record Prices(int premium, int premiumPlus, int upgrade, int level) {}
+    public record Prices(int premium, int premiumPlus, int upgrade, int level, int plusStep) {
+        public Prices(int premium, int premiumPlus, int upgrade, int level) {
+            this(premium, premiumPlus, upgrade, level, 0);
+        }
+    }
 
     /** Reward track. premium_plus is premium+ only (season-limited title frame, etc.). */
     public enum Track implements Keyed {
@@ -125,7 +129,7 @@ public record PassDef(
         int levels = node.integer("levels", 50, 1, 200);
         int expPerLevel = node.integer("exp_per_level", 1000, 1, 1_000_000);
         YamlNode p = node.require("prices").orElse(node);
-        p.allowOnly(Set.of("premium", "premium_plus", "upgrade", "level"));
+        p.allowOnly(Set.of("premium", "premium_plus", "upgrade", "level", "plus_step"));
         int premium = p.integer("premium", 990, 1, 100_000);
         int premiumPlus = p.integer("premium_plus", 1990, 1, 100_000);
         Prices prices =
@@ -133,7 +137,13 @@ public record PassDef(
                         premium,
                         premiumPlus,
                         p.integer("upgrade", Math.max(1, premiumPlus - premium), 1, 100_000),
-                        p.integer("level", 100, 1, 100_000));
+                        p.integer("level", 100, 1, 100_000),
+                        p.integer("plus_step", 0, 0, 100_000));
+        int bonusLevels = node.integer("premium_plus_levels", 10, 0, levels);
+        if (prices.plusStep() > 0
+                && (premium + prices.upgrade() != premiumPlus
+                        || prices.plusStep() * bonusLevels > prices.upgrade()))
+            p.error("프리미엄+ 가격과 단계 할인 설정을 확인하세요");
         Map<String, Integer> sources = new LinkedHashMap<>();
         node.get("exp_sources").ifPresent(s -> flatten("", s, sources));
         List<Reward> rewards = new ArrayList<>();
@@ -175,7 +185,7 @@ public record PassDef(
                 levels,
                 expPerLevel,
                 prices,
-                node.integer("premium_plus_levels", 10, 0, levels),
+                bonusLevels,
                 Map.copyOf(sources),
                 List.copyOf(rewards));
     }

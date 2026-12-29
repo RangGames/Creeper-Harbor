@@ -49,7 +49,7 @@ final class PassMenu {
         return switch (track) {
             case FREE -> 18;
             case PREMIUM -> 27;
-            case PREMIUM_PLUS -> 17;
+            case PREMIUM_PLUS -> 40;
         };
     }
 
@@ -75,31 +75,54 @@ final class PassMenu {
         int focus = Math.min(next / PER_PAGE, pages - 1);
         int shown = page < 0 ? focus : Math.clamp(page, 0, pages - 1);
         boolean rewards = kind.isEmpty();
+        boolean compare = kind.equals("compare");
+        var tier =
+                switch (pass.premium()) {
+                    case PassMath.PREMIUM_PLUS -> PassDef.Track.PREMIUM_PLUS;
+                    case PassMath.PREMIUM -> PassDef.Track.PREMIUM;
+                    default -> PassDef.Track.FREE;
+                };
+        var items = rt.profile(uuid).owned();
+        var plus = PassMath.offer(def, pass.premium(), PassMath.PREMIUM_PLUS, level, items);
         Component title =
-                rewards
+                compare
                         ? ui.msg()
                                 .get(
-                                        "shop.pass.voyage",
-                                        number("level", level),
-                                        number("page", shown + 1),
-                                        number("pages", pages))
-                        : ui.msg()
-                                .get(
-                                        "shop.pass.page_" + kind,
-                                        number("level", level),
-                                        number("exp", def.exp("quest_" + kind)));
-        Menu menu = new Menu(title, 5);
+                                        "shop.pass.comparison",
+                                        unparsed("tier", ui.plain("shop.pass.track." + tier.key())),
+                                        number("level", level))
+                        : rewards
+                                ? ui.msg()
+                                        .get(
+                                                "shop.pass.voyage",
+                                                number("max", def.levels()),
+                                                number("level", level),
+                                                number("page", shown + 1),
+                                                number("pages", pages))
+                                : ui.msg()
+                                        .get(
+                                                "shop.pass.page_" + kind,
+                                                number("level", level),
+                                                number("exp", def.exp("quest_" + kind)));
+        Menu menu = new Menu(title, rewards || compare ? 6 : 5);
         menu.onBack(() -> open(player, shown, kind));
+        if (compare) {
+            menu.caption(0, "compare");
+            comparison(menu, player, shown, def, pass, plus);
+            menu.open(player);
+            return;
+        }
         PassMissions progress = pass.missions().current(rt.api().time());
-        tab(menu, player, def, shown, "daily", kind, 2, Material.CLOCK, progress);
-        tab(menu, player, def, shown, "weekly", kind, 4, Material.COMPASS, progress);
+        tab(menu, player, def, shown, "daily", kind, rewards ? 0 : 2, Material.CLOCK, progress);
+        tab(menu, player, def, shown, "weekly", kind, rewards ? 2 : 4, Material.COMPASS, progress);
         var chest =
                 MenuIcons.of(
                         Material.CHEST,
                         ui.msg().get("shop.pass.rewards_tab"),
                         List.of(ui.msg().get("shop.pass.auto"), ui.msg().get("shop.pass.retro")));
         if (rewards) chest.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-        menu.button(6, chest, e -> menu.afterClick(player, () -> open(player, focus)));
+        menu.button(
+                rewards ? 4 : 6, chest, e -> menu.afterClick(player, () -> open(player, focus)));
         List<Component> info = new ArrayList<>();
         passes.hudLine(uuid).ifPresent(info::add);
         if (level < def.levels())
@@ -111,12 +134,6 @@ final class PassMenu {
                                             "exp",
                                             PassMath.progress(def, pass.exp(), pass.bought())),
                                     number("need", def.expPerLevel())));
-        PassDef.Track tier =
-                switch (pass.premium()) {
-                    case PassMath.PREMIUM_PLUS -> PassDef.Track.PREMIUM_PLUS;
-                    case PassMath.PREMIUM -> PassDef.Track.PREMIUM;
-                    default -> PassDef.Track.FREE;
-                };
         info.add(ui.msg().get("shop.pass.automatic"));
         info.add(
                 ui.msg()
@@ -124,7 +141,7 @@ final class PassMenu {
                                 "shop.pass.current_tier",
                                 unparsed("track", ui.plain("shop.pass.track." + tier.key()))));
         menu.button(
-                0,
+                rewards ? 47 : 0,
                 MenuSupport.icon(
                         "minecraft:writable_book",
                         null,
@@ -134,8 +151,8 @@ final class PassMenu {
                                         number("level", level),
                                         number("max", def.levels())),
                         info),
-                null);
-        if (next < levels.size()) {
+                e -> menu.afterClick(player, () -> open(player, focus)));
+        if (!rewards && next < levels.size()) {
             int target = levels.get(next);
             List<Component> preview =
                     def.rewardsAt(target).stream()
@@ -167,6 +184,14 @@ final class PassMenu {
             menu.open(player);
             return;
         }
+        menu.caption(0, "rewards");
+        menu.button(
+                7,
+                named(Material.DIAMOND, ui.msg().get("shop.pass.compare")),
+                e -> menu.afterClick(player, () -> open(player, shown, "compare")));
+        menu.selected(18, true);
+        menu.selected(27, pass.premium() >= 1);
+        menu.caption(47, ui.plain("shop.pass.my_level"));
         menu.button(
                 9,
                 MenuIcons.of(
@@ -202,7 +227,7 @@ final class PassMenu {
         int start = shown * PER_PAGE;
         for (int i = start; i < Math.min(start + PER_PAGE, levels.size()); i++) {
             int milestone = levels.get(i);
-            int col = 1 + i - start;
+            int col = 3 + i - start;
             boolean reached = milestone <= level;
             ItemStack marker =
                     named(
@@ -221,43 +246,38 @@ final class PassMenu {
                                             number("level", milestone)));
             if (i == next) marker.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             if (milestone <= marker.getMaxStackSize()) marker.setAmount(milestone);
+            menu.caption(9 + col, String.valueOf(milestone));
+            menu.selected(9 + col, reached);
             menu.button(9 + col, marker, null);
             for (PassDef.Track track : PassDef.Track.values()) {
                 if (track == PassDef.Track.PREMIUM_PLUS) continue;
                 List<PassDef.Reward> gifts =
                         def.rewardsAt(milestone).stream().filter(r -> r.track() == track).toList();
-                if (!gifts.isEmpty())
+                if (!gifts.isEmpty()) {
+                    menu.selected(
+                            trackSlot(track) + col,
+                            gifts.stream()
+                                    .allMatch(r -> pass.claimed().contains(PassMath.claimKey(r))));
                     menu.button(trackSlot(track) + col, rewardIcon(gifts, pass, reached), null);
+                }
             }
         }
-        // Keep Plus benefits separate from the regular milestone columns.
-        var bonuses =
-                def.rewards().stream()
-                        .filter(r -> r.track() == PassDef.Track.PREMIUM_PLUS)
-                        .toList();
-        if (!bonuses.isEmpty()) {
-            List<Component> details = new ArrayList<>();
-            details.add(ui.msg().get("shop.pass.plus_note"));
-            for (var bonus : bonuses)
-                details.add(
-                        ui.msg()
-                                .get(
-                                        "shop.pass.bonus",
-                                        number("level", bonus.level()),
-                                        unparsed("reward", rewardName(bonus))));
-            menu.button(
-                    trackSlot(PassDef.Track.PREMIUM_PLUS),
-                    MenuIcons.of(
-                            Material.DIAMOND,
-                            ui.msg().get("shop.pass.track.premium_plus"),
-                            details),
-                    null);
-            for (int i = 0; i < Math.min(2, bonuses.size()); i++) {
-                var bonus = bonuses.get(i);
-                menu.button(
-                        26 + i * 9, rewardIcon(List.of(bonus), pass, bonus.level() <= level), null);
-            }
-        }
+        var benefit =
+                pass.premium() == 2
+                        ? ui.msg().get("shop.pass.already")
+                        : plus.steps() == 0
+                                ? ui.msg().get("shop.pass.maxed")
+                                : ui.msg().get("shop.pass.steps", number("amount", plus.steps()));
+        var banner =
+                ui.msg()
+                        .get(
+                                "shop.pass.plus_strip",
+                                Placeholder.component("reward", Component.text(extra(def))),
+                                Placeholder.component("benefit", benefit));
+        menu.button(
+                40,
+                MenuIcons.of(Material.DIAMOND, banner, List.of(ui.msg().get("shop.pass.compare"))),
+                e -> menu.afterClick(player, () -> open(player, shown, "compare")));
         int nav = menu.size() - 9;
         if (shown > 0)
             menu.button(
@@ -269,66 +289,13 @@ final class PassMenu {
                     nav + 8,
                     named(Material.ARROW, ui.msg().get("shop.menu.next")),
                     e -> menu.afterClick(player, () -> open(player, shown + 1)));
-        if (pass.premium() < PassMath.PREMIUM) {
-            UUID order = UuidV7.next();
-            long price = def.prices().premium();
-            menu.button(
-                    nav + 2,
-                    buyIcon(
-                            "minecraft:gold_ingot",
-                            ui.msg()
-                                    .get(
-                                            "shop.pass.buy_premium",
-                                            Placeholder.unparsed("price", String.valueOf(price))),
-                            price,
-                            null),
-                    e ->
-                            ui.confirm(
-                                    player,
-                                    ui.plain("shop.pass.premium"),
-                                    price,
-                                    () ->
-                                            ui.report(
-                                                    player,
-                                                    passes.buyPremium(
-                                                            player, PassMath.PREMIUM, order))));
-        }
-        if (pass.premium() < PassMath.PREMIUM_PLUS) {
-            UUID order = UuidV7.next();
-            long price = PassMath.premiumPrice(def, pass.premium(), PassMath.PREMIUM_PLUS);
-            String levelsUp = String.valueOf(def.premiumPlusLevels());
-            menu.button(
-                    nav + 4,
-                    buyIcon(
-                            "minecraft:diamond",
-                            ui.msg()
-                                    .get(
-                                            "shop.pass.buy_premium_plus",
-                                            Placeholder.unparsed("price", String.valueOf(price)),
-                                            Placeholder.unparsed("levels", levelsUp)),
-                            price,
-                            ui.msg()
-                                    .get(
-                                            "shop.pass.buy_premium_plus_note",
-                                            Placeholder.unparsed("levels", levelsUp))),
-                    e ->
-                            ui.confirm(
-                                    player,
-                                    ui.plain("shop.pass.premium_plus"),
-                                    price,
-                                    () ->
-                                            ui.report(
-                                                    player,
-                                                    passes.buyPremium(
-                                                            player,
-                                                            PassMath.PREMIUM_PLUS,
-                                                            order))));
-        }
         if (level < def.levels()) {
             UUID order = UuidV7.next();
             long price = def.prices().level();
+            menu.caption(
+                    50, panelText(ui.msg().get("shop.pass.step_price", number("amount", price))));
             menu.button(
-                    nav + 6,
+                    50,
                     buyIcon(
                             "minecraft:emerald",
                             ui.msg()
@@ -345,6 +312,130 @@ final class PassMenu {
                                     () -> ui.report(player, passes.buyLevels(player, 1, order))));
         }
         menu.open(player);
+    }
+
+    private static String panelText(Component text) {
+        return PlainTextComponentSerializer.plainText().serialize(text);
+    }
+
+    private String extra(PassDef def) {
+        return def.rewards().stream()
+                .filter(r -> r.track() == PassDef.Track.PREMIUM_PLUS)
+                .map(this::rewardName)
+                .collect(java.util.stream.Collectors.joining(" · "));
+    }
+
+    private int pearls(PassDef def, PassDef.Track track) {
+        return def.rewards().stream()
+                .filter(r -> r.track() == track)
+                .mapToInt(PassDef.Reward::pearls)
+                .sum();
+    }
+
+    private void comparison(
+            Menu menu,
+            Player player,
+            int page,
+            PassDef def,
+            ShopProfile.Pass pass,
+            PassMath.Offer plus) {
+        menu.button(
+                4,
+                named(
+                        Material.BOOK,
+                        ui.msg()
+                                .get(
+                                        "shop.pass.free_row",
+                                        number("amount", pearls(def, PassDef.Track.FREE)))),
+                e -> menu.afterClick(player, () -> open(player, page)));
+        menu.button(
+                0,
+                named(Material.ARROW, ui.msg().get("shop.pass.back_rewards")),
+                e -> menu.afterClick(player, () -> open(player, page)));
+        var premium = PassMath.offer(def, pass.premium(), 1, plus.level(), java.util.Set.of());
+        var detail =
+                ui.msg()
+                        .get(
+                                "shop.pass.premium_row",
+                                number("amount", pearls(def, PassDef.Track.PREMIUM)));
+        menu.caption(18, panelText(detail));
+        purchase(menu, player, 9, premium, List.of(detail));
+        var included = ui.msg().get("shop.pass.includes");
+        var frame =
+                Component.text(
+                        extra(def) + (plus.owned() ? " · " + ui.plain("shop.pass.already") : ""));
+        var steps =
+                plus.steps() > 0
+                        ? ui.msg()
+                                .get(
+                                        "shop.pass.step_change",
+                                        number("level", plus.level()),
+                                        number("end", plus.level() + plus.steps()))
+                        : ui.msg().get(plus.from() == 2 ? "shop.pass.already" : "shop.pass.maxed");
+        menu.caption(
+                36,
+                plus.owned() || plus.from() == 2
+                        ? panelText(frame)
+                        : ui.plain("shop.pass.included_short") + " · " + extra(def));
+        menu.caption(46, panelText(steps));
+        purchase(menu, player, 27, plus, List.of(included, frame, steps));
+    }
+
+    private void purchase(
+            Menu menu, Player player, int slot, PassMath.Offer offer, List<Component> details) {
+        boolean plus = offer.to() == PassMath.PREMIUM_PLUS;
+        String tier = ui.plain("shop.pass.track." + (plus ? "premium_plus" : "premium"));
+        String label =
+                offer.price() > 0
+                        ? panelText(
+                                ui.msg()
+                                        .get(
+                                                "shop.pass.tier_price",
+                                                unparsed("tier", tier),
+                                                unparsed(
+                                                        "amount",
+                                                        String.format(
+                                                                java.util.Locale.ROOT,
+                                                                "%,d",
+                                                                offer.price()))))
+                        : tier
+                                + " · "
+                                + ui.plain(
+                                        offer.from() >= offer.to()
+                                                ? "shop.pass.already"
+                                                : "shop.pass.nothing");
+        menu.caption(slot, label);
+        var lore = new ArrayList<>(details);
+        if (offer.price() > 0) lore.add(ui.msg().get("shop.menu.buy_hint"));
+        var item =
+                MenuIcons.of(
+                        plus ? Material.DIAMOND : Material.EMERALD, Component.text(label), lore);
+        UUID order = UuidV7.next();
+        menu.button(
+                slot,
+                item,
+                offer.price() <= 0
+                        ? null
+                        : e ->
+                                menu.afterClick(
+                                        player,
+                                        () ->
+                                                ui.confirm(
+                                                        player,
+                                                        tier
+                                                                + (plus
+                                                                        ? " · "
+                                                                                + panelText(
+                                                                                        details
+                                                                                                .getLast())
+                                                                        : ""),
+                                                        offer.price(),
+                                                        () ->
+                                                                ui.report(
+                                                                        player,
+                                                                        passes.buyPremium(
+                                                                                player, offer,
+                                                                                order)))));
     }
 
     private static List<Goal> goals(String kind) {

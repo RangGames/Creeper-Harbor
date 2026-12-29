@@ -3,6 +3,7 @@ package wiki.creeper.harbor.shop.pass;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.shop.content.PassDef;
 
 /**
@@ -40,6 +41,34 @@ public final class PassMath {
     /** Number of levels that can be bought up to the max level. */
     public static int buyableLevels(PassDef pass, long exp, int bought) {
         return pass.levels() - level(pass, exp, bought);
+    }
+
+    public record Offer(
+            int season, int from, int to, int level, int steps, boolean owned, long price) {}
+
+    /** Price only the steps that fit and skip a previously granted Plus cosmetic. */
+    public static Offer offer(PassDef def, int from, int to, int level, Set<HarborId> owned) {
+        int steps = Math.min(Math.max(0, def.levels() - level), premiumPlusBonus(def, from, to));
+        long price = premiumPrice(def, from, to);
+        boolean already = false;
+        if (price > 0 && to == PREMIUM_PLUS && def.prices().plusStep() > 0) {
+            var extras =
+                    def.rewards().stream()
+                            .filter(r -> r.track() == PassDef.Track.PREMIUM_PLUS)
+                            .toList();
+            already =
+                    !extras.isEmpty()
+                            && extras.stream()
+                                    .allMatch(
+                                            r ->
+                                                    r.cosmetic() != null
+                                                            && owned.contains(r.cosmetic()));
+            long stepPrice = def.prices().plusStep();
+            long extra = already ? 0 : def.prices().upgrade() - stepPrice * def.premiumPlusLevels();
+            long upgrade = extra + stepPrice * steps;
+            price = upgrade <= 0 ? -1 : upgrade + (from == FREE ? def.prices().premium() : 0);
+        }
+        return new Offer(def.season(), from, to, level, steps, already, price);
     }
 
     /** Price of buying n levels. -1 if it would exceed the max level. */

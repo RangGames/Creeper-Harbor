@@ -350,20 +350,26 @@ public final class PassManager implements SeasonPassService, Listener {
     record Purchase(int premium, int bought, int level, Claimed claimed) {}
 
     /** Raises the premium tier (1 premium · 2 premium+). */
-    public CompletableFuture<Optional<String>> buyPremium(Player player, int target, UUID orderId) {
-        return purchase(player, orderId, "PASS_PREMIUM", target, 0);
+    public CompletableFuture<Optional<String>> buyPremium(
+            Player player, PassMath.Offer offer, UUID orderId) {
+        return purchase(player, orderId, "PASS_PREMIUM", offer.to(), 0, offer);
     }
 
     /** Buys n levels (only advances reward cosmetics). */
     public CompletableFuture<Optional<String>> buyLevels(Player player, int count, UUID orderId) {
-        return purchase(player, orderId, "PASS_LEVEL", -1, count);
+        return purchase(player, orderId, "PASS_LEVEL", -1, count, null);
     }
 
     /**
      * @return failure message key (empty on success)
      */
     private CompletableFuture<Optional<String>> purchase(
-            Player player, UUID orderId, String kind, int targetPremium, int levels) {
+            Player player,
+            UUID orderId,
+            String kind,
+            int targetPremium,
+            int levels,
+            PassMath.@org.jspecify.annotations.Nullable Offer offer) {
         UUID uuid = player.getUniqueId();
         Optional<PassDef> found = rt.currentPass();
         if (found.isEmpty()) {
@@ -384,9 +390,20 @@ public final class PassManager implements SeasonPassService, Listener {
                             LedgerReason reason;
                             String target;
                             if (targetPremium >= 0) {
-                                price = PassMath.premiumPrice(def, premium, targetPremium);
-                                bought += PassMath.premiumPlusBonus(def, premium, targetPremium);
-                                bought = Math.min(bought, def.levels());
+                                var current =
+                                        PassMath.offer(
+                                                def,
+                                                premium,
+                                                targetPremium,
+                                                PassMath.level(def, exp, bought),
+                                                targetPremium == PassMath.PREMIUM_PLUS
+                                                        ? ShopRepository.owned(
+                                                                tx.connection(), uuid)
+                                                        : java.util.Set.of());
+                                if (!current.equals(offer))
+                                    throw new ShopReject("shop.pass.changed");
+                                price = current.price();
+                                bought += current.steps();
                                 premium = targetPremium;
                                 reason = LedgerReason.PASS_PREMIUM;
                                 target = def.id().path() + ":premium" + targetPremium;

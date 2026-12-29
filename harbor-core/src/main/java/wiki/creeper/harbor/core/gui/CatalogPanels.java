@@ -300,12 +300,84 @@ final class CatalogPanels {
                 action(c, b + 4, 52, "a", c.name(b + 4));
             }
             case "PassMenu#open" -> {
-                c.btn(2, 34, "b", "일일");
-                c.btn(4, 34, "b", "주간");
-                c.btn(6, 34, "a", c.name(6));
-                for (int s = 10; s <= 15; s++) c.box(s, "b", 16);
-                c.arrows();
-                action(c, b + 4, 34, "a", c.name(b + 4));
+                if (c.value(0, "").equals("compare")) {
+                    c.btn(4, 160, "card", c.name(4));
+                    for (int slot : new int[] {9, 27}) {
+                        boolean plus = slot == 27;
+                        int top = y(slot) - 8;
+                        int height = plus ? 52 : 34;
+                        for (int offset = 0; offset < height; offset += 18)
+                            c.tile(plus ? "d" : "card", 8, top + offset, 160, 16);
+                        c.keep(slot);
+                        var owner = c.menu;
+                        if (owner != null) owner.artwork(slot, 8, top, 160, height, false);
+                        c.text(96, y(slot), 136, c.value(slot, ""), plus ? 0xffdb80 : INK);
+                        c.text(96, y(slot) + 18, 136, c.value(slot + 9, ""), plus ? PAPER : TEAL);
+                    }
+                    c.text(96, 121, 135, c.value(46, ""), PAPER);
+                    c.keep(0);
+                } else if (c.value(0, "").equals("rewards")) {
+                    for (int i = 0; i < 3; i++) {
+                        int left = 8 + 36 * i;
+                        c.tile(i == 2 ? "a" : "card", left, 23, 34, 16);
+                        c.text(
+                                left + 17,
+                                31,
+                                30,
+                                switch (i) {
+                                    case 0 -> "일일";
+                                    case 1 -> "주간";
+                                    default -> "보상";
+                                },
+                                i == 2 ? PAPER : INK);
+                        c.cover(i * 2, left, 23, 34, 16);
+                    }
+                    c.btn(7, 52, "card", c.name(7));
+                    for (int slot : new int[] {9, 18, 27}) {
+                        c.tile(c.selected(slot) ? "a" : "card", 8, y(slot) - 8, 52, 16);
+                        c.text(
+                                34,
+                                y(slot),
+                                48,
+                                slot == 9 ? "단계" : c.name(slot),
+                                c.selected(slot) ? PAPER : INK);
+                        c.cover(slot, 8, y(slot) - 8, 52, 16);
+                    }
+                    for (int slot = 12; slot <= 17; slot++) {
+                        if (!c.has(slot)) continue;
+                        c.btn(
+                                slot,
+                                16,
+                                c.selected(slot)
+                                        ? "a"
+                                        : c.type(slot) == Material.YELLOW_STAINED_GLASS_PANE
+                                                ? "b"
+                                                : "card",
+                                c.value(slot, ""));
+                        for (int reward : new int[] {slot + 9, slot + 18}) {
+                            c.tile(
+                                    c.selected(reward) ? "a" : "card",
+                                    x(reward) - 8,
+                                    y(reward) - 8,
+                                    16,
+                                    16);
+                            c.keep(reward);
+                            if (!c.has(reward)) c.text(x(reward), y(reward), 14, "-", INK);
+                        }
+                    }
+                    c.btn(40, 160, "d", c.name(40));
+                    c.btn(47, 52, "card", c.value(47, ""));
+                    if (c.has(50)) {
+                        c.tile("card", 80, 113, 70, 16);
+                        c.text(115, 121, 67, c.value(50, ""), INK);
+                        c.cover(50, 80, 113, 70, 16);
+                    }
+                    c.arrows();
+                } else {
+                    c.btn(2, 34, "card", "일일");
+                    c.btn(4, 34, "card", "주간");
+                    c.btn(6, 34, "a", "보상");
+                }
             }
             case "FortuneMenu#pick", "FortuneMenu#finished" -> {
                 line(c, 4, "d", c.name(4));

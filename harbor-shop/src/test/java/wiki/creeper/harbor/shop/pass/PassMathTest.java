@@ -19,7 +19,7 @@ class PassMathTest {
                     "테스트",
                     50,
                     1000,
-                    new PassDef.Prices(990, 1990, 1000, 100),
+                    new PassDef.Prices(990, 1790, 800, 100, 60),
                     10,
                     Map.of("quest_daily", 200, "quest_weekly", 1000),
                     List.of(
@@ -64,8 +64,8 @@ class PassMathTest {
     @Test
     void premiumPricesAndPlusBonus() {
         assertEquals(990, PassMath.premiumPrice(PASS, 0, 1));
-        assertEquals(1990, PassMath.premiumPrice(PASS, 0, 2));
-        assertEquals(1000, PassMath.premiumPrice(PASS, 1, 2));
+        assertEquals(1790, PassMath.premiumPrice(PASS, 0, 2));
+        assertEquals(800, PassMath.premiumPrice(PASS, 1, 2));
         assertEquals(-1, PassMath.premiumPrice(PASS, 2, 1));
         assertEquals(-1, PassMath.premiumPrice(PASS, 1, 1));
         assertEquals(10, PassMath.premiumPlusBonus(PASS, 0, 2));
@@ -87,5 +87,23 @@ class PassMathTest {
         // premium+ includes the border
         assertEquals(3, PassMath.claimable(PASS, 6, PassMath.PREMIUM_PLUS, claimed).size());
         assertEquals("1:premium_plus", PassMath.claimKey(PASS.rewards().get(2)));
+    }
+
+    @Test
+    void plusOnlyChargesForNewBenefits() {
+        for (int level = 0; level <= 50; level++) {
+            int steps = Math.min(10, 50 - level);
+            for (boolean owned : List.of(false, true)) {
+                Set<HarborId> items = owned ? Set.of(HarborId.parse("cosmetic/frame")) : Set.of();
+                var upgrade = PassMath.offer(PASS, 1, 2, level, items);
+                var direct = PassMath.offer(PASS, 0, 2, level, items);
+                int cost = steps * 60 + (owned ? 0 : 200);
+                assertEquals(cost == 0 ? -1 : cost, upgrade.price());
+                assertEquals(cost == 0 ? -1 : 990 + cost, direct.price());
+                assertEquals(steps, direct.steps());
+                assertEquals(990, PassMath.offer(PASS, 0, 1, level, items).price());
+                assertEquals(-1, PassMath.offer(PASS, 2, 2, level, items).price());
+            }
+        }
     }
 }
