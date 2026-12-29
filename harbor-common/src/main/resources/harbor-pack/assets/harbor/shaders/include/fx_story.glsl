@@ -56,11 +56,11 @@ Lighthouse readLighthouse(sampler2D bus) {
 /** Heading of beam k (two opposite beams) now: unit vector tilted a little toward the sea. */
 vec3 beamDir(Lighthouse L, float now, int k) {
     float a = fract(now / L.period) * TAU + float(k) * PI;
-    return normalize(vec3(sin(a), -0.035, cos(a)));
+    return normalize(vec3(sin(a), -0.115, cos(a)));
 }
 
 // Half-angle spread of each beam (tan): the light fans out from the lamp instead of a tube
-const float BEAM_SPREAD = 0.16;
+const float BEAM_SPREAD = 0.072;
 
 float beamRadius(float u) {
     return 0.5 + u * BEAM_SPREAD;
@@ -83,9 +83,9 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float dens = exp(-hbSquare(dist / r));
     float core = exp(-hbSquare(dist / (r * 0.3)));
     // Looking along the beam crosses more of it
-    float path = 1.0 / max(sqrt(den), 0.15);
+    float path = inversesqrt(0.32 + den);
     // The fan spreads the same light over a wider cone: dimmer the further it reaches
-    float along = smoothstep(0.0, 3.0, u) * exp(-u / L.reach * 2.0) / (1.0 + u * 0.03);
+    float along = smoothstep(0.0, 3.0, u) * exp(-u / L.reach * 1.4) / (1.0 + u * 0.004);
     // Rays fanning out from the lamp: shafts read by the direction seen from the lamp, so each
     // streak runs straight out along a radius of the cone, drifting slowly
     vec3 off = q - (L.lamp + b * u);
@@ -96,9 +96,9 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float ray = noiseTex(dir * 0.45 + vec2(k * 0.37 + s.now * 0.0007, 0.21)).r;
     float rays = 0.35 + 1.3 * smoothstep(0.35, 0.8, ray);
     float dust = noiseTex(vec2(u * 0.012 - s.now * 0.0015, dist / r * 0.35 + k * 0.5)).r;
-    float shafts = rays * (0.7 + 0.5 * dust);
+    float shafts = 0.8 + 0.2 * rays * dust;
     vec3 hot = mix(L.col, vec3(1.0), 0.6);
-    return (L.col * dens * shafts * 0.26 + hot * core * 0.3) * path * along;
+    return (L.col * dens * shafts * 0.62 + hot * core * 0.47) * path * along;
 }
 
 /** Light the beam throws on the scene: a glinting path on the sea, lit faces in the cone. */
@@ -111,16 +111,17 @@ vec3 beamSurface(Lighthouse L, Scene s, vec3 b) {
     float fall = exp(-u / L.reach * 2.5) * smoothstep(8.0, 30.0, u);
     bool water = s.surface && abs(s.wp.y - s.waterY) < 1.5;
     if (water) {
-        // The sweep paints a wedge of light across the sea (horizontal distance to the heading)
+        // Project the tilted cone onto the water, including vertical separation.
         vec2 h = normalize(b.xz);
-        float side = abs(v.x * h.y - v.z * h.x);
-        float wedge = exp(-hbSquare(side / (r * 1.4)));
-        if (wedge < 0.01) return vec3(0.0);
+        float side = dot(v.xz, vec2(-h.y,h.x));
+        float height = v.y - b.y * u;
+        float wedge = exp(-hbSquare(side / (r * 1.12)) - hbSquare(height / (r * 1.25)));
+        if (wedge < 0.001) return vec3(0.0);
         vec2 g = s.wp.xz;
-        float n1 = noiseTex(g * 0.045 + vec2(s.now * 0.0011, s.now * 0.0007)).r;
-        float n2 = noiseTex(g * 0.11 - vec2(s.now * 0.0017, -s.now * 0.0009)).b;
-        float glint = pow(clamp(n1 * n2 * 2.2, 0.0, 1.0), 8.0) * 9.0;
-        return (L.col * (0.18 + glint) + vec3(glint * 0.3)) * wedge * fall;
+        float n1 = noiseTex(g * vec2(0.05,0.16) + s.now * vec2(0.0011,0.0007)).r;
+        float n2 = noiseTex(g * vec2(0.11,0.34) - s.now * vec2(0.0017,-0.0009)).b;
+        float glint = smoothstep(0.30, 0.82, n1 * n2) * 9.0;
+        return (L.col * (0.18 + glint) + vec3(glint * 0.3)) * wedge * fall * 0.35;
     }
     // Solid faces caught by the cone
     float perp = length(v - b * u);

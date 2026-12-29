@@ -486,12 +486,28 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     float spec = pow(sp, 350.0) * 4.0 + pow(sp, 60.0) * 0.35;
     float tw = noiseTex(wq * 0.9 + vec2(t * 0.011, -t * 0.007)).a;
     float sparkle = step(0.985, tw) * pow(sp, 12.0) * 3.0;
-    add += a.lightCol * (spec + sparkle) * look.x;
+    float harbor = ambW(a, AMB_S_HARBOR);
+    float sheen = spec + sparkle;
+    if (harbor > 0.0) {
+        float ripple = noiseTex(wq * vec2(0.13, 0.57) + t * vec2(0.001, -0.003)).r;
+        float fine = (0.16 + 0.65 * smoothstep(0.42, 0.8, ripple)) * spec / (1.0 + 0.6 * spec);
+        sheen = mix(sheen, fine + 0.25 * sparkle, harbor);
+    }
+    add += a.lightCol * sheen * look.x;
     // Anime foam lines drifting in patches
     if (look.y > 0.0) {
         float cellN = noiseTex(wq * 0.06 + vec2(t * 0.0004, t * 0.0002)).g;
         float foamLine = 1.0 - smoothstep(0.0, 0.025 + s.px * 0.3, abs(cellN - 0.32 - 0.03 * sin(t * 0.02 + wq.x * 0.1)));
         foamLine *= smoothstep(0.35, 0.65, noiseTex(wq * 0.02 + t * 0.0001).r);
+        if (harbor > 0.0) {
+            // Break long wave crests into short, drifting traces instead of closed cells.
+            vec2 drift = wq + t * vec2(0.006, 0.003);
+            float bend = noiseTex(drift * 0.07).r;
+            float crest = sin(drift.y * 2.7 + drift.x * 0.43 + bend * 4.0);
+            float foamPatch = noiseTex(drift * vec2(0.16, 0.24)).b;
+            float line = 1.0 - smoothstep(0.0, 0.10 + s.px * 0.3, abs(crest));
+            foamLine = mix(foamLine, line * smoothstep(0.565, 0.755, foamPatch) * 0.68, harbor);
+        }
         float foam = foamLine * exp(-s.tScene * 0.02) * look.y;
         color = mix(color, vec3(0.92, 0.97, 1.0) * (mix(0.25, 1.0, a.dayL) + a.dusk * 0.2), clamp(foam, 0.0, 1.0) * 0.6);
     }
