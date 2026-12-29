@@ -44,7 +44,7 @@ final class OxQuiz implements Listener {
         var log = ctx.plugin().getSLF4JLogger();
         var _ =
                 ctx.tasks()
-                        .supplyAsync(() -> OxGame.load(path))
+                        .supplyAsync(() -> OxPanel.validate(OxGame.load(path)))
                         .whenCompleteAsync(
                                 (questions, error) -> {
                                     if (error != null || questions == null) {
@@ -177,75 +177,97 @@ final class OxQuiz implements Listener {
         private final Player player;
         private final UUID id;
         private final MailService mail;
-        private final Menu menu = new Menu(Component.text("OX 퀴즈"), 3).detached().oneShot();
+        private final Menu menu;
+        private final boolean effects;
+        private int best = -1;
+        private boolean pending;
+        private boolean dirty;
         private @Nullable OxGame game;
 
         View(Player player, MailService mail) {
             this.player = player;
             id = player.getUniqueId();
             this.mail = mail;
+            effects = ctx.api().fx().enabled(player);
+            menu = new Menu(OxPanel.render(null, best, effects), 6).detached().oneShot();
         }
 
         void show() {
             menu.onClose(p -> finish());
-            menu.button(
-                    4,
-                    icon(
-                            Material.OAK_SIGN,
-                            "OX 퀴즈",
-                            GOLD,
-                            "7초 안에 O 또는 X를 고르세요. 시간이 끝날 때까지 답을 바꿀 수 있어요.",
-                            "연속 정답 1개당 미니게임 코인 1개를 받습니다.",
-                            "오답, 시간 초과 또는 창을 닫으면 종료됩니다."),
-                    null);
-            group(
-                    10,
-                    icon(Material.LIME_CONCRETE, "시작하기", GREEN),
-                    e -> {
-                        if (views.get(id) != this || game != null) return;
-                        var started = new OxGame(bank);
-                        game = started;
-                        draw(started);
-                    });
-            group(
-                    14,
-                    icon(Material.RED_CONCRETE, "그만하기", RED),
-                    e -> menu.afterClick(player, this::close));
-            menu.button(
-                    22,
-                    icon(Material.GOLD_INGOT, "상위 10명", YELLOW, "클릭하면 채팅에 순위를 표시합니다."),
-                    e -> {
-                        menu.afterClick(
-                                player,
-                                () -> {
-                                    if (game == null) {
-                                        close();
-                                        top(player);
-                                    }
-                                });
-                    });
+            // Empty slots remain clickable via MenuListener. No tooltip hides the question.
+            for (int slot = 18; slot < 54; slot++) {
+                if (slot >= 36 && slot < 45) continue;
+                int index = slot;
+                menu.button(
+                        slot,
+                        ItemStack.empty(),
+                        e -> {
+                            if (e.getClick() != org.bukkit.event.inventory.ClickType.LEFT
+                                    && e.getClick() != org.bukkit.event.inventory.ClickType.RIGHT)
+                                return;
+                            click(index);
+                        });
+            }
             menu.open(player);
             var _ =
                     ctx.api()
                             .database()
                             .async(c -> OxRecords.best(c, id))
                             .whenCompleteAsync(
-                                    (best, error) -> {
-                                        if (views.get(id) == this && game == null && best != null) {
-                                            menu.button(
-                                                    20,
-                                                    icon(
-                                                            Material.BOOK,
-                                                            "내 최고 기록  ·  " + best + "문제",
-                                                            AQUA),
-                                                    null);
+                                    (score, error) -> {
+                                        if (views.get(id) != this
+                                                || game != null
+                                                || !menu.showing(player)) return;
+                                        if (score != null) {
+                                            best = score;
+                                            paint();
                                         }
                                     },
                                     ctx.tasks().main());
         }
 
-        void group(int start, ItemStack item, Menu.@Nullable ClickHandler handler) {
-            for (int slot = start; slot < start + 3; slot++) menu.button(slot, item, handler);
+        void paint() {
+            if (menu.showing(player)) OxPanel.refresh(player, OxPanel.render(game, best, effects));
+        }
+
+        void click(int slot) {
+            if (pending || views.get(id) != this) return;
+            OxGame g = game;
+            if (g != null && g.phase() == OxGame.Phase.READY) return;
+            int column = slot % 9;
+            if (slot >= 45 && (g == null || g.phase() != OxGame.Phase.EXPLANATION)) return;
+            if (g != null && g.phase() == OxGame.Phase.QUESTION) {
+                if (column < 3 || column >= 6) {
+                    if (g.choose(column < 3)) dirty = true;
+                    return;
+                }
+                if (g.unanswered()) return;
+            }
+            schedule(
+                    () -> {
+                        if (g == null) {
+                            if (column < 3) {
+                                game = new OxGame(bank);
+                                paint();
+                            } else {
+                                close();
+                                if (column < 6) top(player);
+                            }
+                        } else {
+                            int score = g.score();
+                            if (g.advance()) changed(g, score);
+                        }
+                    });
+        }
+
+        void schedule(Runnable action) {
+            pending = true;
+            menu.afterClick(
+                    player,
+                    () -> {
+                        pending = false;
+                        if (views.get(id) == this) action.run();
+                    });
         }
 
         void sound(String key) {
@@ -263,7 +285,15 @@ final class OxQuiz implements Listener {
                 return;
             }
             var g = game;
-            if (g == null || !g.tick()) return;
+            if (g == null || pending) return;
+            int score = g.score();
+            if (g.tick()) changed(g, score);
+            else if (dirty) paint();
+            dirty = false;
+        }
+
+        void changed(OxGame g, int score) {
+            if (g.score() > score) sound("entity.player.levelup");
             if (g.phase() == OxGame.Phase.WRONG) {
                 sound("entity.sniffer.drop_seed");
                 player.sendMessage(Component.text(g.unanswered() ? "시간 초과!" : "오답!", RED));
@@ -272,62 +302,10 @@ final class OxQuiz implements Listener {
                 player.sendMessage(Component.text("모든 문제를 맞혔습니다!", GOLD));
                 close();
             } else {
-                if (g.phase() == OxGame.Phase.EXPLANATION && g.seconds() == OxGame.TIME)
-                    sound("entity.player.levelup");
-                draw(g);
+                if (g.seconds() <= 3 && g.phase() != OxGame.Phase.EXPLANATION)
+                    sound("block.note_block.hat");
+                paint();
             }
-        }
-
-        void draw(OxGame g) {
-            int seconds = g.seconds();
-            if (seconds <= 3) sound("block.note_block.hat");
-            String timer = "  ·  " + seconds + "초";
-            menu.button(22, icon(Material.CLOCK, "남은 시간" + timer, YELLOW), null);
-            menu.button(20, icon(Material.BOOK, "연속 정답  ·  " + g.score() + "개", AQUA), null);
-            if (g.phase() == OxGame.Phase.READY) {
-                menu.button(4, icon(Material.OAK_SIGN, "시작까지 " + seconds + "초", GOLD), null);
-                waiting("문제 준비 중" + timer, "표지판이나 O, X 버튼에 마우스를 올려 문제를 확인하세요.");
-                return;
-            }
-            var q = g.current();
-            if (g.phase() == OxGame.Phase.EXPLANATION) {
-                String title = "[" + q.type() + "] 정답 " + q.symbol() + timer;
-                menu.button(4, icon(Material.PAPER, title, GREEN, q.explanation()), null);
-                waiting(title, q.explanation());
-                return;
-            }
-            String label = "[" + q.type() + "] " + (g.score() + 1) + "번째 문제";
-            menu.button(4, icon(Material.OAK_SIGN, label + timer, GOLD, q.text()), null);
-            answer(g, true, label);
-            answer(g, false, label);
-        }
-
-        void waiting(String title, String hint) {
-            var item = icon(Material.LIGHT_GRAY_STAINED_GLASS_PANE, title, WHITE, hint);
-            group(10, item, null);
-            group(14, item, null);
-        }
-
-        void answer(OxGame g, boolean value, String label) {
-            boolean selected = g.selected(value);
-            var symbol = value ? "O" : "X";
-            var item =
-                    icon(
-                            value ? Material.LIME_CONCRETE : Material.RED_CONCRETE,
-                            symbol + (selected ? "  ✓ 선택됨" : "") + "  ·  " + g.seconds() + "초",
-                            value ? GREEN : RED,
-                            label,
-                            g.current().text());
-            if (selected) item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-            group(
-                    value ? 10 : 14,
-                    item,
-                    e -> {
-                        if (views.get(id) == this && g.choose(value)) {
-                            answer(g, true, label);
-                            answer(g, false, label);
-                        }
-                    });
         }
 
         void close() {

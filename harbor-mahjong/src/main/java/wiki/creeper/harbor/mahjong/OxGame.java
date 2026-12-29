@@ -57,9 +57,10 @@ final class OxGame {
     }
 
     static final int TIME = 7;
+    static final int PAUSE = 3;
     private final List<Question> deck;
     private int index;
-    private int ticks = 60;
+    private int ticks = PAUSE * 20;
     private Phase phase = Phase.READY;
     private @Nullable Boolean choice;
 
@@ -98,31 +99,49 @@ final class OxGame {
         return true;
     }
 
-    /** Redraw only at phase or displayed second changes. */
+    /** Submit the selected answer immediately or dismiss an explanation. */
+    boolean advance() {
+        if (phase == Phase.QUESTION && choice != null) grade(true);
+        else if (phase == Phase.EXPLANATION) next();
+        else return false;
+        return true;
+    }
+
+    private void next() {
+        choice = null;
+        if (index + 1 == deck.size()) {
+            phase = Phase.COMPLETE;
+            ticks = 0;
+        } else {
+            index++;
+            phase = Phase.QUESTION;
+            ticks = TIME * 20;
+        }
+    }
+
+    private void grade(boolean skip) {
+        if (!selected(current().answer())) {
+            phase = Phase.WRONG;
+            ticks = 0;
+        } else if (skip) next();
+        else {
+            phase = Phase.EXPLANATION;
+            ticks = PAUSE * 20;
+        }
+    }
+
     boolean tick() {
         if (ticks == 0 || --ticks % 20 != 0) return false;
         if (ticks > 0) return true;
         switch (phase) {
-            case READY -> phase = Phase.QUESTION;
-            case EXPLANATION -> {
-                if (index + 1 == deck.size()) {
-                    phase = Phase.COMPLETE;
-                    return true;
-                }
-                index++;
-                choice = null;
+            case READY -> {
                 phase = Phase.QUESTION;
+                ticks = TIME * 20;
             }
-            case QUESTION -> {
-                if (!selected(current().answer())) {
-                    phase = Phase.WRONG;
-                    return true;
-                }
-                phase = Phase.EXPLANATION;
-            }
+            case EXPLANATION -> next();
+            case QUESTION -> grade(false);
             default -> throw new IllegalStateException();
         }
-        ticks = TIME * 20;
         return true;
     }
 }

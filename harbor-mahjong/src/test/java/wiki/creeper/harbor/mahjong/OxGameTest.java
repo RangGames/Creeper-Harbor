@@ -49,7 +49,9 @@ class OxGameTest {
         assertEquals(OxGame.Phase.EXPLANATION, game.phase());
         assertEquals(1, game.score());
         assertFalse(game.choose(false));
-        ticks(game, 140);
+        ticks(game, 59);
+        assertEquals(1, game.seconds());
+        game.tick();
         assertEquals(OxGame.Phase.COMPLETE, game.phase());
         assertEquals(1, game.score());
         assertFalse(game.tick());
@@ -74,7 +76,7 @@ class OxGameTest {
         ticks(game, 140);
         assertEquals(first, game.current());
         assertEquals(1, game.score());
-        ticks(game, 140);
+        ticks(game, 60);
         assertTrue(game.unanswered());
         assertNotEquals(first, game.current());
         assertEquals(1, game.score());
@@ -82,5 +84,39 @@ class OxGameTest {
         ticks(game, 140);
         assertEquals(OxGame.Phase.WRONG, game.phase());
         assertEquals(1, game.score());
+    }
+
+    @Test
+    void fastSubmitAndSkipCannotDoubleScore() {
+        var game = new OxGame(OxGame.parse(List.of(ONE, TWO)));
+        assertFalse(game.advance());
+        ticks(game, 60);
+        assertFalse(game.advance());
+        game.choose(game.current().answer());
+        assertTrue(game.advance());
+        assertEquals(1, game.score());
+        assertEquals(7, game.seconds());
+        assertTrue(game.unanswered());
+        assertFalse(game.advance());
+        game.choose(game.current().answer());
+        ticks(game, 140);
+        assertEquals(3, game.seconds());
+        assertTrue(game.advance());
+        assertEquals(OxGame.Phase.COMPLETE, game.phase());
+        assertEquals(2, game.score());
+        assertFalse(game.advance());
+    }
+
+    @Test
+    void immediateErrorStopsAndFastLastAnswerCounts() {
+        for (boolean right : List.of(false, true)) {
+            var game = new OxGame(OxGame.parse(List.of(ONE)));
+            ticks(game, 60);
+            game.choose(right);
+            assertTrue(game.advance());
+            assertEquals(right ? OxGame.Phase.COMPLETE : OxGame.Phase.WRONG, game.phase());
+            assertEquals(right ? 1 : 0, game.score());
+            assertFalse(game.advance());
+        }
     }
 }
