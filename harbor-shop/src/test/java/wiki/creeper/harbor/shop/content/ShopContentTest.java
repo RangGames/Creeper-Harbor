@@ -53,7 +53,7 @@ class ShopContentTest {
         assertEquals(1000, PassMath.pearlTotal(pass, PassDef.Track.PREMIUM));
         assertEquals(50, pass.levels());
         assertEquals(990, pass.prices().premium());
-        assertEquals(1990, pass.prices().premiumPlus());
+        assertEquals(1790, pass.prices().premiumPlus());
         for (PassDef season : List.of(beta, pass)) {
             assertEquals(
                     java.util.Map.of("quest_daily", 200, "quest_weekly", 1000),
