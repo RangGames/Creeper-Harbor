@@ -1,0 +1,146 @@
+{
+ "textures": {
+  "layer": "harbor:item/rig/social/courier/gull",
+  "particle": "harbor:item/rig/social/courier/gull"
+ },
+ "elements": [
+  {
+   "shade": false,
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      13.0,
+      0.5,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "east": {
+     "uv": [
+      13.0,
+      0.0,
+      13.5,
+      2.0
+     ],
+     "texture": "#layer"
+    },
+    "south": {
+     "uv": [
+      0.5,
+      13.0,
+      1.0,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      13.0,
+      1.5,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "up": {
+     "uv": [
+      1.5,
+      14.5,
+      2.0,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "down": {
+     "uv": [
+      2.0,
+      14.5,
+      2.5,
+      15.0
+     ],
+     "texture": "#layer"
+    }
+   },
+   "from": [
+    7,
+    4.5,
+    8.02
+   ],
+   "to": [
+    8,
+    8.4,
+    8.04
+   ]
+  },
+  {
+   "shade": false,
+   "faces": {
+    "up": {
+     "uv": [
+      12.5,
+      14.0,
+      13.0,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "east": {
+     "uv": [
+      13.0,
+      14.0,
+      13.5,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "down": {
+     "uv": [
+      14.0,
+      13.0,
+      14.5,
+      14.0
+     ],
+     "texture": "#layer"
+    },
+    "west": {
+     "uv": [
+      13.5,
+      14.0,
+      14.0,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "south": {
+     "uv": [
+      3.5,
+      14.5,
+      4.0,
+      15.0
+     ],
+     "texture": "#layer"
+    },
+    "north": {
+     "uv": [
+      14.5,
+      4.0,
+      15.0,
+      4.5
+     ],
+     "texture": "#layer"
+    }
+   },
+   "from": [
+    7,
+    4.5,
+    8.04
+   ],
+   "to": [
+    8,
+    4.52,
+    9.94
+   ]
+  }
+ ]
+}

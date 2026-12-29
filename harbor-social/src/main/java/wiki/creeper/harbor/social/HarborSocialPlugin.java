@@ -26,6 +26,7 @@ import wiki.creeper.harbor.social.profile.ProfileFacts;
 import wiki.creeper.harbor.social.profile.ProfileMenu;
 import wiki.creeper.harbor.social.profile.ProfileStore;
 import wiki.creeper.harbor.social.profile.RegionNames;
+import wiki.creeper.harbor.social.talk.BottleCourier;
 import wiki.creeper.harbor.social.talk.BottleService;
 import wiki.creeper.harbor.social.talk.BottleStore;
 import wiki.creeper.harbor.social.talk.TalkBarListener;
@@ -49,6 +50,7 @@ public final class HarborSocialPlugin extends HarborModule {
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
+    private @org.jspecify.annotations.Nullable BottleCourier courier;
     private @org.jspecify.annotations.Nullable Companions companions;
     private @org.jspecify.annotations.Nullable ShellLabels shellLabels;
     private @org.jspecify.annotations.Nullable Gathering gathering;
@@ -104,7 +106,10 @@ public final class HarborSocialPlugin extends HarborModule {
         ProfileMenu profiles =
                 new ProfileMenu(social, profileStore, facts, presence, friends, pop, talk::openDm);
         talk.profiles(profiles::open);
-        BottleService bottles = new BottleService(social, new BottleStore(api.database()), talk);
+        BottleCourier delivery = new BottleCourier(social, ctx.tasks());
+        courier = delivery;
+        BottleService bottles =
+                new BottleService(social, new BottleStore(api.database()), talk, delivery);
         TalkListMenu talkList = new TalkListMenu(talk, bottles);
         talk.menu(talkList::open);
         FriendMenu friendMenu =
@@ -206,6 +211,8 @@ public final class HarborSocialPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        BottleCourier delivery = courier;
+        if (delivery != null) delivery.close();
         Companions companionService = companions;
         if (companionService != null) companionService.close();
         ShellLabels labels = shellLabels;

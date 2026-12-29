@@ -2851,6 +2851,16 @@ models:
   - harbor:rig/ship/starlight/lamp0
   - harbor:rig/ship/starlight/lamp1
   - harbor:rig/ship/starlight/lamp2
+  - harbor:rig/social/courier/bill
+  - harbor:rig/social/courier/body
+  - harbor:rig/social/courier/bottle
+  - harbor:rig/social/courier/crown
+  - harbor:rig/social/courier/head
+  - harbor:rig/social/courier/left_foot
+  - harbor:rig/social/courier/left_wing
+  - harbor:rig/social/courier/right_foot
+  - harbor:rig/social/courier/right_wing
+  - harbor:rig/social/courier/tail
   - harbor:rod/apprentice_bamboo
   - harbor:rod/coral_carbon
   - harbor:rod/deep_pressure

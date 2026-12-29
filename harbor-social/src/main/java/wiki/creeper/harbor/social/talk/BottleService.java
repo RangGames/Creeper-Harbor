@@ -29,11 +29,14 @@ public final class BottleService {
     private final Social social;
     private final BottleStore store;
     private final TalkService talk;
+    private final BottleCourier courier;
 
-    public BottleService(Social social, BottleStore store, TalkService talk) {
+    public BottleService(
+            Social social, BottleStore store, TalkService talk, BottleCourier courier) {
         this.social = social;
         this.store = store;
         this.talk = talk;
+        this.courier = courier;
     }
 
     enum Action {
@@ -168,6 +171,7 @@ public final class BottleService {
                             .publish(
                                     SocialBus.BOTTLE,
                                     new SocialBus.Bottle(id, player.getUniqueId() + ""));
+                    courier.show(player, "send");
                 });
     }
 
@@ -289,5 +293,6 @@ public final class BottleService {
     private void arrived(Player player) {
         social.send(player, "social.bottle.arrived");
         player.playSound(player, Sound.ENTITY_DOLPHIN_SPLASH, 0.8f, 1.2f);
+        courier.show(player, "receive");
     }
 }

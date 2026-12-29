@@ -1,0 +1,77 @@
+{
+ "textures": {
+  "layer": "harbor:item/rig/social/courier/gull",
+  "particle": "harbor:item/rig/social/courier/gull"
+ },
+ "elements": [
+  {
+   "shade": false,
+   "faces": {
+    "north": {
+     "uv": [
+      8.5,
+      0.0,
+      11.5,
+      1.0
+     ],
+     "texture": "#layer"
+    },
+    "east": {
+     "uv": [
+      8.5,
+      1.0,
+      11.5,
+      2.0
+     ],
+     "texture": "#layer"
+    },
+    "south": {
+     "uv": [
+      8.5,
+      2.0,
+      11.5,
+      3.0
+     ],
+     "texture": "#layer"
+    },
+    "west": {
+     "uv": [
+      8.5,
+      3.0,
+      11.5,
+      4.0
+     ],
+     "texture": "#layer"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      3.0,
+      3.0
+     ],
+     "texture": "#layer"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      3.0,
+      3.0,
+      6.0
+     ],
+     "texture": "#layer"
+    }
+   },
+   "from": [
+    5.005,
+    6.46,
+    5.02
+   ],
+   "to": [
+    10.995,
+    8.45,
+    10.995
+   ]
+  }
+ ]
+}
