@@ -1270,3 +1270,17 @@ islet:
   lens_bonus: 10
   rod_bonus: 12
   school_minutes: 3
+
+# 협동 낚시. 직접 낚시 성공 후 대물 도전 기회와 거리, 제한 시간
+team_fishing:
+  chance_percent: 12
+  radius: 24
+  cooldown_seconds: 120
+  recruit_seconds: 30
+  round_seconds: 15
+# 공동 식탁은 손에 든 수량만 나눌 수 있고 매번 손님이 직접 수락해요.
+shared_table:
+  radius: 6
+  guests: 5
+  duration_seconds: 90
+  invite_cooldown_seconds: 20

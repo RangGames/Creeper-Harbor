@@ -19,6 +19,7 @@ import wiki.creeper.harbor.social.gather.CookingActivity;
 import wiki.creeper.harbor.social.gather.Gathering;
 import wiki.creeper.harbor.social.hud.StatusHud;
 import wiki.creeper.harbor.social.piano.Pianos;
+import wiki.creeper.harbor.social.play.Companions;
 import wiki.creeper.harbor.social.pop.PopService;
 import wiki.creeper.harbor.social.pop.PopStore;
 import wiki.creeper.harbor.social.profile.ProfileFacts;
@@ -48,6 +49,7 @@ public final class HarborSocialPlugin extends HarborModule {
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
+    private @org.jspecify.annotations.Nullable Companions companions;
     private @org.jspecify.annotations.Nullable ShellLabels shellLabels;
     private @org.jspecify.annotations.Nullable Gathering gathering;
     private @org.jspecify.annotations.Nullable StatusHud hud;
@@ -74,6 +76,15 @@ public final class HarborSocialPlugin extends HarborModule {
         FriendStore friendStore = new FriendStore(api.database());
         FriendService friends = new FriendService(social, friendStore);
         ctx.playerComponent(Activity.DATA);
+        var companionService = new Companions(ctx, social, presence);
+        companions = companionService;
+        friends.onBlockChange(companionService::block);
+        Bukkit.getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.CompanionService.class,
+                        companionService,
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         var fleet = api.service(wiki.creeper.harbor.core.api.FleetService.class).orElseThrow();
         wiki.creeper.harbor.social.fleet.FleetEvents.register(ctx, fleet);
         if (Bukkit.getPluginManager().isPluginEnabled("Harbor-World")) {
@@ -195,6 +206,8 @@ public final class HarborSocialPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        Companions companionService = companions;
+        if (companionService != null) companionService.close();
         ShellLabels labels = shellLabels;
         if (labels != null) labels.clear();
         Gathering service = gathering;

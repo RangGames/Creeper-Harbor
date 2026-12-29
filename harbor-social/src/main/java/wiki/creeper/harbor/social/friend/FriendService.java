@@ -37,6 +37,17 @@ public final class FriendService {
         this.store = store;
     }
 
+    @FunctionalInterface
+    public interface BlockChange {
+        void accept(UUID owner, UUID target, boolean blocked);
+    }
+
+    private BlockChange onBlock = (a, b, v) -> {};
+
+    public void onBlockChange(BlockChange listener) {
+        onBlock = listener;
+    }
+
     public FriendStore store() {
         return store;
     }
@@ -239,6 +250,7 @@ public final class FriendService {
                 player,
                 store.block(player.getUniqueId(), other.uuid()),
                 wereFriends -> {
+                    onBlock.accept(player.getUniqueId(), other.uuid(), true);
                     social.send(player, "social.friend.block_done", Social.name(other.name()));
                     if (wereFriends) {
                         changed(player.getUniqueId(), other.uuid(), false);
@@ -250,11 +262,13 @@ public final class FriendService {
         social.then(
                 player,
                 store.unblock(player.getUniqueId(), other.uuid()),
-                ok ->
-                        social.send(
-                                player,
-                                ok ? "social.friend.unblock_done" : "social.friend.not_blocked",
-                                Social.name(other.name())));
+                ok -> {
+                    onBlock.accept(player.getUniqueId(), other.uuid(), false);
+                    social.send(
+                            player,
+                            ok ? "social.friend.unblock_done" : "social.friend.not_blocked",
+                            Social.name(other.name()));
+                });
     }
 
     public void showCode(Player player) {

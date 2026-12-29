@@ -222,9 +222,15 @@ public final class FriendMenu {
                                 msg.get("social.friend.choice_best"),
                                 msg.get("social.friend.choice_best_tip")),
                         new Dialogs.Choice(
-                                msg.get("social.friend.choice_remove"), Component.empty())),
+                                msg.get("social.friend.choice_remove"), Component.empty()),
+                        new Dialogs.Choice(msg.get("companions.friend"), Component.empty()),
+                        new Dialogs.Choice(msg.get("companions.invite"), Component.empty()),
+                        new Dialogs.Choice(msg.get("companions.share"), Component.empty())),
                 index -> {
                     switch (index) {
+                        case 4 -> player.performCommand("친구 친밀도 " + ref.name());
+                        case 5 -> player.performCommand("동행 퀘스트 초대 " + ref.name());
+                        case 6 -> player.performCommand("동행 식탁 열기 " + ref.name());
                         case 0 -> links.talk(player, ref);
                         case 1 -> links.profile(player, ref);
                         case 2 ->

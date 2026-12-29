@@ -104,6 +104,14 @@ final class SocialCommands {
                 Commands.literal("친구")
                         .requires(SocialCommands::player)
                         .executes(ctx -> run(ctx, friendMenu::open))
+                        .then(
+                                Commands.literal("친밀도")
+                                        .executes(ctx -> run(ctx, p -> p.performCommand("동행 친밀도")))
+                                        .then(
+                                                withName(
+                                                        (p, ref) ->
+                                                                p.performCommand(
+                                                                        "동행 친밀도 " + ref.name()))))
                         .then(named("추가", friends::request))
                         .then(named("수락", friends::accept))
                         .then(named("거절", friends::deny))

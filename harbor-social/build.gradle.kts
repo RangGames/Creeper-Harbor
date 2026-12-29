@@ -5,6 +5,11 @@ plugins {
 }
 
 dependencies {
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
+    testRuntimeOnly(libs.mariadb)
+    testRuntimeOnly(libs.flyway.mysql)
     compileOnly(project(":harbor-shop"))
     compileOnly(project(":harbor-quest"))
     // Optional: profile figures (job, collection percent, equipped title) where those modules run

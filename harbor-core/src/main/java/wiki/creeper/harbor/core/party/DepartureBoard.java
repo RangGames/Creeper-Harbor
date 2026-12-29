@@ -261,6 +261,18 @@ final class DepartureBoard {
     }
 
     List<String> choices(UUID viewer, String text) {
+        var companion =
+                api.service(wiki.creeper.harbor.core.api.CompanionService.class).orElse(null);
+        var actor = org.bukkit.Bukkit.getPlayer(viewer);
+        if (companion != null && actor != null && actor.hasPermission("harbor.social")) {
+            if (!text.contains(" "))
+                return java.util.stream.Stream.concat(
+                                List.of("목록", "모집", "신청", "초대", "거절", "취소").stream(),
+                                companion.actions().stream())
+                        .toList();
+            if (companion.actions().contains(text.split(" ", 2)[0]))
+                return companion.choices(viewer, text);
+        }
         String[] parts = text.split(" ", 2);
         if (parts.length == 1) return List.of("목록", "모집", "신청", "초대", "거절", "취소");
         if (parts[0].equals("모집")) return GOALS;
@@ -282,6 +294,14 @@ final class DepartureBoard {
         if (!ready(p)) {
             var _ = info(p, "busy");
             return 0;
+        }
+        var companion =
+                api.service(wiki.creeper.harbor.core.api.CompanionService.class).orElse(null);
+        if (companion != null
+                && p.hasPermission("harbor.social")
+                && companion.actions().contains(line.split(" ", 2)[0])) {
+            companion.command(p, line);
+            return 1;
         }
         boolean stopped = line.equals("취소") && checks.cancel(p.getUniqueId());
         queue.run(

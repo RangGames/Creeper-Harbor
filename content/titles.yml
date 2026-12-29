@@ -78,3 +78,5 @@
 - {id: title/islet_angler, name: "<light_purple>별바다의 낚시꾼", style: special, source_hint: "무인도 낚시 표본 여덟 종류 수집"}
 - {id: title/fleet_mate, name: "<aqua>바다의 동료", style: rare, source_hint: "선단 증표 상점"}
 - {id: title/fleet_legend, name: "<gold>전설의 항해사", style: legendary, source_hint: "선단 10레벨 기념품"}
+
+- {id: title/sea_soulmate, name: "<aqua>바다의 단짝", style: special, source_hint: "유저 친밀도 5레벨 달성"}

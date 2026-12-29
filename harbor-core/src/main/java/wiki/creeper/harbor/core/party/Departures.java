@@ -39,6 +39,37 @@ final class Departures {
                                 6)
                         .design(InventoryPage.DEPARTURES);
         m.band(0).band(5);
+        if (p.hasPermission("harbor.social")
+                && board.api
+                        .service(wiki.creeper.harbor.core.api.CompanionService.class)
+                        .isPresent()) {
+            m.button(
+                    0,
+                    MenuIcons.of(
+                            Material.WRITABLE_BOOK,
+                            msg.get("companions.board"),
+                            List.of(msg.get("companions.board_tip"))),
+                    e ->
+                            m.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        board.command(p, "퀘스트");
+                                    }));
+            m.button(
+                    8,
+                    MenuIcons.of(
+                            Material.COOKED_COD,
+                            msg.get("companions.food"),
+                            List.of(msg.get("companions.food_tip"))),
+                    e ->
+                            m.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        board.command(p, "식탁");
+                                    }));
+        }
         int cell = 1;
         for (String goal : GOALS) {
             m.button(
