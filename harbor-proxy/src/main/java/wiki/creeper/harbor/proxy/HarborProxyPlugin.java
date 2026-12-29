@@ -360,6 +360,24 @@ public final class HarborProxyPlugin {
 
     @Subscribe
     public void onShutdown(ProxyShutdownEvent event) {
+        closeResources(chatLog, this::closeMessaging, this::closeDatabase);
+    }
+
+    // Flush accepted messages while SQL is still available, even when Redis teardown fails.
+    static void closeResources(
+            @Nullable PlayerLogBuffer audit, Runnable closeMessaging, Runnable closeDatabase) {
+        try {
+            if (audit != null) audit.close();
+        } finally {
+            try {
+                closeMessaging.run();
+            } finally {
+                closeDatabase.run();
+            }
+        }
+    }
+
+    private void closeMessaging() {
         if (bus != null) {
             bus.close();
         }
@@ -376,7 +394,9 @@ public final class HarborProxyPlugin {
             }
             r.close();
         }
-        if (chatLog != null) chatLog.close();
+    }
+
+    private void closeDatabase() {
         if (db != null) {
             DonorTier.useDatabase(null);
             db.close();

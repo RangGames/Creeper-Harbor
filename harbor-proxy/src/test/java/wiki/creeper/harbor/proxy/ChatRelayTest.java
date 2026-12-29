@@ -154,6 +154,28 @@ class ChatRelayTest {
     }
 
     @Test
+    void shutdownDrainsMessagesAndClosesSqlEvenWhenRedisTeardownFails() {
+        chat.whisper(players.get(a), b, "마지막 귓속말");
+        var closed = new java.util.concurrent.atomic.AtomicBoolean();
+        assertTrue(rows.isEmpty());
+        assertThrows(
+                NoClassDefFoundError.class,
+                () ->
+                        HarborProxyPlugin.closeResources(
+                                audit,
+                                () -> {
+                                    assertEquals(1, rows.size());
+                                    assertTrue(rows.getFirst().detail().contains("마지막 귓속말"));
+                                    throw new NoClassDefFoundError("Redis shutdown");
+                                },
+                                () -> closed.set(true)));
+        assertTrue(closed.get());
+        assertFalse(audit.needsFlush());
+        audit.close();
+        assertEquals(1, rows.size());
+    }
+
+    @Test
     void failedAuditAdmissionDoesNotSendAnUnloggedPrivateMessage() {
         audit.close();
         chat.whisper(players.get(a), b, "private");
