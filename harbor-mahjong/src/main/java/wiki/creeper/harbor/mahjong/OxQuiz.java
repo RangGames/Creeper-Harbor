@@ -6,7 +6,9 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.gui.Menu;
 
@@ -220,12 +224,15 @@ final class OxQuiz implements Listener {
         private boolean pending;
         private boolean dirty;
         private @Nullable OxGame game;
+        private @Nullable ItemStack timerItem;
+        private @Nullable OxTimer displayed;
+        private static final int TIMER_SLOT = 39;
 
         View(Player player) {
             this.player = player;
             id = player.getUniqueId();
             effects = ctx.api().fx().enabled(player);
-            menu = new Menu(OxPanel.render(null, stats, effects), 6).detached().oneShot();
+            menu = new Menu(OxPanel.render(null, stats, effects, false), 6).detached().oneShot();
         }
 
         void show() {
@@ -262,8 +269,39 @@ final class OxQuiz implements Listener {
                                     ctx.tasks().main());
         }
 
+        void startTimer() {
+            var stack = ItemStack.of(Material.PAPER);
+            if (!ItemModels.apply(stack, "harbor:ui/ox_timer")) return;
+            stack.setData(
+                    DataComponentTypes.TOOLTIP_DISPLAY,
+                    TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
+            timerItem = stack;
+        }
+
+        // Between title updates let the container synchronize only the changed display slot.
+        void updateTimer(OxGame g) {
+            var base = timerItem;
+            if (base == null) return;
+            var frame = g.timer();
+            if (frame.equals(displayed)) return;
+            var stack = base.clone();
+            stack.setData(
+                    DataComponentTypes.CUSTOM_MODEL_DATA,
+                    CustomModelData.customModelData()
+                            .addFloat(frame.width())
+                            .addColor(Color.fromRGB(frame.highlight()))
+                            .addColor(Color.fromRGB(frame.fill()))
+                            .addColor(Color.fromRGB(frame.shadow()))
+                            .build());
+            menu.getInventory().setItem(TIMER_SLOT, stack);
+            displayed = frame;
+        }
+
         void paint() {
-            if (menu.showing(player)) OxPanel.refresh(player, OxPanel.render(game, stats, effects));
+            if (!menu.showing(player)) return;
+            var g = game;
+            if (g != null) updateTimer(g);
+            OxPanel.refresh(player, OxPanel.render(g, stats, effects, timerItem != null));
         }
 
         void click(int slot) {
@@ -284,6 +322,7 @@ final class OxQuiz implements Listener {
                         if (g == null) {
                             if (column < 3) {
                                 game = new OxGame(bank);
+                                startTimer();
                                 paint();
                             } else {
                                 close();
@@ -325,6 +364,7 @@ final class OxQuiz implements Listener {
             int score = g.score();
             if (g.tick()) changed(g, score);
             else if (dirty) paint();
+            else updateTimer(g);
             dirty = false;
         }
 

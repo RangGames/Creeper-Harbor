@@ -77,6 +77,10 @@ final class OxGame {
         return phase;
     }
 
+    OxTimer timer() {
+        return OxTimer.frame(ticks, (phase == Phase.QUESTION ? TIME : PAUSE) * 20);
+    }
+
     int seconds() {
         return (ticks + 19) / 20;
     }

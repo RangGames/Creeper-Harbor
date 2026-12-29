@@ -23,9 +23,11 @@ class OxPanelTest {
         for (int i = 1; i <= 2; i++) {
             String card =
                     PlainTextComponentSerializer.plainText()
-                            .serialize(OxPanel.render(game, null, i == 1));
+                            .serialize(OxPanel.render(game, null, i == 1, i == 1));
             assertTrue(card.contains(String.valueOf((char) 58134)));
             assertTrue(card.contains(i + "번 문제"));
+            assertTrue(card.contains(String.valueOf((char) 58013)));
+            assertEquals(i != 1, card.contains(String.valueOf((char) (58013 + 116))));
             assertTrue(card.contains("주목적이었다."));
             assertTrue(game.choose(false));
             assertTrue(game.advance());

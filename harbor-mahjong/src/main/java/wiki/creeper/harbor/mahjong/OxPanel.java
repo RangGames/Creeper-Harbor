@@ -107,10 +107,13 @@ final class OxPanel {
         text(88, 121, label, CREAM);
     }
 
-    private void clock(int seconds, int total) {
+    private void clock(int seconds, int total, boolean itemTimer) {
         sprite(58013, 11, 119, 0xffffff);
-        int width = Math.round(116f * seconds / total);
-        sprite(58013 + width, 11, width + 1, seconds <= 2 ? 0xffaa78 : shimmer);
+        if (!itemTimer) {
+            // Keep the legacy glyph visible until the pack with the timer model is available.
+            int width = Math.round(116f * seconds / total);
+            sprite(58013 + width, 11, width + 1, seconds <= 2 ? 0xff363f : shimmer);
+        }
         text(148, 103, seconds + "초", INK);
     }
 
@@ -177,7 +180,7 @@ final class OxPanel {
         footer("게임을 마치면 OX 포인트가 적립돼요", false);
     }
 
-    private void round(OxGame game) {
+    private void round(OxGame game, boolean itemTimer) {
         var q = game.current();
         int s = game.seconds();
         boolean explain = game.phase() == OxGame.Phase.EXPLANATION;
@@ -211,14 +214,17 @@ final class OxPanel {
             button(142, 0xffaaa1, "X   아니다", game.selected(false) ? "선택됨" : "선택", CORAL);
             footer("시간이 끝나기 전까지 답을 바꿀 수 있어요", false);
         }
-        clock(s, game.phase() == OxGame.Phase.QUESTION ? OxGame.TIME : OxGame.PAUSE);
+        clock(s, game.phase() == OxGame.Phase.QUESTION ? OxGame.TIME : OxGame.PAUSE, itemTimer);
     }
 
     static Component render(
-            @Nullable OxGame game, OxRecords.@Nullable Stats stats, boolean effects) {
+            @Nullable OxGame game,
+            OxRecords.@Nullable Stats stats,
+            boolean effects,
+            boolean itemTimer) {
         var panel = new OxPanel(effects);
         if (game == null) panel.home(stats);
-        else panel.round(game);
+        else panel.round(game, itemTimer);
         return panel.art.append(panel.labels.build()).build();
     }
 
