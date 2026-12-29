@@ -73,8 +73,7 @@ public final class TrapRoller implements TrapMath.Roller {
             species.put(f, (double) f.weight());
         }
         FishDef fish = pick(species);
-        QualityRoller.Rolled rolled =
-                QualityRoller.roll(fish, 0, cap, balance.qualityBounds(), random);
+        QualityRoller.Rolled rolled = QualityRoller.roll(fish, 0, cap, balance, random);
         double value = fish.basePrice() * balance.qualityMult(rolled.quality().stars());
         return new TrapMath.Rolled(fish, rolled.sizeCm(), rolled.quality(), value);
     }

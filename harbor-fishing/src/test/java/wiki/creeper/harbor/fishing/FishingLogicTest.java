@@ -21,7 +21,6 @@ import wiki.creeper.harbor.fishing.session.Minigame;
 class FishingLogicTest {
 
     private static final FishingBalance BALANCE = new FishingBalance(Balance.of(Map.of()));
-    private static final double[] BOUNDS = BALANCE.qualityBounds();
 
     private static FishDef fish(Grade grade) {
         return new FishDef(
@@ -55,7 +54,7 @@ class FishingLogicTest {
         int atOldLimit = 0;
         for (int i = 0; i < 10_000; i++) {
             QualityRoller.Rolled r =
-                    QualityRoller.roll(fish(Grade.COMMON), 0, Quality.of(3), BOUNDS, random);
+                    QualityRoller.roll(fish(Grade.COMMON), 0, Quality.of(3), BALANCE, random);
             assertTrue(r.quality().stars() <= 3);
             assertTrue(r.sizeCm() >= 20 && r.sizeCm() <= 40);
             if (r.capped()) {
@@ -64,7 +63,7 @@ class FishingLogicTest {
                 if (r.sizeCm() == 38) atOldLimit++;
             }
         }
-        assertTrue(aboveOldLimit > 60 && aboveOldLimit < 140);
+        assertTrue(aboveOldLimit > 10 && aboveOldLimit < 45);
         assertTrue(atOldLimit < 20);
         // ★4 or higher chance 10%
         assertTrue(capped > 800 && capped < 1200, "capped=" + capped);
@@ -91,7 +90,7 @@ class FishingLogicTest {
                             fish,
                             0,
                             Quality.of(3),
-                            BOUNDS,
+                            BALANCE,
                             low,
                             bonus,
                             BALANCE.trophyChance(bonus));
@@ -100,13 +99,13 @@ class FishingLogicTest {
                             fish,
                             0,
                             Quality.of(5),
-                            BOUNDS,
+                            BALANCE,
                             high,
                             bonus,
                             BALANCE.trophyChance(bonus));
             var c =
                     QualityRoller.roll(
-                            fish, 0, Quality.of(5), BOUNDS, basic, 0, BALANCE.trophyChance(0));
+                            fish, 0, Quality.of(5), BALANCE, basic, 0, BALANCE.trophyChance(0));
             assertEquals(a.sizeCm(), b.sizeCm());
             assertEquals(b.quality(), c.quality());
             assertTrue(a.sizeCm() >= 20 && a.sizeCm() <= 48);
@@ -117,8 +116,35 @@ class FishingLogicTest {
         }
         assertTrue(plain > 125 && plain < 275);
         assertTrue(trophies > 300 && trophies < 540);
-        assertTrue(smallFive > 500);
-        assertTrue(gain / 200000 > 0.8);
+        assertTrue(smallFive > 150);
+        assertTrue(gain / 200000 > 0.45);
+    }
+
+    @Test
+    void baseSizeDistributionUsesDisplayedTenths() {
+        var random = new SplittableRandom(124);
+        var species = fish(Grade.COMMON);
+        int[] counts = new int[6];
+        int samples = 500000;
+        for (int i = 0; i < samples; i++) {
+            double cm =
+                    QualityRoller.roll(
+                                    species,
+                                    0,
+                                    Quality.of(3),
+                                    BALANCE,
+                                    random,
+                                    0,
+                                    BALANCE.trophyChance(0))
+                            .sizeCm();
+            int band = cm > 40 ? 5 : Math.min(4, (int) ((cm - 20) / 4));
+            counts[band]++;
+        }
+        double[] expected = {0.05, 0.2, 0.5, 0.2, 0.049, 0.001};
+        for (int i = 0; i < counts.length; i++) {
+            double p = expected[i];
+            assertEquals(samples * p, counts[i], 5 * Math.sqrt(samples * p * (1 - p)));
+        }
     }
 
     @Test
@@ -128,10 +154,10 @@ class FishingLogicTest {
         double lucky = 0;
         for (int i = 0; i < 20_000; i++) {
             plain +=
-                    QualityRoller.roll(fish(Grade.COMMON), 0, Quality.of(5), BOUNDS, random)
+                    QualityRoller.roll(fish(Grade.COMMON), 0, Quality.of(5), BALANCE, random)
                             .sizeCm();
             lucky +=
-                    QualityRoller.roll(fish(Grade.COMMON), 0.1, Quality.of(5), BOUNDS, random)
+                    QualityRoller.roll(fish(Grade.COMMON), 0.1, Quality.of(5), BALANCE, random)
                             .sizeCm();
         }
         assertTrue(lucky > plain);

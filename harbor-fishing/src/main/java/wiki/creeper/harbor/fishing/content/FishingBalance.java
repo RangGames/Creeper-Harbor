@@ -20,6 +20,23 @@ public record FishingBalance(Balance balance) {
                 1);
     }
 
+    /** Relative weights of equal length bands, conditional on a non-trophy catch. */
+    public double[] sizeWeights() {
+        double[] weights = {
+            balance.number("fishing.size.tiny", 50),
+            balance.number("fishing.size.small", 200),
+            balance.number("fishing.size.average", 500),
+            balance.number("fishing.size.large", 200),
+            balance.number("fishing.size.extra_large", 49)
+        };
+        double sum = 0;
+        for (double weight : weights) {
+            if (weight < 0) return new double[] {50, 200, 500, 200, 49};
+            sum += weight;
+        }
+        return sum > 0 && Double.isFinite(sum) ? weights : new double[] {50, 200, 500, 200, 49};
+    }
+
     public double trophyChance(double rodLuck) {
         return Math.clamp(
                 balance.number("fishing.size.trophy_chance", 0.001)

@@ -86,7 +86,14 @@ fishing:
     epic: {hp: 600, tension_rise: 0.030, patterns: 3, pattern_interval_s: 2.5}
     legendary: {hp: 1200, tension_rise: 0.035, patterns: 4, pattern_interval_s: 2}
     warn_tension: 0.85              # 이 이상이면 화면 가장자리 경고 (WorldBorderService)
-  size:                  # Direct angling only (proposed)
+  size:
+    # Equal length bands, conditional on an ordinary catch (proposed)
+    tiny: 50
+    small: 200
+    average: 500
+    large: 200
+    extra_large: 49
+    # Direct angling only
     per_cap: 0.01
     per_level: 0.015
     trophy_chance: 0.001

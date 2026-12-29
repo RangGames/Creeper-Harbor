@@ -107,11 +107,7 @@ final class CatchRewards {
         Quality cap = jobs.qualityCap(uuid);
         QualityRoller.Rolled rolled =
                 QualityRoller.roll(
-                        fish,
-                        ctx.stat(uuid, "size_luck") + options.extraLuck(),
-                        cap,
-                        b.qualityBounds(),
-                        random);
+                        fish, ctx.stat(uuid, "size_luck") + options.extraLuck(), cap, b, random);
         int stars = Math.min(cap.stars(), rolled.quality().stars() + options.qualityBonusStars());
         QualityRolledEvent qualityEvent =
                 new QualityRolledEvent(
@@ -195,7 +191,7 @@ final class CatchRewards {
                         fish,
                         ctx.stat(uuid, "size_luck"),
                         cap,
-                        b.qualityBounds(),
+                        b,
                         random,
                         s.rodSizeLuck,
                         b.trophyChance(s.rodSizeLuck));
