@@ -144,7 +144,10 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     boolean mayPlace(Player player, PlotState plot, Location at) {
-        return store.stateAt(at).orElse(null) == plot && protection.allowedAt(player, at);
+        return store.stateAt(at).orElse(null) == plot
+                && protection.allowedAt(player, at)
+                && (player.hasPermission("harbor.world.bypass")
+                        || !protection.shore.blocked(at.getBlock()));
     }
 
     /** Plot protection Listener (register it right after this object). */
@@ -154,6 +157,14 @@ public final class HousingManager implements HousingService, Listener {
 
     public void finishBuilds() {
         builds().close();
+    }
+
+    public Listener shore() {
+        return protection.shore;
+    }
+
+    public void reclaim(Player player, String arg) {
+        protection.shore.reclamation.command(player, arg.strip());
     }
 
     public Listener protection() {
@@ -469,6 +480,7 @@ public final class HousingManager implements HousingService, Listener {
 
     public void info(Player player) {
         plotSettings.info(player);
+        player.sendMessage("해안을 넓히려면 /부두 간척 정보");
     }
 
     public void border(Player player) {

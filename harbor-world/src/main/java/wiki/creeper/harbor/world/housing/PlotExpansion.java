@@ -98,6 +98,8 @@ final class PlotExpansion {
                                         return;
                                     }
                                     store.resize(s, to);
+                                    player.sendMessage(
+                                            "총 간척 한도 " + ShorePlan.limit(to) + "칸 · 사용법 /부두 간척 정보");
                                     store.publishChanged(plotId, false);
                                     presence.recheck(player);
                                     kit.send(

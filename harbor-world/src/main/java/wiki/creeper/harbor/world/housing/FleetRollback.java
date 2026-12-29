@@ -110,7 +110,8 @@ final class FleetRollback {
             return;
         }
         Block b = w.getBlockAt(e.x(), e.y(), e.z());
-        if (PlotLimits.outside(plot, b)
+        if (ShoreProtection.reserved(builds.kit, b, true)
+                || PlotLimits.outside(plot, b)
                 || builds.store.stateAt(b.getLocation()).orElse(null) != plot) {
             unsafe++;
             return;

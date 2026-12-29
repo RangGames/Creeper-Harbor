@@ -175,6 +175,7 @@ public final class HarborWorldPlugin extends HarborModule {
                     ghosts,
                     housing,
                     housing.safety(),
+                    housing.shore(),
                     housing.protection(),
                     housing.presence(),
                     housing.plates(),

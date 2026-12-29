@@ -70,6 +70,9 @@ final class HousingArgs {
                                         .executes(ctx -> player(ctx, housing::openMenu)))
                         .then(Commands.literal("정보").executes(ctx -> player(ctx, housing::info)))
                         .then(browse(housing))
+                        .then(
+                                text("간척", housing::reclaim)
+                                        .executes(ctx -> player(ctx, p -> housing.reclaim(p, ""))))
                         .then(Commands.literal("경계").executes(ctx -> player(ctx, housing::border)))
                         .then(Commands.literal("확장").executes(ctx -> player(ctx, housing::expand)))
                         .then(

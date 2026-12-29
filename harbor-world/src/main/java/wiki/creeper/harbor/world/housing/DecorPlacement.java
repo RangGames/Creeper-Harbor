@@ -394,7 +394,7 @@ public final class DecorPlacement implements Listener {
         Block target = clicked.getRelative(event.getBlockFace());
         Optional<HousingManager.PlotState> plot = housing.stateAt(target.getLocation());
         if (plot.isEmpty()
-                || !housing.can(player, plot.get().info, PlotPermission.BUILD)
+                || !housing.mayPlace(player, plot.get(), target.getLocation())
                 || !housing.builds().extra(player, target, true)
                 || !target.getType().isAir()) {
             kit.actionBar(player, "world.housing.no_build");

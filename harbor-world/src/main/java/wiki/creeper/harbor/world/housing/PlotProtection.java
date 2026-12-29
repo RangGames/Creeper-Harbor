@@ -55,11 +55,13 @@ public final class PlotProtection implements Listener {
 
     private final WorldKit kit;
     final FleetBuild builds;
+    final ShoreProtection shore;
     private final PlotStore store;
 
     PlotProtection(WorldKit kit, PlotStore store) {
         this.kit = kit;
         this.store = store;
+        shore = new ShoreProtection(kit, store);
         this.builds = new FleetBuild(kit, store);
     }
 
@@ -384,6 +386,7 @@ public final class PlotProtection implements Listener {
                 structure,
                 block ->
                         plot.contains(block.getWorld().getName(), block.getX(), block.getZ())
+                                && !shore.blocked(block.getBlock())
                                 && !PlotLimits.entry(state.get(), block.getLocation()));
     }
 
@@ -561,11 +564,15 @@ public final class PlotProtection implements Listener {
         var home = store.stateAt(piston.getLocation()).orElse(null);
         if (home == null
                 || (!blocks.isEmpty() && !home.info.builders().isEmpty())
-                || (extending && PlotLimits.outside(home, piston.getRelative(direction))))
+                || (extending
+                        && (shore.blocked(piston.getRelative(direction))
+                                || PlotLimits.outside(home, piston.getRelative(direction)))))
             return true;
         for (Block b : blocks) {
-            if (PlotLimits.outside(home, b) || PlotLimits.outside(home, b.getRelative(direction)))
-                return true;
+            if (shore.blocked(b)
+                    || shore.blocked(b.getRelative(direction))
+                    || PlotLimits.outside(home, b)
+                    || PlotLimits.outside(home, b.getRelative(direction))) return true;
         }
         return false;
     }
@@ -578,7 +585,9 @@ public final class PlotProtection implements Listener {
         }
         Optional<PlotState> a = store.stateAt(from.getLocation());
         Optional<PlotState> b = store.stateAt(event.getToBlock().getLocation());
-        if (a.isEmpty()
+        if (shore.blocked(from)
+                || shore.blocked(event.getToBlock())
+                || a.isEmpty()
                 || b.isEmpty()
                 || a.get() != b.get()
                 || (!a.get().info.builders().isEmpty()
