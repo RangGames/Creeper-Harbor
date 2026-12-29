@@ -69,12 +69,27 @@ public final class TalkBarListener implements Listener {
                         });
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    @EventHandler
+    public void onFleetChannel(wiki.creeper.harbor.core.api.event.FleetChatEnabledEvent event) {
+        talk.yieldToFleet(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
+        var player = event.getPlayer();
+        Long room = talk.chatRoom(player.getUniqueId());
+        if (room == null) return;
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
-        if (talk.chatLine(event.getPlayer(), text)) {
-            event.setCancelled(true);
+        if (text.startsWith("#")) {
+            // Change only this event. Resubmitting via Player.chat could capture a different
+            // private message, or interpret a leading slash as a command.
+            String rest = text.substring(1).strip();
+            if (rest.isEmpty()) event.setCancelled(true);
+            else event.message(net.kyori.adventure.text.Component.text(rest));
+            return;
         }
+        event.setCancelled(true);
+        talk.chatLine(player, room, text);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

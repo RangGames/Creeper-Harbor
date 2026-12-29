@@ -100,6 +100,19 @@ class PortMenuTest {
         String suffix = "선단 Lv.10  ·  부선장";
         String value = PortMenu.heading("가".repeat(50), suffix);
         assertTrue(value.endsWith(suffix));
-        assertTrue(GlyphText.width(net.kyori.adventure.text.Component.text(value)) <= 136);
+        assertTrue(wiki.creeper.harbor.core.api.InventoryText.Face.COMPACT.width(value) <= 136);
+        String name = "가".repeat(14);
+        String complete = PortMenu.heading(name, suffix);
+        assertEquals(name + "  ·  " + suffix, complete);
+        var panel = PortMenu.panel(PortMenu.Frame.FLEET_MEMBER, complete, "");
+        boolean found = false;
+        for (var node :
+                panel.iterable(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST)) {
+            if (node instanceof TextComponent t && t.content().equals(complete)) {
+                assertEquals(GlyphText.SMALL_FONT, t.font());
+                found = true;
+            }
+        }
+        assertTrue(found);
     }
 }

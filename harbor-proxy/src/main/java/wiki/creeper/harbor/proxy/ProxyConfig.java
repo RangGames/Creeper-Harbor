@@ -53,7 +53,13 @@ record ProxyConfig(
             boolean autoJoin) {}
 
     /** Chat spam protection settings. */
-    record Chat(int repeatLimit, int linesPerSecond, int blockSeconds, List<String> bannedWords) {}
+    record Chat(
+            int repeatLimit,
+            int linesPerSecond,
+            int blockSeconds,
+            List<String> bannedWords,
+            boolean logWhispers,
+            int logLimit) {}
 
     /** Login check time limit (docs 20 1.4 step 2: defaults if not done within 1 second). */
     record Login(int lookupTimeoutMs, int sanctionTimeoutMs) {}
@@ -146,7 +152,9 @@ record ProxyConfig(
                         c.integer("repeat_limit", 3, 1, 100),
                         c.integer("lines_per_second", 3, 1, 100),
                         c.integer("block_seconds", 3, 0, 3600),
-                        c.strings("banned_words"));
+                        c.strings("banned_words"),
+                        c.bool("log_whispers", true),
+                        c.integer("log_max_pending", 20000, 1, 1000000));
 
         YamlNode l = root.get("login").orElse(root);
         Login login =

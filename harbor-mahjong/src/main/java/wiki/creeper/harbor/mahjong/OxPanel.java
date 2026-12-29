@@ -14,13 +14,15 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.GlyphText;
+import wiki.creeper.harbor.core.api.InventoryText;
+import wiki.creeper.harbor.core.api.InventoryText.Face;
 
 /** Lobby pack coordinates from harbor-inventory.txt, anchored at the chest title. */
 final class OxPanel {
     private static final Key FONT = Key.key("harbor", "inventory");
     private static final int INK = 0x492912, CREAM = 0xfff1c6, TEAL = 0x12444b, CORAL = 0x913520;
     private final TextComponent.Builder art = Component.text().shadowColor(ShadowColor.none());
-    private final TextComponent.Builder labels = Component.text();
+    private final InventoryText labels = new InventoryText();
     private final int shimmer;
 
     private OxPanel(boolean effects) {
@@ -43,13 +45,7 @@ final class OxPanel {
     }
 
     private void text(int x, int y, String line, int color) {
-        float width = GlyphText.width(Component.text(line));
-        float dx = Math.round(2 * (x - 8) - width) / 2f;
-        labels.append(move(dx))
-                .append(
-                        Component.text(line, TextColor.color(color))
-                                .font(Key.key("harbor", "inventory/text_" + y)))
-                .append(move(-dx - width));
+        labels.draw(x, y, line, color, Face.REGULAR, false, false);
     }
 
     static List<String> wrap(String body, int limit) {
@@ -62,7 +58,7 @@ final class OxPanel {
                 int cp = rest.codePointAt(i);
                 if (cp == ' ') gap = i;
                 i += Character.charCount(cp);
-                width += GlyphText.advance(cp);
+                width += Face.REGULAR.advance(cp);
                 if (width > limit) break;
                 fit = i;
             }
@@ -119,21 +115,31 @@ final class OxPanel {
 
     private static String personal(OxRecords.Stats stats) {
         String full = "내 최고 " + stats.best() + "개  ·  보유 " + stats.points() + "P";
-        if (GlyphText.width(Component.text(full)) <= 98) return full;
+        if (Face.REGULAR.width(full) <= 98) return full;
         String balance = "보유 " + stats.points() + "P";
-        return GlyphText.width(Component.text(balance)) <= 98 ? balance : "포인트  ·  /ox퀴즈 포인트";
+        return Face.REGULAR.width(balance) <= 98 ? balance : "포인트  ·  /ox퀴즈 포인트";
     }
 
     static int rankSlot(int index) {
         return (index % 5) * 9 + (index < 5 ? 0 : 5);
     }
 
-    private static String shortName(String name, int limit) {
-        if (GlyphText.width(Component.text(name)) <= limit) return name;
-        String prefix = name;
-        while (!prefix.isEmpty() && GlyphText.width(Component.text(prefix + "…")) > limit)
-            prefix = prefix.substring(0, prefix.offsetByCodePoints(prefix.length(), -1));
-        return prefix + "…";
+    private static final int NAME_WIDTH = 52;
+
+    private void leader(int index, OxRecords.@Nullable Rank rank) {
+        int row = index % 5, x = index < 5 ? 53 : 140, y = 28 + row * 18;
+        String name = rank == null ? "기록 없음" : rank.name();
+        Face face = InventoryText.nameFace(name, NAME_WIDTH);
+        labels.draw(
+                x,
+                y,
+                InventoryText.fit(face, name, NAME_WIDTH),
+                rank == null ? INK : TEAL,
+                face,
+                false,
+                false);
+        String result = (index + 1) + "위" + (rank == null ? "" : "   ·   " + rank.score() + "개");
+        labels.draw(x, y + 6, result, index < 3 ? CORAL : INK, Face.COMPACT, false, false);
     }
 
     static Component leaders(OxRecords.@Nullable Board board, boolean effects) {
@@ -145,21 +151,14 @@ final class OxPanel {
             panel.text(88, 70, board == null ? "기록을 불러오는 중" : "아직 순위에 오른 기록이 없어요", TEAL);
             panel.text(88, 85, "첫 정답에 도전해 보세요", INK);
         } else {
-            int[] lines = {31, 49, 66, 85, 103};
             int[] medals = {0xffd06a, 0xd9e5fe, 0xf7ad86};
             for (int i = 0; i < 10; i++) {
-                int row = i % 5, x = i < 5 ? 8 : 94, y = lines[row];
-                panel.sprite(57791 + row, x, 75, i < medals.length ? medals[i] : 0xffffff);
-                panel.text(x + (i < 5 ? 23 : 27), y, (i + 1) + "위", i < 3 ? CORAL : INK);
-                if (i >= board.ranks().size()) {
-                    panel.text(x + 53, y, "기록 없음", INK);
-                    continue;
-                }
-                var rank = board.ranks().get(i);
-                String n = Integer.toString(rank.score());
-                String score = rank.score() >= 1000 ? n : n + "개";
-                panel.text(x + (i < 5 ? 42 : 45), y, shortName(rank.name(), i < 5 ? 21 : 17), TEAL);
-                panel.text(x + 63, y, score, INK);
+                panel.sprite(
+                        57791 + i % 5,
+                        i < 5 ? 8 : 94,
+                        75,
+                        i < medals.length ? medals[i] : 0xffffff);
+                panel.leader(i, i < board.ranks().size() ? board.ranks().get(i) : null);
             }
         }
         panel.sprite(57953, 8, 105, panel.shimmer);
@@ -185,8 +184,7 @@ final class OxPanel {
         int s = game.seconds();
         boolean explain = game.phase() == OxGame.Phase.EXPLANATION;
         String type = q.type();
-        if (!explain && (type.contains("진짜 같은 가짜") || type.contains("가짜 같은 진짜")))
-            type = "특수 · 진위 판별";
+        if (type.contains("진짜 같은 가짜") || type.contains("가짜 같은 진짜")) type = "특수 · 진위 판별";
         if (game.phase() == OxGame.Phase.READY) type = "준비";
         text(88, 9, type, 0xa1f5dd);
         text(148, 9, game.score() + "연속", 0xffe091);

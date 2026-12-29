@@ -41,8 +41,7 @@ final class Tables {
     private final Overlay overlay;
 
     /** Seated players, readable from the async chat thread. */
-    private final java.util.Set<UUID> seatedIds =
-            java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Integer> seatedIds = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final Map<Integer, Table> tables = new LinkedHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
@@ -74,7 +73,7 @@ final class Tables {
 
     void puzzleSeat(UUID id, boolean active) {
         if (active) {
-            seatedIds.add(id);
+            seatedIds.put(id, 0);
             ranked.remove(id);
         } else seatedIds.remove(id);
     }
@@ -198,7 +197,7 @@ final class Tables {
         t.reserved[seat] = null;
         t.game.setHuman(seat, true);
         sessions.put(p.getUniqueId(), s);
-        seatedIds.add(p.getUniqueId());
+        seatedIds.put(p.getUniqueId(), s.table.id);
         ranked.remove(p.getUniqueId());
         s.coach = t.code == null && !t.ranked && t.level == BotLevel.EASY;
         seating.enter(p, s);
@@ -557,13 +556,29 @@ final class Tables {
 
     /** Whether a player is seated (any thread). */
     boolean seated(UUID id) {
-        return seatedIds.contains(id);
+        return seatedIds.containsKey(id);
+    }
+
+    /** Puzzle seats have no table audience. */
+    int chatTable(UUID id) {
+        return seatedIds.getOrDefault(id, 0);
     }
 
     /** A chat line from a seated player goes over their table. */
-    void tableChat(Player from, Component message) {
+    void tableChat(Player from, int expected, Component message) {
         Session s = sessions.get(from.getUniqueId());
-        if (s != null) {
+        if (s != null && from.isOnline() && s.table.id == expected) {
+            String body =
+                    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                            .plainText()
+                            .serialize(message);
+            api.playerLog()
+                    .record(
+                            s.id,
+                            "chat",
+                            wiki.creeper.harbor.common.chat.ChatChannel.MAHJONG.action(),
+                            wiki.creeper.harbor.common.chat.ChatChannel.detail(
+                                    "table=" + expected, body));
             overlay.notifyTable(
                     s.table,
                     msg.get(

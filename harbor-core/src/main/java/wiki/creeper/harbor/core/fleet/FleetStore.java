@@ -266,7 +266,12 @@ final class FleetStore {
             }
         }
         Crew m = get(c, u, true);
-        if (m == null) throw new Denied(FleetText.text("not_member"));
+        if (m == null)
+            throw new Denied(
+                    FleetText.text(
+                            cmd.equals("채팅") && a.target() != null
+                                    ? "channel_changed"
+                                    : "not_member"));
         UUID id = m.id;
         int rank = m.rank, lv = level(m.xp, cfg.step);
         boolean refresh = false;

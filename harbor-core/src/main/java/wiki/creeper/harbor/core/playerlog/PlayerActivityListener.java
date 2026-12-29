@@ -127,8 +127,10 @@ public final class PlayerActivityListener implements Listener {
 
     // ------------------------------------------------------------------ Chat and commands
 
-    /** HIGH: before Core ChatBridge (HIGHEST) cancels the event to relay it through the proxy. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /**
+     * Only the native server-local fallback survives routing. Private channels log at their source.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         if (!log.enabled("chat", true)) {
             return;
@@ -137,22 +139,35 @@ public final class PlayerActivityListener implements Listener {
         log.record(
                 event.getPlayer().getUniqueId(),
                 "chat",
-                "chat.message",
-                PLAIN.serialize(event.originalMessage()));
+                "chat.server",
+                wiki.creeper.harbor.common.chat.ChatChannel.detail(
+                        "route=local", PLAIN.serialize(event.message())));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onCommand(PlayerCommandPreprocessEvent event) {
-        if (!log.enabled("command", true)) {
-            return;
-        }
+        boolean command = log.enabled("command", true);
+        boolean chat = !event.isCancelled() && log.enabled("chat", true);
+        if (!command && !chat) return;
         Set<String> masked =
                 LogText.words(
                         log.balance()
                                 .string("player_log.mask_commands")
                                 .orElse("login l register reg changepassword"));
-        String line = LogText.maskCommand(event.getMessage(), masked);
         Player p = event.getPlayer();
+        if (chat) {
+            var submitted = LogText.submitted(event.getMessage(), masked);
+            if (submitted != null) {
+                log.record(
+                        p.getUniqueId(),
+                        "chat",
+                        submitted.channel().action(),
+                        wiki.creeper.harbor.common.chat.ChatChannel.detail(
+                                submitted.context(), submitted.message()));
+            }
+        }
+        if (!command) return;
+        String line = LogText.maskCommand(event.getMessage(), masked);
         log.record(
                 p.getUniqueId(),
                 "command",

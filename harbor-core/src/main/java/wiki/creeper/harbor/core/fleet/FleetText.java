@@ -56,6 +56,7 @@ final class FleetText {
                             List.of(
                                     new Entry("부두", "help_1_0"),
                                     new Entry("명단", "help_1_1"),
+                                    new Entry("채널 켜기", "channel_help"),
                                     new Entry("채팅 내용", "help_1_2"),
                                     new Entry("대화", "help_1_3"),
                                     new Entry("의뢰", "help_1_4"),
@@ -147,6 +148,7 @@ final class FleetText {
         if (parts.length == 3 && List.of("생성", "위임").contains(parts[0])) return List.of("확인");
         if (parts.length != 2) return List.of();
         return switch (parts[0]) {
+            case "채널", "채팅" -> FleetChannel.MODES;
             case "도움말" -> TOPICS.stream().map(Topic::name).toList();
             case "모집" -> List.of("자유", "승인", "초대");
             case "공개" -> List.of("켜기", "끄기");
@@ -199,7 +201,8 @@ final class FleetText {
     }
 
     static String suggestion(String syntax) {
-        if (syntax.equals("원정 참가") || syntax.equals("원정 종료")) return syntax;
+        if (syntax.equals("원정 참가") || syntax.equals("원정 종료") || syntax.equals("채널 켜기"))
+            return syntax;
         if (syntax.startsWith("원정 모집 ") || syntax.startsWith("창고 "))
             return syntax.substring(0, syntax.lastIndexOf(' ') + 1);
         int at = syntax.indexOf(' ');

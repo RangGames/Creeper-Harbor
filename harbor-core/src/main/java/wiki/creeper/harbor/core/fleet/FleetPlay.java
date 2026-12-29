@@ -138,6 +138,11 @@ final class FleetPlay {
         String msg;
         switch (cmd) {
             case "채팅" -> {
+                // A selected channel targets a fleet UUID. Reject stale selections under the crew
+                // lock.
+                require(
+                        a.target() == null || id.equals(a.target()),
+                        FleetText.text("channel_changed"));
                 String text = (s + " " + d).trim();
                 require(!text.isEmpty() && text.length() <= 100, FleetText.text("chat_length"));
                 require(

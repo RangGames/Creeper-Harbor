@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.InventoryText;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.gui.InventoryPage;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -67,6 +68,13 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
                         .build());
     }
 
+    static String fitScope(String scope, Component fixed) {
+        String frame = PlainTextComponentSerializer.plainText().serialize(fixed);
+        var face = InventoryText.Face.COMPACT;
+        return InventoryText.fit(
+                face, scope, (int) (InventoryText.TITLE_WIDTH - face.width(frame)));
+    }
+
     private int show(Player player, String text) {
         var hp = engine.api.players().get(player.getUniqueId()).orElse(null);
         if (hp == null) {
@@ -84,8 +92,13 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
                 query.overview()
                         ? earned(index.def.achievements(), done) + "/" + index.byId.size()
                         : query.query();
-        if (scope.codePointCount(0, scope.length()) > 10)
-            scope = scope.substring(0, scope.offsetByCodePoints(0, 9)) + "…";
+        var fixed =
+                line(
+                        "title",
+                        Placeholder.unparsed("scope", ""),
+                        number("page", page),
+                        number("pages", pages));
+        scope = fitScope(scope, fixed);
         var menu =
                 new Menu(
                                 line(

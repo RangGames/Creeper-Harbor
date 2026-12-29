@@ -38,23 +38,23 @@ record ChatCommands(ProxyServer proxy, ChatRelay chat, ProxyText text) {
                                                 .executes(
                                                         ctx -> {
                                                             Player from = (Player) ctx.getSource();
+                                                            String target =
+                                                                    StringArgumentType.getString(
+                                                                            ctx, "target");
+                                                            String message =
+                                                                    StringArgumentType.getString(
+                                                                            ctx, "message");
                                                             Optional<Player> to =
-                                                                    proxy.getPlayer(
-                                                                            StringArgumentType
-                                                                                    .getString(
-                                                                                            ctx,
-                                                                                            "target"));
+                                                                    proxy.getPlayer(target);
                                                             if (to.isEmpty()) {
-                                                                from.sendMessage(
-                                                                        text.get("chat.no_target"));
+                                                                chat.missingWhisper(
+                                                                        from, target, message);
                                                                 return 0;
                                                             }
                                                             chat.whisper(
-                                                                    from.getUniqueId(),
-                                                                    from.getUsername(),
+                                                                    from,
                                                                     to.get().getUniqueId(),
-                                                                    StringArgumentType.getString(
-                                                                            ctx, "message"));
+                                                                    message);
                                                             return Command.SINGLE_SUCCESS;
                                                         })));
     }
@@ -72,12 +72,15 @@ record ChatCommands(ProxyServer proxy, ChatRelay chat, ProxyText text) {
                                             Optional<UUID> partner =
                                                     chat.lastPartner(from.getUniqueId());
                                             if (partner.isEmpty()) {
-                                                from.sendMessage(text.get("chat.no_target"));
+                                                chat.missingWhisper(
+                                                        from,
+                                                        "-",
+                                                        StringArgumentType.getString(
+                                                                ctx, "message"));
                                                 return 0;
                                             }
                                             chat.whisper(
-                                                    from.getUniqueId(),
-                                                    from.getUsername(),
+                                                    from,
                                                     partner.get(),
                                                     StringArgumentType.getString(ctx, "message"));
                                             return Command.SINGLE_SUCCESS;

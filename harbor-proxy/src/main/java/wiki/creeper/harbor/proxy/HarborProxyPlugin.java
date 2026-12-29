@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.chat.WordFilter;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.Migrations;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer;
 import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.redis.MessageBus;
@@ -55,6 +56,7 @@ public final class HarborProxyPlugin {
     private @Nullable Database db;
     private @Nullable Redis redis;
     private @Nullable MessageBus bus;
+    private @Nullable PlayerLogBuffer chatLog;
 
     @Inject
     public HarborProxyPlugin(ProxyServer proxy, Logger log, @DataDirectory Path dataDir) {
@@ -129,7 +131,35 @@ public final class HarborProxyPlugin {
         JoinLog joinLog = new JoinLog(database, config.ipHashSecret(), log);
         SanctionService sanctions = new SanctionService(proxy, database, text, joinLog, log);
         AltDetector alts = new AltDetector(proxy, database, config.alt(), text, log);
-        ChatRelay chat = new ChatRelay(proxy, config, text, sanctions);
+        var audit =
+                new PlayerLogBuffer(
+                        dataDir.resolve("player-log-retry"),
+                        log,
+                        batch ->
+                                database.txVoid(
+                                        c -> PlayerLogBuffer.write(c, infra.serverId(), batch)));
+        chatLog = audit;
+        ChatRelay chat = new ChatRelay(proxy, config, text, sanctions, audit);
+        // Velocity's scheduler runs asynchronously. Never wait for SQL on a Redis event thread.
+        var flushing = new java.util.concurrent.atomic.AtomicBoolean();
+        var _ =
+                proxy.getScheduler()
+                        .buildTask(
+                                this,
+                                () -> {
+                                    if (!audit.needsFlush() || !flushing.compareAndSet(false, true))
+                                        return;
+                                    try {
+                                        audit.flush();
+                                    } catch (java.util.concurrent.CompletionException ignored) {
+                                        // The buffer reports the error and retries the same event
+                                        // IDs.
+                                    } finally {
+                                        flushing.set(false);
+                                    }
+                                })
+                        .repeat(1, TimeUnit.SECONDS)
+                        .schedule();
 
         directory.start(messageBus);
         mover.start();
@@ -346,6 +376,7 @@ public final class HarborProxyPlugin {
             }
             r.close();
         }
+        if (chatLog != null) chatLog.close();
         if (db != null) {
             DonorTier.useDatabase(null);
             db.close();

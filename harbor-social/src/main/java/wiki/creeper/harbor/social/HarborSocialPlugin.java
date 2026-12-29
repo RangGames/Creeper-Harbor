@@ -102,14 +102,16 @@ public final class HarborSocialPlugin extends HarborModule {
         ProfileStore profileStore = new ProfileStore(api.database());
         ProfileFacts facts = new ProfileFacts(api, profileStore);
         TalkService talk =
-                new TalkService(social, new TalkStore(api.database()), presence, friends);
+                new TalkService(
+                        social, new TalkStore(api.database(), api.playerLog()), presence, friends);
         ProfileMenu profiles =
                 new ProfileMenu(social, profileStore, facts, presence, friends, pop, talk::openDm);
         talk.profiles(profiles::open);
         BottleCourier delivery = new BottleCourier(social, ctx.tasks());
         courier = delivery;
         BottleService bottles =
-                new BottleService(social, new BottleStore(api.database()), talk, delivery);
+                new BottleService(
+                        social, new BottleStore(api.database(), api.playerLog()), talk, delivery);
         TalkListMenu talkList = new TalkListMenu(talk, bottles);
         talk.menu(talkList::open);
         FriendMenu friendMenu =

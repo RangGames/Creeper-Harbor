@@ -16,7 +16,8 @@ class FleetTextTest {
         assertEquals(7, FleetText.suggestions("도움말 ").size());
         assertEquals(FleetPlay.BUFFS, FleetText.suggestions("버프 "));
         assertFalse(FleetText.COMMANDS.contains("문양저장"));
-        assertTrue(FleetText.suggestions("채팅 ").isEmpty());
+        assertEquals(List.of("켜기", "끄기", "상태"), FleetText.suggestions("채팅 "));
+        assertEquals(List.of("끄기"), FleetText.suggestions("채널 끄"));
     }
 
     @Test

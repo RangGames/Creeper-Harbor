@@ -9,6 +9,8 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.BareScreen;
 import wiki.creeper.harbor.core.api.GlyphText;
+import wiki.creeper.harbor.core.api.InventoryText;
+import wiki.creeper.harbor.core.api.InventoryText.Face;
 import wiki.creeper.harbor.core.api.ItemModels;
 
 /** Six-row chest with the fleet or personal dock artwork and invisible hover targets. */
@@ -61,25 +63,22 @@ public final class PortMenu extends Menu implements BareScreen {
     public static String heading(String name, String suffix) {
         String tail = "  ·  " + suffix;
         String clean = name.replaceAll("[\\p{Cc}\\p{Co}]", "");
-        return fit(clean, 136 - GlyphText.width(Component.text(tail))) + tail;
-    }
-
-    private static String fit(String text, float limit) {
-        if (GlyphText.width(Component.text(text)) <= limit) return text;
-        int end = text.length();
-        while (end > 0) {
-            end = text.offsetByCodePoints(end, -1);
-            String value = text.substring(0, end) + "…";
-            if (GlyphText.width(Component.text(value)) <= limit) return value;
-        }
-        return "…";
+        // Reserve the role and level before shortening the name. Compact labels use the
+        // same 8x TTF providers as the inventory, with the port shader positioning the line.
+        int available = (int) (136 - Face.COMPACT.width(tail));
+        return InventoryText.fit(Face.COMPACT, clean, available) + tail;
     }
 
     private static Component centered(String text, int rgb) {
+        Face face = Face.REGULAR.width(text) <= 136 ? Face.REGULAR : Face.COMPACT;
+        String value = InventoryText.fit(face, text, 136);
         Component label =
-                Component.text(fit(text, 136), TextColor.color(rgb))
-                        .font(Key.key("minecraft:default"));
-        float width = GlyphText.width(label);
+                Component.text(value, TextColor.color(rgb))
+                        .font(
+                                face == Face.COMPACT
+                                        ? GlyphText.SMALL_FONT
+                                        : Key.key("minecraft:default"));
+        float width = face.width(value);
         float left = Math.round(160 - width) / 2f;
         return Component.text(GlyphText.space(left))
                 .font(GlyphText.SPACE_FONT)

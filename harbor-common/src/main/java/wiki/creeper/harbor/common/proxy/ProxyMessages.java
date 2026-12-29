@@ -143,6 +143,7 @@ public final class ProxyMessages {
      *
      * @param channel global · server · whisper · party
      * @param recipients whisper/party recipients (empty list otherwise)
+     * @param audit whether the proxy owns this log row. Legacy backends already logged locally.
      * @param formatted chat line built by the backend (Adventure JSON with PlaceholderAPI applied,
      *     proposed). The message slot is left as the {@link #MESSAGE_SLOT} character and the proxy
      *     replaces it with the filtered message. null means the proxy's chat.format is used
@@ -155,7 +156,29 @@ public final class ProxyMessages {
             String message,
             List<UUID> recipients,
             @Nullable String formatted,
-            boolean suppressSpamWarning) {}
+            boolean suppressSpamWarning,
+            boolean audit) {
+        public ChatMessage(
+                UUID sender,
+                String senderName,
+                String server,
+                String channel,
+                String message,
+                List<UUID> recipients,
+                @Nullable String formatted,
+                boolean suppressSpamWarning) {
+            this(
+                    sender,
+                    senderName,
+                    server,
+                    channel,
+                    message,
+                    recipients,
+                    formatted,
+                    suppressSpamWarning,
+                    true);
+        }
+    }
 
     /**
      * Signature of the resource pack bundle the lobby applied to this player (Redis key prefix +

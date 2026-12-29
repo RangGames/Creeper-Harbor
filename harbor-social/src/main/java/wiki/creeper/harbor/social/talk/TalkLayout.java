@@ -161,4 +161,11 @@ public final class TalkLayout {
         }
         return out;
     }
+
+    /** Preview lengths are in Unicode code points so a cut never leaves half an emoji. */
+    static String preview(String message, int count) {
+        return message.codePointCount(0, message.length()) <= count
+                ? message
+                : message.substring(0, message.offsetByCodePoints(0, count)) + "…";
+    }
 }

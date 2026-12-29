@@ -86,11 +86,13 @@ final class MahjongListener implements Listener {
     public void onChat(io.papermc.paper.event.player.AsyncChatEvent event) {
         event.viewers().removeIf(a -> a instanceof Player p && tables.seated(p.getUniqueId()));
         Player from = event.getPlayer();
-        if (tables.seated(from.getUniqueId())) {
+        int table = tables.chatTable(from.getUniqueId());
+        if (table != 0) {
+            event.setCancelled(true);
             net.kyori.adventure.text.Component message = event.message();
             plugin.getServer()
                     .getScheduler()
-                    .runTask(plugin, () -> tables.tableChat(from, message));
+                    .runTask(plugin, () -> tables.tableChat(from, table, message));
         }
     }
 

@@ -22,6 +22,33 @@ class LogTextTest {
     }
 
     @Test
+    void chatAliasesNeverRepeatTheirBodyInCommandHistory() {
+        for (String line :
+                List.of(
+                        "/선단 채팅 비밀",
+                        "/길드 말 비밀",
+                        "/fleet chat 비밀",
+                        "/harbor:fc 비밀",
+                        "/파티 채팅 비밀",
+                        "/pArTy CHAT 비밀",
+                        "/선단채팅 비밀",
+                        "/minecraft:msg Someone 비밀",
+                        "/w Someone 비밀",
+                        "/답장 비밀",
+                        "/me 비밀")) {
+            assertEquals(line.split(" ", 2)[0] + " ***", LogText.maskCommand(line, Set.of()));
+        }
+        assertEquals("/선단 가입 바다", LogText.maskCommand("/선단 가입 바다", Set.of()));
+        var line = LogText.submitted("/minecraft:msg Sea 안녕 모두", Set.of());
+        assertEquals("chat.whisper", line.channel().action());
+        assertEquals("안녕 모두", line.message());
+        assertEquals("route=command status=submitted command=msg to=Sea", line.context());
+        org.junit.jupiter.api.Assertions.assertNull(
+                LogText.submitted("/msg Sea 안녕", Set.of("msg")));
+        org.junit.jupiter.api.Assertions.assertNull(LogText.submitted("/fc 안녕", Set.of()));
+    }
+
+    @Test
     void wordsAcceptListsAndStrings() {
         assertEquals(Set.of("a", "b", "c"), LogText.words(List.of("A b", "/c")));
         assertEquals(Set.of(), LogText.words(null));

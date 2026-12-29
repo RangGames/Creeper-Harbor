@@ -474,6 +474,8 @@ public final class ProfileMenu {
     /** One line, trimmed to {@code max} characters. */
     public static String clean(String text, int max) {
         String one = text.replace('\n', ' ').replace('\r', ' ').strip();
-        return one.length() > max ? one.substring(0, max) : one;
+        return one.codePointCount(0, one.length()) > max
+                ? one.substring(0, one.offsetByCodePoints(0, max))
+                : one;
     }
 }

@@ -59,6 +59,8 @@ chat:
   lines_per_second: 3        # 1초 줄 수 (제안값)
   block_seconds: 3
   banned_words: []
+  log_whispers: true         # 프록시에서 처리하는 귓속말과 답장의 발신 기록
+  log_max_pending: 20000     # 채팅 기록 대기 한도. 저장이 밀려 가득 차면 새 전송을 보류
 
 limbo:                       # 림보 대기 서버 (추가 제안). 로비가 꺼지면 접속을 끊지 않고 여기서 기다렸다가 로비가 켜지면 자동으로 돌려보낸다
   server: ""                 # velocity.toml의 서버 이름 ("" = 끔)
@@ -154,6 +156,7 @@ messages:
     whisper_from: "<light_purple>[귓 ← <name>]</light_purple> <message>"
     no_target: "<red>대상을 찾을 수 없습니다."
     blocked: "<red>도배 방지로 잠시 채팅이 막혔습니다."
+    unavailable: "<yellow>지금은 채팅을 보낼 수 없어요. 잠시 후 다시 시도해 주세요."
     party_format: "<aqua>[파티]</aqua> <white><name></white>: <message>"
   admin:
     done: "<green>처리했습니다."

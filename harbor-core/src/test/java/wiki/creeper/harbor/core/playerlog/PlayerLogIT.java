@@ -111,6 +111,35 @@ class PlayerLogIT {
     }
 
     @Test
+    void committedChatIsSearchableByChannelAndDisabledChatIsSkipped() throws Exception {
+        var log = writer(100);
+        var type = wiki.creeper.harbor.common.chat.ChatChannel.FLEET;
+        db.txVoid(c -> log.chatInTx(c, id, type, "fleet=123", "테스트 🦈"));
+        log.record(id, "chat", "chat.server", "other", null);
+        assertEquals(2, log.recent(id, "chat", 0, 10).join().size());
+        var fleet = log.recent(id, type.action(), 0, 10).join();
+        assertEquals(1, fleet.size());
+        assertEquals("fleet=123 text=테스트 🦈", fleet.getFirst().detail());
+        assertEquals(
+                1,
+                log.find("테스트", type.action(), Instant.now().minusSeconds(30), 10).join().size());
+        log.close();
+        var disabled =
+                new PlayerLogWriter(
+                        db,
+                        null,
+                        "play",
+                        () -> Balance.of(Map.of("player_log.chat", "false")),
+                        null,
+                        LoggerFactory.getLogger(PlayerLogIT.class),
+                        dir);
+        db.txVoid(c -> disabled.chatInTx(c, id, type, "fleet=123", "비공개"));
+        disabled.record(id, "chat", "chat.server", "비공개", null);
+        disabled.close();
+        assertEquals(2, count());
+    }
+
+    @Test
     void concurrentBoundAndReadBarrier() throws Exception {
         var writer = writer(2000);
         try (var pool = Executors.newFixedThreadPool(8)) {

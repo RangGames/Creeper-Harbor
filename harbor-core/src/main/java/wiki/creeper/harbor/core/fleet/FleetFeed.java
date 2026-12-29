@@ -190,6 +190,13 @@ final class FleetFeed {
         boolean badge = List.of("가입", "수락", "승인", "탈퇴", "추방", "문양저장", "해산").contains(cmd);
         if (cmd.equals("채팅")) {
             String body = (a.arg() + " " + a.detail()).trim();
+            wiki.creeper.harbor.core.playerlog.PlayerLogs.get()
+                    .chatInTx(
+                            c,
+                            actor,
+                            wiki.creeper.harbor.common.chat.ChatChannel.FLEET,
+                            "fleet=" + id + " name=" + m.name(),
+                            body);
             var line =
                     FleetText.line("chat_prefix", m.name())
                             .append(FleetPixels.render(m.badge()))

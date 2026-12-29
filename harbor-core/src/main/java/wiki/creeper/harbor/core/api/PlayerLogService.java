@@ -43,6 +43,15 @@ public interface PlayerLogService {
         record(player, category, action, detail, null);
     }
 
+    /** Store a player-authored chat row together with its room history on the same connection. */
+    default void chatInTx(
+            java.sql.Connection connection,
+            UUID player,
+            wiki.creeper.harbor.common.chat.ChatChannel channel,
+            String context,
+            String message)
+            throws java.sql.SQLException {}
+
     /**
      * Records a game event into the log of every player it names ({@code player} plus {@code
      * buyer}, {@code seller}, {@code members}, {@code participants} in data). Category is the

@@ -462,10 +462,7 @@ public final class TalkListMenu {
                 lore.add(msg.get("social.talk.room_no_message"));
             } else {
                 int cut = (bits & LONG) != 0 ? 90 : 30;
-                String body =
-                        last.body().length() > cut
-                                ? last.body().substring(0, cut) + "…"
-                                : last.body();
+                String body = TalkLayout.preview(last.body(), cut);
                 lore.add(
                         msg.get(
                                 last.sender() == null

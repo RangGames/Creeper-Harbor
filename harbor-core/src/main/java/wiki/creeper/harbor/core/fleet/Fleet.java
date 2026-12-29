@@ -36,6 +36,7 @@ public final class Fleet implements Listener, FleetService {
     private final FleetScreen screen;
     private final PartyNetwork parties;
     private final FleetCommands commands;
+    final FleetChannel channel;
     final Map<UUID, FleetBadge> drafts = new HashMap<>();
     private final Map<UUID, Long> lastChat = new HashMap<>();
     private wiki.creeper.harbor.common.chat.WordFilter words =
@@ -52,6 +53,7 @@ public final class Fleet implements Listener, FleetService {
         this.tasks = tasks;
         this.logger = logger;
         this.parties = parties;
+        channel = new FleetChannel(api, tasks, queue, this);
         var suggestions = new FleetSuggestions(api.database(), roster);
         screen = new FleetScreen(api, tasks, roster, this);
         feed = new FleetFeed(api, tasks, logger, screen, suggestions);
@@ -76,6 +78,7 @@ public final class Fleet implements Listener, FleetService {
 
     public void register(Commands registrar) {
         commands.register(registrar);
+        channel.register(registrar);
     }
 
     boolean canInvite(UUID actor, UUID guest) {
@@ -154,14 +157,28 @@ public final class Fleet implements Listener, FleetService {
         api.modifiers().removeSource(e.getPlayer().getUniqueId(), "fleet:level");
         drafts.remove(e.getPlayer().getUniqueId());
         lastChat.remove(e.getPlayer().getUniqueId());
+        channel.quit(e.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onFleetChat(io.papermc.paper.event.player.AsyncChatEvent event) {
+        String raw =
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(event.originalMessage());
+        channel.intercept(event, raw);
     }
 
     @EventHandler
     public void join(PlayerJoinEvent e) {
+        channel.join(e.getPlayer());
         active(e.getPlayer(), true);
     }
 
-    private record Greeting(int level, String notice, FleetRequests.@Nullable Incoming pending) {}
+    private record Greeting(
+            int level,
+            String notice,
+            FleetRequests.@Nullable Incoming pending,
+            @Nullable UUID crew) {}
 
     private void active(Player p, boolean notify) {
         var cfg = rules();
@@ -186,18 +203,22 @@ public final class Fleet implements Listener, FleetService {
                                                             && FleetContracts.mature(c, id, now)
                                                     ? FleetRules.level(m.xp(), cfg.step())
                                                     : 0;
-                                    if (!notify) return new Greeting(level, "", null);
+                                    if (!notify) return new Greeting(level, "", null, null);
                                     String notice =
                                             m == null || m.notice().isBlank()
                                                     ? ""
                                                     : FleetText.text(
                                                             "notice", m.name(), m.notice());
                                     return new Greeting(
-                                            level, notice, FleetRequests.pending(c, id, m, now));
+                                            level,
+                                            notice,
+                                            FleetRequests.pending(c, id, m, now),
+                                            m == null ? null : m.id());
                                 })
                         .thenAcceptAsync(
                                 g -> {
                                     if (!p.isOnline() || api.players().frozen(id)) return;
+                                    if (notify) channel.restored(p, g.crew());
                                     FleetRewards.apply(api.modifiers(), id, g.level());
                                     if (!g.notice().isEmpty())
                                         p.sendMessage(FleetText.plain(g.notice()));
@@ -302,6 +323,7 @@ public final class Fleet implements Listener, FleetService {
         var port = dock();
         if (cmd.equals("생성")) return foundFleet(p, a, port);
         if (cmd.equals("채팅")) {
+            if (!p.hasPermission("harbor.social")) return hint(p, "channel_denied");
             if (a.now() - lastChat.getOrDefault(u, 0L) < 900) return hint(p, "slow");
             lastChat.put(u, a.now());
         }
@@ -330,7 +352,10 @@ public final class Fleet implements Listener, FleetService {
                             refresh(reply.refresh());
                             feed.send(p, done);
                             if (p.isOnline()) active(p, false);
-                            Player other = target == null ? null : Bukkit.getPlayer(target);
+                            Player other =
+                                    target == null || cmd.equals("채팅")
+                                            ? null
+                                            : Bukkit.getPlayer(target);
                             if (other != null) active(other, false);
                             if (mail != null)
                                 api.mail().ifPresent(service -> service.notifyArrived(u));

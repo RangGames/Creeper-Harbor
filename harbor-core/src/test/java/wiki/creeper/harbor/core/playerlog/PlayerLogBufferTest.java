@@ -12,7 +12,8 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
-import wiki.creeper.harbor.core.playerlog.PlayerLogWriter.Entry;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer.Entry;
 
 class PlayerLogBufferTest {
     @TempDir Path dir;
@@ -28,7 +29,8 @@ class PlayerLogBufferTest {
                 null,
                 null,
                 null,
-                Instant.now());
+                Instant.now(),
+                null);
     }
 
     @Test
@@ -64,6 +66,37 @@ class PlayerLogBufferTest {
         } finally {
             release.complete(null);
         }
+    }
+
+    @Test
+    void outageSpillsRowsAndRecoversDuringTheSameSession() throws Exception {
+        List<Entry> saved = new ArrayList<>();
+        var offline = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var buffer =
+                new PlayerLogBuffer(
+                        dir,
+                        LoggerFactory.getLogger(PlayerLogBufferTest.class),
+                        rows -> {
+                            if (offline.get()) throw new java.sql.SQLException("test");
+                            saved.addAll(rows);
+                        });
+        var first =
+                wiki.creeper.harbor.common.chat.ChatChannel.PARTY.entry(
+                        UUID.randomUUID(), "island", "party=test", "🐋");
+        var last = row();
+        assertTrue(buffer.offer(first, 1));
+        assertThrows(CompletionException.class, buffer::flush);
+        assertTrue(buffer.needsFlush());
+        assertTrue(buffer.offer(last, 1));
+        offline.set(false);
+        buffer.flush();
+        assertEquals(List.of(first, last), saved);
+        assertFalse(buffer.needsFlush());
+        try (var files = Files.list(dir)) {
+            assertEquals(0, files.count());
+        }
+        buffer.close();
+        assertFalse(buffer.offer(row(), 1));
     }
 
     @Test

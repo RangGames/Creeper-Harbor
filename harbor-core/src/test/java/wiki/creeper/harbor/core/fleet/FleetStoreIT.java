@@ -77,6 +77,8 @@ class FleetStoreIT {
                         false);
         try (var con =
                 DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword())) {
+            ddl(con, "core", "V5__player_log");
+            ddl(con, "core", "V8__player_log_retry");
             ddl(con, "social", "V7__fleets");
             ddl(con, "social", "V8__fleet_contracts");
             ddl(con, "season", "V1__season", "titles");
@@ -97,6 +99,14 @@ class FleetStoreIT {
                         () -> Messages.of(text),
                         TagResolver::empty,
                         LoggerFactory.getLogger("FleetIT"));
+        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(
+                new wiki.creeper.harbor.core.playerlog.PlayerLogWriter(
+                        database,
+                        null,
+                        "play",
+                        () -> wiki.creeper.harbor.common.content.type.Balance.of(Map.of()),
+                        null,
+                        LoggerFactory.getLogger("FleetIT")));
         Harbor.install(
                 (HarborApi)
                         Proxy.newProxyInstance(
@@ -110,6 +120,7 @@ class FleetStoreIT {
 
     @AfterAll
     static void stop() {
+        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(null);
         Harbor.install(null);
         if (database != null) database.close();
     }
@@ -287,6 +298,52 @@ class FleetStoreIT {
         assertEquals(id, view(b, "명단").crew().id());
         assertTrue(view(captain, "보낸초대").rows().isEmpty());
         assertThrows(Denied.class, () -> execute(act(b, "수락", name, invite.post().ticket(), null)));
+    }
+
+    @Test
+    void fleetChannelRequiresCurrentMembershipAndLogsOnlySuccessfulSends() throws Exception {
+        assertThrows(Denied.class, () -> execute(act(b, "채팅", "가입 전", "", id)));
+        execute(act(captain, "모집", "자유", "", null));
+        execute(act(b, "가입", name, "", null));
+        assertThrows(Denied.class, () -> execute(act(b, "채팅", "옛 선단", "", UUID.randomUUID())));
+        assertTrue(view(captain, "대화").rows().isEmpty());
+        var post = execute(act(b, "채팅", "돛을 올려요 🐋", "", id)).post();
+        assertEquals(Set.of(captain.toString(), b.toString()), Set.copyOf(post.targets()));
+        String sql =
+                "SELECT detail FROM player_log WHERE uuid=? AND category='chat' AND action='chat.fleet' AND server='play'";
+        assertEquals("fleet=" + id + " name=" + name + " text=돛을 올려요 🐋", scalar(sql, b));
+        assertEquals("1", scalar("SELECT COUNT(*) FROM player_log WHERE uuid=?", b));
+        assertEquals("0", scalar("SELECT COUNT(*) FROM player_log WHERE uuid=?", captain));
+        assertThrows(
+                SQLException.class,
+                () ->
+                        database.txVoid(
+                                conn -> {
+                                    FleetFeed.execute(
+                                            conn,
+                                            act(b, "채팅", "취소", "", id),
+                                            DOCK,
+                                            null,
+                                            nick(b),
+                                            Component.empty());
+                                    throw new SQLException("abort transaction");
+                                }));
+        assertEquals(1, view(captain, "대화").rows().size());
+        assertEquals("1", scalar("SELECT COUNT(*) FROM player_log WHERE uuid=?", b));
+    }
+
+    @Test
+    void leavingDisablesBothSendingAndReadingPrivateHistory() throws Exception {
+        execute(act(captain, "모집", "자유", "", null));
+        execute(act(b, "가입", name, "", null));
+        execute(act(captain, "채팅", "before", "", id));
+        assertEquals(1, view(b, "대화").rows().size());
+        execute(act(b, "탈퇴", "확인", "", null));
+        assertThrows(Denied.class, () -> execute(act(b, "채팅", "left", "", id)));
+        var post = execute(act(captain, "채팅", "after", "", id)).post();
+        assertEquals(List.of(captain.toString()), post.targets());
+        assertThrows(Denied.class, () -> view(b, "대화"));
+        assertEquals("0", scalar("SELECT COUNT(*) FROM player_log WHERE uuid=?", b));
     }
 
     @Test

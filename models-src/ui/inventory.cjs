@@ -75,12 +75,20 @@ async function main(){
   const c=canvas(16,16);c.drawImage(A['i_'+name],0,0)
   register(name,c,ys)
  }
- for(const y of [9,31,34,40,46,49,56,61,66,70,75,78,80,85,90,94,99,103,112,121]){
+ const lines=[9,31,34,40,46,49,56,61,66,70,75,78,80,85,90,94,99,103,112,121]
+ for(const y of lines){
   json('font/inventory/text_'+y+'.json',{providers:[{type:'ttf',file:'minecraft:pretendard.ttf',size:7,oversample:8,shift:[0,y-15.5]}]})
  }
- // Button rows and badge captions use the same advances as GlyphText.SMALL_FONT.
- for(const y of [31,49,66,78,85,94,103,112,121]){
-  json('font/inventory/compact_'+y+'.json',{providers:[{type:'ttf',file:'minecraft:pretendard_small.ttf',size:6,oversample:8,shift:[0,y-15]}]})
+ // Keep the advances in sync with models-src/font/inventory_metrics.py.
+ const namesY=[28,46,64,82,100]
+ function small(kind,y,size){
+  json('font/inventory/'+kind+'_'+y+'.json',{providers:[{type:'ttf',file:'minecraft:pretendard_small.ttf',size,oversample:8,shift:[0,y-12-size/2]}]})
+ }
+ for(const y of new Set([...lines,...namesY,...namesY.map(y=>y+6)]))small('compact',y,6)
+ for(const y of [...namesY,78]){
+  small('name',y,5)
+  small('short',y,4)
+  small('narrow',y,3.5)
  }
  json('font/inventory.json',{providers})
  json('items/ui/inventory_label.json',{model:{type:'minecraft:empty'}})

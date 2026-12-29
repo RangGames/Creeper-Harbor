@@ -10,7 +10,7 @@ class ChatCooldownTest {
     @Test
     void retryAfterBlock() {
         var state = new ChatRelay.SenderState();
-        var limits = new ProxyConfig.Chat(3, 3, 3, List.of());
+        var limits = new ProxyConfig.Chat(3, 3, 3, List.of(), true, 20000);
         var t = Instant.EPOCH;
         assertTrue(ChatRelay.allow(state, "test", t, limits));
         assertTrue(ChatRelay.allow(state, "test", t, limits));

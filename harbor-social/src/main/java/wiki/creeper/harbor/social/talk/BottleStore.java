@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import wiki.creeper.harbor.common.chat.ChatChannel;
 import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.core.api.PlayerLogService;
 import wiki.creeper.harbor.social.Pair;
 
 /**
@@ -20,8 +22,11 @@ public final class BottleStore {
 
     private final Database db;
 
-    public BottleStore(Database db) {
+    private final PlayerLogService audit;
+
+    public BottleStore(Database db, PlayerLogService audit) {
         this.db = db;
+        this.audit = audit;
     }
 
     /** A bottle letter. */
@@ -54,7 +59,9 @@ public final class BottleStore {
                         ps.executeUpdate();
                         try (ResultSet rs = ps.getGeneratedKeys()) {
                             rs.next();
-                            return rs.getLong(1);
+                            long id = rs.getLong(1);
+                            audit.chatInTx(c, sender, ChatChannel.BOTTLE, "bottle=" + id, body);
+                            return id;
                         }
                     }
                 });

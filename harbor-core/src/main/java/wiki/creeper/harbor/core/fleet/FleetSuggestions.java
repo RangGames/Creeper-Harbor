@@ -65,6 +65,7 @@ final class FleetSuggestions {
                                         "leave",
                                         "home",
                                         "chat",
+                                        "channel",
                                         "members",
                                         "kick",
                                         "transfer"),

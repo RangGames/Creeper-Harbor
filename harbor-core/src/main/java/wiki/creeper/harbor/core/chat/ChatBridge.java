@@ -79,17 +79,22 @@ public final class ChatBridge implements Listener {
         this.tasks = tasks;
     }
 
+    // Reserve private prefixes before Sora Talk and table chat can consume the line.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPartyChat(AsyncChatEvent event) {
+        String raw = PlainTextComponentSerializer.plainText().serialize(event.originalMessage());
+        if (raw.startsWith(PARTY_PREFIX)) dispatch(event, raw);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
-        if (!redis.isConnected()
-                && !PlainTextComponentSerializer.plainText()
-                        .serialize(event.originalMessage())
-                        .startsWith(PARTY_PREFIX)) {
-            return;
-        }
+        if (!redis.isConnected()) return;
+        dispatch(event, PlainTextComponentSerializer.plainText().serialize(event.message()));
+    }
+
+    private void dispatch(AsyncChatEvent event, String text) {
         event.setCancelled(true);
         Player player = event.getPlayer();
-        String text = PlainTextComponentSerializer.plainText().serialize(event.originalMessage());
         var _ =
                 tasks.sync(
                         () -> {
@@ -126,6 +131,9 @@ public final class ChatBridge implements Listener {
     }
 
     private void relay(Player player, String text, String channel, List<UUID> recipients) {
+        var settings = content.get().single(wiki.creeper.harbor.common.content.type.Balance.TYPE);
+        boolean audit =
+                settings.bool("player_log.enabled", true) && settings.bool("player_log.chat", true);
         var _ =
                 bus.publishChecked(
                                 ProxyMessages.toProxy(ChatMessage.class),
@@ -141,7 +149,8 @@ public final class ChatBridge implements Listener {
                                                 channel.equals("party")
                                                         ? "chat.party_format"
                                                         : "chat.format"),
-                                        player.hasPermission("harbor.admin")))
+                                        player.hasPermission("harbor.admin"),
+                                        audit))
                         .orTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
                         .whenCompleteAsync(
                                 (count, error) -> {

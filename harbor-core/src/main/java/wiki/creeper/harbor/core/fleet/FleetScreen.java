@@ -245,7 +245,21 @@ final class FleetScreen {
                                         FleetBadge.link(
                                                 FleetText.text("take_btn"), "창고 출고 ", true)));
             }
-            case "대화" -> p.sendMessage(FleetBadge.link(FleetText.text("write"), "채팅", false));
+            case "대화" -> {
+                boolean on =
+                        api.flags()
+                                .hasPlayer(
+                                        p.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FleetService.CHAT_FLAG);
+                p.sendMessage(
+                        FleetBadge.link(FleetText.text("write"), "채팅", false)
+                                .append(
+                                        FleetBadge.link(
+                                                FleetText.text(
+                                                        on ? "channel_stop" : "channel_start"),
+                                                on ? "채널 끄기" : "채널 켜기",
+                                                false)));
+            }
             case "원정대" -> {
                 if (view.rows().isEmpty()) {
                     if (m != null && m.rank() >= 2)

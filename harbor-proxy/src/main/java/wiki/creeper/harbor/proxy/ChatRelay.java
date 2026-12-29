@@ -17,7 +17,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.chat.ChatChannel;
 import wiki.creeper.harbor.common.chat.WordFilter;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.ChatMessage;
 import wiki.creeper.harbor.common.redis.Channels;
@@ -29,9 +31,9 @@ import wiki.creeper.harbor.common.redis.MessageBus;
  * replacement → picks recipients → delivers as a system message. Announcements (harbor:announce)
  * are subscribed only by the proxy and sent to everyone exactly once.
  *
- * <p>Party channel: parties are owned by Boss, so the proxy does not know party lists. The
- * requesting backend puts party members into recipients via Core api PartyService, and the proxy
- * delivers to those people regardless of server (including the sender, deduplicated).
+ * <p>Party channel: Core owns membership and computes the private audience. The requesting backend
+ * puts party members into recipients via Core api PartyService, and the proxy delivers to those
+ * people regardless of server (including the sender, deduplicated).
  */
 final class ChatRelay {
 
@@ -51,7 +53,15 @@ final class ChatRelay {
     private final Map<UUID, UUID> lastWhisper = new ConcurrentHashMap<>();
     private final WordFilter words;
 
-    ChatRelay(ProxyServer proxy, ProxyConfig config, ProxyText text, SanctionService sanctions) {
+    private final PlayerLogBuffer audit;
+
+    ChatRelay(
+            ProxyServer proxy,
+            ProxyConfig config,
+            ProxyText text,
+            SanctionService sanctions,
+            PlayerLogBuffer audit) {
+        this.audit = audit;
         this.proxy = proxy;
         this.config = config;
         this.text = text;
@@ -71,23 +81,54 @@ final class ChatRelay {
                 });
     }
 
+    // No default broadcast. New private channel types must be handled explicitly.
+    static @Nullable ChatChannel channel(String key) {
+        return switch (key) {
+            case "global" -> ChatChannel.GLOBAL;
+            case "server" -> ChatChannel.SERVER;
+            case "party" -> ChatChannel.PARTY;
+            case "whisper" -> ChatChannel.WHISPER;
+            default -> null;
+        };
+    }
+
+    private boolean record(ChatMessage chat, ChatChannel type, String context) {
+        if (!chat.audit()) return true;
+        if (audit.offer(
+                type.entry(chat.sender(), chat.server(), context, chat.message()),
+                config.chat().logLimit())) return true;
+        proxy.getPlayer(chat.sender()).ifPresent(p -> p.sendMessage(text.get("chat.unavailable")));
+        return false;
+    }
+
     void deliver(ChatMessage chat) {
-        Optional<Player> sender = proxy.getPlayer(chat.sender());
+        ChatChannel type = channel(chat.channel());
+        if (type == null || chat.message().isBlank()) return;
+        String audience =
+                switch (type) {
+                    case PARTY, WHISPER -> " recipients=" + new LinkedHashSet<>(chat.recipients());
+                    default -> "";
+                };
         if (sanctions.blockIfMuted(chat.sender())) {
+            record(chat, type, "status=muted" + audience);
             return;
         }
         if (!allow(chat.sender(), chat.message())) {
+            record(chat, type, "status=spam" + audience);
             if (!chat.suppressSpamWarning()) {
-                sender.ifPresent(p -> p.sendMessage(text.get("chat.blocked")));
+                proxy.getPlayer(chat.sender())
+                        .ifPresent(p -> p.sendMessage(text.get("chat.blocked")));
             }
             return;
         }
+        if (type == ChatChannel.WHISPER) {
+            sendWhisper(chat);
+            return;
+        }
         String clean = filter(chat.message());
-        switch (chat.channel()) {
-            case "whisper" ->
-                    chat.recipients()
-                            .forEach(to -> whisper(chat.sender(), chat.senderName(), to, clean));
-            case "party" -> {
+        if (!record(chat, type, "status=accepted" + audience)) return;
+        switch (type) {
+            case PARTY -> {
                 Component drawn = drawn(chat, clean);
                 Component line =
                         drawn != null
@@ -101,35 +142,70 @@ final class ChatRelay {
                 to.add(chat.sender());
                 to.forEach(uuid -> proxy.getPlayer(uuid).ifPresent(p -> p.sendMessage(line)));
             }
-            case "server" -> {
+            case SERVER -> {
                 Component line = format(chat, clean);
                 proxy.getServer(chat.server())
                         .ifPresent(s -> s.getPlayersConnected().forEach(p -> p.sendMessage(line)));
             }
-            default -> {
+            case GLOBAL -> {
                 Component line = format(chat, clean);
                 proxy.getAllPlayers().forEach(p -> p.sendMessage(line));
+            }
+            default -> {
+                /* Unsupported channels never fan out. */
             }
         }
     }
 
-    /** /귓 · /답장 (whisper/reply). Delivered regardless of server. MUTE blocks whispers too. */
-    boolean whisper(UUID from, String fromName, UUID to, String message) {
-        if (sanctions.blockIfMuted(from)) {
-            return false;
+    void missingWhisper(Player from, String name, String message) {
+        if (config.chat().logWhispers()) {
+            var origin =
+                    from.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse("proxy");
+            audit.offer(
+                    ChatChannel.WHISPER.entry(
+                            from.getUniqueId(), origin, "status=offline name=" + name, message),
+                    config.chat().logLimit());
         }
+        from.sendMessage(text.get("chat.no_target"));
+    }
+
+    /** /귓 and /답장 enter the same policy and audit path as relayed whispers. */
+    void whisper(Player from, UUID to, String message) {
+        var origin = from.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse("proxy");
+        deliver(
+                new ChatMessage(
+                        from.getUniqueId(),
+                        from.getUsername(),
+                        origin,
+                        "whisper",
+                        message,
+                        java.util.List.of(to),
+                        null,
+                        false,
+                        config.chat().logWhispers()));
+    }
+
+    private void sendWhisper(ChatMessage chat) {
+        if (chat.recipients().size() != 1) return;
+        UUID from = chat.sender();
+        UUID to = chat.recipients().getFirst();
         Optional<Player> target = proxy.getPlayer(to);
         if (target.isEmpty()) {
+            record(chat, ChatChannel.WHISPER, "status=offline to=" + to);
             proxy.getPlayer(from).ifPresent(p -> p.sendMessage(text.get("chat.no_target")));
-            return false;
+            return;
         }
-        String clean = filter(message);
-        target.get()
-                .sendMessage(
-                        text.get(
-                                "chat.whisper_from",
-                                Placeholder.unparsed("name", fromName),
-                                Placeholder.unparsed("message", clean)));
+        Player recipient = target.get();
+        if (!record(
+                chat,
+                ChatChannel.WHISPER,
+                "status=accepted to=" + to + " name=" + recipient.getUsername())) return;
+        String clean = filter(chat.message());
+        recipient.sendMessage(
+                text.get(
+                        "chat.whisper_from",
+                        Placeholder.unparsed("name", chat.senderName()),
+                        Placeholder.unparsed("message", clean)));
         proxy.getPlayer(from)
                 .ifPresent(
                         p ->
@@ -137,11 +213,10 @@ final class ChatRelay {
                                         text.get(
                                                 "chat.whisper_to",
                                                 Placeholder.unparsed(
-                                                        "name", target.get().getUsername()),
+                                                        "name", recipient.getUsername()),
                                                 Placeholder.unparsed("message", clean))));
         lastWhisper.put(to, from);
         lastWhisper.put(from, to);
-        return true;
     }
 
     Optional<UUID> lastPartner(UUID player) {

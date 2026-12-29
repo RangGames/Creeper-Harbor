@@ -111,15 +111,34 @@ class InventoryPanelsTest {
             if (node instanceof TextComponent t
                     && t.font() != null
                     && t.font().value().startsWith("inventory/")) {
-                assertTrue(t.font().value().startsWith("inventory/text_"));
+                assertTrue(
+                        t.font().value().startsWith("inventory/text_")
+                                || t.font().value().startsWith("inventory/compact_"));
                 labels.merge(t.font(), t.content(), String::concat);
             }
         }
         assertEquals("은멸치잡이우럭 납품고등어 떼", labels.get(Key.key("harbor:inventory/text_94")));
         assertEquals("목록지정방문자", labels.get(Key.key("harbor:inventory/text_66")));
         String players = labels.get(Key.key("harbor:inventory/text_78"));
-        assertTrue(players.startsWith("도토리"));
-        assertTrue(players.endsWith("…"));
+        assertEquals("도토리", players);
+        assertTrue(labels.get(Key.key("harbor:inventory/compact_78")).endsWith("…"));
+    }
+
+    @Test
+    void captionsUseCompactBeforeTruncatingAndNeverSplitSurrogates() {
+        var sample = new Sample(InventoryPage.DAILY);
+        sample.slots.set(22);
+        sample.badge(22, 52, 34, "name_tag", "ABC_Sea", false);
+        sample.text(88, 94, 25, "다섯글자임", PanelCanvas.INK);
+        var serializer =
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        String text = serializer.serialize(sample.finish(""));
+        assertTrue(text.contains("ABC_Sea"));
+        assertTrue(text.contains("다섯글자임"));
+        assertFalse(text.contains("…"));
+        var face = wiki.creeper.harbor.core.api.InventoryText.Face.COMPACT;
+        assertEquals("", wiki.creeper.harbor.core.api.InventoryText.fit(face, "A🐋B", 3));
+        assertEquals("A…", wiki.creeper.harbor.core.api.InventoryText.fit(face, "A🐋B", 10));
     }
 
     @Test
@@ -213,20 +232,56 @@ class InventoryPanelsTest {
     }
 
     @Test
-    void allLayoutsHaveEveryRequiredGlyph() {
+    void allLayoutsHaveEveryRequiredGlyph() throws Exception {
         assertEquals(81, InventoryPage.values().length + 6);
+        var fonts = new java.util.HashSet<String>();
+        java.util.Map<String, Object> yaml =
+                new org.yaml.snakeyaml.Yaml()
+                        .load(
+                                java.nio.file.Files.readString(
+                                        java.nio.file.Path.of("../content/messages_ko.yml")));
+        var messages = (java.util.Map<?, ?>) yaml.get("inventory_ui");
+        var clipped = new java.util.TreeSet<String>();
         for (var page : InventoryPage.values()) {
-            for (int n : new int[] {0, 1, 3, 4, 6, 36, 54}) {
-                var sample = new Sample(page);
+            for (int n : new int[] {0, 1, 2, 3, 4, 6, 36, 54}) {
+                var sample =
+                        new Sample(page) {
+                            @Override
+                            String label(String key) {
+                                var value = messages.get(key);
+                                assertNotNull(value, key);
+                                return value.toString().replaceAll("<[^>]*>", "");
+                            }
+
+                            @Override
+                            String name(int slot) {
+                                return has(slot) ? "바다" : "";
+                            }
+                        };
                 sample.slots.set(0, n);
                 if (page == InventoryPage.REQUESTS || page == InventoryPage.BLOCKED) {
                     sample.slots.clear();
-                    for (int i = 0; i < Math.min(4, n); i++)
+                    for (int i = 0; i < Math.min(45, n); i++)
                         sample.slots.set(MenuGrid.slot(i, n, 0, 5, 9));
                 }
-                assertDoesNotThrow(() -> InventoryPanels.render(sample), page.name());
+                var rendered =
+                        assertDoesNotThrow(() -> InventoryPanels.render(sample), page.name());
+                for (var node : rendered.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+                    if (node instanceof TextComponent t
+                            && t.font() != null
+                            && t.font().value().startsWith("inventory/")) {
+                        fonts.add(t.font().value());
+                        if (t.content().endsWith("…"))
+                            clipped.add(page + " " + t.font().value() + " " + t.content());
+                    }
+                }
             }
         }
+        assertEquals(java.util.Set.of(), clipped);
+        for (var key : fonts)
+            assertNotNull(
+                    getClass().getResource("/harbor-pack/assets/harbor/font/" + key + ".json"),
+                    key);
     }
 
     @Test

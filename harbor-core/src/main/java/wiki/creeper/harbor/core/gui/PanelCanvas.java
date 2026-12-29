@@ -12,7 +12,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
@@ -20,6 +19,8 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.Harbor;
+import wiki.creeper.harbor.core.api.InventoryText;
+import wiki.creeper.harbor.core.api.InventoryText.Face;
 import wiki.creeper.harbor.core.api.ItemModels;
 
 /** Coordinates in the approved 176px canvas. Cursor always returns to the title origin. */
@@ -75,7 +76,7 @@ class PanelCanvas {
     private final boolean[] placed;
     private final TextComponent.Builder art =
             Component.text().color(NamedTextColor.WHITE).shadowColor(ShadowColor.none());
-    private final TextComponent.Builder words = Component.text();
+    private final InventoryText words = new InventoryText();
 
     PanelCanvas(InventoryPage page, Inventory inventory, Component original) {
         this(
@@ -128,7 +129,7 @@ class PanelCanvas {
     }
 
     private static float width(String s) {
-        return GlyphText.width(Component.text(s));
+        return Face.REGULAR.width(s);
     }
 
     void text(int x, int y, int max, String value, int color) {
@@ -159,26 +160,22 @@ class PanelCanvas {
                 w = compactWidth - (tight ? (s.length() - 1) * 0.5f : 0);
             }
         }
+        Face face = Face.REGULAR;
         if (w > max) {
-            int end = s.length();
-            while (end > 0 && width(s.substring(0, end) + "…") > max)
-                end = s.offsetByCodePoints(end, -1);
-            s = s.substring(0, end) + "…";
-            w = width(s);
-        }
-        float dx = left ? x - 8 : Math.round(2 * (x - 8) - w) / 2f;
-        var font = Key.key("harbor", "inventory/text_" + line);
-        var ink = TextColor.color(color);
-        words.append(move(dx));
-        if (tight) {
-            for (int i = 0; i < s.length(); i++) {
-                if (i > 0) words.append(move(-0.5f));
-                words.append(Component.text(s.substring(i, i + 1), ink).font(font));
+            face =
+                    caption
+                                    && line == 78
+                                    && (page == InventoryPage.REQUESTS
+                                            || page == InventoryPage.BLOCKED)
+                            ? InventoryText.nameFace(s, max)
+                            : Face.COMPACT;
+            if (caption && face.width(s) > max) {
+                String compact = s.replace(" ", "");
+                if (face.width(compact) <= max) s = compact;
             }
-        } else {
-            words.append(Component.text(s, ink).font(font));
+            s = InventoryText.fit(face, s, max);
         }
-        words.append(move(-dx - w));
+        words.draw(x, line, s, color, face, left, tight);
     }
 
     void note(int cy, String text) {
@@ -317,7 +314,7 @@ class PanelCanvas {
     }
 
     Component finish(String caption) {
-        text(88, 9, 161, caption, PAPER);
+        text(88, 9, InventoryText.TITLE_WIDTH, caption, PAPER);
         if (page != InventoryPage.SELL)
             for (int s = 0; s < size; s++) if (!placed[s] && has(s)) cell(s);
         return art.append(words.build()).build();

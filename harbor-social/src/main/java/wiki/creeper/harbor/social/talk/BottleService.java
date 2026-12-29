@@ -171,13 +171,8 @@ public final class BottleService {
     }
 
     private void throwBottle(Player player, String text, int max) {
-        String body = text.strip();
-        if (body.isEmpty()) {
-            return;
-        }
-        if (body.length() > max) {
-            body = body.substring(0, max);
-        }
+        String body = wiki.creeper.harbor.social.profile.ProfileMenu.clean(text, max);
+        if (body.isEmpty()) return;
         social.then(
                 player,
                 store.throwBottle(player.getUniqueId(), body, social.api().time().gameDay()),

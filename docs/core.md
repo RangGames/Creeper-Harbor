@@ -12,7 +12,7 @@
 - **서버를 옮겨도 그대로인 데이터:** 로비·본 서버·인스턴스가 같은 인벤토리·엔더 상자·PDC·경험치·체력·배고픔·효과를 쓴다.
 - **골드 잔액과 순위:** `/골드`, `/골드 순위`
 - **명령 도움말:** `/도움말`. `content/help.yml` 순서대로 보여 주고, 그 서버에 없거나 권한이 없는 명령은 감춘다. 줄을 누르면 실행하거나 입력창에 넣는다.
-- **서버 간 채팅:** 채팅은 프록시를 거쳐 모든 서버에 보인다. 줄 형식은 `messages_ko.yml`의 `chat.format`·`chat.party_format`으로 이 서버에서 그린다. PlaceholderAPI가 있으면 `%…%`도 쓸 수 있다. `!`와 `/파티 채팅`은 현재 파티원에게만 보낸다. Redis 연결이 끊기면 일반 채팅은 해당 서버 안에만 표시한다. 파티 채팅은 전달을 중단하며 공개 채팅에 노출하지 않는다.
+- **서버 간 채팅:** 채팅은 프록시를 거쳐 모든 서버에 보인다. 줄 형식은 `messages_ko.yml`의 `chat.format`·`chat.party_format`으로 이 서버에서 그린다. PlaceholderAPI가 있으면 `%…%`도 쓸 수 있다. `!`와 `/파티 채팅`은 현재 파티원에게만 보낸다. `@`와 `/선단 채팅`은 현재 선단원에게만 보낸다. `/선단채팅 켜기`로 입력 채널을 고정할 수 있다. 사용법은 [선단 채널](groups.md)에 있다. Redis 연결이 끊기면 일반 채팅은 해당 서버 안에만 표시한다. 파티 채팅은 전달을 중단하며 공개 채팅에 노출하지 않는다.
 - **채팅 머리:** 채팅 줄 `<head>`에 보낸 사람 얼굴 8×8(모자 겹침 포함)이 나온다 (OGminso/ChatHeadFont 방식).
   - `<head:12>` 크기(4~16 GUI 픽셀, 기본 `balance.yml` `chat.head_size`), `<head:이름>` 다른 사람 머리, `<head:이름:12>`. PlaceholderAPI가 있으면 `%harbor_head%`·`%harbor_head_12%`·`%harbor_head_이름%`·`%harbor_head_이름_12%` (값은 MiniMessage 문자열이라 MiniMessage를 읽는 플러그인에서 보인다).
   - 스킨은 그릴 때마다 지금 프로필의 스킨과 비교한다 (접속 뒤에 스킨을 바꾸는 SkinsRestorer 등도 반영). textures.minecraft.net에서만 받고, 얼굴은 Redis `harbor:skin_face:<스킨>`에 30일 캐시해 네트워크 전체가 한 번만 받는다. 다른 사람 머리는 마지막 접속 때 저장한 `harbor:skin:<이름>`으로 찾는다.
@@ -138,8 +138,11 @@
 | 분류 (category) | action | 내용 |
 |---|---|---|
 | `session` | `session.join` · `session.quit` · `session.kick` | 이름·게임 모드·클라이언트 / 퇴장 사유·머문 시간 / 강퇴 원인·문구. 서버 이동도 출발·도착 서버에 각각 남는다 |
-| `chat` | `chat.message` | 채팅 원문 (파티 채팅 `!` 포함, 위치 없음) |
-| `command` | `command.run` · `command.blocked` | 명령어 전체. `mask_commands`의 명령은 인자를 `***`로 가린다 |
+| `chat` | `chat.global` · `chat.server` | 전체·서버 채팅. Redis 단절 시 서버에만 표시한 일반 채팅은 `route=local`로 기록한다. |
+| `chat` | `chat.party` · `chat.fleet` · `chat.whisper` | 파티 수신자, 선단 ID와 이름, 귓속말·답장 상대를 구분한다. 선단은 금칙어 처리를 마친 본문을 기록한다. |
+| `chat` | `chat.dm` · `chat.group` · `chat.open` · `chat.bottle` | 소라톡 1대1·그룹·오픈 채팅과 병편지. 대화방 ID와 메시지 ID 또는 병편지 ID를 포함한다. |
+| `chat` | `chat.mahjong` · `chat.team` · `chat.emote` | 마작 탁자 번호, 바닐라 팀 채팅과 행동 명령. 바닐라 `/tell`·`/msg`·`/w`는 `chat.whisper`, `/say`는 `chat.server`로 구분한다. |
+| `command` | `command.run` · `command.blocked` | 채팅 명령과 `mask_commands`에 지정한 명령은 인자를 `***`로 가린다 |
 | `sign` | `sign.edit` | 표지판 앞·뒷면 글 |
 | `death` | `death` | 사망 메시지·죽인 플레이어·떨군 아이템 목록(`+1 harbor:item/rod, +12 cod`)·경험치·인벤토리 유지 여부 |
 | `item` | `item.drop` · `item.pickup` · `item.lost` | 아이템(Harbor 아이템은 ID, 어종은 종·별·크기, 고유 ID가 있으면 `uid=`) × 개수. 남이 버린 것을 주우면 `from=이름` (아이템 넘겨주기 추적). 버린 아이템이 주워지지 않고 사라지면 버린 사람 기록에 `item.lost`와 원인(`despawn`·`destroyed`(용암·불·선인장)·`void`·`explosion`·`hopper`·`mob:<종류>`) |
@@ -151,6 +154,9 @@
 | 모듈 ID (`fishing`·`quest`·`economy`…) | 외부 이벤트 type 그대로 (`quest.completed` 등) | `api.events()`로 나가는 모든 이벤트가 그 이벤트의 `player`와 `buyer`·`seller`의 기록에 `키=값`으로 복사된다 ([web events.md](../harbor-web/docs/events.md) 카탈로그, Harbor-Web 이벤트 중계가 그 서버에서 켜져 있어야 모듈 이벤트가 온다). `server.*`는 빼고, `skip_events`로 더 뺄 수 있다. 발행하지 않는(웹훅에 안 나가는) **기록 전용** 이벤트도 Harbor-Web이 구독해 남긴다: 진주 변동(`shop.pearl_changed`), 가구·커스텀 블록 설치·회수, 진행 플래그, 치장·칭호 착용, 스킬 투자·초기화, 퀘스트 상태 변경·완료 가능, 평판·호감도 변동, 낚시 세션 끝(놓침·줄 끊김), 던전 결과(파티원 모두), 막힌 해역, 배 소환 (`EventCatalog.LOG_ONLY`). `events.publish: false`나 `events.exclude`로 발행을 끈 이벤트도 기록에는 남는다 |
 | `admin` | `admin.<조작>` | 그 플레이어를 대상으로 한 관리 조작 (`admin_log`와 같은 내용, `by=` 실행자). 기록 열람(`log.*`) 자체는 `admin_log`에만 남는다 |
 
+- **채팅 조회**는 `harbor.admin.log` 권한이 필요하다. `/harbor admin log 닉네임 chat`은 종전 `chat.message`까지 포함한다. `/harbor admin log 닉네임 chat.fleet`처럼 위 표의 action으로 한 채널만 볼 수 있다. 발신자 UUID·출발 서버·시각은 공통 열이고 `detail`의 `text=` 뒤가 본문이다. 한 행은 한 번의 발신을 뜻한다. 소라톡 시스템 안내와 병편지 답장 방에 다시 표시된 원문은 중복 기록하지 않는다.
+- 프록시의 `status=accepted`는 중계 수락, `muted`·`spam`·`offline`은 거부 사유다. 바닐라 채팅 명령은 실행 전에 `status=submitted`로 남겨 도달 여부와 구분한다. 선단과 소라톡은 대화 저장이 확정된 건만 기록한다.
+- 백엔드의 `player_log.enabled`와 `player_log.chat`으로 기록 여부를 정한다. 프록시에서 직접 받는 귓속말·답장은 `harbor-proxy.yml`의 `chat.log_whispers`로 제어한다. 프록시의 저장 주기는 1초다. DB 오류가 나면 각 서버의 `player-log-retry` 폴더에 미저장 행을 보관하고 다음 저장 또는 재기동 때 같은 이벤트 ID로 복구한다. 비공개 대화가 들어 있으므로 복구 파일도 DB와 동일하게 접근을 제한한다.
 - **조회:** `/harbor admin log <플레이어> [분류|all] [쪽]`(오프라인도 가능), `/harbor admin log near [반경] [시간]`(게임 안에서), `/harbor admin log find <글>`. 조회하기 전에 그 서버의 대기분을 먼저 쓴다 (다른 서버의 대기분은 `flush_ticks` 안에 들어온다). 열람은 `admin_log`(`log.view`·`log.near`·`log.find`)에 남는다.
 - **모듈에서 남기기:** `Harbor.api().playerLog().record(uuid, "fishing", "fishing.something", "내용", location)`. 아무 스레드에서 불러도 되지만 위치는 그 스레드에서 읽으므로 메인 스레드가 아니면 위치를 넘기지 않는다.
 - 원래 있던 기록과의 관계: 네트워크 접속(IP 해시·클라이언트)은 Proxy `join_log`, 재화는 `ledger`·`pearl_ledger`, 인벤토리 전체는 `player_inventory_history`, 관리 조작은 `admin_log`에 그대로 남는다. `player_log`는 이것들을 한 시간순 줄로 보는 곳이다.

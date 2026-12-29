@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.core.api.PlayerLogService;
 import wiki.creeper.harbor.social.Pair;
 
 /** Sora Talk rooms, members and messages (tables social_room*, social_message). */
@@ -108,8 +109,11 @@ public final class TalkStore {
 
     private final Database db;
 
-    public TalkStore(Database db) {
+    private final PlayerLogService audit;
+
+    public TalkStore(Database db, PlayerLogService audit) {
         this.db = db;
+        this.audit = audit;
     }
 
     /** The 1:1 room of two players, made on first use. */
@@ -834,43 +838,42 @@ public final class TalkStore {
         return out;
     }
 
-    /**
-     * Stores a message; the sender has read up to it.
-     *
-     * @param sender null for a notice line
-     * @return the stored message
-     */
-    public CompletableFuture<Msg> post(
-            long room, @Nullable PlayerRef sender, String kind, String body) {
-        return db.async(
-                c -> {
-                    long id;
-                    try (PreparedStatement ps =
-                            c.prepareStatement(
-                                    "INSERT INTO social_message (room, sender, kind, body) VALUES"
-                                            + " (?, ?, ?, ?)",
-                                    Statement.RETURN_GENERATED_KEYS)) {
-                        ps.setLong(1, room);
-                        ps.setObject(2, sender == null ? null : sender.uuid());
-                        ps.setString(3, kind);
-                        ps.setString(4, body);
-                        ps.executeUpdate();
-                        try (ResultSet rs = ps.getGeneratedKeys()) {
-                            rs.next();
-                            id = rs.getLong(1);
-                        }
-                    }
-                    if (sender != null) {
-                        markRead(c, room, sender.uuid(), id);
-                    }
-                    return new Msg(
-                            id,
-                            sender == null ? null : sender.uuid(),
-                            sender == null ? "" : sender.name(),
-                            kind,
-                            body,
-                            Instant.now());
-                });
+    CompletableFuture<TalkPosts.Post> postText(long room, PlayerRef player, String body) {
+        return db.async(c -> TalkPosts.send(c, audit, room, player, body));
+    }
+
+    CompletableFuture<Msg> notice(long room, String body) {
+        return db.async(c -> insert(c, room, null, SYSTEM, body));
+    }
+
+    static Msg insert(Connection c, long room, @Nullable PlayerRef sender, String kind, String body)
+            throws SQLException {
+        long id;
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO social_message (room, sender, kind, body) VALUES"
+                                + " (?, ?, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, room);
+            ps.setObject(2, sender == null ? null : sender.uuid());
+            ps.setString(3, kind);
+            ps.setString(4, body);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                id = rs.getLong(1);
+            }
+        }
+        if (sender != null) {
+            markRead(c, room, sender.uuid(), id);
+        }
+        return new Msg(
+                id,
+                sender == null ? null : sender.uuid(),
+                sender == null ? "" : sender.name(),
+                kind,
+                body,
+                Instant.now());
     }
 
     private static void markRead(Connection c, long room, UUID uuid, long upTo)

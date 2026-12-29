@@ -1,23 +1,74 @@
-package wiki.creeper.harbor.core.playerlog;
+package wiki.creeper.harbor.common.db;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.util.Json;
-import wiki.creeper.harbor.core.playerlog.PlayerLogWriter.Entry;
 
 /** One consumer. Producers never wait for SQL or disk, including during a retry. */
-final class PlayerLogBuffer {
-    interface Sink {
+public final class PlayerLogBuffer {
+    /** One buffered row. */
+    public record Entry(
+            UUID eventId,
+            UUID uuid,
+            String category,
+            String action,
+            @Nullable String detail,
+            @Nullable String world,
+            @Nullable Integer x,
+            @Nullable Integer y,
+            @Nullable Integer z,
+            Instant at,
+            @Nullable String server) {}
+
+    /** Older recovery files have no origin server. Use the local server for those rows. */
+    public static void write(Connection c, String serverId, List<Entry> batch) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO player_log (uuid, server, category, action, detail, world, x, y, z, created_at,event_id)"
+                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000.0), ?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)")) {
+            for (Entry e : batch) {
+                ps.setObject(1, e.uuid());
+                ps.setString(2, e.server() == null ? serverId : e.server());
+                ps.setString(3, e.category());
+                ps.setString(4, e.action());
+                ps.setString(5, e.detail());
+                ps.setString(6, e.world());
+                setInt(ps, 7, e.x());
+                setInt(ps, 8, e.y());
+                setInt(ps, 9, e.z());
+                ps.setLong(10, e.at().toEpochMilli());
+                ps.setObject(11, e.eventId());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    private static void setInt(PreparedStatement ps, int index, @Nullable Integer value)
+            throws SQLException {
+        if (value == null) {
+            ps.setNull(index, Types.INTEGER);
+        } else {
+            ps.setInt(index, value);
+        }
+    }
+
+    public interface Sink {
         void write(List<Entry> rows) throws SQLException;
     }
 
@@ -31,41 +82,42 @@ final class PlayerLogBuffer {
     private boolean closed;
     private int failures;
 
-    PlayerLogBuffer(Path directory, Logger log, Sink sink) {
+    public PlayerLogBuffer(Path directory, Logger log, Sink sink) {
         this.directory = directory;
         this.log = log;
         this.sink = sink;
     }
 
-    void offer(Entry row, int limit) {
+    public boolean offer(Entry row, int limit) {
         synchronized (pending) {
-            if (closed) return;
+            if (closed) return false;
             if (pending.size() >= Math.max(1, limit)) {
                 dropped.incrementAndGet();
-                return;
+                return false;
             }
             pending.addLast(row);
+            return true;
         }
     }
 
-    boolean needsFlush() {
+    public boolean needsFlush() {
         synchronized (pending) {
             return recovering || !pending.isEmpty() || dropped.get() > 0;
         }
     }
 
     // Serialize queries and shutdown with the timer. Only remove committed entries.
-    synchronized void flush() {
+    public synchronized void flush() {
         long lost = dropped.getAndSet(0);
         if (lost > 0) log.warn("player_log 대기열이 가득 차 {}건을 버렸습니다", lost);
         try {
             if (recovering) {
                 try {
                     recover();
+                    recovering = false;
                 } catch (IOException ex) {
-                    log.error("player_log 복구 폴더 확인 실패, 다음 기동 때 재시도합니다", ex);
+                    log.error("player_log 복구 폴더 확인 실패, 다음 저장 때 재시도합니다", ex);
                 }
-                recovering = false;
             }
             int left;
             synchronized (pending) {
@@ -95,11 +147,13 @@ final class PlayerLogBuffer {
                                 ? "SQL " + sql.getSQLState() + "/" + sql.getErrorCode()
                                 : ex.getClass().getSimpleName());
             }
+            // Keep admitting new rows during an outage. Never hold the producer lock for disk I/O.
+            saveRemaining();
             throw new CompletionException(ex);
         }
     }
 
-    void close() {
+    public void close() {
         synchronized (pending) {
             closed = true;
         }
@@ -110,24 +164,32 @@ final class PlayerLogBuffer {
         }
     }
 
-    // On an outage at shutdown, keep separate snapshots across consecutive failed restarts.
+    // Retain event IDs across failed batches, ambiguous commits and restarts.
     private synchronized void saveRemaining() {
-        if (pending.isEmpty()) return;
+        List<Entry> snapshot;
+        synchronized (pending) {
+            if (pending.isEmpty()) return;
+            snapshot = List.copyOf(pending);
+        }
         try {
             Files.createDirectories(directory);
             String id = System.currentTimeMillis() + "-" + UUID.randomUUID();
-            Path temp = directory.resolve(id + ".tmp");
+            Path temp = Files.createTempFile(directory, id, ".tmp");
             try (var writer = Files.newBufferedWriter(temp)) {
-                for (Entry row : pending) {
+                for (Entry row : snapshot) {
                     writer.write(Json.GSON.toJson(row));
                     writer.newLine();
                 }
             }
             Files.move(temp, directory.resolve(id + ".jsonl"), StandardCopyOption.ATOMIC_MOVE);
-            log.warn("player_log 미전송 {}건을 재시작 복구용으로 보관했습니다", pending.size());
-            pending.clear();
+            recovering = true;
+            synchronized (pending) {
+                for (int i = 0; i < snapshot.size(); i++) pending.removeFirst();
+            }
+            if (failures <= 1 || failures % 20 == 0)
+                log.warn("player_log 미전송 {}건을 재시도용으로 보관했습니다", snapshot.size());
         } catch (IOException | RuntimeException ex) {
-            log.error("player_log 미전송 {}건 보관 실패", pending.size(), ex);
+            log.error("player_log 미전송 {}건 보관 실패", snapshot.size(), ex);
         }
     }
 

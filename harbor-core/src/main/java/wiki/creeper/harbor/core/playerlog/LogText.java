@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.chat.ChatChannel;
 
 /** Text helpers for player_log rows (no server API, unit tested). */
 final class LogText {
@@ -43,10 +44,57 @@ final class LogText {
         return label.toLowerCase(Locale.ROOT);
     }
 
+    /** The actual body belongs to the channel's chat row, never to a second command row. */
+    private static final Set<String> GROUPS = Set.of("선단", "길드", "fleet", "파티", "party");
+
+    private static final Set<String> GROUP_CHAT = Set.of("채팅", "채트", "말", "chat");
+    private static final Set<String> NATIVE_COMMANDS =
+            Set.of("tell", "msg", "w", "teammsg", "tm", "me", "say");
+    private static final Set<String> PRIVATE_COMMANDS =
+            Set.of("선단채팅", "선단챗", "fc", "귓", "w", "whisper", "답장", "r", "reply");
+
+    record NativeLine(ChatChannel channel, String context, String message) {}
+
+    /** Vanilla commands without a Harbor transport. The event proves submission, not delivery. */
+    static @Nullable NativeLine submitted(String line, Set<String> masked) {
+        String label = label(line);
+        if (masked.contains(label) || !NATIVE_COMMANDS.contains(label)) return null;
+        String[] args = WORDS_SPACE.split(line.strip().replaceFirst("^/\\s*", ""), 3);
+        if (args.length < 2) return null;
+        String context = "route=command status=submitted command=" + label;
+        return switch (label) {
+            case "tell", "msg", "w" ->
+                    args.length < 3
+                            ? null
+                            : new NativeLine(
+                                    ChatChannel.WHISPER, context + " to=" + args[1], args[2]);
+            case "teammsg", "tm", "me", "say" ->
+                    new NativeLine(
+                            switch (label) {
+                                case "me" -> ChatChannel.EMOTE;
+                                case "say" -> ChatChannel.SERVER;
+                                default -> ChatChannel.TEAM;
+                            },
+                            context,
+                            args[1] + (args.length < 3 ? "" : " " + args[2]));
+            default -> null;
+        };
+    }
+
+    private static final java.util.regex.Pattern WORDS_SPACE =
+            java.util.regex.Pattern.compile("\\s+");
+
+    private static boolean chatCommand(String label, String line) {
+        if (PRIVATE_COMMANDS.contains(label) || NATIVE_COMMANDS.contains(label)) return true;
+        if (!GROUPS.contains(label)) return false;
+        String[] args = WORDS_SPACE.split(line.strip().replaceFirst("^/\\s*", ""), 3);
+        return args.length == 3 && GROUP_CHAT.contains(args[1].toLowerCase(Locale.ROOT));
+    }
+
     /** Hides the arguments of sensitive commands (passwords): {@code /login ***}. */
     static String maskCommand(String commandLine, Set<String> masked) {
         String label = label(commandLine);
-        if (!masked.contains(label)) {
+        if (!masked.contains(label) && !chatCommand(label, commandLine)) {
             return commandLine;
         }
         String line = commandLine.stripLeading();

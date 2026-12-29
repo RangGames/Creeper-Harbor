@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -24,8 +23,11 @@ import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.chat.ChatChannel;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer;
+import wiki.creeper.harbor.common.db.PlayerLogBuffer.Entry;
 import wiki.creeper.harbor.common.db.SqlFunction;
 import wiki.creeper.harbor.common.redis.DistributedLock;
 import wiki.creeper.harbor.common.time.HarborTime;
@@ -50,19 +52,6 @@ public final class PlayerLogWriter implements PlayerLogService {
     private static final int PRUNE_CHUNK = 5000;
     private static final LocalTime PRUNE_AT = LocalTime.of(4, 30);
     private static final String PRUNE_LOCK = "harbor:lock:player-log-prune";
-
-    /** One buffered row. */
-    record Entry(
-            UUID eventId,
-            UUID uuid,
-            String category,
-            String action,
-            @Nullable String detail,
-            @Nullable String world,
-            @Nullable Integer x,
-            @Nullable Integer y,
-            @Nullable Integer z,
-            Instant at) {}
 
     /** One row read back (name from players, if known). */
     public record Row(
@@ -163,7 +152,8 @@ public final class PlayerLogWriter implements PlayerLogService {
             String action,
             @Nullable String detail,
             @Nullable Location at) {
-        if (!balance.get().bool("player_log.enabled", true)) {
+        if (!balance.get().bool("player_log.enabled", true)
+                || (category.equals("chat") && !enabled("chat", true))) {
             return;
         }
         int max = balance.get().integer("player_log.max_pending", 20000);
@@ -191,7 +181,8 @@ public final class PlayerLogWriter implements PlayerLogService {
                         x,
                         y,
                         z,
-                        Instant.now()),
+                        Instant.now(),
+                        serverId),
                 max);
     }
 
@@ -324,37 +315,16 @@ public final class PlayerLogWriter implements PlayerLogService {
     }
 
     private void write(List<Entry> batch) throws SQLException {
-        db.txVoid(
-                c -> {
-                    try (PreparedStatement ps =
-                            c.prepareStatement(
-                                    "INSERT INTO player_log (uuid, server, category, action, detail, world, x, y, z, created_at,event_id)"
-                                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000.0), ?) ON DUPLICATE KEY UPDATE event_id=VALUES(event_id)")) {
-                        for (Entry e : batch) {
-                            ps.setObject(1, e.uuid());
-                            ps.setString(2, serverId);
-                            ps.setString(3, e.category());
-                            ps.setString(4, e.action());
-                            ps.setString(5, e.detail());
-                            ps.setString(6, e.world());
-                            setInt(ps, 7, e.x());
-                            setInt(ps, 8, e.y());
-                            setInt(ps, 9, e.z());
-                            ps.setLong(10, e.at().toEpochMilli());
-                            ps.setObject(11, e.eventId());
-                            ps.addBatch();
-                        }
-                        ps.executeBatch();
-                    }
-                });
+        db.txVoid(c -> PlayerLogBuffer.write(c, serverId, batch));
     }
 
-    private static void setInt(PreparedStatement ps, int index, @Nullable Integer value)
+    @Override
+    public void chatInTx(
+            java.sql.Connection c, UUID player, ChatChannel channel, String context, String message)
             throws SQLException {
-        if (value == null) {
-            ps.setNull(index, Types.INTEGER);
-        } else {
-            ps.setInt(index, value);
+        if (enabled("chat", true)) {
+            PlayerLogBuffer.write(
+                    c, serverId, List.of(channel.entry(player, serverId, context, message)));
         }
     }
 
@@ -369,6 +339,13 @@ public final class PlayerLogWriter implements PlayerLogService {
             "SELECT l.id, l.uuid, p.name, l.server, l.category, l.action, l.detail, l.world, l.x, l.y, l.z, l.created_at, IF(l.event_id IS NULL,NULL,UNIX_TIMESTAMP(l.created_at)*1000)"
                     + " FROM player_log l LEFT JOIN players p ON p.uuid = l.uuid ";
 
+    private static String categoryFilter(@Nullable String category) {
+        if (category == null) return "";
+        return category.startsWith("chat.")
+                ? " AND l.category = 'chat' AND l.action = ?"
+                : " AND l.category = ?";
+    }
+
     /** Newest first. category null = all. */
     public CompletableFuture<List<Row>> recent(
             UUID uuid, @Nullable String category, int offset, int limit) {
@@ -377,7 +354,7 @@ public final class PlayerLogWriter implements PlayerLogService {
                     String sql =
                             SELECT
                                     + "WHERE l.uuid = ?"
-                                    + (category == null ? "" : " AND l.category = ?")
+                                    + categoryFilter(category)
                                     + " ORDER BY l.id DESC LIMIT ? OFFSET ?";
                     try (PreparedStatement ps = c.prepareStatement(sql)) {
                         int i = 1;
@@ -431,7 +408,7 @@ public final class PlayerLogWriter implements PlayerLogService {
                                     + "WHERE "
                                     + SINCE
                                     + " AND l.detail LIKE ? ESCAPE '!'"
-                                    + (category == null ? "" : " AND l.category = ?")
+                                    + categoryFilter(category)
                                     + " ORDER BY l.id DESC LIMIT ?";
                     try (PreparedStatement ps = c.prepareStatement(sql)) {
                         int i = 1;

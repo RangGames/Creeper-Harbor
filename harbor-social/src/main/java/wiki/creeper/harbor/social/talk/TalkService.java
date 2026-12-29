@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -50,9 +49,6 @@ public final class TalkService {
     private final Set<UUID> unseen = new java.util.HashSet<>();
 
     private final TalkOpenMenu openMenu;
-
-    /** Players whose next chat line goes to the public chat although a room is on (any thread). */
-    private final Set<UUID> publicLine = ConcurrentHashMap.newKeySet();
 
     /** Opens the Sora Talk menu (the room list). */
     private java.util.function.Consumer<Player> menu = p -> {};
@@ -251,42 +247,20 @@ public final class TalkService {
 
     // ------------------------------------------------------------------ sending
 
-    /**
-     * A chat line from {@code player} (any thread): true if it went to the room that is on, so the
-     * caller drops it from the public chat. A line starting with {@code #} goes to the public chat
-     * (without the mark), as does every line while no room is on.
-     */
-    public boolean chatLine(Player player, String text) {
-        UUID self = player.getUniqueId();
-        if (publicLine.remove(self)) {
-            return false;
-        }
-        Long room = live.chatRoom(self);
-        if (room == null) {
-            return false;
-        }
-        if (text.startsWith("#")) {
-            String rest = text.substring(1).strip();
-            social.main()
-                    .execute(
-                            () -> {
-                                if (player.isOnline() && !rest.isEmpty()) {
-                                    publicLine.add(self);
-                                    player.chat(rest);
-                                    publicLine.remove(self);
-                                }
-                            });
-            return true;
-        }
+    /** Capture the room on the event thread. A later F press must not reroute this message. */
+    @org.jspecify.annotations.Nullable
+    Long chatRoom(UUID self) {
+        return live.chatRoom(self);
+    }
+
+    void chatLine(Player player, long room, String text) {
         String body = ProfileMenu.clean(text, social.balance().talkMax());
         social.main()
                 .execute(
                         () -> {
-                            if (player.isOnline() && !body.isEmpty()) {
+                            if (player.isOnline() && !body.isEmpty())
                                 send(player, room, body, () -> {});
-                            }
                         });
-        return true;
     }
 
     /** Sends a text message to a room the player is in. */
@@ -316,22 +290,24 @@ public final class TalkService {
                                 }
                                 social.then(
                                         player,
-                                        store.post(
-                                                roomId,
-                                                new PlayerRef(self, player.getName()),
-                                                TalkStore.TEXT,
-                                                body),
-                                        m -> {
-                                            publish(room.get(), m);
+                                        store.postText(
+                                                        roomId,
+                                                        new PlayerRef(self, player.getName()),
+                                                        body)
+                                                .thenApply(
+                                                        post -> {
+                                                            publish(
+                                                                    roomId,
+                                                                    post.members(),
+                                                                    post.message());
+                                                            return post;
+                                                        }),
+                                        post -> {
                                             onSent.accept(player);
                                             after.run();
                                         });
                             });
                 });
-    }
-
-    private void publish(TalkStore.Room room, TalkStore.Msg m) {
-        publish(room.id(), room.members().stream().map(TalkStore.Member::uuid).toList(), m);
     }
 
     private void publish(long roomId, List<UUID> members, TalkStore.Msg m) {
@@ -356,7 +332,7 @@ public final class TalkService {
 
     void notice(long roomId, String body) {
         var _ =
-                store.post(roomId, null, TalkStore.SYSTEM, body)
+                store.notice(roomId, body)
                         .thenCombine(store.members(roomId), (m, members) -> Map.entry(m, members))
                         .thenAcceptAsync(
                                 e ->
@@ -491,6 +467,14 @@ public final class TalkService {
             Component header,
             List<TalkStore.Msg> messages,
             boolean quiet) {
+        if (social.api()
+                .flags()
+                .hasPlayer(
+                        player.getUniqueId(),
+                        wiki.creeper.harbor.core.api.FleetService.CHAT_FLAG)) {
+            if (!quiet) social.send(player, "fleet.channel_talk");
+            return;
+        }
         boolean wasOn = live.room(player.getUniqueId()) != null;
         if (!quiet
                 && player.getOpenInventory().getTopInventory().getHolder(false)
@@ -507,6 +491,11 @@ public final class TalkService {
     /** The room that is on for the player, if any. */
     public TalkStore.@org.jspecify.annotations.Nullable Room liveRoom(Player player) {
         return live.room(player.getUniqueId());
+    }
+
+    /** Called after the fleet selection commits. Do not announce a return to public chat. */
+    void yieldToFleet(Player player) {
+        if (live.room(player.getUniqueId()) != null) live.off(player);
     }
 
     /** Switches Sora Talk off (the panel goes away, chat goes to the public chat). */
@@ -672,8 +661,7 @@ public final class TalkService {
     }
 
     private void notify(Player p, SocialBus.Posted event) {
-        String preview =
-                event.body().length() > 24 ? event.body().substring(0, 24) + "…" : event.body();
+        String preview = TalkLayout.preview(event.body(), 24);
         social.api()
                 .ui()
                 .actionBar(
@@ -731,7 +719,6 @@ public final class TalkService {
     public void quit(UUID player) {
         viewing.remove(player);
         unseen.remove(player);
-        publicLine.remove(player);
         live.quit(player);
     }
 

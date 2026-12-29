@@ -131,6 +131,10 @@ public final class PlayerLogCommand {
                                                         (ctx, b) -> {
                                                             b.suggest("all");
                                                             CATEGORIES.forEach(b::suggest);
+                                                            for (var channel :
+                                                                    wiki.creeper.harbor.common.chat
+                                                                            .ChatChannel.values())
+                                                                b.suggest(channel.action());
                                                             return b.buildFuture();
                                                         })
                                                 .executes(

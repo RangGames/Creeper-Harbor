@@ -46,6 +46,7 @@ final class FleetCommands {
             case "퀘스트" -> "의뢰";
             case "창설", "만들기", "create" -> "생성";
             case "채트", "말", "chat" -> "채팅";
+            case "channel" -> "채널";
             case "멤버", "선원", "선단원", "members" -> "명단";
             case "초대수락", "accept" -> "수락";
             case "decline" -> "초대거절";
@@ -72,6 +73,15 @@ final class FleetCommands {
         String cmd = command(parts[0]);
         String arg = parts.length > 1 ? parts[1] : "";
         String detail = parts.length > 2 ? parts[2] : "";
+        if (cmd.equals("채널")) {
+            if (detail.isEmpty() && (arg.isEmpty() || FleetChannel.MODES.contains(arg)))
+                return fleet.channel.command(p, arg);
+            p.sendMessage(FleetText.line("channel_usage"));
+            return 0;
+        }
+        if (cmd.equals("채팅") && !arg.isEmpty()) {
+            return fleet.channel.command(p, (arg + " " + detail).strip());
+        }
         if (!cmd.isEmpty() && !FleetText.COMMANDS.contains(cmd)) {
             p.sendMessage(FleetText.line("unknown"));
             return 0;
@@ -105,7 +115,7 @@ final class FleetCommands {
                                     p.sendMessage(FleetText.line("chat_length"));
                                     return;
                                 }
-                                run(p, "채팅 " + value);
+                                fleet.channel.message(p, value);
                             });
             return 1;
         }
