@@ -197,7 +197,7 @@ vec4 ambClouds(Amb a, vec3 rd, float now) {
     vec2 p = uv + wind + vec2(6.8, 10.4);
     float detail = smoothstep(0.04, 0.32, rd.y);
     float n = ambCloudField(p, detail);
-    float dens = smoothstep(-0.11, 0.17, n);
+    float dens = smoothstep(-0.11, 0.17, n - 0.029);
     float wisp = smoothstep(0.09, 0.52, ambPuff(p * vec2(0.74, 2.4) + 42.1)) * 0.23;
     float n2 = ambCloudField(p + a.light.xz * 0.23, detail);
     float lit = smoothstep(-0.46, 0.20, n - n2 - n * 0.22);
@@ -466,8 +466,8 @@ vec2 ambWaterLook(Amb a) {
     return vec2(glint, foam);
 }
 
-void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
-    vec2 wq = s.wp.xz;
+void ambWater(Amb a, Scene s, vec2 origin, inout vec3 color, inout vec3 add) {
+    vec2 wq = s.wp.xz + origin;
     float t = s.now;
     float distF = exp(-s.tScene * 0.006);
     vec2 n1 = noiseTex(wq * 0.045 + vec2(t * 0.0009, t * 0.0006)).rb - 0.5;
@@ -489,9 +489,19 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     float harbor = ambW(a, AMB_S_HARBOR);
     float sheen = spec + sparkle;
     if (harbor > 0.0) {
-        float ripple = noiseTex(wq * vec2(0.13, 0.57) + t * vec2(0.001, -0.003)).r;
-        float fine = (0.16 + 0.65 * smoothstep(0.42, 0.8, ripple)) * spec / (1.0 + 0.6 * spec);
-        sheen = mix(sheen, fine + 0.25 * sparkle, harbor);
+        // Across the sun path, pick short wave crests instead of lighting entire facets.
+        // The sun always travels on the X axis. Blend out directional detail at distance.
+        vec2 bands = wq.yx;
+        float bend = noiseTex(bands * vec2(0.09, 0.17) + t * vec2(0.0004, -0.001)).r;
+        float grain = noiseTex(bands * vec2(0.16, 0.41) - t * vec2(0.0005, 0.0008)).b;
+        float phase = bands.y * 9.2 + 8.0 * bend + 4.0 * grain - t * 0.064;
+        float ridge = 1.0 - smoothstep(0.02, 0.48, abs(sin(phase)));
+        float broken = smoothstep(0.38, 0.72, grain) * smoothstep(0.18, 0.64, bend);
+        float fine = mix(ridge * broken, 0.18 * broken, smoothstep(0.10, 0.65, s.px));
+        float broad = pow(sp, 18.0);
+        float path = spec / (1.0 + 0.76 * spec);
+        float flecks = (0.015 + 0.75 * fine) * path + 0.22 * broad * fine;
+        sheen = mix(sheen, flecks + 0.13 * sparkle, harbor);
     }
     add += a.lightCol * sheen * look.x;
     // Anime foam lines drifting in patches
@@ -513,17 +523,22 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     }
     // Night plankton: twinkling dots and soft glowing sheets
     if (a.glow > 0.0) {
-        // Keep the entire disc inside its cell. Sample the patch once per cell
-        // in drifting coordinates so the edges never slice a point in half.
-        vec2 plankton = wq * 0.8 + vec2(t * 0.002, t * 0.001);
-        vec2 cell = floor(plankton);
-        vec2 center = mix(vec2(0.11), vec2(0.89), hash22(cell));
-        float patchNoise = vnoise2((cell + center) * 0.105 + vec2(17.1, 9.2));
-        float visible = step(0.5, patchNoise) * step(0.4, hash12(cell + 31.0));
-        float dots = visible * (1.0 - smoothstep(0.0, 0.11, length(fract(plankton) - center)));
-        dots *= 0.5 + 0.5 * sin(t * 0.08 + hash12(cell + 7.0) * 40.0);
-        float sheet = smoothstep(0.4, 0.8, noiseTex(wq * 0.03 + t * 0.0002).b);
-        add += a.glowCol * (dots * 0.84 + sheet * 0.25) * a.glow * exp(-s.tScene * 0.02);
+        // Tiny, uneven drifting threads of light, grouped by a slow current.
+        vec2 flow = wq + t * vec2(0.0025, 0.00125);
+        float shoal = smoothstep(0.48, 0.74, vnoise2(flow * 0.105 + vec2(17.1, 9.2)));
+        vec2 grain = flow * vec2(1.45, 2.25);
+        vec2 cell = floor(grain);
+        vec2 seed = hash22(cell);
+        vec2 q = fract(grain) - mix(vec2(0.19), vec2(0.81), seed);
+        q.y += (seed.x - 0.5) * q.x;
+        float size = mix(0.042, 0.105, seed.y);
+        float d = dot(q,q) / (size * size);
+        float pulse = 0.55 + 0.45 * sin(t * 0.039 + hash12(cell + 7.0) * TAU);
+        float sparks = exp(-d * 1.5) * pulse * smoothstep(0.42, 0.75, seed.x);
+        float veil = smoothstep(0.46, 0.78, noiseTex(flow * vec2(0.045, 0.14)).b);
+        float glow = shoal * (0.64 * sparks + 0.065 * veil);
+        add += a.glowCol * glow * a.glow * exp(-s.tScene * 0.025);
+
     }
 }
 
@@ -635,7 +650,7 @@ void ambienceWorld(sampler2D bus, sampler2D depthTex, Scene s, inout vec3 color,
         }
     } else {
         bool nearWater = s.surface && abs(s.wp.y - s.waterY) < 0.05 + min(s.tScene * 0.0012, 0.12);
-        if (nearWater && color.b >= color.r * 0.8 && sceneOpt(s, SH_O_WATER)) ambWater(a, s, color, add);
+        if (nearWater && color.b >= color.r * 0.8 && sceneOpt(s, SH_O_WATER)) ambWater(a, s, vec2(shOrigin(bus).xz), color, add);
         float wl = ambW(a, AMB_S_LAVA);
         if (wl > 0.0 && s.surface && color.r > color.b * 1.6 && color.r > 0.4) {
             // Lava surface: pulsing heat glow

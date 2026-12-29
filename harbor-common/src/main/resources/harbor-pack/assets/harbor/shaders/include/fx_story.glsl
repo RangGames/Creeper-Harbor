@@ -56,7 +56,8 @@ Lighthouse readLighthouse(sampler2D bus) {
 /** Heading of beam k (two opposite beams) now: unit vector tilted a little toward the sea. */
 vec3 beamDir(Lighthouse L, float now, int k) {
     float a = fract(now / L.period) * TAU + float(k) * PI;
-    return normalize(vec3(sin(a), -0.115, cos(a)));
+    // The harbor lamp is 56.6 blocks above the water. Aim about 177 blocks offshore.
+    return normalize(vec3(sin(a), -0.32, cos(a)));
 }
 
 // Half-angle spread of each beam (tan): the light fans out from the lamp instead of a tube
@@ -120,8 +121,8 @@ vec3 beamSurface(Lighthouse L, Scene s, vec3 b) {
         vec2 g = s.wp.xz;
         float n1 = noiseTex(g * vec2(0.05,0.16) + s.now * vec2(0.0011,0.0007)).r;
         float n2 = noiseTex(g * vec2(0.11,0.34) - s.now * vec2(0.0017,-0.0009)).b;
-        float glint = smoothstep(0.30, 0.82, n1 * n2) * 9.0;
-        return (L.col * (0.18 + glint) + vec3(glint * 0.3)) * wedge * fall * 0.35;
+        float glint = smoothstep(0.16, 0.64, n1 * n2) * 5.0;
+        return (L.col * (0.48 + glint) + vec3(glint * 0.3)) * wedge * fall * 0.35;
     }
     // Solid faces caught by the cone
     float perp = length(v - b * u);
