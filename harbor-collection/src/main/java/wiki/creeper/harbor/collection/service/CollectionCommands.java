@@ -224,7 +224,9 @@ public final class CollectionCommands {
                         .send(
                                 sender,
                                 "collection.records.line",
-                                Placeholder.unparsed("league", league),
+                                Placeholder.component(
+                                        "league",
+                                        api.messages().get("collection.league." + league)),
                                 Placeholder.unparsed("rank", String.valueOf(i + 1)),
                                 Placeholder.unparsed("player", top.get(i).name()),
                                 Placeholder.unparsed(

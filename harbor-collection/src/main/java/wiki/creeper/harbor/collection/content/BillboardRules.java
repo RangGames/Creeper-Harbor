@@ -76,8 +76,8 @@ public record BillboardRules(
             p.allowOnly(Set.of("board", "league", "region", "weekly"));
             if (p.has("board")) {
                 String league = p.string("league", "all");
-                if (!Set.of("all", "tier1", "tier2").contains(league)) {
-                    p.error("league는 all · tier1 · tier2 중 하나입니다: " + league);
+                if (!Set.of("all", "bronze", "silver", "gold").contains(league)) {
+                    p.error("league는 all · bronze · silver · gold 중 하나입니다: " + league);
                 }
                 pages.add(new BoardPage(p.string("board"), league));
             } else if (p.has("region")) {

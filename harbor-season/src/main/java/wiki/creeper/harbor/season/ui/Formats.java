@@ -23,6 +23,7 @@ public final class Formats {
     /** Ranking value display (per source). */
     public static String rankValue(String source, RankEntry entry) {
         return switch (source) {
+            case "season_league", "tournament" -> (int) entry.value() + "점";
             case RankingBoards.RECORDS -> HofMath.format(entry.value(), "cm");
             case RankingBoards.LEVEL ->
                     "Lv." + (long) entry.value() + " (" + (long) entry.secondary() + " EXP)";

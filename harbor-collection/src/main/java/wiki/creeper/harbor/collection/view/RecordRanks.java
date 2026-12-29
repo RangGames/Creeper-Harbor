@@ -35,7 +35,7 @@ public final class RecordRanks {
             return OptionalDouble.of(0);
         }
         double last = top.getLast().size();
-        return OptionalDouble.of(Math.max(0, Math.nextUp(last) - mySize));
+        return OptionalDouble.of(Math.max(0, Math.round((last - mySize) * 10) / 10.0 + 0.1));
     }
 
     /**

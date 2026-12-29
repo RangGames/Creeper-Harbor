@@ -58,9 +58,10 @@ class SeasonContentTest {
         assertFalse(snap.all(TitleDef.TYPE).isEmpty());
         assertTrue(snap.has(TitleDef.TYPE.name(), TitleId.of("codex_25").id()));
         RankingBoards boards = snap.single(RankingBoards.TYPE);
-        assertEquals(
-                List.of(League.ALL, League.TIER1, League.TIER2),
-                boards.get("level").orElseThrow().leagues());
+        assertEquals(List.of(League.ALL), boards.get("level").orElseThrow().leagues());
+        assertEquals(List.of(League.values()), boards.get("league").orElseThrow().leagues());
+        for (League l : League.values())
+            if (l != League.ALL) assertTrue(snap.has(TitleDef.TYPE.name(), l.trophy().id()));
         HallOfFameRules hof = snap.single(HallOfFameRules.TYPE);
         assertTrue(hof.get("fastest_boss").orElseThrow().ascending());
         SeasonDefs defs = snap.single(SeasonDefs.TYPE);
@@ -150,7 +151,7 @@ class SeasonContentTest {
                 """
                 boards:
                   - {id: fish, source: records}
-                  - {id: codex, source: collection_season, leagues: [tier1]}
+                  - {id: codex, source: collection_season, leagues: [bronze]}
                 """,
                 RankingBoards::parse,
                 errors);

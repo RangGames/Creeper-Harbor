@@ -103,6 +103,7 @@ public final class HarborSeasonPlugin extends HarborModule {
         ctx.listen(coordinator);
         clock.onWeeklyReset(rankings::weeklySnapshot);
         rankings.onLeaderTick(hof::refreshDerived);
+        rankings.onLeaderTick(() -> rankings.rewardLeague(titles));
         HarborRanks harborRanks = new HarborRanks(api, clock, content, titles, log);
         rankings.onLeaderTick(harborRanks::refreshLeaders);
 

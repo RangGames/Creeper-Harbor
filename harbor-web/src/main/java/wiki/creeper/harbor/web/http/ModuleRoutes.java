@@ -43,7 +43,7 @@ public final class ModuleRoutes {
 
     static final List<String> CATEGORIES =
             List.of("all", "fish", "gear", "bait", "material", "food", "other");
-    static final List<String> LEAGUES = List.of("tier1", "tier2", "all");
+    static final List<String> LEAGUES = List.of("bronze", "silver", "gold", "all");
 
     /** Maximum auctions per page. */
     static final int AUCTION_MAX = 200;
@@ -134,7 +134,7 @@ public final class ModuleRoutes {
     public static void collection(Router router, Calls calls) {
         router.get(
                 "records",
-                "어종 서버 기록 (?fish=<어종 ID>&league=tier1|tier2|all&limit=10)",
+                "어종 서버 기록 (?fish=<어종 ID>&league=bronze|silver|gold|all&limit=10)",
                 r ->
                         records(
                                 calls,
@@ -244,7 +244,7 @@ public final class ModuleRoutes {
         router.get("rankings", "랭킹 보드 목록", r -> boards(calls));
         router.get(
                 "rankings/{board}",
-                "랭킹 순위표 (?league=tier1|tier2|all, 10분 주기 집계 캐시)",
+                "랭킹 순위표 (?league=bronze|silver|gold|all, 보드별 주기 집계 캐시)",
                 r -> board(calls, r.param("board"), r.queryChoice("league", "all", LEAGUES)));
     }
 
@@ -279,6 +279,15 @@ public final class ModuleRoutes {
         if (calls.main(() -> rankings.boardDef(board).isEmpty())) {
             throw new Router.ApiException(404, "board_not_found", "없는 보드입니다: " + board);
         }
+        var allowed =
+                calls.main(
+                        () ->
+                                rankings.boardDef(board).orElseThrow().leagues().stream()
+                                        .map(League::key)
+                                        .toList());
+        if (!allowed.contains(chosen.key()))
+            throw Router.ApiException.badParameter(
+                    "league", "이 보드에서 지원하는 리그는 " + String.join(", ", allowed) + "입니다", allowed);
         RankingBoard b = calls.main(() -> rankings.board(board, chosen));
         return boardJson(b);
     }

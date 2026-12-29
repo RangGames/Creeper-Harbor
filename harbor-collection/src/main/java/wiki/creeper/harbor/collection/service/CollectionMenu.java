@@ -434,13 +434,15 @@ final class CollectionMenu {
         }
         var records = new ArrayList<Component>();
         if (entry.isPresent()) {
-            for (String league : List.of("tier1", "tier2", "all")) {
+            for (String league : wiki.creeper.harbor.collection.api.RecordService.LEAGUES) {
                 List<RecordEntry> top = collection.serverTop(fish.id(), league, 1);
                 if (!top.isEmpty()) {
                     records.add(
                             msg().get(
                                             "collection.menu.leader",
-                                            Placeholder.unparsed("league", league),
+                                            Placeholder.component(
+                                                    "league",
+                                                    msg().get("collection.league." + league)),
                                             Placeholder.unparsed("player", top.getFirst().name()),
                                             Placeholder.unparsed(
                                                     "size",

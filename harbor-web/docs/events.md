@@ -203,7 +203,7 @@ Redis 원본 payload, REST `/v1/events`의 `items[].event`, 웹훅 `json` 본문
 |---|---|---|---|
 | `collection.registered` | `CollectionRegisteredEvent` | ✔ | `player`, `fish`, `fish_name?`, `scope`: `"total"`·`"season"`, `grade` |
 | `collection.milestone` | `CollectionMilestoneEvent` | ✔ | `player`, `kind`: `"region_complete"`·`"total_percent"`, `key`: 지역 이름 또는 단계 키, `percent`: int, `title?`: 준 칭호 키 |
-| `collection.record_broken` | `RecordBrokenEvent` | ✔ | `player`, `fish`, `fish_name?`, `league`: `"tier1"`·`"tier2"`·`"all"`, `scope`: `"personal"`·`"server"`, `size`: cm, `previous`: 이전 기록 cm (없으면 0) |
+| `collection.record_broken` | `RecordBrokenEvent` | ✔ | `player`, `fish`, `fish_name?`, `league`: `"bronze"`·`"silver"`·`"gold"`·`"all"`, `scope`: `"personal"`·`"server"`, `size`: cm, `previous`: 이전 기록 cm (없으면 0) |
 | `collection.aquarium_donated` | `AquariumDonatedEvent` | ✔ | `player`, `fish`, `fish_name?`, `grade`, `quality`: `{stars}`, `points` |
 | `collection.aquarium_stage` | `AquariumStageChangedEvent` | – | `season`: int, `stage`: int |
 | `collection.fish_released` | `FishReleasedEvent` | ✔ | `player`, `fish`, `fish_name?`, `grade`, `size` |

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
+import wiki.creeper.harbor.season.ranking.SeasonLeague;
 
 /**
  * Rankings (docs 20 11.4). The one server holding harbor:lock:ranking aggregates the top N per
@@ -18,6 +19,8 @@ import wiki.creeper.harbor.season.content.RankingBoardDef;
  * }</pre>
  */
 public interface RankingService {
+
+    SeasonLeague.Standing standing(UUID player);
 
     /** Board definitions (season/rankings.yml). */
     List<RankingBoardDef> boards();

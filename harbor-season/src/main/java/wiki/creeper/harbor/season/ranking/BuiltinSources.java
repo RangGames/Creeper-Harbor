@@ -10,12 +10,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
-import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.season.SeasonContentView;
 import wiki.creeper.harbor.season.api.League;
 import wiki.creeper.harbor.season.api.RankingSource;
@@ -29,7 +27,7 @@ import wiki.creeper.harbor.season.content.RankingBoards;
  *
  * <ul>
  *   <li>records: Collection records (biggest catch per species, index fish_id·season·league·size)
- *   <li>level: Core player_season (level → experience, league = job tier)
+ *   <li>level: Core player_season (level → experience)
  *   <li>collection_season: Collection codex_season (season collection entry count; whoever
  *       registered their last entry earlier ranks higher)
  *   <li>boss_records: Boss boss_records (fastest kill, members = JSON array of UUID strings, first
@@ -53,14 +51,13 @@ public final class BuiltinSources {
                 + SchemaName.prefix(schema)
                 + "records r LEFT JOIN players p ON p.uuid = r.uuid"
                 + " WHERE r.fish_id = ? AND r.season = ? AND r.league = ?"
-                + " ORDER BY r.size DESC, r.caught_at ASC LIMIT ?";
+                + " ORDER BY r.size DESC, r.caught_at ASC, r.uuid ASC LIMIT ?";
     }
 
-    static String levelSql(@Nullable String schema, boolean tierFilter) {
+    static String levelSql(@Nullable String schema) {
         return "SELECT s.uuid, p.name, s.level, s.exp FROM "
                 + SchemaName.prefix(schema)
                 + "player_season s LEFT JOIN players p ON p.uuid = s.uuid WHERE s.season = ?"
-                + (tierFilter ? " AND s.job_tier = ?" : "")
                 + " ORDER BY s.level DESC, s.exp DESC, s.uuid ASC LIMIT ?";
     }
 
@@ -167,15 +164,11 @@ public final class BuiltinSources {
                 @Nullable String schema,
                 int limit)
                 throws SQLException {
-            Optional<JobTier> tier = league.tier();
+
             List<Row> rows = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement(levelSql(schema, tier.isPresent()))) {
-                int i = 1;
-                ps.setInt(i++, season);
-                if (tier.isPresent()) {
-                    ps.setInt(i++, tier.get().level());
-                }
-                ps.setInt(i, limit);
+            try (PreparedStatement ps = c.prepareStatement(levelSql(schema))) {
+                ps.setInt(1, season);
+                ps.setInt(2, limit);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         UUID uuid = uuid(rs.getString(1));

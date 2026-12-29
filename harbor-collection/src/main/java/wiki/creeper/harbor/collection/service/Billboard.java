@@ -150,7 +150,7 @@ public final class Billboard implements Listener {
                         msg.get(
                                 "collection.billboard.board_title",
                                 Placeholder.parsed("name", name),
-                                Placeholder.unparsed("league", leagueKey)));
+                                Placeholder.unparsed("league", league.label)));
                 RankingBoard top = rankings.board(board, league);
                 boolean size =
                         rankings.boardDef(board)
