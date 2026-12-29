@@ -497,10 +497,17 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     }
     // Night plankton: twinkling dots and soft glowing sheets
     if (a.glow > 0.0) {
-        vec2 w = worley(wq * 0.8 + vec2(t * 0.002, t * 0.001));
-        float dots = smoothstep(0.22, 0.0, w.x) * (0.5 + 0.5 * sin(t * 0.08 + w.y * 40.0));
+        // Keep the entire disc inside its cell. Sample the patch once per cell
+        // in drifting coordinates so the edges never slice a point in half.
+        vec2 plankton = wq * 0.8 + vec2(t * 0.002, t * 0.001);
+        vec2 cell = floor(plankton);
+        vec2 center = mix(vec2(0.11), vec2(0.89), hash22(cell));
+        float patchNoise = vnoise2((cell + center) * 0.105 + vec2(17.1, 9.2));
+        float visible = step(0.5, patchNoise) * step(0.4, hash12(cell + 31.0));
+        float dots = visible * (1.0 - smoothstep(0.0, 0.11, length(fract(plankton) - center)));
+        dots *= 0.5 + 0.5 * sin(t * 0.08 + hash12(cell + 7.0) * 40.0);
         float sheet = smoothstep(0.4, 0.8, noiseTex(wq * 0.03 + t * 0.0002).b);
-        add += a.glowCol * (dots * 1.4 + sheet * 0.25) * a.glow * exp(-s.tScene * 0.02);
+        add += a.glowCol * (dots * 0.84 + sheet * 0.25) * a.glow * exp(-s.tScene * 0.02);
     }
 }
 
