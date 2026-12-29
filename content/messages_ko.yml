@@ -160,11 +160,6 @@ help:
   welcome:
     - "<gold>크리퍼 항구에 오신 것을 환영합니다, <player>님!"
     - "<gray>첫 항해를 준비했어요. <click:run_command:'/튜토리얼'><aqua><u>항해 수첩 열기</u></aqua></click> <dark_gray>· <click:run_command:'/튜토리얼 끄기'><gray>안내 끄기</gray></click>"
-    - "<aqua>크리퍼 항구의 자체 쉐이더를 사용하시겠어요?"
-    - "<gray>쉐이더를 따로 다운로드할 필요 없이 생생한 바다와 낚시 연출을 즐겨 보세요!"
-    - "<click:run_command:'/설정 쉐이더 켜기'><green><u>[사용하기]</u></green></click>   <click:run_command:'/설정 쉐이더 끄기'><gray><u>[끄기]</u></gray></click>"
-    - "<gray>화면이 끊기면 <click:run_command:'/설정'><yellow><u>/설정</u></yellow></click>에서 쉐이더를 <green>Low</green>로 낮추거나 꺼 보세요."
-    - "<gray>마인크래프트 비디오 설정에서 <yellow>GUI 비율 2</yellow>를 추천해요."
     - "<gray>명령어가 궁금하면 <click:run_command:'/도움말'><hover:show_text:'<gray>클릭하면 /도움말 실행'><yellow><u>/도움말</u></yellow></hover></click>을 눌러 보세요."
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
@@ -214,6 +209,14 @@ minimap:
   disabled: "<yellow>/설정 쉐이더<gray>에서 연출 강도와 HUD를 켜면 미니맵이 보여요."
 
 fx_settings:
+  first:
+    title: "<#ffda86>첫 항해 준비"
+    question: "<aqua>자체 쉐이더를 사용하시겠어요?"
+    details: "<white>빛나는 물결과 생생한 낚시 연출을 즐겨 보세요.<newline>쉐이더를 <#ffe18b>따로 다운로드할 필요가 없어요!"
+    performance: "<#c4cfdd>화면이 끊기면 <yellow>/설정</yellow>에서 쉐이더를<newline><#77ff88>Low</#77ff88>로 낮추거나 언제든 끌 수 있어요."
+    scale: "<#e4efff>비디오 설정에서 <yellow>GUI 비율 2</yellow>를 추천해요."
+    enable: "<#0a4536>사용하기"
+    disable: "<#4c301f>끄기"
   enabled_notice: "<green>쉐이더를 켰어요. <yellow><click:run_command:'/설정 쉐이더'><u>/설정 쉐이더</u></click></yellow>에서 효과를 조절할 수 있어요."
   disabled_notice: "<gray>쉐이더를 껐어요. <yellow><click:run_command:'/설정 쉐이더'><u>/설정 쉐이더</u></click></yellow>에서 다시 켤 수 있어요."
   scale_auto: "<gold>HUD 배율 <white>해상도 기준"

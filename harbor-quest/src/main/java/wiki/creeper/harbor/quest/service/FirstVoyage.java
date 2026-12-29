@@ -180,7 +180,8 @@ public final class FirstVoyage implements Listener {
             Guide g = guides.get(id);
             if (p == null || g == null || g.waiting || engine.api.players().get(id).isEmpty())
                 continue;
-            if (guides.fighting(id)
+            if ((!g.manual && !engine.api.flags().hasPlayer(id, "help/welcomed"))
+                    || guides.fighting(id)
                     || p.isDead()
                     || engine.api.players().frozen(id)
                     || engine.deps.cutscenes().isPlaying(p)

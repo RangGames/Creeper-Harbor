@@ -44,14 +44,26 @@ class FxSettingsTest {
     }
 
     @Test
-    void welcomeLinksOfferBothChoicesAndScaleAdvice() throws IOException {
+    void firstDialogReplacesOnlyShaderChat() throws IOException {
         var messages =
                 Files.readString(Path.of("../content/messages_ko.yml"), StandardCharsets.UTF_8);
         var welcome = messages.split("  welcome:", 2)[1].split("\n\n", 2)[0];
-        for (var link : List.of("/설정 쉐이더 켜기", "/설정 쉐이더 끄기", "/설정", "/튜토리얼", "/도움말"))
+        for (var link : List.of("/튜토리얼", "/도움말"))
             assertTrue(welcome.contains("run_command:'" + link + "'"), link);
-        assertTrue(welcome.contains("GUI 비율 2"));
-        assertTrue(welcome.contains("Low"));
+        assertFalse(welcome.contains("쉐이더"));
+        var dialog = messages.split("fx_settings:", 2)[1].split("enabled_notice:", 2)[0];
+        for (var text :
+                List.of("첫 항해 준비", "자체 쉐이더", "따로 다운로드", "/설정", "Low", "GUI 비율 2", "사용하기", "끄기"))
+            assertTrue(dialog.contains(text), text);
+    }
+
+    @Test
+    void actionsAreBoundToOnePromptAndChoice() {
+        var token = java.util.UUID.randomUUID();
+        var on = WelcomeDialog.action(token, true);
+        assertFalse(on.equals(WelcomeDialog.action(token, false)));
+        assertFalse(on.equals(WelcomeDialog.action(java.util.UUID.randomUUID(), true)));
+        assertTrue(on.startsWith(WelcomeDialog.PREFIX));
     }
 
     @Test
