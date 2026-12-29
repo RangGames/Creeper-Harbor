@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +30,29 @@ class FxSettingsTest {
                             "fx_settings.presets.medium.off", "particles, light_shafts, distortion",
                             "fx_settings.presets.low.intensity", "1",
                             "fx_settings.presets.low.on", "fishing, boss, hud"));
+
+    @Test
+    void welcomeChoicesPreserveIndividualOptions() {
+        var medium = FxSettings.presetValue(FxSettings.Preset.MEDIUM, PRESETS);
+        var off = medium.switchEffects(false);
+        assertEquals(0, off.intensity());
+        assertEquals(medium, off.switchEffects(true));
+        var low = medium.preset(FxSettings.Preset.LOW, PRESETS);
+        assertEquals(low, low.switchEffects(true));
+        assertEquals(low.options(), low.switchEffects(false).options());
+        for (var option : FxOption.values()) assertFalse(off.active(option));
+    }
+
+    @Test
+    void welcomeLinksOfferBothChoicesAndScaleAdvice() throws IOException {
+        var messages =
+                Files.readString(Path.of("../content/messages_ko.yml"), StandardCharsets.UTF_8);
+        var welcome = messages.split("  welcome:", 2)[1].split("\n\n", 2)[0];
+        for (var link : List.of("/설정 쉐이더 켜기", "/설정 쉐이더 끄기", "/설정", "/튜토리얼", "/도움말"))
+            assertTrue(welcome.contains("run_command:'" + link + "'"), link);
+        assertTrue(welcome.contains("GUI 비율 2"));
+        assertTrue(welcome.contains("Low"));
+    }
 
     @Test
     void absentFlagsMeanEverythingOn() {

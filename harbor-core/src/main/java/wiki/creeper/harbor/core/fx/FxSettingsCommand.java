@@ -52,7 +52,29 @@ public final class FxSettingsCommand {
         commands.register(
                 Commands.literal("설정")
                         .executes(ctx -> run(ctx, this::home))
-                        .then(Commands.literal("쉐이더").executes(ctx -> run(ctx, this::open)))
+                        .then(
+                                Commands.literal("쉐이더")
+                                        .executes(ctx -> run(ctx, this::open))
+                                        .then(
+                                                Commands.literal("켜기")
+                                                        .executes(
+                                                                ctx ->
+                                                                        run(
+                                                                                ctx,
+                                                                                p ->
+                                                                                        switchEffects(
+                                                                                                p,
+                                                                                                true))))
+                                        .then(
+                                                Commands.literal("끄기")
+                                                        .executes(
+                                                                ctx ->
+                                                                        run(
+                                                                                ctx,
+                                                                                p ->
+                                                                                        switchEffects(
+                                                                                                p,
+                                                                                                false)))))
                         .then(Commands.literal("소리").executes(ctx -> run(ctx, this::audio)))
                         .then(
                                 Commands.literal("배율")
@@ -337,7 +359,16 @@ public final class FxSettingsCommand {
                                 });
     }
 
-    private void save(Player player, Menu menu, FxSettings next) {
+    private void switchEffects(Player player, boolean enabled) {
+        // Use the same initial selection across servers, independent of the lobby-only fallback.
+        var initial =
+                FxSettings.presetValue(
+                        FxSettings.Preset.MEDIUM, content.snapshot().single(Balance.TYPE));
+        var current = FxSettings.of(flags, player.getUniqueId(), initial);
+        save(player, null, current.switchEffects(enabled));
+    }
+
+    private void save(Player player, @Nullable Menu menu, FxSettings next) {
         var _ =
                 next.save(flags, player.getUniqueId())
                         .handle(
@@ -349,8 +380,15 @@ public final class FxSettingsCommand {
                                     if (error != null) {
                                         messages.send(player, "fx_settings.save_failed");
                                     }
-                                    // Only redraw for a player who is still in the menu
-                                    if (menu.showing(player)) {
+                                    if (menu == null) {
+                                        if (error == null
+                                                && fx.settings(player.getUniqueId()).equals(next))
+                                            messages.send(
+                                                    player,
+                                                    next.intensity() > 0
+                                                            ? "fx_settings.enabled_notice"
+                                                            : "fx_settings.disabled_notice");
+                                    } else if (menu.showing(player)) {
                                         open(player);
                                     }
                                     return null;

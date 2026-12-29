@@ -70,6 +70,10 @@ public record FxSettings(int intensity, int options) {
         return new FxSettings(value, options);
     }
 
+    FxSettings switchEffects(boolean enabled) {
+        return withIntensity(enabled ? (intensity == 0 ? 2 : intensity) : 0);
+    }
+
     public static FxSettings of(FlagService flags, UUID player) {
         return of(flags, player, DEFAULT);
     }
