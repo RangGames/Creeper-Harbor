@@ -454,7 +454,7 @@ final class ShipFx {
     }
 
     /** Water surface height at the boat, or null when it is not on water. */
-    private static @Nullable Double surface(Location at) {
+    static @Nullable Double surface(Location at) {
         World world = at.getWorld();
         if (world == null) {
             return null;

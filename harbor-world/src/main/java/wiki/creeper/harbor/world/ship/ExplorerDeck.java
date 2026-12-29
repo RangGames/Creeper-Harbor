@@ -120,6 +120,16 @@ final class ExplorerDeck {
         this.plugin = plugin;
     }
 
+    boolean aboard(Player player) {
+        Pose pose = previous;
+        return pose != null
+                && !tiles.isEmpty()
+                && !player.isInsideVehicle()
+                && !player.isDead()
+                && player.getGameMode() != GameMode.SPECTATOR
+                && pose.supports(player.getX(), player.getY(), player.getZ());
+    }
+
     boolean owns(org.bukkit.entity.Entity clicked) {
         for (Tile tile : tiles) {
             if (tile.floor().equals(clicked) || tile.base().equals(clicked)) return true;

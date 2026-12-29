@@ -189,33 +189,15 @@ final class SeaPassage {
     /**
      * Anchor hazards to the initial course, so turning away never rotates the hazard with the boat.
      */
-    void warn(Player driver, Location at, int ticks) {
+    void warn(WorldKit kit, Afloat ship, Player driver, Location at) {
+        int ticks = ship.ticks;
         if (ticks >= until
                 || event == 0
                 || steering.escaped()
-                || ticks % 4 != 0
+                || ticks % 3 != 0
                 || !driver.equals(viewer)) return;
-        double yaw = Math.toRadians(initialYaw);
-        double dx = -Math.sin(yaw), dz = Math.cos(yaw);
-        double approach = Math.max(0, impact - ticks) / (double) warning;
-        double side = (event == 1 ? 1 : -1) * (1.8 + 4 * approach);
-        double ahead = 3 + 3 * approach;
-        Location center = at.clone().add(dx * ahead - dz * side, 0.28, dz * ahead + dx * side);
-        for (int i = -6; i <= 6; i++) {
-            Location point = center.clone();
-            if (event == 1) {
-                double u = i / 6.0;
-                point.add(
-                        dx * 3 * u, (1 - u * u) * (1.1 + 0.3 * Math.cos(ticks * 0.4)), dz * 3 * u);
-                driver.spawnParticle(Particle.SPLASH, point, 4, 0.18, 0.24, 0.18, 0.04);
-                driver.spawnParticle(Particle.CLOUD, point, 1, 0.1, 0.1, 0.1, 0.005);
-            } else {
-                double angle = ticks * 0.18 + i * 0.8;
-                double radius = 1.4 + i * 0.16;
-                point.add(Math.cos(angle) * radius, radius * 0.1, Math.sin(angle) * radius);
-                driver.spawnParticle(Particle.SPLASH, point, 4, 0.14, 0.12, 0.14, 0.035);
-            }
-        }
+        var frame = HazardFrame.at(event, initialYaw, impact - ticks, warning);
+        frame.show(kit, ship, at, ticks);
     }
 
     void reset() {

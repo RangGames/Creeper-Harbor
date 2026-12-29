@@ -90,4 +90,86 @@ void wakePaintCover(float cover, vec3 col, inout vec3 color) {
 void wakePaint(ShFx f, Scene s, inout vec3 color) {
     wakePaintCover(drawWake(f, s), f.col, color);
 }
+// Short-lived, vessel-relative snapshots. Both seats use the same world-space front.
+const int HB_BREAKER = 14;
+const int HB_MAELSTROM = 15;
+
+void harborHazard(ShFx f, Scene s, inout vec3 color) {
+    if (s.underwater || f.age >= f.ticks) return;
+    vec3 o = s.ro - f.p;
+    vec3 ray = s.rd;
+    float opacity = (1.0 - smoothstep(0.54, 1.0, f.prog)) * (s.intensity < 2.0 ? 0.70 : 0.97);
+    float phase = s.now * (TAU / 240.0);
+    float power = clamp(f.aux, 0.0, 1.0);
+    vec3 deep = vec3(0.012,0.071,0.118);
+    vec3 reef = vec3(0.018,0.409,0.432);
+    vec3 foam = vec3(0.78,0.95,0.96);
+    if (f.kind == HB_BREAKER) {
+        // A curved sheet traced from the base to its overhanging lip.
+        vec2 across = vec2(-f.dir.y, f.dir.x);
+        vec2 normal = across + .21*f.dir;
+        float origin = dot(o.xz,normal), slope = dot(ray.xz,normal);
+        float peak = 2.8*power;
+        float t = 1e5;
+        // Intersect each section exactly, including the curl seen edge-on from the deck.
+        const vec2 profile[5] = vec2[5](vec2(-1.2,0.),vec2(-.37,.38),
+            vec2(0.,.72),vec2(-.16,.93),vec2(-.85,1.22));
+        for (int i=0;i<4;i++) {
+            vec2 a=profile[i], b=profile[i+1];
+            float rate=(b.x-a.x)/((b.y-a.y)*peak);
+            float denom=slope-ray.y*rate;
+            if(abs(denom)<.0001) continue;
+            float hit=(a.x-origin+(o.y-a.y*peak)*rate)/denom;
+            float height=o.y+ray.y*hit;
+            if(hit>.2 && height>=a.y*peak && height<=b.y*peak) t=min(t,hit);
+        }
+        float along = dot(o.xz + ray.xz*t, f.dir);
+        if (t>28.0) return;
+        float y=o.y + t*ray.y;
+        if (t<0.2 || t>s.tScene+0.04 || abs(along)>f.size || y<0.0 || y>peak+0.7) return;
+        vec2 q = floor(vec2(along,y)*12.0)/12.0;
+        vec3 n=noiseTex(q*vec2(.14,.21)+vec2(phase*.031,-phase*.15)).rgb;
+        float crest = peak * (1.0 - pow(abs(along)/f.size,2.0)) *
+            (.95+.065*sin(2.6*along+phase*3.0)+.19*(n.r-.5));
+        float lip=crest-y;
+        float mask=smoothstep(-.045,.035,lip)*smoothstep(0.0,.34,crest);
+        float h=clamp(y/max(.05,crest),0.0,1.0);
+        float streak=noiseTex(vec2(q.x*.32+sin(h*4.0)*.04,q.y*.056-phase*.05)).b;
+        vec3 body=mix(deep,reef,clamp(.14+h*.62+streak*.54-n.g*.34,0.0,1.0));
+        body+=vec3(.01,.21,.22)*smoothstep(.54,.84,streak)*sin(h*3.14);
+        float froth=noiseTex(q*vec2(.72,.63)-vec2(0.,phase*.23)).g;
+        float white=1.0-smoothstep(.04,.22,lip-.41*n.g*n.r-.28*froth+.10);
+        white=max(white,.58*(1.0-smoothstep(.0,.20,y+n.b*.17)));
+        color=mix(color,mix(body,foam,white),opacity*mask*smoothstep(0.0,.26,y+.08));
+    } else {
+        float t=rayPlaneY(s,f.p.y);
+        if (t<=0.0 || t>s.tScene+.14 || t>35.0) return;
+        vec2 delta=o.xz+ray.xz*t;
+        float r=length(delta)/f.size;
+        if(r>=1.0) return;
+        // Trace the inner wall below the waterline to give the funnel a far and a near rim.
+        vec2 q=delta/f.size;
+        vec2 drift=ray.xz*min(1.35,.48/max(.18,-ray.y));
+        float lo=0.0,hi=1.0;
+        for(int i=0;i<6;i++){
+            float k=(lo+hi)*.5;
+            float wall=1.0-smoothstep(.08,.85,length(q+drift*k));
+            if(k<wall) lo=k; else hi=k;
+        }
+        q+=drift*lo;
+        float d=length(q);
+        float angle=atan(q.y,q.x+.00001);
+        float swirl=angle*3.0+10.0*d-phase*9.0;
+        vec2 tex=floor(q*58.0)/58.0;
+        vec3 n=noiseTex(tex*.8+vec2(sin(angle+phase),cos(angle+phase))*.08).rgb;
+        float ridge=.5+.5*cos(swirl+(n.r-.5)*3.0);
+        float white=smoothstep(.76,.99,ridge)*smoothstep(.24,.63,n.b+.23*n.g);
+        float rim=1.0-smoothstep(.01,.085,abs(d-.82+.06*(n.g-.5)));
+        vec3 body=mix(deep,reef,clamp(.09+ridge*.48+n.r*.38,0.0,1.0));
+        body=mix(body,foam,max(white,rim*n.r*.78));
+        body*=.14+.86*smoothstep(.05,.71,d);
+        color=mix(color,body,(1.0-smoothstep(.76,1.0,r))*opacity*(.65+.35*power));
+    }
+}
+
 #endif

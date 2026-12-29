@@ -73,13 +73,29 @@ void main() {
     // Ship wake pieces overlap at their joints: keep the strongest per pixel, paint once below
     float wakeCover = 0.0;
     vec3 wakeCol = vec3(1.0);
+    float latest = 1e5, prior = 1e5;
+    ShFx hazard;
+    vec3 previousCenter = vec3(0.0);
     bool wakeOn = sceneOpt(s, SH_O_WATER);
     // Decode only occupied rows. Avoid a per-fragment array of sixteen effect structs.
     for (int i = 0; (fxMasks.x >> i) != 0; i++) {
         if ((fxMasks.x & (1 << i)) == 0) continue;
         ShFx f = readShFx(BusSampler, i, s.now);
         if (f.kind == 0) continue;
-        if (f.kind == SH_K_WAKE) {
+        if (f.kind == HB_BREAKER || f.kind == HB_MAELSTROM) {
+            if (!wakeOn) continue;
+            if (f.age < latest) {
+                if (latest < 100.0) {
+                    prior = latest;
+                    previousCenter = hazard.p;
+                }
+                hazard = f;
+                latest = f.age;
+            } else if (f.age < prior) {
+                prior = f.age;
+                previousCenter = f.p;
+            }
+        } else if (f.kind == SH_K_WAKE) {
             float c = wakeOn ? drawWake(f, s) : 0.0;
             if (c > wakeCover) {
                 wakeCover = c;
@@ -98,6 +114,11 @@ void main() {
         }
     }
     wakePaintCover(wakeCover, wakeCol, color);
+    if (latest < 100.0) {
+        if (prior < latest + 5.0 && distance(previousCenter,hazard.p) < 4.0)
+            hazard.p = mix(previousCenter,hazard.p,clamp(latest/max(1.0,prior-latest),0.0,1.0));
+        harborHazard(hazard,s,color);
+    }
 
     // Reduced intensity keeps the world readable: half the added light
     float strength = (s.intensity >= 2.0 ? 1.0 : 0.6) * s.fade;

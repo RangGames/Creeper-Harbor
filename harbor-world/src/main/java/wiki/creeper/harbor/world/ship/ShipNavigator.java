@@ -176,7 +176,7 @@ final class ShipNavigator {
                 engineSound(a, false);
             } else {
                 engineSound(a, ShipFx.speed(a) >= ENGINE_MIN_SPEED);
-                a.passage.warn(driver, pos, a.ticks);
+                a.passage.warn(kit, a, driver, pos);
                 boolean straight =
                         water
                                 && input != null
