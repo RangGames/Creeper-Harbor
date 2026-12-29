@@ -10,6 +10,9 @@ dependencies:
       required: true
       join-classpath: true
 permissions:
+  harbor.oxquiz:
+    description: "/ox퀴즈"
+    default: true
   harbor.bakery:
     description: "/부띠끄"
     default: true

@@ -18,8 +18,10 @@ final class MiniGames {
             LiteralCommandNode<CommandSourceStack> boutique,
             LiteralCommandNode<CommandSourceStack> tide,
             LiteralCommandNode<CommandSourceStack> rhythm,
-            LiteralCommandNode<CommandSourceStack> mahjong) {
-        var games = List.of(named("크리퍼부띠끄", boutique), named("밀물[2048]", tide), rhythm, mahjong);
+            LiteralCommandNode<CommandSourceStack> mahjong,
+            LiteralCommandNode<CommandSourceStack> ox) {
+        var games =
+                List.of(named("크리퍼부띠끄", boutique), named("밀물[2048]", tide), rhythm, mahjong, ox);
         var root =
                 Commands.literal("미니게임")
                         .requires(
@@ -43,6 +45,8 @@ final class MiniGames {
                                     return 1;
                                 });
         for (var game : games) root.then(game);
+        root.then(named("OX퀴즈", ox));
+        root.then(named("oxquiz", ox));
         root.then(named("2048", tide));
         root.then(named("밀물", tide));
         root.then(named("부띠끄", boutique));
