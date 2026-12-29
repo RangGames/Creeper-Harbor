@@ -28,11 +28,11 @@ import wiki.creeper.harbor.core.gui.Menu;
 /**
  * Biggest-catch records screen (/기록, proposed). Opened without arguments it shows species selection
  * (7 columns; only species registered in the cumulative collection are clickable); after picking a
- * species it shows league tabs (tier 1 · tier 2 · all) in the top row, this season's server TOP 10
- * as a podium (1st in the middle, 2nd and 3rd below it on either side, 4th-10th in one row, the
- * rank as the stack size), and in the bottom row the way back and my rank, season best and size
- * remaining to TOP 10. Data comes from the same server record cache as the billboard, so the DB is
- * not read.
+ * species it shows league tabs (bronze, silver, gold and overall) in the top row, this season's
+ * server TOP 10 as a podium (1st in the middle, 2nd and 3rd below it on either side, 4th-10th in
+ * one row, the rank as the stack size), and in the bottom row the way back and my rank, season best
+ * and size remaining to TOP 10. Data comes from the same server record cache as the billboard, so
+ * the DB is not read.
  */
 final class RecordsMenu {
 
@@ -44,7 +44,7 @@ final class RecordsMenu {
     private static final int[] RANK_SLOTS = {13, 21, 23, 28, 29, 30, 31, 32, 33, 34};
 
     /** League tabs, in the middle of the top row. */
-    private static final int LEAGUE_SLOT = 3;
+    private static final int[] LEAGUE_SLOTS = {3, 5, 7, 1};
 
     private final HarborApi api;
     private final CollectionManager collection;
@@ -146,12 +146,12 @@ final class RecordsMenu {
                                         Placeholder.unparsed("name", fish.name())),
                         5);
         menu.band(0).band(4);
-        int slot = LEAGUE_SLOT;
+        int tab = 0;
         for (String l : RecordService.LEAGUES) {
             boolean selected = l.equals(league);
-            menu.selected(slot, selected);
+            menu.selected(LEAGUE_SLOTS[tab], selected);
             menu.button(
-                    slot++,
+                    LEAGUE_SLOTS[tab++],
                     MenuItems.icon(
                             selected ? Material.LIME_BANNER : Material.WHITE_BANNER,
                             msg().get(
@@ -202,7 +202,14 @@ final class RecordsMenu {
             menu.open(viewer);
             return;
         }
-        menu.button(40, MenuItems.icon(Material.CLOCK, Component.text("내 기록 조회 중")), null);
+        menu.button(
+                40,
+                MenuItems.icon(
+                        Material.FISHING_ROD,
+                        msg().get("collection.records.mine"),
+                        List.of(Component.text("조회 중")),
+                        false),
+                null);
         menu.open(viewer);
         var _ =
                 collection

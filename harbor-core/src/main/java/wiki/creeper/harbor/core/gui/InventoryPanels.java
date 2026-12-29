@@ -274,21 +274,12 @@ final class InventoryPanels {
     }
 
     static void leagues(PanelCanvas c) {
-        for (int s = 3; s <= 5; s++)
-            if (c.has(s)) {
-                String t = c.name(s).replace("▶", "").strip();
-                c.btn(
-                        s,
-                        16,
-                        c.selected(s) ? "a" : "b",
-                        t.contains(c.label("all"))
-                                ? c.label("all")
-                                : t.contains(c.label("league_one"))
-                                        ? c.label("league_one")
-                                        : t.contains(c.label("league_two"))
-                                                ? c.label("league_two")
-                                                : t);
-            }
+        for (int s = 1; s <= 7; s++) {
+            if (!c.has(s)) continue;
+            String t = c.name(s).replace("▶", "").strip().replace(" 리그", "").strip();
+            int width = (s == 3 || s == 5) && !c.has(4) ? 32 : 16;
+            c.btn(s, width, c.selected(s) ? "a" : "b", t);
+        }
     }
 
     private static String forge(PanelCanvas c) {

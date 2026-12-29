@@ -35,7 +35,7 @@ public final class RankingMenu {
     private static final int PER_PAGE = 4 * COLUMNS;
 
     /** League tabs in the top row by number of leagues (1-4), centred. */
-    private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}, {2, 3, 5, 6}};
+    private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}, {1, 3, 5, 7}};
 
     private final HarborRankMenu harbor;
 
