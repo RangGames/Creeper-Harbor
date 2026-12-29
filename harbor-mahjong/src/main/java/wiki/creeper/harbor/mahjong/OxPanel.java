@@ -76,7 +76,7 @@ final class OxPanel {
 
     static List<OxGame.Question> validate(List<OxGame.Question> bank) {
         for (var q : bank) {
-            if (wrap(q.text(), 152).size() > 3 || wrap(q.explanation(), 152).size() > 3)
+            if (wrap(q.text(), 132).size() > 2 || wrap(q.explanation(), 152).size() > 3)
                 throw new IllegalArgumentException("OX question exceeds card height: " + q.id());
         }
         return bank;
@@ -85,7 +85,7 @@ final class OxPanel {
     private void card(String title, String body, boolean explanation) {
         sprite(58005, 8, 161, 0xffffff);
         var lines = wrap(body, 132);
-        if (lines.size() <= 2) {
+        if (!explanation || lines.size() <= 2) {
             sprite(explanation ? 58132 : 58134, 14, 16, shimmer);
             text(97, 31, title, TEAL);
             text(97, lines.size() == 1 ? 46 : 40, lines.getFirst(), INK);
@@ -114,15 +114,67 @@ final class OxPanel {
         text(148, 103, seconds + "초", INK);
     }
 
-    private void home(int best) {
+    private static String personal(OxRecords.Stats stats) {
+        String full = "내 최고 " + stats.best() + "개  ·  보유 " + stats.points() + "P";
+        if (GlyphText.width(Component.text(full)) <= 98) return full;
+        String balance = "보유 " + stats.points() + "P";
+        return GlyphText.width(Component.text(balance)) <= 98 ? balance : "포인트  ·  /ox퀴즈 포인트";
+    }
+
+    static int rankSlot(int index) {
+        return (index % 5) * 9 + (index < 5 ? 0 : 5);
+    }
+
+    private static String shortName(String name, int limit) {
+        if (GlyphText.width(Component.text(name)) <= limit) return name;
+        String prefix = name;
+        while (!prefix.isEmpty() && GlyphText.width(Component.text(prefix + "…")) > limit)
+            prefix = prefix.substring(0, prefix.offsetByCodePoints(prefix.length(), -1));
+        return prefix + "…";
+    }
+
+    static Component leaders(OxRecords.@Nullable Board board, boolean effects) {
+        var panel = new OxPanel(effects);
+        panel.text(88, 9, "연속 정답 순위", 0xa1f5dd);
+        panel.text(148, 9, "TOP 10", 0xffe091);
+        if (board == null || board.ranks().isEmpty()) {
+            panel.sprite(58006, 8, 161, 0xffffff);
+            panel.text(88, 70, board == null ? "기록을 불러오는 중" : "아직 순위에 오른 기록이 없어요", TEAL);
+            panel.text(88, 85, "첫 정답에 도전해 보세요", INK);
+        } else {
+            int[] lines = {31, 49, 66, 85, 103};
+            int[] medals = {0xffd06a, 0xd9e5fe, 0xf7ad86};
+            for (int i = 0; i < 10; i++) {
+                int row = i % 5, x = i < 5 ? 8 : 94, y = lines[row];
+                panel.sprite(57791 + row, x, 75, i < medals.length ? medals[i] : 0xffffff);
+                panel.text(x + (i < 5 ? 23 : 27), y, (i + 1) + "위", i < 3 ? CORAL : INK);
+                if (i >= board.ranks().size()) {
+                    panel.text(x + 53, y, "기록 없음", INK);
+                    continue;
+                }
+                var rank = board.ranks().get(i);
+                String n = Integer.toString(rank.score());
+                String score = rank.score() >= 1000 ? n : n + "개";
+                panel.text(x + (i < 5 ? 42 : 45), y, shortName(rank.name(), i < 5 ? 21 : 17), TEAL);
+                panel.text(x + 63, y, score, INK);
+            }
+        }
+        panel.sprite(57953, 8, 105, panel.shimmer);
+        panel.text(60, 121, board == null ? "내 기록 확인 중" : personal(board.personal()), CREAM);
+        panel.sprite(57397, 117, 51, panel.shimmer);
+        panel.text(142, 121, "돌아가기", CREAM);
+        return panel.art.append(panel.labels.build()).build();
+    }
+
+    private void home(OxRecords.@Nullable Stats stats) {
         text(88, 9, "크리퍼랜드", 0xa1f5dd);
         text(148, 9, "로비", 0xffe091);
-        card("연속 정답에 도전하세요", "문제당 7초, 정답 하나에 코인 한 개가 쌓입니다.", false);
+        card("연속 정답에 도전하세요", "문제당 7초, 정답마다 OX 포인트 1P 적립!", false);
         button(34, 0, "시작하기", "무작위 출제", CREAM);
         button(88, 0xffce82, "순위", "상위 10명", INK);
         button(142, 0xffaaa1, "그만하기", "창 닫기", CORAL);
-        text(88, 103, best < 0 ? "내 기록 확인 중" : "내 최고 기록  ·  " + best + "문제", TEAL);
-        footer("오답이나 시간 초과로 끝나면 코인을 받아요", false);
+        text(88, 103, stats == null ? "내 기록 확인 중" : personal(stats), TEAL);
+        footer("게임을 마치면 OX 포인트가 적립돼요", false);
     }
 
     private void round(OxGame game) {
@@ -144,7 +196,7 @@ final class OxPanel {
         } else if (explain) {
             card("정답  " + q.symbol(), q.explanation(), true);
             sprite(58006, 8, 161, 0xffffff);
-            text(88, 70, "정답 " + q.symbol() + "  ·  " + game.score() + "연속  ·  미니게임 코인 +1", TEAL);
+            text(88, 70, "정답 " + q.symbol() + "  ·  " + game.score() + "연속  ·  OX 포인트 +1P", TEAL);
             text(88, 85, "다음 문제로  ›", INK);
             footer("클릭하면 지금 바로 다음 문제로 넘어가요", true);
         } else {
@@ -162,9 +214,10 @@ final class OxPanel {
         clock(s, game.phase() == OxGame.Phase.QUESTION ? OxGame.TIME : OxGame.PAUSE);
     }
 
-    static Component render(@Nullable OxGame game, int best, boolean effects) {
+    static Component render(
+            @Nullable OxGame game, OxRecords.@Nullable Stats stats, boolean effects) {
         var panel = new OxPanel(effects);
-        if (game == null) panel.home(best);
+        if (game == null) panel.home(stats);
         else panel.round(game);
         return panel.art.append(panel.labels.build()).build();
     }

@@ -6,13 +6,11 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.CustomModelData;
-import java.util.ArrayList;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -23,13 +21,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.common.db.SqlConsumer;
-import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.gui.Menu;
 
 final class OxQuiz implements Listener {
-    private static final String SOURCE = "oxquiz";
     private final ModuleContext ctx;
     private final Tables tables;
     private final Seating seating;
@@ -83,38 +78,82 @@ final class OxQuiz implements Listener {
                                                             instanceof Player p) top(p);
                                                     return 1;
                                                 }))
+                        .then(
+                                Commands.literal("포인트")
+                                        .executes(
+                                                c -> {
+                                                    if (c.getSource().getExecutor()
+                                                            instanceof Player p) points(p);
+                                                    return 1;
+                                                }))
                         .build();
         commands.register(node, "OX 퀴즈", List.of("oxquiz", "퀴즈"));
         return node;
     }
 
-    private void top(Player p) {
+    private void points(Player p) {
+        UUID viewer = p.getUniqueId();
         var _ =
                 ctx.api()
                         .database()
-                        .async(OxRecords::top)
+                        .async(c -> OxRecords.stats(c, viewer))
                         .whenCompleteAsync(
-                                (ranks, error) -> {
+                                (stats, error) -> {
                                     if (!p.isOnline()) return;
-                                    if (error != null || ranks == null) {
+                                    if (error != null || stats == null)
+                                        ctx.api().messages().send(p, "mahjong.records.failed");
+                                    else
+                                        p.sendMessage(
+                                                Component.text(
+                                                        "보유 OX 포인트  ·  " + stats.points() + "P",
+                                                        GOLD));
+                                },
+                                ctx.tasks().main());
+    }
+
+    private void top(Player p) {
+        if (playing(p) || tables.seated(p.getUniqueId()) || seating.pending(p)) {
+            ctx.api().messages().send(p, "mahjong.already");
+            return;
+        }
+        UUID viewer = p.getUniqueId();
+        boolean effects = ctx.api().fx().enabled(p);
+        Menu menu = new Menu(OxPanel.leaders(null, effects), 6).detached().oneShot();
+        for (int slot = 51; slot < 54; slot++)
+            menu.button(slot, ItemStack.empty(), e -> menu.afterClick(p, () -> open(p)));
+        menu.open(p);
+        var _ =
+                ctx.api()
+                        .database()
+                        .async(c -> OxRecords.board(c, viewer))
+                        .whenCompleteAsync(
+                                (board, error) -> {
+                                    if (!menu.showing(p)) return;
+                                    if (error != null || board == null) {
+                                        p.closeInventory();
                                         ctx.api().messages().send(p, "mahjong.records.failed");
                                         return;
                                     }
-                                    p.sendMessage(Component.text("OX 퀴즈  ·  연속 정답 TOP 10", GOLD));
-                                    if (ranks.isEmpty())
-                                        p.sendMessage(Component.text("아직 기록이 없습니다.", GRAY));
-                                    int place = 1;
-                                    for (var rank : ranks) {
-                                        p.sendMessage(
-                                                Component.text(
-                                                        place++
-                                                                + "위  "
-                                                                + rank.name()
-                                                                + "  ·  "
-                                                                + rank.score()
-                                                                + "문제",
-                                                        WHITE));
+                                    int index = 0;
+                                    for (var rank : board.ranks()) {
+                                        var online = org.bukkit.Bukkit.getPlayer(rank.uuid());
+                                        var head =
+                                                icon(
+                                                        Material.PLAYER_HEAD,
+                                                        (index + 1) + "위  ·  " + rank.name(),
+                                                        index < 3 ? GOLD : AQUA,
+                                                        "최고 연속 정답  " + rank.score() + "개");
+                                        head.setData(
+                                                DataComponentTypes.PROFILE,
+                                                online != null
+                                                        ? ResolvableProfile.resolvableProfile(
+                                                                online.getPlayerProfile())
+                                                        : ResolvableProfile.resolvableProfile()
+                                                                .uuid(rank.uuid())
+                                                                .build());
+                                        menu.button(OxPanel.rankSlot(index++), head, null);
                                     }
+                                    OxPanel.refresh(p, OxPanel.leaders(board, effects));
                                 },
                                 ctx.tasks().main());
     }
@@ -128,12 +167,11 @@ final class OxQuiz implements Listener {
             ctx.api().messages().send(p, "mahjong.already");
             return;
         }
-        var mail = ctx.api().mail().orElse(null);
-        if (bank.isEmpty() || mail == null) {
+        if (bank.isEmpty()) {
             p.sendMessage(Component.text("OX 퀴즈를 준비 중입니다. 잠시 후 다시 시도해 주세요.", YELLOW));
             return;
         }
-        View view = new View(p, mail);
+        View view = new View(p);
         views.put(p.getUniqueId(), view);
         view.show();
         if (!view.menu.showing(p)) view.finish();
@@ -176,20 +214,18 @@ final class OxQuiz implements Listener {
     private final class View {
         private final Player player;
         private final UUID id;
-        private final MailService mail;
         private final Menu menu;
         private final boolean effects;
-        private int best = -1;
+        private OxRecords.@Nullable Stats stats;
         private boolean pending;
         private boolean dirty;
         private @Nullable OxGame game;
 
-        View(Player player, MailService mail) {
+        View(Player player) {
             this.player = player;
             id = player.getUniqueId();
-            this.mail = mail;
             effects = ctx.api().fx().enabled(player);
-            menu = new Menu(OxPanel.render(null, best, effects), 6).detached().oneShot();
+            menu = new Menu(OxPanel.render(null, stats, effects), 6).detached().oneShot();
         }
 
         void show() {
@@ -212,14 +248,14 @@ final class OxQuiz implements Listener {
             var _ =
                     ctx.api()
                             .database()
-                            .async(c -> OxRecords.best(c, id))
+                            .async(c -> OxRecords.stats(c, id))
                             .whenCompleteAsync(
-                                    (score, error) -> {
+                                    (personal, error) -> {
                                         if (views.get(id) != this
                                                 || game != null
                                                 || !menu.showing(player)) return;
-                                        if (score != null) {
-                                            best = score;
+                                        if (personal != null) {
+                                            stats = personal;
                                             paint();
                                         }
                                     },
@@ -227,7 +263,7 @@ final class OxQuiz implements Listener {
         }
 
         void paint() {
-            if (menu.showing(player)) OxPanel.refresh(player, OxPanel.render(game, best, effects));
+            if (menu.showing(player)) OxPanel.refresh(player, OxPanel.render(game, stats, effects));
         }
 
         void click(int slot) {
@@ -324,32 +360,20 @@ final class OxQuiz implements Listener {
                         Component.text("[" + q.type() + "] 정답은 " + q.symbol() + "입니다.", GOLD));
                 player.sendMessage(Component.text(q.explanation(), WHITE));
             }
-            settle(player, mail, g.score());
+            settle(player, g.score());
         }
     }
 
-    private void settle(Player player, MailService mail, int score) {
+    private void settle(Player player, int score) {
         UUID id = player.getUniqueId(), run = UUID.randomUUID();
         String name = player.getName();
-        List<SqlConsumer> inserts = new ArrayList<>();
-        List<String> refs = new ArrayList<>();
-        for (int remaining = score; remaining > 0; remaining -= 64) {
-            var coin = icon(Material.PAPER, "미니게임 코인", WHITE, "미니게임을 플레이해서 얻을 수 있다.");
-            coin.setAmount(Math.min(64, remaining));
-            coin.setData(
-                    DataComponentTypes.CUSTOM_MODEL_DATA,
-                    CustomModelData.customModelData().addFloat(1596f).build());
-            String ref = run + "-" + refs.size();
-            refs.add(ref);
-            inserts.add(mail.sendItemInTx(id, coin, SOURCE, ref));
-        }
         var _ =
                 ctx.api()
                         .database()
-                        .async(c -> OxRecords.save(c, run, id, name, score, inserts))
+                        .async(c -> OxRecords.save(c, run, id, name, score))
                         .whenCompleteAsync(
-                                (record, error) -> {
-                                    if (error != null) {
+                                (result, error) -> {
+                                    if (error != null || result == null) {
                                         ctx.plugin()
                                                 .getSLF4JLogger()
                                                 .error(
@@ -361,7 +385,7 @@ final class OxQuiz implements Listener {
                                         if (player.isOnline())
                                             player.sendMessage(
                                                     Component.text(
-                                                            "기록과 보상 저장에 실패했습니다. 운영진에게 알려 주세요.",
+                                                            "기록과 포인트 저장에 실패했습니다. 운영진에게 알려 주세요.",
                                                             RED));
                                         return;
                                     }
@@ -371,39 +395,14 @@ final class OxQuiz implements Listener {
                                                         "연속 정답 "
                                                                 + score
                                                                 + "개"
-                                                                + (Boolean.TRUE.equals(record)
-                                                                        ? "  신기록!"
-                                                                        : "")
-                                                                + "  ·  미니게임 코인 +"
-                                                                + score,
+                                                                + (result.record() ? "  신기록!" : "")
+                                                                + "  ·  OX 포인트 +"
+                                                                + score
+                                                                + "P  ·  보유 "
+                                                                + result.points()
+                                                                + "P",
                                                         GOLD));
-                                    if (!refs.isEmpty()) deliver(player, mail, refs);
                                 },
                                 ctx.tasks().main());
-    }
-
-    private void deliver(Player player, MailService mail, List<String> refs) {
-        UUID id = player.getUniqueId();
-        var chain = CompletableFuture.completedFuture(true);
-        for (String ref : refs) {
-            chain =
-                    chain.thenComposeAsync(
-                            ok ->
-                                    Boolean.TRUE.equals(ok) && player.isOnline()
-                                            ? mail.autoClaimItem(player, SOURCE, ref)
-                                            : CompletableFuture.completedFuture(false),
-                            ctx.tasks().main());
-        }
-        var _ =
-                chain.whenCompleteAsync(
-                        (ok, error) -> {
-                            if (error != null || !Boolean.TRUE.equals(ok)) {
-                                mail.notifyArrived(id);
-                                if (player.isOnline())
-                                    player.sendMessage(
-                                            Component.text("받지 못한 미니게임 코인은 우편함에서 확인하세요.", YELLOW));
-                            }
-                        },
-                        ctx.tasks().main());
     }
 }
