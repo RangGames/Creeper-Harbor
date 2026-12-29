@@ -18,17 +18,25 @@ class CourierTest {
         assertEquals("bottle", rig.bones().get(10).name());
         for (String name : List.of("send", "receive")) {
             var clip = rig.animation(name).orElseThrow();
-            assertEquals(96, clip.length());
+            assertEquals(116, clip.length());
+            assertTrue(RigSampler.pose(rig, clip, 0)[0].scale().x() < 0.001);
+            assertTrue(RigSampler.pose(rig, clip, 116)[0].scale().x() < 0.001);
+            assertTrue(
+                    RigSampler.pose(rig, clip, 0)[0]
+                                    .translation()
+                                    .distance(RigSampler.pose(rig, clip, 58)[0].translation())
+                            > 6);
+            assertEquals(1.0, RigSampler.pose(rig, clip, 70)[0].scale().x());
             boolean send = name.equals("send");
-            for (int tick = 0; tick <= 96; tick++) {
+            for (int tick = 0; tick <= 116; tick++) {
                 var pose = RigSampler.pose(rig, clip, tick);
-                if (send ? tick >= 44 : tick <= 44) {
+                if (send ? tick >= 70 : tick <= 70) {
                     Vec3 grip = pose[9].apply(new Vec3(0, (5.1 - 6.97) / 16, (8.1 - 3) / 16));
                     assertTrue(grip.distance(pose[10].translation()) < 0.001);
-                    assertEquals(1.0, pose[10].scale().x());
+                    assertEquals(pose[0].scale().x(), pose[10].scale().x(), 0.00001);
                 }
             }
-            assertTrue(RigSampler.pose(rig, clip, send ? 0 : 96)[10].scale().x() < 0.001);
+            assertTrue(RigSampler.pose(rig, clip, send ? 0 : 116)[10].scale().x() < 0.001);
         }
     }
 }

@@ -51,14 +51,14 @@ public final class BottleCourier {
                             try {
                                 tick += 2;
                                 if (!rig.isValid()
-                                        || tick >= 98
+                                        || tick >= 118
                                         || !player.isOnline()
                                         || player.isDead()
                                         || !player.getWorld().equals(at.getWorld())) {
                                     clear(owner);
                                     return;
                                 }
-                                if (tick <= 58) {
+                                if (tick <= 84) {
                                     Location target = player.getEyeLocation().add(offset);
                                     double moved = target.distanceSquared(rig.location());
                                     if (moved > 36 || !target.isChunkLoaded()) {

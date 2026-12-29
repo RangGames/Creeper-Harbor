@@ -1,4 +1,5 @@
 """Export the approved Blockbench courier to the Harbor rig and Java item models."""
+from bisect import bisect_right
 import base64
 import json
 from pathlib import Path
@@ -87,11 +88,20 @@ for a in model["animations"]:
         rows = {}
         for k in animator["keyframes"]:
             channel = k["channel"]
-            values = rows.setdefault(channel, [])
-            assert round(k["time"] * 20) * 3 == len(values)
+            assert k["interpolation"] == "linear"
+            rows.setdefault(channel, []).append(k)
+        for channel, keys in rows.items():
+            times = [k["time"] for k in keys]
+            assert times == sorted(times) and times[0] == 0 and times[-1] == a["length"]
             unit = 16 if channel == "position" else 1
-            values.extend(round(k["data_points"][0][axis]/unit, 6) for axis in "xyz")
-        for channel, values in rows.items():
+            values = []
+            for tick in range(length + 1):
+                # Round the approach to a whole tick, keeping the handoff and return exact.
+                t = tick * 2.88 / 58 if tick < 58 else 2.88 + (tick - 58) / 20
+                i = min(len(keys)-2, bisect_right(times, t)-1)
+                f = min(1, (t-times[i]) / (times[i+1]-times[i]))
+                left, right = (k["data_points"][0] for k in keys[i:i+2])
+                values.extend(round((left[x]*(1-f)+right[x]*f)/unit, 6) for x in "xyz")
             assert len(values) == (length + 1)*3
             rig.append(f"          {channel}: {{step: 1, v: {values}}}")
 write(here.parents[1] / "content/rigs/social_courier.yml", ("\n".join(rig)+"\n").encode())
