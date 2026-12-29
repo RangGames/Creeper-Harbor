@@ -2,6 +2,7 @@ package wiki.creeper.harbor.npc.dialog.present;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -9,6 +10,34 @@ import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.core.api.Dialogs;
 
 class DialogueLayoutTest {
+    @Test
+    void pageNumberIncludesOtherSpeechParagraphsAndBackDoesNotSelect() {
+        var parts =
+                List.of(Component.text("처음"), Component.text("둘째\n셋째\n넷째"), Component.text("끝"));
+        var d = layout("둘째\n셋째\n넷째", 1);
+        d.sequence(parts, 1, "휠로 이전");
+        assertEquals("2 / 4", d.position(false));
+        assertFalse(d.backward());
+        assertTrue(d.forward());
+        assertEquals("3 / 4", d.position(false));
+        assertTrue(d.backward());
+        assertFalse(d.typing());
+        assertEquals("2 / 4", d.position(false));
+        assertEquals(0, d.index());
+        var last = layout("끝", 3);
+        last.sequence(parts, 2, "휠로 이전");
+        assertTrue(last.position(true).contains("4/4"));
+        assertTrue(last.rotate(-1));
+        assertEquals(2, last.index());
+    }
+
+    @Test
+    void onlyDecoratedVoyageMessagesLoseTheirTwoSpaceNameTag() {
+        assertEquals("여기예요!", Presenters.stripSpeaker("레오", "\ue000\ue001레오  여기예요!"));
+        assertEquals("레오  여기예요!", Presenters.stripSpeaker("레오", "레오  여기예요!"));
+        assertEquals("한솔 아저씨가 왔어요.", Presenters.stripSpeaker("한솔", "\ue000\ue001한솔 아저씨가 왔어요."));
+    }
+
     private static DialogueLayout layout(String body, int count) {
         return layout(body, count, false);
     }
@@ -290,5 +319,51 @@ class DialogueLayoutTest {
             case 0xeba3 -> 9;
             default -> throw new AssertionError(Integer.toHexString(cp));
         };
+    }
+
+    @Test
+    void fullSelectedAnswerAndItsNoteRemainReadableWithoutChangingTheSelection() {
+        String label = "이쪽에 오래 떠 있던 배가 있었다고 들었어요. ".repeat(6).strip();
+        String tip = "아직 펼치지 못한 등대지기의 항해 일지입니다. ".repeat(3).strip();
+        var d =
+                new DialogueLayout(
+                        "안내원",
+                        "",
+                        Component.text("레오"),
+                        Component.text("어디?"),
+                        java.util.List.of(
+                                new Dialogs.Choice(Component.text(label), Component.text(tip)),
+                                new Dialogs.Choice(Component.text("다음에"), Component.empty())),
+                        "계속",
+                        "선택",
+                        "닫기",
+                        "확인",
+                        false,
+                        false);
+        assertFalse(d.nextNote());
+        assertTrue(d.completeText());
+        var combined = new StringBuilder();
+        int parts = DialogueLayout.wrap(label, 262).size() + DialogueLayout.wrap(tip, 262).size();
+        String first = d.note();
+        for (int i = 0; i < parts; i++) {
+            assertTrue(DialogueLayout.width(d.note(), 8) <= 262);
+            assertTrue(DialogueLayout.plain(d.render()).contains(d.note()));
+            combined.append(d.note());
+            assertTrue(d.nextNote());
+            assertEquals(0, d.index());
+        }
+        assertEquals((label + tip).replace(" ", ""), combined.toString().replace(" ", ""));
+        assertEquals(first, d.note());
+        assertTrue(d.rotate(1));
+        assertEquals("", d.note());
+        assertFalse(d.nextNote());
+        assertTrue(d.rotate(-1));
+        assertEquals(first, d.note());
+    }
+
+    @Test
+    void stripsOnlySpeakerHeaders() {
+        assertEquals("한솔 아저씨가 왔어요.", Presenters.stripSpeaker("한솔", "한솔 아저씨가 왔어요."));
+        assertEquals("정말 왔구나.", Presenters.stripSpeaker("한솔", "한솔 » 정말 왔구나."));
     }
 }

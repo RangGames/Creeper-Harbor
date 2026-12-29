@@ -98,4 +98,33 @@ class QuestExchangeTest {
                         Map.of("quest_exchange.quest.daily.catch_mackerel.ending", "고마워."));
         assertTrue(automatic.ending().isEmpty());
     }
+
+    @Test
+    void readingDoesNotGuessLegacyAnswersOrRevealOtherBranches() {
+        var def = content.get(QuestDef.TYPE, HarborId.parse("quest/main/ch0_drift")).orElseThrow();
+        var step = def.objective("meet_bawi").orElseThrow();
+        var key = QuestScenes.key(def, step);
+        var lines =
+                Messages.of(
+                        Map.of(
+                                key + ".line",
+                                "질문",
+                                key + ".a",
+                                "첫 답",
+                                key + ".b",
+                                "둘째 답",
+                                key + ".reply_a",
+                                "첫 반응",
+                                key + ".reply_b",
+                                "둘째 반응"));
+        var original =
+                wiki.creeper.harbor.quest.logic.Progress.start(
+                                1, "", wiki.creeper.harbor.quest.logic.Progress.Snapshot.NONE, 1)
+                        .withCounts(Map.of(step.key(), 1), 2);
+        assertTrue(TaleStories.recalled(lines, def, original, step).isEmpty());
+        var answered = wiki.creeper.harbor.quest.logic.TaleMemory.record(original, step.key(), 2);
+        assertEquals(
+                List.of("질문", "둘째 답", "둘째 반응"), TaleStories.recalled(lines, def, answered, step));
+        assertTrue(TaleStories.recalled(Messages.of(Map.of()), def, answered, step).isEmpty());
+    }
 }

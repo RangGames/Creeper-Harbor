@@ -1,11 +1,11 @@
 package wiki.creeper.harbor.quest.service;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.ItemDef;
@@ -75,8 +75,12 @@ final class ReoIntro {
                         });
     }
 
+    static boolean givesStarter(QuestId quest) {
+        return quest.equals(TOOLS) || quest.equals(FirstVoyage.DRIFT);
+    }
+
     static boolean skipStarter(QuestEngine engine, Player player, QuestId quest, ItemId item) {
-        if (!quest.equals(TOOLS) && !quest.equals(FirstVoyage.DRIFT)) return false;
+        if (!givesStarter(quest)) return false;
         if (StarterTools.owned(engine.api, player).contains(item)) return true;
         UUID id = player.getUniqueId();
         if (item.equals(NET) && quest.equals(TOOLS))
@@ -248,66 +252,64 @@ final class ReoIntro {
                                     if (!ok
                                             || !p.isOnline()
                                             || engine.api.players().frozen(hp.uuid())) return;
-                                    var title = engine.deps.npcs().displayName(p, REO);
-                                    var messages = engine.api.messages();
-                                    var body =
-                                            def.description().stream()
-                                                    .map(
-                                                            line ->
-                                                                    messages.get(
-                                                                            "quest.dialog.description",
-                                                                            Placeholder.component(
-                                                                                    "text",
-                                                                                    ClickHints
-                                                                                            .decorate(
-                                                                                                    net
-                                                                                                            .kyori
-                                                                                                            .adventure
-                                                                                                            .text
-                                                                                                            .Component
-                                                                                                            .text(
-                                                                                                                    line)))))
-                                                    .toList();
                                     boolean guided =
                                             engine.tracker().guides.covers(hp.uuid(), quest);
-                                    List<SpeechChoice> choices =
-                                            guided
-                                                    ? List.of(
-                                                            SpeechChoice.of(
-                                                                    messages.get(
-                                                                            "voyage.action."
-                                                                                    + next.key())))
-                                                    : List.of();
-                                    engine.deps
-                                            .dialogs()
-                                            .present(
-                                                    p,
-                                                    REO,
-                                                    new Speech(null, title, body, choices),
-                                                    choice -> {
-                                                        if (!guided || choice != 0) return;
-                                                        if (!p.isOnline()
-                                                                || engine.api
-                                                                        .players()
-                                                                        .frozen(hp.uuid())
-                                                                || step(engine, hp.uuid()) != next)
-                                                            return;
-                                                        if (next == TutorialStep.WEAR)
-                                                            p.performCommand("보관함");
-                                                        else
-                                                            engine.api
-                                                                    .proxy()
-                                                                    .requestDepart(hp.uuid());
-                                                    });
-                                    engine.deps
-                                            .dialogs()
-                                            .session(p)
-                                            .filter(session -> REO.equals(session.npc()))
-                                            .ifPresent(
-                                                    session ->
-                                                            greetings.put(
-                                                                    hp.uuid(), session.openedAt()));
+                                    greeting(p, hp, def, next, guided, false);
                                 },
                                 engine.tasks.main());
+    }
+
+    /** The optional instructions are also available in the completed journal after departure. */
+    private void greeting(
+            Player p,
+            HarborPlayer hp,
+            QuestDef def,
+            TutorialStep next,
+            boolean guided,
+            boolean instructions) {
+        var title = engine.deps.npcs().displayName(p, REO);
+        var messages = engine.api.messages();
+        boolean brief =
+                guided
+                        && !instructions
+                        && TOOLS.equals(def.id())
+                        && QuestExchange.read(engine, def).voice().isPresent();
+        var body =
+                brief
+                        ? TaleStories.offer(engine, p, def)
+                        : TaleStories.visibleDescription(engine, p, def).stream()
+                                .flatMap(line -> QuestLines.pages(line).stream())
+                                .map(
+                                        line ->
+                                                ClickHints.decorate(
+                                                        net.kyori.adventure.text.Component.text(
+                                                                line)))
+                                .toList();
+        List<SpeechChoice> choices = new ArrayList<>();
+        if (guided) choices.add(SpeechChoice.of(messages.get("voyage.action." + next.key())));
+        if (brief) choices.add(SpeechChoice.of(messages.get("quest.read.tool_review")));
+        engine.deps
+                .dialogs()
+                .present(
+                        p,
+                        REO,
+                        new Speech(null, title, body, choices),
+                        choice -> {
+                            if (!guided || choice < 0 || choice >= choices.size()) return;
+                            if (!p.isOnline()
+                                    || p.isDead()
+                                    || engine.api.players().frozen(hp.uuid())
+                                    || step(engine, hp.uuid()) != next
+                                    || engine.def(def.id()).filter(def::equals).isEmpty()) return;
+                            if (brief && choice == 1) {
+                                greeting(p, hp, def, next, true, true);
+                            } else if (next == TutorialStep.WEAR) p.performCommand("보관함");
+                            else engine.api.proxy().requestDepart(hp.uuid());
+                        });
+        engine.deps
+                .dialogs()
+                .session(p)
+                .filter(session -> REO.equals(session.npc()))
+                .ifPresent(session -> greetings.put(hp.uuid(), session.openedAt()));
     }
 }

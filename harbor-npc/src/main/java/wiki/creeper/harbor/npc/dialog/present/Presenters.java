@@ -25,6 +25,7 @@ import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.api.DialogStyle;
+import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.content.Skin;
 import wiki.creeper.harbor.npc.entity.NpcManager;
@@ -71,11 +72,13 @@ public final class Presenters {
         @Nullable AttributeModifier lens;
         Component cached;
         int until;
+        int noteUntil;
 
         View(DialogueLayout layout, @Nullable Frame frame) {
             this.layout = layout;
             this.frame = frame;
             cached = layout.render();
+            noteUntil = Bukkit.getCurrentTick() + 80;
         }
 
         void remove() {
@@ -104,6 +107,10 @@ public final class Presenters {
     }
 
     public void show(Player player, Frame frame) {
+        show(player, frame, null, 0);
+    }
+
+    public void show(Player player, Frame frame, @Nullable Speech speech, int index) {
         View previous = views.remove(player.getUniqueId());
         boolean quests = frame.speaker().equals(api.messages().get("npc.dialog.option.quests"));
         Component speaker = quests ? npcs.displayName(player, frame.npc()) : frame.speaker();
@@ -124,6 +131,8 @@ public final class Presenters {
                         label("confirm_hud"),
                         frame.nextOnly(),
                         higherVoice(frame.npc()));
+        if (speech != null && frame.text() != null)
+            layout.sequence(speech.pages(), index, label("previous_hud"));
         View view = new View(layout, frame);
         if (previous != null) {
             view.target = previous.target;
@@ -175,6 +184,7 @@ public final class Presenters {
 
     private void redraw(Player p, View view) {
         view.cached = view.layout.render();
+        view.noteUntil = Bukkit.getCurrentTick() + 80;
         send(p, view);
     }
 
@@ -197,12 +207,16 @@ public final class Presenters {
         return true;
     }
 
-    public void scroll(Player p, int delta) {
+    public boolean scroll(Player p, int delta) {
         View view = views.get(p.getUniqueId());
-        if (view != null && delta != 0 && view.layout.rotate(delta)) {
+        if (view != null
+                && delta != 0
+                && (view.layout.rotate(delta) || (delta < 0 && view.layout.backward()))) {
             cue(p, "harbor:ui.click", .19f, delta > 0 ? 1.55f : 1.72f);
             redraw(p, view);
+            return true;
         }
+        return false;
     }
 
     // An empty hand sends no air-use packet. Keep a private, invisible click target in reach.
@@ -331,6 +345,8 @@ public final class Presenters {
                 view.until = deadline();
                 redraw(p, view);
             } else nextRemark(p, view);
+        } else if (Bukkit.getCurrentTick() - view.noteUntil >= 0 && view.layout.nextNote()) {
+            redraw(p, view);
         } else send(p, view);
     }
 
@@ -351,11 +367,20 @@ public final class Presenters {
         }
     }
 
+    static String stripSpeaker(String speaker, String text) {
+        // A sentence may genuinely begin with a person's name. Strip only a message header.
+        if (text.startsWith("\ue000\ue001")) {
+            text = text.substring(2).stripLeading();
+            if (!speaker.isBlank() && text.startsWith(speaker + "  "))
+                return text.substring(speaker.length()).stripLeading();
+        }
+        String prefix = speaker + " »";
+        if (text.startsWith(prefix)) return text.substring(prefix.length()).stripLeading();
+        return text.startsWith("»") ? text.substring(1).stripLeading() : text;
+    }
+
     public void say(Player p, NpcId npc, Component speaker, Component line, DialogStyle style) {
-        String text = DialogueLayout.plain(line).replace("\ue000\ue001", "").strip();
-        String prefix = DialogueLayout.plain(speaker) + " ";
-        if (text.startsWith(prefix)) text = text.substring(prefix.length()).stripLeading();
-        if (text.startsWith("»")) text = text.substring(1).stripLeading();
+        String text = stripSpeaker(DialogueLayout.plain(speaker), DialogueLayout.plain(line));
         var layout =
                 new DialogueLayout(
                         npcs.dialogTitle(p, npc),

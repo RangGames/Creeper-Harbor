@@ -98,6 +98,13 @@ record SpeechPage(
                 choices.add(new Dialogs.Choice(c.label(), c.tooltip()));
                 buttons.add(new Choose(i));
             }
+            // Keep original answer indices. Going back never invokes the choice callback.
+            if (s.page > 0) {
+                choices.add(
+                        new Dialogs.Choice(
+                                api.messages().get("npc.dialog.previous_line"), Component.empty()));
+                buttons.add(new ActiveSession.Previous());
+            }
         }
 
         return new SpeechPage(title, body, choices, buttons);

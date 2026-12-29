@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +16,6 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
-import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.api.SpeechChoice;
@@ -25,12 +25,12 @@ import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.QuestEntry;
-import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestExchange;
 import wiki.creeper.harbor.quest.service.QuestLines;
 import wiki.creeper.harbor.quest.service.QuestServices;
 import wiki.creeper.harbor.quest.service.TaleStories;
+import wiki.creeper.harbor.quest.ui.QuestReader.Action;
 
 /** Quest details, NPC dialogs, offers and board actions. */
 public final class QuestDialogs {
@@ -65,59 +65,142 @@ public final class QuestDialogs {
     }
 
     void detail(Player player, QuestDef def, Runnable back) {
-        HarborPlayer hp = api.players().get(player);
-        Optional<QuestEntry> entry = hp.get(QuestEngine.COMPONENT).entry(def.id());
-        List<Component> body = describe(player, def, entry.map(QuestEntry::progress));
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        List<Runnable> actions = new ArrayList<>();
-        if (engine().runsHere(def)) {
-            choices.add(new Dialogs.Choice(msg().get("quest.dialog.track"), Component.empty()));
-            actions.add(() -> engine().track(player, def.id()));
-            if (entry.isPresent()
-                    && entry.get().state() == QuestState.READY
-                    && def.turnInNpc().isEmpty()) {
-                choices.add(
-                        new Dialogs.Choice(msg().get("quest.dialog.turn_in"), Component.empty()));
-                actions.add(
-                        () -> {
-                            var _ = engine().turnIn(player, def.id());
-                        });
-            }
-            if (def.abandonable() && !def.main()) {
-                choices.add(
-                        new Dialogs.Choice(
-                                msg().get("quest.dialog.abandon"),
-                                msg().get("quest.dialog.abandon_hint")));
-                actions.add(() -> confirmAbandon(player, def));
+        read(player, def, false, back);
+    }
+
+    private void read(Player player, QuestDef def, boolean story, Runnable back) {
+        if (!player.isOnline() || player.isDead() || api.players().frozen(player.getUniqueId()))
+            return;
+        if (engine().def(def.id()).filter(def::equals).isEmpty()) {
+            back.run();
+            return;
+        }
+        var state = engine().avail(api.players().get(player), def).state();
+        if (!state.open() && state != QuestState.AVAILABLE && state != QuestState.COMPLETED) {
+            back.run();
+            return;
+        }
+        var display = QuestDisplay.capture(api, q, player, def, state);
+        var history = TaleStories.journal(engine(), player, def, state);
+        boolean reading = story && !history.isEmpty();
+        List<Action> actions = new ArrayList<>();
+        if (!history.isEmpty()) {
+            String tab =
+                    reading
+                            ? "conditions"
+                            : def.type().board()
+                                    ? "request"
+                                    : state == QuestState.AVAILABLE ? "preview" : "dialogue";
+            actions.add(
+                    new Action(
+                            msg().get("quest.read." + tab),
+                            () -> read(player, def, !reading, back)));
+        }
+        if (reading && def.startNpc() != null) {
+            QuestExchange.read(engine(), def)
+                    .question(def.startNpc())
+                    .ifPresent(
+                            question ->
+                                    actions.add(
+                                            new Action(
+                                                    msg().get("quest.read.ask"),
+                                                    question.label(),
+                                                    () -> followUp(player, def, question, back))));
+        }
+        if (!reading && display.local() && state.open() && state != QuestState.COMPLETING) {
+            var entry = engine().data(player.getUniqueId()).entry(def.id());
+            if (entry.isPresent()) {
+                if (display.list().canReportHere(def)) {
+                    actions.add(
+                            new Action(
+                                    msg().get("quest.dialog.turn_in"),
+                                    () -> {
+                                        if (!unchanged(player, def, entry.get())) return;
+                                        if (engine().visibleState(player, def, state)
+                                                != QuestState.READY) {
+                                            detail(player, def, back);
+                                            return;
+                                        }
+                                        var _ = engine().turnIn(player, def.id());
+                                    }));
+                } else {
+                    actions.add(
+                            new Action(
+                                    msg().get("quest.dialog.track"),
+                                    () -> {
+                                        if (unchanged(player, def, entry.get()))
+                                            engine().track(player, def.id());
+                                    }));
+                }
+                if (display.abandonable()) {
+                    actions.add(
+                            new Action(
+                                    msg().get("quest.dialog.abandon"),
+                                    msg().get("quest.dialog.abandon_hint"),
+                                    () -> {
+                                        if (unchanged(player, def, entry.get()))
+                                            confirmAbandon(player, def);
+                                    }));
+                }
             }
         }
-        choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
-        actions.add(back);
-        var counts = engine().visibleCounts(player, def, entry.map(QuestEntry::progress));
-        long total = 0, done = 0;
-        String objective = "";
-        for (Objective o : def.objectives()) {
-            int current = Math.clamp(counts.getOrDefault(o.key(), 0), 0, Math.max(0, o.count()));
-            total += o.count();
-            done += current;
-            if (current < o.count() && objective.isEmpty())
-                objective =
-                        engine().objectiveText(player, def, o) + "  " + current + " / " + o.count();
-        }
-        ChoiceMenu.show(
-                api,
-                ChoiceMenu.Theme.DETAIL,
-                player,
-                Component.text(def.name()),
-                body,
-                choices,
-                i -> actions.get(i).run(),
-                objective,
-                total > 0 ? (double) done / total : 0);
+        actions.add(new Action(msg().get("quest.read.list"), back));
+        new QuestReader(
+                        api,
+                        player,
+                        display.title(),
+                        reading ? history : display.conditions(),
+                        actions)
+                .open();
+    }
+
+    /** Optional context belongs on its own screen, separate from recorded choices. */
+    private void followUp(
+            Player player, QuestDef def, QuestExchange.Question question, Runnable back) {
+        if (!player.isOnline() || player.isDead() || def.startNpc() == null) return;
+        var body = new ArrayList<Component>();
+        body.add(msg().get("quest.read.you", Placeholder.component("text", question.label())));
+        body.add(
+                msg().get(
+                                "quest.read.speaker",
+                                Placeholder.component("name", q.npcName(player, def.startNpc())))
+                        .append(Component.newline())
+                        .append(
+                                Component.join(
+                                        JoinConfiguration.separator(Component.space()),
+                                        question.answer().stream()
+                                                .map(ClickHints::decorate)
+                                                .toList())));
+        new QuestReader(
+                        api,
+                        player,
+                        msg().get("quest.read.ask"),
+                        body,
+                        List.of(
+                                new Action(
+                                        msg().get("quest.read.back_story"),
+                                        () -> read(player, def, true, back)),
+                                new Action(msg().get("quest.read.list"), back)))
+                .open();
+    }
+
+    private boolean unchanged(Player player, QuestDef def, QuestEntry entry) {
+        return player.isOnline()
+                && !player.isDead()
+                && !api.players().frozen(player.getUniqueId())
+                && engine().def(def.id()).filter(def::equals).isPresent()
+                && engine().runsHere(def)
+                && engine().data(player.getUniqueId())
+                        .entry(def.id())
+                        .filter(entry::equals)
+                        .isPresent();
     }
 
     void confirmAbandon(Player player, QuestDef def) {
+        var entry = engine().data(player.getUniqueId()).entry(def.id());
+        if (entry.isEmpty()) return;
         api.dialogs()
+                .afterRegistration()
                 .confirm(
                         player,
                         msg().get("quest.dialog.abandon"),
@@ -128,25 +211,15 @@ public final class QuestDialogs {
                         msg().get("quest.dialog.yes"),
                         msg().get("quest.dialog.no"),
                         ok -> {
-                            if (ok) {
+                            if (ok && unchanged(player, def, entry.get())) {
                                 var _ = engine().abandon(player, def.id());
                             }
                         });
     }
 
-    /**
-     * View only (completed and available lists). Completed quests are shown with all objectives
-     * filled (progress records are cleared on completion).
-     */
+    /** Completed entries open on the player's dialogue, offers on their conditions. */
     void info(Player player, QuestDef def, boolean completed, Runnable back) {
-        ChoiceMenu.show(
-                api,
-                completed ? ChoiceMenu.Theme.ARCHIVE : ChoiceMenu.Theme.PREVIEW,
-                player,
-                Component.text(def.name()),
-                describe(player, def, Optional.empty(), completed),
-                List.of(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty())),
-                i -> back.run());
+        read(player, def, completed, back);
     }
 
     // ------------------------------------------------------------------ NPC (quest:list)
@@ -316,45 +389,42 @@ public final class QuestDialogs {
 
     private void showProgress(
             Player player, QuestDef def, NpcId npc, boolean ready, QuestEntry entry) {
-        List<Component> summary = new ArrayList<>();
-        appendObjectives(player, def, Optional.of(entry.progress()), false, summary);
-        var actions = new ArrayList<SpeechChoice>();
+        var display = QuestDisplay.capture(api, q, player, def, entry.state());
+        boolean handIn =
+                ready
+                        && display.state() == QuestState.READY
+                        && def.turnInNpc().filter(npc::equals).isPresent();
+        List<Action> actions = new ArrayList<>();
         actions.add(
-                SpeechChoice.of(msg().get(ready ? "quest.dialog.turn_in" : "quest.dialog.track")));
-        boolean abandon = !ready && !def.main() && def.abandonable();
-        if (abandon) actions.add(SpeechChoice.of(msg().get("quest.dialog.abandon")));
-        actions.add(SpeechChoice.of(msg().get("quest.dialog.back")));
-        appendRewards(player, def, Optional.of(entry.progress()), summary);
-        api.dialogs()
-                .choose(
-                        player,
-                        Component.text(def.name()),
-                        summary,
-                        actions.stream()
-                                .map(a -> new Dialogs.Choice(a.label(), a.tooltip()))
-                                .toList(),
-                        1,
-                        i -> {
-                            if (i < 0
-                                    || !atNpc(player, npc)
-                                    || engine().def(def.id()).filter(def::equals).isEmpty()
-                                    || !engine().runsHere(def)) return;
-                            if (i == actions.size() - 1) {
-                                npcList(player, npc);
-                                return;
-                            }
-                            var now = engine().data(player.getUniqueId()).entry(def.id());
-                            if (now.isEmpty()
-                                    || !now.get().progress().snap().equals(entry.progress().snap()))
-                                return;
-                            if (i == 0
-                                    && ready
-                                    && now.get().state() == QuestState.READY
-                                    && def.turnInNpc().filter(npc::equals).isPresent()) {
+                new Action(
+                        msg().get(handIn ? "quest.dialog.turn_in" : "quest.dialog.track"),
+                        () -> {
+                            if (!atNpc(player, npc) || !unchanged(player, def, entry)) return;
+                            if (!handIn) {
+                                engine().track(player, def.id());
+                            } else if (engine().visibleState(player, def, entry.state())
+                                    != QuestState.READY) {
+                                showProgress(player, def, npc, false, entry);
+                            } else {
                                 var _ = engine().turnIn(player, def.id());
-                            } else if (i == 0 && !ready) engine().track(player, def.id());
-                            else if (i == 1 && abandon) confirmAbandon(player, def);
-                        });
+                            }
+                        }));
+        if (!handIn && display.abandonable()) {
+            actions.add(
+                    new Action(
+                            msg().get("quest.dialog.abandon"),
+                            () -> {
+                                if (atNpc(player, npc) && unchanged(player, def, entry))
+                                    confirmAbandon(player, def);
+                            }));
+        }
+        actions.add(
+                new Action(
+                        msg().get("quest.dialog.back"),
+                        () -> {
+                            if (atNpc(player, npc)) npcList(player, npc);
+                        }));
+        new QuestReader(api, player, display.title(), display.conditions(), actions).open();
     }
 
     private static boolean involves(QuestDef def, NpcId npc) {
@@ -391,20 +461,11 @@ public final class QuestDialogs {
                     QuestExchange.read(engine(), def).question(npc));
             return;
         }
-        api.dialogs()
-                .confirm(
-                        player,
-                        Component.text(def.name()),
-                        describe(player, def, Optional.empty()),
-                        msg().get("quest.dialog.accept"),
-                        msg().get("quest.dialog.decline"),
-                        ok -> {
-                            if (!ok) {
-                                result.accept(false);
-                                return;
-                            }
-                            var _ = engine().accept(player, def.id()).thenAccept(result);
-                        });
+        var display = QuestDisplay.capture(api, q, player, def, QuestState.AVAILABLE);
+        var body =
+                new ArrayList<>(TaleStories.journal(engine(), player, def, QuestState.AVAILABLE));
+        body.addAll(display.conditions());
+        confirm(player, def, null, body, result);
     }
 
     private SpeechChoice review() {
@@ -490,22 +551,32 @@ public final class QuestDialogs {
                                     TaleStories.visibleDescription(engine(), player, def)
                                             .getFirst())));
         }
-        appendObjectives(player, def, Optional.empty(), false, summary);
-        appendRewards(player, def, Optional.empty(), summary);
-        api.dialogs()
-                .confirm(
-                        player,
-                        Component.text(def.name()),
-                        summary,
-                        msg().get("quest.dialog.accept"),
-                        msg().get("quest.dialog.decline"),
-                        accepted -> {
-                            if (!accepted || !atNpc(player, npc) || !current(player, def)) {
-                                result.accept(false);
-                                return;
-                            }
-                            var _ = engine().accept(player, def.id()).thenAccept(result);
-                        });
+        summary.addAll(
+                QuestDisplay.capture(api, q, player, def, QuestState.AVAILABLE).conditions());
+        confirm(player, def, npc, summary, result);
+    }
+
+    private void confirm(
+            Player player,
+            QuestDef def,
+            @Nullable NpcId npc,
+            List<Component> body,
+            Consumer<Boolean> result) {
+        var actions =
+                List.of(
+                        new Action(
+                                msg().get("quest.dialog.accept"),
+                                () -> {
+                                    if ((npc != null && !atNpc(player, npc))
+                                            || !current(player, def)
+                                            || !engine().runsHere(def)) {
+                                        result.accept(false);
+                                        return;
+                                    }
+                                    var _ = engine().accept(player, def.id()).thenAccept(result);
+                                }),
+                        new Action(msg().get("quest.dialog.decline"), () -> result.accept(false)));
+        new QuestReader(api, player, Component.text(def.name()), body, actions).open();
     }
 
     // ------------------------------------------------------------------ Board
@@ -518,86 +589,5 @@ public final class QuestDialogs {
     /** Board candidates (drawn on the first open after a reset). */
     public void board(Player player, QuestType kind) {
         board.board(player, kind);
-    }
-
-    // ------------------------------------------------------------------ Body
-
-    List<Component> describe(Player player, QuestDef def, Optional<Progress> progress) {
-        return describe(player, def, progress, false);
-    }
-
-    /**
-     * Description, objective (progress) and reward lines. If completed, all objectives are drawn as
-     * filled.
-     */
-    List<Component> describe(
-            Player player, QuestDef def, Optional<Progress> progress, boolean completed) {
-        List<Component> body = new ArrayList<>();
-        for (String line : TaleStories.description(engine(), player, def)) {
-            body.add(
-                    msg().get(
-                                    "quest.dialog.description",
-                                    Placeholder.component(
-                                            "text",
-                                            ClickHints.decorate(
-                                                    net.kyori.adventure.text.Component.text(
-                                                            line)))));
-        }
-        appendObjectives(player, def, progress, completed, body);
-        appendRewards(player, def, progress, body);
-        return body;
-    }
-
-    private void appendObjectives(
-            Player player,
-            QuestDef def,
-            Optional<Progress> progress,
-            boolean completed,
-            List<Component> body) {
-        body.add(msg().get("quest.dialog.objectives"));
-        var values =
-                completed
-                        ? java.util.Map.<String, Integer>of()
-                        : engine().visibleCounts(player, def, progress);
-        for (Objective o : def.objectives()) {
-            int value = completed ? o.count() : values.getOrDefault(o.key(), 0);
-            boolean done = value >= o.count();
-            body.add(
-                    msg().get(
-                                    done ? "quest.dialog.objective_done" : "quest.dialog.objective",
-                                    Placeholder.unparsed(
-                                            "text", engine().objectiveText(player, def, o)),
-                                    Placeholder.unparsed("value", String.valueOf(value)),
-                                    Placeholder.unparsed("count", String.valueOf(o.count()))));
-        }
-    }
-
-    // Keep reward previews in the quest details, outside the NPC speech pages.
-    private void appendRewards(
-            Player player, QuestDef def, Optional<Progress> progress, List<Component> body) {
-        Progress.Snapshot snap =
-                progress.map(Progress::snap)
-                        .orElseGet(() -> q.preview(api.players().get(player), def));
-        body.add(
-                msg().get(
-                                "quest.dialog.rewards",
-                                Placeholder.unparsed("money", String.valueOf(snap.gold())),
-                                Placeholder.unparsed("mulbineul", String.valueOf(snap.mulbineul())),
-                                Placeholder.unparsed("exp", String.valueOf(snap.exp())),
-                                Placeholder.unparsed(
-                                        "reputation", String.valueOf(snap.reputation()))));
-        for (var bonus : def.rewards().affinity()) {
-            body.add(
-                    msg().get(
-                                    "npc.dialog.affinity_hud",
-                                    Placeholder.component("name", q.npcName(player, bonus.npc())),
-                                    Placeholder.unparsed("amount", String.valueOf(bonus.value()))));
-        }
-        if (!def.rewards().items().isEmpty()
-                || !def.rewards().furniture().isEmpty()
-                || def.rewards().title() != null
-                || def.rewards().chronicle() != null) {
-            body.add(msg().get("quest.dialog.rewards_extra"));
-        }
     }
 }

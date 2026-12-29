@@ -96,10 +96,18 @@ public final class QuestBook {
         for (int i = 0; i < PER_PAGE && start + i < quests.size(); i++) {
             QuestDef def = quests.get(start + i);
             int first = i * COLUMNS;
-            var row = icons.icon(player, hp, def, tab);
+            var row = icons.icon(player, hp, def);
             menu.caption(first + 1, listName(def));
             menu.caption(first + 2, row.status());
-            menu.button(first, row.item(), e -> click(player, def, tab, shownPage, e.getClick()));
+            menu.button(
+                    first,
+                    row.item(),
+                    e -> {
+                        ClickType click = e.getClick();
+                        if (click.isLeftClick() || click.isRightClick())
+                            menu.afterClick(
+                                    player, () -> click(player, def, tab, shownPage, click));
+                    });
         }
         if (quests.isEmpty()) {
             menu.button(
@@ -200,8 +208,10 @@ public final class QuestBook {
         var hints = new ArrayList<net.kyori.adventure.text.Component>();
         hints.add(msg().get("quest.book.tab_hint." + key(tab)));
         if (tab == Tab.AVAILABLE) {
+            var local = q.open(hp);
             for (var type : QuestType.values()) {
-                if (engine().activeCount(hp, type) >= engine().activeLimit()) {
+                int count = engine().activeCount(hp, type);
+                if (count >= engine().activeLimit()) {
                     hints.add(
                             msg().get(
                                             "quest.error.active_limit",
@@ -210,6 +220,14 @@ public final class QuestBook {
                                             Placeholder.unparsed(
                                                     "limit",
                                                     String.valueOf(engine().activeLimit()))));
+                    long elsewhere =
+                            count - local.stream().filter(e -> e.getKey().type() == type).count();
+                    if (elsewhere > 0)
+                        hints.add(
+                                msg().get(
+                                                "quest.read.elsewhere",
+                                                Placeholder.unparsed(
+                                                        "count", Long.toString(elsewhere))));
                 }
             }
         }
@@ -282,8 +300,21 @@ public final class QuestBook {
 
     private void click(Player player, QuestDef def, Tab tab, int page, @Nullable ClickType click) {
         HarborPlayer hp = api.players().get(player);
-        QuestState state = engine().avail(hp, def).state();
         Runnable back = () -> open(player, tab, page);
+        if (engine().def(def.id()).filter(def::equals).isEmpty()) {
+            back.run();
+            return;
+        }
+        var stored = engine().avail(hp, def).state();
+        if (switch (tab) {
+            case ACTIVE -> !stored.open();
+            case AVAILABLE -> stored != QuestState.AVAILABLE;
+            case COMPLETED -> stored != QuestState.COMPLETED;
+        }) {
+            back.run();
+            return;
+        }
+        QuestState state = engine().visibleState(player, def, stored);
         if (tab == Tab.COMPLETED
                 || (tab == Tab.AVAILABLE
                         && (!engine().runsHere(def) || (click != null && click.isRightClick())))) {
@@ -301,7 +332,7 @@ public final class QuestBook {
         switch (tab) {
             case ACTIVE -> {
                 if (right && shift) {
-                    if (def.abandonable() && !def.main()) {
+                    if (QuestDisplay.capture(api, q, player, def, stored).abandonable()) {
                         player.closeInventory();
                         dialogs.confirmAbandon(player, def);
                     }
@@ -311,7 +342,7 @@ public final class QuestBook {
                 } else if (state == QuestState.READY && def.turnInNpc().isEmpty()) {
                     player.closeInventory();
                     var _ = engine().turnIn(player, def.id());
-                } else {
+                } else if (state != QuestState.COMPLETING) {
                     engine().track(player, def.id());
                     open(player, tab, page);
                 }

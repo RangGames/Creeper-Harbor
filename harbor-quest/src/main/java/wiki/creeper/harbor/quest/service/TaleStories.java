@@ -2,11 +2,13 @@ package wiki.creeper.harbor.quest.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.npc.api.AffinitySource;
 import wiki.creeper.harbor.npc.api.DialogStyle;
@@ -52,6 +54,13 @@ public final class TaleStories {
                 : null;
     }
 
+    /** A missing prior reply is skipped on acceptance and must not lead the preview. */
+    public static boolean skipsPromise(QuestEngine engine, Player player, QuestDef def) {
+        if (def.objective("promise").isEmpty()) return false;
+        var story = branch(engine, def);
+        return story != null && previous(engine, engine.data(player.getUniqueId()), story) == 0;
+    }
+
     private static String suffix(int side) {
         return side == 1 ? "_a" : "_b";
     }
@@ -72,79 +81,188 @@ public final class TaleStories {
                     prior == 0
                             ? ""
                             : messages.get(story.path() + ".intro" + suffix(prior)).orElse("");
-            return QuestLines.taleSpeech(visibleDescription(engine, player, def), intro).stream()
-                    .map(line -> (Component) Component.text(line))
+            return QuestLines.taleSpeech(
+                            visibleDescription(engine, player, def),
+                            RegionCoordinates.filter(engine.api, player, intro))
+                    .stream()
+                    .map(line -> ClickHints.decorate(Component.text(line)))
                     .toList();
         }
         var voice = new QuestExchange(def, messages).voice();
         List<Component> pages = new ArrayList<>();
         for (String line : voice.map(List::of).orElse(visibleDescription(engine, player, def))) {
             for (String page : QuestLines.pages(RegionCoordinates.filter(engine.api, player, line)))
-                pages.add(Component.text(page));
+                pages.add(ClickHints.decorate(Component.text(page)));
         }
         return List.copyOf(pages);
     }
 
+    /** Preserve the initial request in the archive as well as in the active journal. */
     public static List<String> description(QuestEngine engine, Player player, QuestDef def) {
         var story = branch(engine, def);
+        var desc = visibleDescription(engine, player, def);
         if (story == null) {
-            if (def.type().board()) return visibleDescription(engine, player, def);
-            boolean mixed = def.main() || QuestExchange.read(engine, def).voice().isPresent();
-            return visibleDescription(engine, player, def).stream()
-                    .map(line -> mixed ? QuestLines.printed(line) : QuestLines.quoted(line))
-                    .flatMap(line -> QuestLines.wrap(line).stream())
-                    .toList();
+            if (def.type().board()) return desc;
+            var voice = QuestExchange.read(engine, def).voice();
+            List<String> paragraphs = new ArrayList<>();
+            voice.filter(v -> !desc.contains(v))
+                    .ifPresent(
+                            v ->
+                                    paragraphs.add(
+                                            QuestLines.quoted(
+                                                    RegionCoordinates.filter(
+                                                            engine.api, player, v))));
+            for (var line : desc)
+                paragraphs.add(
+                        def.main() || voice.isPresent()
+                                ? QuestLines.printed(line)
+                                : QuestLines.quoted(line));
+            return List.copyOf(paragraphs);
         }
         var data = engine.data(player.getUniqueId());
         var progress = accepted(data, def);
         int prior =
                 progress == null ? previous(engine, data, story) : progress.count(TaleMemory.PRIOR);
-        var messages = engine.snapshot().single(Messages.TYPE);
-        var entry = data.entries().get(def.id());
-        List<String> history = new ArrayList<>();
-        var desc = visibleDescription(engine, player, def);
-        if (!desc.isEmpty()) history.add("(" + desc.getFirst() + ")");
-        if (progress != null
-                && entry != null
-                && entry.state() == QuestState.COMPLETED
-                && TaleMemory.ending(story, progress) != 0) {
-            int side = TaleMemory.ending(story, progress);
-            for (var decision : story.decisions()) {
-                int answer = TaleMemory.answer(progress, decision.key());
-                if (answer == 0) continue;
-                String key =
-                        "quest_scene."
-                                + def.id().id().path().replace('/', '.')
-                                + "."
-                                + decision.key()
-                                + (answer == 1 ? ".a" : ".b");
-                messages.get(key)
-                        .ifPresent(
-                                value ->
-                                        history.add(
-                                                QuestEngine.plain(
-                                                        engine.api
-                                                                .messages()
-                                                                .get(
-                                                                        "quest_fork.recalled",
-                                                                        Placeholder.unparsed(
-                                                                                "line",
-                                                                                QuestLines.quoted(
-                                                                                        value))))));
-            }
-            messages.get(story.path() + ".end" + suffix(side))
-                    .ifPresent(value -> history.addAll(QuestLines.wrap(QuestLines.quoted(value))));
-            return history;
-        }
+        List<String> paragraphs = new ArrayList<>();
+        if (!desc.isEmpty()) paragraphs.add("(" + desc.getFirst() + ")");
         if (prior != 0) {
-            messages.get(story.path() + ".intro" + suffix(prior))
-                    .ifPresent(line -> history.addAll(QuestLines.wrap(QuestLines.quoted(line))));
+            engine.snapshot()
+                    .single(Messages.TYPE)
+                    .get(story.path() + ".intro" + suffix(prior))
+                    .ifPresent(
+                            line ->
+                                    paragraphs.add(
+                                            QuestLines.quoted(
+                                                    RegionCoordinates.filter(
+                                                            engine.api, player, line))));
         }
         if (desc.size() > 1)
-            history.addAll(
-                    QuestLines.wrap(
-                            QuestLines.quoted(String.join(" ", desc.subList(1, desc.size())))));
-        return history;
+            paragraphs.add(QuestLines.quoted(String.join(" ", desc.subList(1, desc.size()))));
+        return List.copyOf(paragraphs);
+    }
+
+    /** A recorded answer is the only source for a branch. No guessed choices on older saves. */
+    static List<String> recalled(Messages messages, QuestDef def, Progress progress, Objective o) {
+        int side = TaleMemory.answer(progress, o.key());
+        if (side == 0 || progress.count(o.key()) < 1) return List.of();
+        String key = QuestScenes.key(def, o);
+        var prompt = messages.get(key + ".line");
+        var picked = messages.get(key + (side == 1 ? ".a" : ".b"));
+        var reply = messages.get(key + ".reply" + suffix(side));
+        if (prompt.isEmpty() || picked.isEmpty() || reply.isEmpty()) return List.of();
+        return List.of(prompt.get(), picked.get(), reply.get());
+    }
+
+    public static List<Component> journal(
+            QuestEngine engine, Player player, QuestDef def, QuestState state) {
+        var msg = engine.api.messages();
+        var messages = engine.snapshot().single(Messages.TYPE);
+        var paragraphs = new ArrayList<Component>();
+        var exchange = QuestExchange.read(engine, def);
+        boolean firstSpeech = true;
+        for (String line : description(engine, player, def)) {
+            boolean voice = line.startsWith("“");
+            var text = journalLine(engine, player, voice ? "voice" : "note", line);
+            if (voice && firstSpeech && def.startNpc() != null) {
+                firstSpeech = false;
+                var speaker = engine.deps.npcs().displayName(player, def.startNpc());
+                text =
+                        msg.get("quest.read.speaker", Placeholder.component("name", speaker))
+                                .append(Component.newline())
+                                .append(text);
+            }
+            paragraphs.add(text);
+        }
+        if (state == QuestState.AVAILABLE) return List.copyOf(paragraphs);
+        var progress = accepted(engine.data(player.getUniqueId()), def);
+        if (progress == null) return List.copyOf(paragraphs);
+        for (var objective : def.objectives()) {
+            var lines = recalled(messages, def, progress, objective);
+            if (!lines.isEmpty()) {
+                Component speaker =
+                        QuestEngine.npcOf(def, objective)
+                                .map(id -> engine.deps.npcs().displayName(player, id))
+                                .orElse(Component.empty());
+                paragraphs.add(
+                        msg.get("quest.read.speaker", Placeholder.component("name", speaker))
+                                .append(Component.newline())
+                                .append(
+                                        journalLine(
+                                                engine,
+                                                player,
+                                                "voice",
+                                                QuestLines.quoted(lines.get(0)))));
+                paragraphs.add(journalLine(engine, player, "you", QuestLines.quoted(lines.get(1))));
+                paragraphs.add(
+                        journalLine(engine, player, "voice", QuestLines.quoted(lines.get(2))));
+            }
+            if (objective.type().equals("fieldwork") && progress.count(objective.key()) > 0) {
+                var story = branch(engine, def);
+                // A skipped promise without a prior answer did not produce a discovery.
+                if (objective.key().equals("promise") && progress.count(TaleMemory.PRIOR) == 0)
+                    continue;
+                if (story != null
+                        && objective.key().equals("interlude")
+                        && TaleMemory.answer(progress, story.decisions().getFirst().key()) == 0)
+                    continue;
+                messages.get(discovery(engine, def, progress, objective))
+                        .ifPresent(
+                                line ->
+                                        paragraphs.add(
+                                                journalLine(
+                                                        engine, player, "note", "(" + line + ")")));
+            }
+        }
+        if (state == QuestState.COMPLETED) {
+            var story = branch(engine, def);
+            int side = story == null ? 0 : TaleMemory.ending(story, progress);
+            Optional<String> ending = Optional.empty();
+            if (story != null && side != 0) {
+                ending = messages.get(story.path() + ".end" + suffix(side));
+            } else if (story == null) {
+                ending =
+                        exchange.ending()
+                                .map(e -> QuestEngine.plain(e.line()))
+                                .or(
+                                        () ->
+                                                messages.get(
+                                                        "quest_reply."
+                                                                + def.id()
+                                                                        .id()
+                                                                        .path()
+                                                                        .replace('/', '.')));
+            }
+            if (ending.isPresent()) {
+                var text = QuestLines.quoted(ending.get());
+                var speaker = def.turnInNpc();
+                if (speaker.isPresent()) {
+                    paragraphs.add(
+                            msg.get(
+                                    "quest.read.closing_line",
+                                    Placeholder.component(
+                                            "name",
+                                            engine.deps.npcs().displayName(player, speaker.get())),
+                                    Placeholder.component(
+                                            "text",
+                                            ClickHints.decorate(
+                                                    Component.text(
+                                                            RegionCoordinates.filter(
+                                                                    engine.api, player, text))))));
+                } else paragraphs.add(journalLine(engine, player, "voice", text));
+            }
+        } else if (def.startNpc() != null) {
+            exchange.fullHint(def.startNpc())
+                    .ifPresent(line -> paragraphs.add(journalLine(engine, player, "hint", line)));
+        }
+        return List.copyOf(paragraphs);
+    }
+
+    private static Component journalLine(
+            QuestEngine engine, Player player, String key, String line) {
+        var text =
+                ClickHints.decorate(
+                        Component.text(RegionCoordinates.filter(engine.api, player, line)));
+        return engine.api.messages().get("quest.read." + key, Placeholder.component("text", text));
     }
 
     static @Nullable String actionLabel(

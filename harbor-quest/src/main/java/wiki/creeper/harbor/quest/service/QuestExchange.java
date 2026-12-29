@@ -46,14 +46,17 @@ public final class QuestExchange {
         return Optional.of(new Question(Component.text(ask.get()), pages(answer.get())));
     }
 
+    Optional<String> fullHint(NpcId npc) {
+        return npc.equals(def.startNpc()) ? line("hint") : Optional.empty();
+    }
+
     public Optional<List<Component>> hint(NpcId npc) {
         return hint(npc, java.util.function.UnaryOperator.identity());
     }
 
     public Optional<List<Component>> hint(
             NpcId npc, java.util.function.UnaryOperator<String> display) {
-        if (!npc.equals(def.startNpc())) return Optional.empty();
-        return line("hint").map(display).map(QuestExchange::pages);
+        return fullHint(npc).map(display).map(QuestExchange::pages);
     }
 
     Optional<Closing> ending() {

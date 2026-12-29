@@ -14,8 +14,10 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
+import wiki.creeper.harbor.quest.content.LifeObjective;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.content.Target;
 import wiki.creeper.harbor.season.api.HallOfFameEntry;
 
 /**
@@ -93,11 +95,25 @@ final class QuestTexts {
         }
         if (o.type().equals("practice")) return targetName(viewer, def, o);
         String target = targetName(viewer, def, o);
+        String type = o.type();
+        if (type.equals("deliver")
+                && (o.target().isId("fish")
+                        || o.target().kind() == Target.Kind.GRADE
+                        || o.target().kind() == Target.Kind.REGION)) {
+            type = "deliver_fish";
+        } else if (type.equals("catch")) {
+            type =
+                    switch (o.target().kind()) {
+                        case REGION -> "catch_region";
+                        case GRADE -> "catch_grade";
+                        default -> type;
+                    };
+        }
         return plain(
                 engine.api
                         .messages()
                         .get(
-                                "quest.objective." + o.type(),
+                                "quest.objective." + type,
                                 Placeholder.unparsed("target", target),
                                 Placeholder.unparsed("count", String.valueOf(o.count()))));
     }
@@ -112,7 +128,7 @@ final class QuestTexts {
                             .map(n -> plain(engine.deps.npcs().displayName(viewer, n)))
                             .orElse("");
                 }
-                if (wiki.creeper.harbor.quest.content.LifeObjective.TYPES.contains(o.type())) {
+                if (LifeObjective.TYPES.contains(o.type())) {
                     yield plain(messages.get("quest.target.any_" + o.type()));
                 }
                 yield plain(messages.get("quest.target.any"));
@@ -144,8 +160,7 @@ final class QuestTexts {
         if (id == null) {
             return "";
         }
-        if (wiki.creeper.harbor.quest.content.LifeObjective.VANILLA_GATHER.contains(
-                id.toString())) {
+        if (LifeObjective.VANILLA_GATHER.contains(id.toString())) {
             String key = "gather.loot." + id.name();
             if (engine.api.messages().has(key)) return engine.api.messages().plainText(key);
         }

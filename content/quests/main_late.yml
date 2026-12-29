@@ -10,8 +10,8 @@
   type: main
   chapter: 4
   description:
-    - 이슬이 항해일지 1권의 마지막 장을 해독했다. "화약을 가득 실은 배 세 척이 동쪽 용암 호수로 떠났다."
-    - 그 시절 함대를 기억하는 사람은 항구에 한 명뿐이다. 길드 마스터 석주.
+    - "이슬이 해독한 항해일지 1권의 마지막 장이다. “화약을 가득 실은 배 세 척이 동쪽 용암 호수로 떠났다.”"
+    - "길드 마스터 석주는 왜 왕국 함대 얘기만 나오면 자리를 떴을까?"
   requires: {quests: [quest/main/ch3_kept_promise], level: 30, job_tier: 2}
   start_npc: npc/iseul
   end_npc: npc/bawi
@@ -31,9 +31,9 @@
   type: main
   chapter: 4
   description:
-    - '"…그 배들이라면 나도 기억한다. 난 그 함대의 막내 선원이었으니까." 석주가 처음으로 웃지 않았다.'
-    - 용암 호수의 물고기를 낚아 그곳 바다가 어떤지 직접 보고 오라고 한다.
-    - '"맨몸으로 가면 낚싯대부터 녹는다." 석주가 건넨 내열 낚싯대를 들고 내열 장화를 신고 가자.'
+    - "석주가 웃지 않는 얼굴은 처음 봤다."
+    - "“맨몸으로 가면 낚싯대부터 녹는다.” 석주가 준 내열 낚싯대를 들고 내열 장화를 신었다."
+    - "동쪽 용암 호수에서 고급 이상 여섯 마리를 낚아 석주에게 그곳 소식을 들려줘야지."
   requires: {quests: [quest/main/ch4_fire_ship_rumor]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -47,8 +47,8 @@
   type: main
   chapter: 4
   description:
-    - "함대 세 척이 화약을 네 상자씩 실었다. 석주가 창고 장부를 손가락으로 문지르자 지워진 숫자가 드러났다. “내린 건 열한 상자. 한 상자는 어디로 갔지?”"
-    - "덕수가 보관한 인수증을 확인하고 석주와 대조하자. 마지막에는 화약 떡밥을 직접 만들어 다음 조사에 쓴다."
+    - "석주가 창고 장부를 문지르자 지워진 숫자가 드러났다. 화약 한 상자는 언제 사라졌을까?"
+    - "덕수의 인수증부터 석주와 맞춰 보자. 그런 다음 길드 작업대에서 화약 떡밥을 만들어 두면 창고를 조사할 때 쓸 수 있다."
   requires: {quests: [quest/main/ch4_into_the_nether], flags: ["!quest/main/ch4_powder_depot"]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -63,9 +63,9 @@
   type: main
   chapter: 4
   description:
-    - 흑요석 절벽 아래에 왕국 함대의 깃발이 그을린 채 남아 있다고 한다.
-    - 창고 아래에는 흘린 화약을 먹고 자란 메기가 산다. 화약 떡밥 미끼만 문다. 낚시용품점의 밀가루 떡밥 5개와 어시장의 화약 2개를 작업대에서 합치자.
-    - 돌아가기 전에 용암 호수 시즌 도감을 20% 채워 창고 근처에 어떤 물고기가 사는지 기록하자.
+    - "용암 호수 부두 북쪽, 흑요석 절벽 아래 그을린 함대 깃발이 창고 터를 알려 준다."
+    - "화약을 먹고 자란 화약고 메기는 화약 떡밥만 문다. 모자라면 소이의 밀가루 떡밥 5개와 덕수의 화약 2개를 길드 작업대에서 섞자."
+    - "돌아가기 전 용암 호수 시즌 도감을 20%까지 채워 석주에게 이곳 물고기들을 보여 주고 싶다."
   requires: {quests: [quest/main/ch4_missing_cargo]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -80,8 +80,8 @@
   type: main
   chapter: 4
   description:
-    - '“창고에서 주워 온 종이, 빈 장이라고 버리진 말게. 손끝에 뭔가 걸려.”'
-    - '“글씨 꾹꾹 눌러 쓰는 버릇 때문에 혼도 많이 났지. 아랫장까지 다 패인다고.”'
+    - "창고에서 주워 온 종이를 비스듬히 기울이자 눌린 자국이 길게 이어진다."
+    - "석주가 손끝으로 자국을 따라간다. “글씨 꾹꾹 눌러 쓰는 버릇 때문에 혼도 많이 났지. 아랫장까지 다 파인다고.”"
   requires: {quests: [quest/main/ch4_powder_depot], flags: ["!quest/main/ch4_logbook_2"]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -96,8 +96,8 @@
   type: main
   chapter: 4
   description:
-    - 창고 잔해에서 그을린 항해일지 2권이 나왔다. "왕께서 해구의 군주를 잡으실 것이다. 화약과 불을 더 실어라."
-    - 석주는 일지를 이슬에게 맡기라고 했다. "난 그때 아무것도 막지 못했다. 그래서 너희에게 '필요한 만큼만'을 가르치는 거다."
+    - "창고 잔해에서 찾은 그을린 항해일지 2권이다. “왕께서 해구의 군주를 잡으실 것이다. 화약과 불을 더 실어라.”"
+    - "석주가 일지를 건넨다. “난 그때 아무것도 막지 못했다. 그래서 너희에게 ‘필요한 만큼만’을 가르치는 거다.”"
   requires: {quests: [quest/main/ch4_carbon_copy]}
   start_npc: npc/bawi
   end_npc: npc/iseul
@@ -119,9 +119,9 @@
   type: main
   chapter: 5
   description:
-    - '"북쪽 협만에 폭뢰어를 숨겨 키운다는 사냥꾼이 있다더군." 한솔은 그 이름을 입에 올리기도 싫은 얼굴이다.'
-    - 설아의 쪽지는 한 줄이다. "외투 입고 쇄빙선 타. 협만에 다녀오면 얘기해 주지."
-    - 협만에서 여섯 마리를 낚고 시즌 도감을 15% 채워 설아에게 북쪽 어종 이야기를 들려주자.
+    - "한솔이 쪽지를 펼쳤다. 몇 번이나 읽었는지 접힌 자리가 다 닳았다."
+    - "설아의 쪽지는 한 줄이다. “외투 입고 쇄빙선 타. 협만에 다녀오면 얘기해 주지.”"
+    - "서리 협만에서 여섯 마리를 낚고 시즌 도감을 15%까지 채워서 항구의 설아에게도 보여 줘야겠다."
   requires: {quests: [quest/main/ch4_logbook_2], level: 40, week: 2}
   start_npc: npc/hansol
   end_npc: npc/seori
@@ -137,7 +137,7 @@
   type: main
   chapter: 5
   description:
-    - 설아는 말없이 얼음 동굴을 가리켰다. 맑은 밤 오로라가 뜨면, 얼음 속에서 초록 불씨가 깜빡인다고 한다.
+    - "서리 협만의 맑은 밤, 오로라 송어를 낚고 설아와 얼음 동굴 앞 빙판에서 불씨를 기다리기로 했다."
   requires: {quests: [quest/main/ch5_northern_hunter]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -157,8 +157,8 @@
   chapter: 5
   objectives_mode: all
   description:
-    - "설아가 빙판에 귀를 댔을 때 들은 소리를 흉내 낸다. “먼저 배에서 두 번, 그러고 나서 얼음 밑에서 세 번. 메아리가 한 번 더 울릴 수도 있나?”"
-    - "태석이 적어 둔 조난 신호와 이슬의 부화 기록을 순서에 상관없이 대조하자."
+    - "설아가 빙판에 귀를 대고 들은 소리를 흉내 낸다. 톡톡. 잠시 뒤 톡톡, 한참 뒤에야 톡."
+    - "태석의 조난 신호표와 이슬의 부화 일지 중 어느 쪽부터 살펴볼까? 저 마지막 한 번이 마음에 걸린다."
   requires: {quests: [quest/main/ch5_ice_egg], flags: ["!quest/main/ch5_keeper_nametag"]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -172,8 +172,8 @@
   type: main
   chapter: 5
   description:
-    - '"그날 밤을 본 사람이 너희 항구에도 있었을 거다. 녀석들이 해일 앞으로 헤엄쳐 가는 걸." 설아가 늪 쪽을 가리켰다.'
-    - 항구에 머무는 늪지 은둔자의 오두막을 찾아가자.
+    - "설아가 건넨 녹슨 이름표를 뒤집자 옷에 닿던 쪽에 글자가 조금 보인다."
+    - "은둔자의 오두막은 항구에 있다. 거처를 살피고 노인에게 직접 이름표를 보여 드리자."
   requires: {quests: [quest/main/ch5_echoes]}
   start_npc: npc/seori
   end_npc: npc/hermit
@@ -192,7 +192,7 @@
   objectives_mode: all
   description:
     - '“한솔 녀석은 내 외투를 몰래 입곤 했어. 소매를 두 번 접어도 손끝이 안 보였지.”'
-    - '“두 소매를 모으면 그림이 하나 됐지. 지워진 데는 석주랑 덕수에게 물어서 그려 오렴.”'
+    - "왼쪽 밑그림은 석주에게, 오른쪽에 남은 세모는 덕수에게 물어보자. 두 소매를 모으면 어떤 그림이 될까?"
   requires: {quests: [quest/main/ch5_keeper_nametag], flags: ["!quest/main/ch5_brothers_coat"]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -206,8 +206,8 @@
   type: main
   chapter: 5
   description:
-    - 이름표에는 '등대지기 한결'이라고 새겨져 있었다. 은둔자는 한솔의 형, 30년 전 죽은 줄 알았던 등대지기였다.
-    - '"한솔에게는… 네가 먼저 전해 다오." 한결이 낡은 털외투를 건넸다.'
+    - "이름표에 새겨진 글자는 ‘등대지기 한결’. 늪지의 은둔자는 한솔이 30년 전 죽은 줄 알았던 형이었다."
+    - "한결이 낡은 털외투를 건넸다. 한솔은 두 소매를 맞대기도 전에 알아볼지 모른다."
   requires: {quests: [quest/main/ch5_coat_cuff]}
   start_npc: npc/hermit
   end_npc: npc/hansol
@@ -231,8 +231,8 @@
   type: main
   chapter: 6
   description:
-    - '"잿빛 해구 바닥에서 사람이 지은 기둥을 봤다는 연구원이 있어요." 이슬이 편지 한 통을 내밀었다. 보낸 사람은 심해 연구원 지호. 추신이 두 번이나 밑줄 쳐져 있다. "잠수 헬멧과 원양 탐사선을 꼭 챙기세요!"'
-    - 지호의 조사표에는 해구에서 일곱 마리를 낚고 시즌 도감을 15% 채워 달라고 적혀 있다.
+    - "심해 연구원 지호의 이름 밑에 꾹꾹 눌러 쓴 추신이 있다. “잠수 헬멧과 원양 탐사선을 꼭 챙기세요!”"
+    - "지호가 보낸 조사표를 챙겼다. 잿빛 해구에서 일곱 마리를 낚고 시즌 도감을 15%까지 채워 항구의 지호에게 보여 주자."
   requires: {quests: [quest/main/ch5_brothers_coat], level: 50, week: 4}
   start_npc: npc/iseul
   end_npc: npc/morae
@@ -248,8 +248,8 @@
   type: main
   chapter: 6
   description:
-    - "지호가 두 수심을 나란히 적었다. “비스듬한 암초라면 깊이도 서서히 달라지겠죠. 수심이 뚝 끊기는 곳을 찾아 주세요.”"
-    - "소이의 무명 낚싯줄과 덕수의 철괴 4개로 강철 와이어 줄을 만들자. 잠수 헬멧을 챙기고 두 지점 사이에서는 수면으로 올라와 숨을 고르자."
+    - "지호의 수첩에 적힌 두 수심 사이에 새까만 물음표가 보인다."
+    - "소이의 무명 낚싯줄 1개와 덕수의 철괴 4개로 강철 와이어 줄을 만들자. 잠수 헬멧을 챙기고 두 측점 사이에선 유적 위 수면에 올라와 숨을 고르자."
   requires: {quests: [quest/main/ch6_trench_scholar], flags: ["!quest/main/ch6_palace_ruins"]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -266,8 +266,8 @@
   type: main
   chapter: 6
   description:
-    - 지호는 유적 기둥의 문양이 옛 왕궁의 문장과 같다고 확신한다. 증거가 필요하다.
-    - 유적 기둥 사이를 집처럼 드나드는 회색도미의 비늘에도 같은 문양이 새겨져 있다고 한다.
+    - "지호의 수첩엔 옛 왕궁 문장 옆에 회색도미 꼬리만 그려져 있다. 비늘까지 보려면 직접 낚아야겠다."
+    - "해구 서쪽 유적을 살핀 뒤 표식 위 수면에서 유적 회색도미 세 마리를 낚고, 가라앉은 왕궁 끝까지 가 보자."
   requires: {quests: [quest/main/ch6_soundings]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -285,7 +285,7 @@
   type: main
   chapter: 6
   description:
-    - 유적 가장 깊은 곳, 무너진 옥좌 아래에 왕관이 잠들어 있다. 안쪽에 마지막 왕이 새긴 글이 남아 있다고 한다.
+    - "잿빛 해구 깊은 곳, 무너진 옥좌 아래 잠든 왕관. 마지막 왕은 왜 왕관을 벗어야만 보이는 자리에 글을 새겼을까?"
   requires: {quests: [quest/main/ch6_palace_ruins]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -299,8 +299,8 @@
   type: main
   chapter: 6
   description:
-    - "지호가 왕관 안쪽을 베껴 쓴 종이를 펼쳤다. “왼쪽 절반은 물에 비친 채로 옮겼대요. 봉인부터 읽으면 왕이 무엇을 두려워했는지 알 수 있어요.”"
-    - "항구에서 석주에게 함대의 기록법을 듣고 수족관의 이슬과 복원한 뒤 지호에게 해독 결과를 전하자."
+    - "지호가 펼친 종이 한가운데 봉인이 있다. 이 글을 읽은 왕은 무엇이 두려웠을까?"
+    - "항구의 석주에게 봉인부터 읽는 법을 배우자. 수족관에서 이슬과 글을 복원하면 지호에게도 들려줘야지."
   requires: {quests: [quest/main/ch6_sunken_crown], flags: ["!quest/main/ch6_lord_wrath"]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -315,8 +315,8 @@
   type: main
   chapter: 6
   description:
-    - '“왕은 군주를 그물에 담겠다고 했죠. 우린 배 밑에 걸린 그물부터 풀고 가요.”'
-    - '“제가 뱃전을 잡을게요. 물속에서 매듭을 풀고 동쪽으로 빠져나와 보세요.”'
+    - "“군주도 내 그물에 들 것이다.” 배를 붙잡은 그물을 보니 왕관에 새긴 글이 떠오른다."
+    - "항구 부두 앞 매듭까지 잠수해 동쪽으로 헤엄쳐 올라가자. 내가 빠져나온 길을 지호의 해도에 그려 두면 어떨까?"
   requires: {quests: [quest/main/ch6_royal_seal], flags: ["!quest/main/ch6_lord_wrath"]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -331,8 +331,8 @@
   type: main
   chapter: 6
   description:
-    - 왕관을 들어 올리자 해구 전체가 울렸다. 30년 전 깨어났던 해구의 군주가 다시 눈을 뜨려 한다.
-    - '"죽이면 안 돼요. 저건 화가 난 거예요. 30년 전처럼." 지호가 군주를 진정시킬 배를 띄운다.'
+    - "“죽이면 안 돼요. 저건 화가 난 거예요.” 해구의 울음에 지호의 연필 끝이 떨린다."
+    - "지호가 배를 띄운다. 해도에 그린 길을 따라 군주가 무사히 빠져나갈 수 있도록 도와야겠다."
   requires: {quests: [quest/main/ch6_open_net]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -355,8 +355,8 @@
   type: main
   chapter: 7
   description:
-    - '"바다에게 물어봐라." 2장에서 들었던 그 말을 한결이 다시 꺼냈다. "바다에서 사라진 것들은 모두 한곳으로 흘러간다."'
-    - 이슬의 기록에 그곳의 이름이 있다고 한다.
+    - "“바다에게 물어봐라.” 처음 그 말을 들었을 땐 노인의 이름조차 몰랐다."
+    - "이제 한결의 이름은 안다. 사라진 것들이 흘러가는 바다의 이름은 이슬의 기록에서 찾을 수 있을까?"
   requires: {quests: [quest/main/ch6_lord_wrath], level: 60, job_tier: 3}
   start_npc: npc/hermit
   end_npc: npc/iseul
@@ -374,9 +374,9 @@
   type: main
   chapter: 7
   description:
-    - 항구에서 남서쪽으로 멀리 나가면 공허의 바다가 펼쳐진다. 기록에는 '모든 기억을 삼킨 고래'가 산다고 적혀 있다.
-    - 공허의 물고기들이 모여드는 바다 한가운데에서 고래가 기억을 보여준다고 한다.
-    - 보통 낚싯대로는 끝없는 바다에 줄이 닿지 않는다. 이슬이 기록과 함께 건넨 공허 낚싯대를 챙기자.
+    - "항구에서 남서쪽으로 한참을 가면 공허의 바다가 나온다. 이슬의 기록에 따르면 ‘모든 기억을 삼킨 고래’가 사는 곳이다."
+    - "이슬이 건넨 공허 낚싯대의 줄은 풀어도 풀어도 끝이 안 보인다."
+    - "희귀 이상 네 마리를 낚고 공허 부두에 내려 낚시터 한가운데로 가면 고래가 품은 그 밤을 볼 수 있을까?"
   requires: {quests: [quest/main/ch7_ask_the_sea]}
   start_npc: npc/iseul
   objectives:
@@ -391,8 +391,8 @@
   type: main
   chapter: 7
   description:
-    - "한결이 당직표를 내려놓았다. “내가 불을 끄기 전, 배들은 이미 돌아서고 있었어. 누가 먼저 위험을 알렸는지 확인해 다오.”"
-    - "항구에 남은 두 기록의 시각을 비교하고, 고래가 보여 준 밤의 첫 신호를 찾아내자."
+    - "한결이 내려놓은 당직표에 유독 기울어진 글씨가 있다."
+    - "등대에서 불을 끈 시각을 확인하고 항구 비행선 정류장의 회항 기록과 맞춰 보자. 그날 밤 선장은 뭘 봤을까?"
   requires: {quests: [quest/main/ch7_void_whale], flags: ["!quest/main/ch7_sea_remembers"]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -407,8 +407,8 @@
   type: main
   chapter: 7
   description:
-    - '“서른 해 전 명단을 보니 동생이 마지막 한 줄을 비워 뒀더구나.”'
-    - '“요즘 명단엔 자네 신발까지 그려 넣었다지? 우릴 살린 녀석들도 한 자리 줘야겠구나.”'
+    - "석주가 보관한 명단에서 신발 한 짝을 찾으면 그게 나다. 그날은 아무도 내 이름을 몰랐으니까."
+    - "처음 눈을 뜬 북쪽 부두에서 30년 전 명단의 빈 줄에 초록빛 무리를 그려 넣자. 두 장을 나란히 펴서 한결에게 보여 드려야지."
   requires: {quests: [quest/main/ch7_last_watch], flags: ["!quest/main/ch7_sea_remembers"]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -423,8 +423,8 @@
   type: main
   chapter: 7
   description:
-    - 해일 앞으로 헤엄쳐 가던 초록 불빛의 무리. 고래가 말했다. "기억해 주는 이가 있다면, 바다는 용서한다."
-    - 한결에게는 등대 아래서 들은 소리를, 한솔에게는 형이 그 밤에 누구를 불렀는지 전하자.
+    - "해일 앞으로 헤엄쳐 가던 초록 불빛의 무리. 고래가 말했다. “기억해 주는 이가 있다면, 바다는 용서한다.”"
+    - "한결에게 그 밤을 들려드리고 나면 한솔에게도 전해야겠다. 형이 등대 난간을 붙들고 누구에게 ‘돌아와…!’ 하고 외쳤는지."
   requires: {quests: [quest/main/ch7_last_line]}
   start_npc: npc/hermit
   end_npc: npc/hansol
@@ -450,8 +450,8 @@
   type: main
   chapter: 8
   description:
-    - 30년 만에 초록 등대에 불이 켜졌다. 한결은 이제 늪이 아니라 등대에서 바다를 지킨다.
-    - 이슬이 되살린 첫 물고기 방류 의식이 열린다. "필요한 만큼만 가져가고, 첫 물고기는 바다에 돌려보낸다."
+    - "30년 만에 불이 켜진 초록 등대. 이제 한결은 그곳에서 바다를 지킨다."
+    - "이슬이 되살린 첫 물고기 방류 의식이 열린다. “필요한 만큼만 가져가고, 첫 물고기는 바다에 돌려보낸다.”"
   requires: {quests: [quest/main/ch7_sea_remembers], flags: ["server:climax_done"]}
   start_npc: npc/hansol
   end_npc: npc/hangyeol

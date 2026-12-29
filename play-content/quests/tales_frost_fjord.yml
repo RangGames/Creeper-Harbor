@@ -6,8 +6,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 1/10"
-    - "동굴 앞에 동그란 구멍이 났으니 낚시하다 발 빠지지"
-    - "않게 잘 봐 둬."
+    - "협만 얼음 동굴 앞에 동그란 구멍이 났어. 눈이"
+    - "살짝 덮이면 발이 쑥 빠져. 거기부터 살피고"
+    - "낚시해. 돌아오면 장화 좀 보자."
   requires: {quests: [quest/main/ch5_northern_hunter], flags: [visited/frost_fjord]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -24,8 +25,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 2/10"
-    - "지도에 구멍 세 개를 그렸더니 태석 아저씨가 지우래."
-    - "왜 그러시는지 들어 볼래?"
+    - "눈길에 난 구멍 셋을 지도에 그렸더니 태석 아저씨가"
+    - "지우래. 설아랑 자리를 짚어 보고 아저씨한테 왜"
+    - "지워야 하는지 물어봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_001]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -42,8 +44,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 3/10"
-    - "배 돌릴 때 청어가 흩어지잖아. 그럼 바닥에 붙은"
-    - "가자미는?"
+    - "배를 휙 돌리면 청어야 얼른 흩어지지. 바닥에 딱"
+    - "붙은 가자미도 비킬 수 있을까? 협만에서 둘 다 한"
+    - "마리씩 낚아 보자."
   requires: {quests: [quest/region/tale_frost_fjord_002]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -60,8 +63,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 4/10"
-    - "눈에 묻히면 끝이야. 마른 풀을 길게 묶어 표식 하나"
-    - "세우자."
+    - "밤새 눈이 오면 어디까지가 배 돌릴 자리인지"
+    - "모르겠군. 손 갈퀴로 마른 풀을 좀 모아 와."
+    - "작업대에서 길게 묶어 표식을 세우자."
   requires: {quests: [quest/region/tale_frost_fjord_003]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -78,8 +82,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 5/10"
-    - "표식 옆에서 낚싯대를 올려 봐. 하늘에선 둘이 구별이"
-    - "잘 안 돼."
+    - "하늘에선 표식이랑 낚싯대가 똑같이 보여. 네가"
+    - "협만에서 낚시할 때 내려다볼게. 강재 씨한테도 둘을"
+    - "구별하는 요령이 있나 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_004]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -95,8 +100,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 6/10"
-    - "구별을 못 하면 곤란해. 사람이 쓰러져도 표식으로"
-    - "알고 지나치겠어."
+    - "눈밭에 누가 쓰러져도 표식인 줄 알고 지나치겠어."
+    - "하늬한테 위에서 본 그림을 받아서 해솔이랑 표식"
+    - "모양을 다시 정해 봐."
   requires: {quests: [quest/region/tale_frost_fjord_005]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -113,8 +119,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 7/10"
-    - "빨강은 하얀 눈에 잘 보이죠? 줄 끝 좀 감아"
-    - "주세요. 바람에 풀릴까 봐요."
+    - "하얀 눈에는 빨간 줄이 잘 보이겠죠? 바람에 풀리면"
+    - "곤란하니까 보강 테이프를 만들어 줄 끝을 감고 설아"
+    - "씨랑 당겨 봐요."
   requires: {quests: [quest/region/tale_frost_fjord_006]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -130,8 +137,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 8/10"
-    - "청어 등이랑 열빙어 배를 같은 종이에 그려 보자."
-    - "얼음에 대면 어느 쪽이 잘 보일까?"
+    - "물고기마다 파란빛이 조금씩 달라. 협만에서 청어랑"
+    - "열빙어를 낚아 줄래? 청어 등이랑 열빙어 배를"
+    - "그려서 얼음 위에선 어느 쪽이 잘 보이나 보자."
   requires: {quests: [quest/region/tale_frost_fjord_007]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -148,8 +156,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 9/10"
-    - "동굴 앞까지 다시 가 봐. 발자국만 믿고 따라가면"
-    - "같은 데로 돌아와."
+    - "동굴 앞에 발자국이 많이 찍혔더라. 그걸 곧이곧대로"
+    - "따라가면 제자리야. 한 번 더 가 보고 해솔이한테"
+    - "돌아온 길을 짚어 줘."
   requires: {quests: [quest/region/tale_frost_fjord_008]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -165,8 +174,9 @@
   type: region
   description:
     - "서리 협만 · 눈길의 규칙 10/10"
-    - "귀항 보고에 한 줄 더 적고 싶네. 두 사람은 무슨"
-    - "말을 듣고 싶을까?"
+    - "귀항 보고에 배가 닿았다고만 적으니 기다리는 사람은"
+    - "여전히 애가 타겠어. 설아와 하늬한테 어떤 말을 한"
+    - "줄 더 적으면 좋을지 물어봐 주겠나?"
   requires: {quests: [quest/region/tale_frost_fjord_009]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -186,8 +196,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 1/10"
-    - "설아가 훈제청어 냄새만 맡아도 고개를 돌려. 내가 쓴"
-    - "나무가 잘못됐나 봐."
+    - "설아가 훈제청어 냄새만 맡아도 고개를 홱 돌려."
+    - "내가 장작을 잘못 골랐나? 북방 청어 한 마리"
+    - "낚아다 자작나무로 훈제해 볼래?"
   requires: {quests: [quest/main/ch5_northern_hunter], flags: [visited/frost_fjord]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -204,8 +215,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 2/10"
-    - "우리 집은 꼬리부터 매달아. 항구에선 왜 죄다"
-    - "거꾸로지?"
+    - "우리 집에선 청어를 꼬리부터 묶어 매달거든."
+    - "항구에선 왜 다 거꾸로 걸지? 보리랑 덕수"
+    - "아저씨한테도 어떻게 거는지 좀 물어봐."
   requires: {quests: [quest/region/tale_frost_fjord_011]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -222,8 +234,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 3/10"
-    - "청어기름 한 병이 생선 네 마리보다 비싸대. 계산"
-    - "한번 해 볼래?"
+    - "청어기름 한 병이 생선 네 마리보다 비싸다지 뭐야."
+    - "어쩐지 셈이 안 맞아. 협만에서 네 마리 낚아 팔고"
+    - "나랑 값을 맞춰 볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_012]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -240,8 +253,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 4/10"
-    - "보리가 작은 병을 찾는데 공방에서 빈 병을 전부"
-    - "가져갔대."
+    - "보리가 요만한 병을 찾는데 공방에서 빈 병을 싹"
+    - "가져갔대. 도윤이한테 어디에 썼는지 묻고 보리랑"
+    - "크기를 맞춰 보자."
   requires: {quests: [quest/region/tale_frost_fjord_013]}
   start_npc: npc/post
   end_npc: npc/post
@@ -258,8 +272,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 5/10"
-    - "기름병 끝을 좁게 해 볼게. 설아 씨는 기름을 한"
-    - "번에 얼마나 쓰지?"
+    - "이대로 기름을 따르면 병을 살짝만 기울여도 왈칵"
+    - "쏟아지겠어. 작업대에서 주둥이에 가는 심을 끼워"
+    - "보자. 설아 씨는 한 번에 얼마나 쓰실까?"
   requires: {quests: [quest/region/tale_frost_fjord_014]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -275,8 +290,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 6/10"
-    - "대구포를 얇게 찢어. 기름은 네 손가락에 묻은"
-    - "만큼만."
+    - "청어기름은 대구포에 살짝 발라야 제맛이야. 협만"
+    - "대구로 포를 만들어 얇게 찢어 봐. 기름은 손끝에"
+    - "묻은 만큼이면 돼."
   requires: {quests: [quest/region/tale_frost_fjord_015]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -293,8 +309,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 7/10"
-    - "설아가 남은 대구포를 싸 달래. 어디 보낼 데라도"
-    - "있나?"
+    - "설아가 남은 대구포를 싸 달라는데 어디 멀리"
+    - "보내려나? 부서지면 아깝잖아. 설아한테 물어보고"
+    - "다온이랑 소포 주소도 좀 봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_016]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -311,8 +328,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 8/10"
-    - "내가 한 거 보리 언니한테 보여 줘. 종이 밑에 풀을"
-    - "깔면 기름이 덜 묻어."
+    - "종이 밑에 풀잎을 겹쳐 깔면 손에 기름이 안 묻어!"
+    - "갈퀴로 풀잎 좀 모아 줄래? 내가 어떻게 싸는지"
+    - "보리 언니한테도 보여 주자."
   requires: {quests: [quest/region/tale_frost_fjord_017]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -328,8 +346,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 9/10"
-    - "이왕 부치는 거 한 줄 더 넣자. 참, 부치는 사람"
-    - "이름도 빠뜨리지 마."
+    - "화물칸에 한 줄 더 들어가겠어. 북방 청어를 낚아다"
+    - "자작나무로 훈제해 줄래? 다온이한테 네 이름도 꼭"
+    - "적어 달라고 해!"
   requires: {quests: [quest/region/tale_frost_fjord_018]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -346,8 +365,9 @@
   type: region
   description:
     - "서리 협만 · 청어 한 줄 10/10"
-    - "집에서 빈 병이 왔어. 또 보내 달란 소리지."
-    - "둘한테도 알려 줘."
+    - "집에서 빈 병을 도로 보냈어. 이게 우리 집에선 한"
+    - "번 더 먹고 싶단 소리야. 보리한테도 알려 주고"
+    - "하늬랑 다음 배달을 의논해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_019]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -367,8 +387,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 1/10"
-    - "설아 녀석이 별안간 내 뒤로 숨지 뭔가. 항구에 그"
-    - "애가 겁낼 게 있었나?"
+    - "설아 녀석이 별안간 내 등 뒤로 쏙 숨지 뭔가."
+    - "항구에 그 애가 겁낼 게 있었나? 설아한테 살짝"
+    - "물어봐 주게. 한솔이도 곁에 있었네."
   requires: {quests: [quest/region/tale_frost_fjord_010], flags: [visited/frost_fjord]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -385,8 +406,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 2/10"
-    - "협만 다녀오면 초롱이한테 바로 가. 미끼 통에 든"
-    - "거, 내 쪽으론 들이밀지 말고."
+    - "미끼 통은 나한테 내밀지 마. 뚜껑 틈으로 뭐가"
+    - "자꾸 삐죽삐죽 나와. 협만에서 고기 세 마리 낚고"
+    - "돌아오면 곧장 초롱이한테 맡겨 줘."
   requires: {quests: [quest/region/tale_frost_fjord_021]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -402,8 +424,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 3/10"
-    - "다리가 몇 개인지 세다 놓쳤어. 풀잎으로 표시하면 안"
-    - "헷갈릴 거야."
+    - "새우 다리를 다 세려는 순간에 또 꼼지락거렸어!"
+    - "갈퀴로 풀잎을 모아 하나씩 표시해 볼래. 이슬"
+    - "언니는 어떻게 세는지 물어봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_022]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -419,8 +442,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 4/10"
-    - "항구에 꼬마 오징어가 나올 시간에 들러 주실래요?"
-    - "다리가 짧은 쪽부터 보여 드리게요."
+    - "설아 씨한테 다리가 짧은 친구부터 보여 드리고"
+    - "싶어요. 새벽이나 밤에 잔잔한 만에서 꼬마 오징어를"
+    - "낚아 수족관에 기부해 주실래요?"
   requires: {quests: [quest/region/tale_frost_fjord_023]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -437,8 +461,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 5/10"
-    - "설아가 내 그림에서 화살표만 지웠어. 초롱이가 뭘"
-    - "그렸지?"
+    - "내 그림에서 설아가 화살표만 쏙 지웠어. 방향이"
+    - "틀렸나? 설아한테 왜 지웠는지 묻고 초롱이가 뭘"
+    - "그렸는지도 알아봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_024]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -455,8 +480,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 6/10"
-    - "가자미는 바닥, 청어는 앞으로. 저렇게 뻔한 놈들이"
-    - "좋아."
+    - "가자미는 바닥에 딱 붙고 청어는 앞으로 쭉 가지."
+    - "난 저렇게 뻔한 놈들이 좋아. 협만에서 가자미부터"
+    - "한 마리씩 낚아 볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_025]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -473,8 +499,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 7/10"
-    - "뚜껑이 딱 닫히는 걸로 해 줘. 투명한 쪽은 설아"
-    - "씨가 직접 고르게 하고."
+    - "설아 씨가 안심하고 새우를 보려면 뚜껑이 딱"
+    - "잠겨야겠지? 길드 작업대에서 걸쇠를 박아 줘. 속이"
+    - "얼마나 보일지는 설아 씨한테 고르게 하자."
   requires: {quests: [quest/region/tale_frost_fjord_026]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -490,8 +517,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 8/10"
-    - "조그만 통 하나 더 만들자. 거기다 새우 한 마리만"
-    - "옮겨서 도윤 오빠가 들고 있으면 어때?"
+    - "작은 통에 새우 한 마리만 넣으면 언니도 좀 더"
+    - "가까이 올까? 작업대에서 끈으로 손잡이를 달고 도윤"
+    - "오빠한테 들어 달라고 해 보자!"
   requires: {quests: [quest/region/tale_frost_fjord_027]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -507,8 +535,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 9/10"
-    - "이 얘기 몇 명이나 알아? 이슬이랑 보리한테 슬쩍"
-    - "물어봐."
+    - "나 새우 무서워하는 거 대체 몇 명이나 알아?"
+    - "식당에 들어가기가 영 신경 쓰여. 이슬이랑 보리한테"
+    - "슬쩍 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_028]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -525,8 +554,9 @@
   type: region
   description:
     - "서리 협만 · 겁 많은 사냥꾼 10/10"
-    - "북쪽 낚시 끝나면 초롱이를 데려와. 새우 통은 내가"
-    - "돌려줄게."
+    - "초롱이한테 새우 통을 너무 오래 맡겼어. 이번엔"
+    - "내가 직접 들고 갈 거야. 협만에서 낚시 마치면"
+    - "초롱이한테 그렇게 전해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_029]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -545,8 +575,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 1/10"
-    - "북쪽에서 온 외투에 수선표가 둘이나 붙었어. 어느"
-    - "쪽부터 꿰매지?"
+    - "북쪽에서 외투 한 벌이 왔는데 수선표가 두 장이야."
+    - "어디부터 꿰매지? 설아한테 옷을 보여 주고 유담이랑"
+    - "두 장을 맞춰 봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_020], flags: [visited/frost_fjord]}
   start_npc: npc/post
   end_npc: npc/post
@@ -563,8 +594,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 2/10"
-    - "애들 썰매에 덮어 주던 옷 같아. 동굴 앞에 바람이"
-    - "얼마나 센지 좀 봐 줄래?"
+    - "아이들 썰매에 덮어 주던 옷 같아. 저런 소매로"
+    - "바람을 다 막을 수 있을까? 협만 얼음 동굴 앞에"
+    - "가서 바람이 얼마나 센지 설아한테 알려 줘."
   requires: {quests: [quest/region/tale_frost_fjord_031]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -580,8 +612,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 3/10"
-    - "찬 천은 자꾸 갈라지니까 부드러운 걸 먼저 대고"
-    - "가장자리를 감아 봐요."
+    - "추위에 뻣뻣해진 소매에 줄을 바로 매면 천이"
+    - "갈라져요. 손 갈퀴로 부드러운 풀을 모아 덧대고 줄"
+    - "보강 테이프를 만들어 감아 봐요."
   requires: {quests: [quest/region/tale_frost_fjord_032]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -598,8 +631,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 4/10"
-    - "소매에 작은 생선 모양이 남았지? 열빙어를 대고 그린"
-    - "거야. 누가 보낸 거야?"
+    - "소매에 남은 작은 생선 무늬 말이야. 서리 열빙어를"
+    - "대고 그린 거야. 협만에서 한 마리 낚아서"
+    - "다온이한테 보여 줘. 누가 그렸는지 알지도 몰라."
   requires: {quests: [quest/region/tale_frost_fjord_033]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -615,8 +649,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 5/10"
-    - "예전에 설아가 길 잃은 애를 업고 왔어. 초롱이"
-    - "또래였는데 기억할까?"
+    - "설아가 길 잃은 애를 업고 온 날이 생각나. 초롱이"
+    - "또래였거든. 설아한테 그날 얘기 좀 듣고 초롱이도"
+    - "그 썰매를 기억하는지 물어봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_034]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -633,8 +668,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 6/10"
-    - "어른 하나가 매달려도 버텨야 해. 유담이가 부두에"
-    - "묶는 고리 크기를 알아봐 줘."
+    - "구조대 썰매를 끌 고리라면 어른 하나가 매달려도"
+    - "버텨야 해. 작업대에서 벌어진 틈을 두드려 막고"
+    - "유담이한테 부두 고리 크기를 알아봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_035]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -650,8 +686,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 7/10"
-    - "대구가 당기는 힘을 손으로 느끼고 잘 기억해 둬."
-    - "도윤이랑 고리 휘는 것도 봐 줘."
+    - "썰매 줄이 팽팽해질 때 고리가 휘면 큰일이야. 협만"
+    - "대구 두 마리를 낚아 봐. 대구가 줄을 당기던 힘"
+    - "그대로 도윤이랑 고리를 당겨 보는 거야."
   requires: {quests: [quest/region/tale_frost_fjord_036]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -667,8 +704,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 8/10"
-    - "바느질하다 종이가 나왔는데 비행선으로 부치기 전에"
-    - "설아한테 읽어 줘."
+    - "외투를 꿰매다 소매 안에서 편지 한 장을 찾았어."
+    - "하늬한테 비행선이 언제 뜨는지 물어봐 줄래? 그"
+    - "전에 설아한테 꼭 읽어 주고 싶어."
   requires: {quests: [quest/region/tale_frost_fjord_037]}
   start_npc: npc/post
   end_npc: npc/post
@@ -685,8 +723,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 9/10"
-    - "협만 쪽에서 낚을 때 지나가는 썰매 봐 둬."
-    - "하늬한테도 위에서 봐 달라고 해."
+    - "그 꼬마가 오늘 처음으로 구조대 썰매를 몬대."
+    - "따라가면 잔소리부터 나올 것 같아. 협만에서"
+    - "낚시하며 좀 지켜봐 줘. 하늬한테도 부탁하고."
   requires: {quests: [quest/region/tale_frost_fjord_038]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -702,7 +741,9 @@
   type: region
   description:
     - "서리 협만 · 빈 소매 10/10"
-    - "수선비 대신 헌 소매가 왔어. 이걸 어떻게 나눠?"
+    - "수선비 대신 헌 소매가 왔어. 한쪽뿐인데 잘못"
+    - "자르면 물고기 꼬리가 뚝 떨어지겠어. 설아랑"
+    - "다온이가 어디에 쓸 건지부터 들어 보자."
   requires: {quests: [quest/region/tale_frost_fjord_039]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -722,8 +763,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 1/10"
-    - "열빙어랑 청어를 그려서 얼음 속에 끼워 보려고요. 등"
-    - "비늘까지 비쳐 보일까요?"
+    - "얼음 사이에 물고기 그림을 두 장 겹쳐 넣어"
+    - "보려고요. 협만에서 서리 열빙어랑 북방 청어를 낚아"
+    - "주실래요? 등 비늘까지 비칠지 궁금해요."
   requires: {quests: [quest/region/tale_frost_fjord_030, quest/main/ch5_ice_egg], flags: [visited/frost_fjord]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -740,8 +782,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 2/10"
-    - "얼음이 녹을 때도 읽히는 잉크라니요. 도윤 씨가 저"
-    - "몰래 개발했나요?"
+    - "얼음이 녹아도 읽히는 잉크라니요! 도윤 씨가 저"
+    - "몰래 개발하셨나요? 이슬 씨가 뭘 쓰셨는지 알아보고"
+    - "도윤 씨한테 비결을 여쭤봐 주세요."
   requires: {quests: [quest/region/tale_frost_fjord_041]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -758,8 +801,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 3/10"
-    - "날을 깎을 때 옆에서 봐 줘. 북방 가자미만큼 얇고"
-    - "넓으면 되려나."
+    - "얼음에 물고기 비늘을 새기려면 끌 날이 얇고 넓어야"
+    - "해. 작업대에서 날을 눕혀 갈고 북방 가자미 한"
+    - "마리를 낚아 와서 두께를 견줘 보자."
   requires: {quests: [quest/region/tale_frost_fjord_042]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -776,8 +820,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 4/10"
-    - "동굴 앞에서 햇볕이 덜 드는 데를 찾았어. 책 두께면"
-    - "거기 들어갈까?"
+    - "얼음으로 만든 책은 햇볕에 내놓으면 금세 녹을"
+    - "거야. 협만 얼음 동굴 앞 그늘을 한번 보고 이슬"
+    - "씨랑 책이 들어갈지 두께를 재 볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_043]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -793,8 +838,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 5/10"
-    - "어시장에서 얼음을 어떻게 받는지 물어봐. 생선 팔고"
-    - "빈 수레는 언제 오는지도."
+    - "얼음 수레가 빈 채로 돌아갈 때 우리 책을 실으면"
+    - "어떨까? 생선 팔러 가거든 덕수 아저씨한테 얼음"
+    - "받는 시간이랑 수레가 떠날 때를 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_044]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -810,8 +856,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 6/10"
-    - "얼음을 풀로 감싸면 늦게 녹는대. 태석 아저씬 배에"
-    - "얼마나 쌓았을까?"
+    - "얼음을 마른 풀로 감싸면 천천히 녹는대. 책 한"
+    - "권에 풀이 얼마나 들까? 갈퀴로 좀 모아 보고 태석"
+    - "아저씨한테 배에 얼음을 얼마나 싣는지 물어보자."
   requires: {quests: [quest/region/tale_frost_fjord_045]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -827,8 +874,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 7/10"
-    - "명태가 올라올 때쯤엔 글씨가 안 보이니까 해솔이한테"
-    - "선을 굵게 그리라고 해."
+    - "명태를 낚고 책을 펼치면 벌써 어두워서 이름도 안"
+    - "보여. 해 질 녘이나 밤에 밤바다 명태를 낚아 보고"
+    - "해솔이한테 획을 굵게 그려 달라고 해."
   requires: {quests: [quest/region/tale_frost_fjord_046]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -844,8 +892,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 8/10"
-    - "차가워서 손끝이 아파. 장갑 끼고도 읽을 수 있는"
-    - "그림으로 부탁해 줘."
+    - "얼음 책을 읽으면 손끝이 아파. 이슬 언니한테 장갑"
+    - "끼고 읽을 그림을 부탁해 줘. 설아 언니도 나만큼"
+    - "손이 시린지 물어보고!"
   requires: {quests: [quest/region/tale_frost_fjord_047]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -862,8 +911,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 9/10"
-    - "대구랑 청어 꼬리 끝을 유심히 봐 주세요. 꼬리만"
-    - "만져도 구별될까요?"
+    - "이번엔 장갑 낀 손으로 꼬리만 짚어도 누군지 맞히게"
+    - "해 보고 싶어요. 협만 대구랑 북방 청어를 낚아서"
+    - "꼬리 끝을 자세히 봐 주실래요?"
   requires: {quests: [quest/region/tale_frost_fjord_048]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -880,8 +930,9 @@
   type: region
   description:
     - "서리 협만 · 얼음 도서관 10/10"
-    - "책 놓을 자리를 마지막으로 확인해 주세요. 반납일은"
-    - "언제로 잡죠?"
+    - "빌려 간 책이 녹아서 돌아오면 어쩌죠? 협만 얼음"
+    - "동굴 앞 그늘을 다시 살피고 이슬 씨랑 반납일을"
+    - "정해 주세요."
   requires: {quests: [quest/region/tale_frost_fjord_049]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -900,8 +951,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 1/10"
-    - "북쪽으로 갈 손님이 줄었는데 짐은 그대로야. 취소한"
-    - "사람은 누구지?"
+    - "북쪽으로 갈 손님은 하나 줄었는데 짐은 하나도 안"
+    - "줄었어. 한솔 님한테 배표를 받아서 설아랑 누가"
+    - "취소했는지 찾아볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_040, quest/main/ch5_ice_egg], flags: [visited/frost_fjord]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -918,8 +970,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 2/10"
-    - "협만 물살이 어떤지 봐 줘. 강재가 부표를 다"
-    - "내렸는지도."
+    - "내가 떠나고 나면 부표 걷는 일은 강재 혼자 해야"
+    - "하잖아. 협만에서 낚시할 때 물살이 어떤지 보고"
+    - "와. 강재한테 부표는 다 걷었는지도 묻고."
   requires: {quests: [quest/region/tale_frost_fjord_051]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -935,8 +988,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 3/10"
-    - "청어 떼가 훑고 간 자리는 줄이 꼬이니까 다 풀고"
-    - "나면 한쪽에 표시해 줘."
+    - "청어 떼가 훑고 지나가면 부표 줄 두 가닥이 꼭"
+    - "꼬이더군. 북방 청어를 낚아 보고 줄 보강 테이프를"
+    - "만들어 둬. 푼 줄 한쪽에만 표시하게."
   requires: {quests: [quest/region/tale_frost_fjord_052]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -953,8 +1007,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 4/10"
-    - "부표가 다 멀쩡하면 뭘 핑계로 댈까? 두 사람한테"
-    - "미리 좀 물어볼래?"
+    - "부표가 다 멀쩡해도 설아는 또 무슨 핑계를 대고"
+    - "남을 것 같아. 강재 씨한테 부표는 다 됐는지 묻고"
+    - "하늬랑 다음 핑계가 뭘지 짚어 보자."
   requires: {quests: [quest/region/tale_frost_fjord_053]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -971,8 +1026,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 5/10"
-    - "보리가 짜 준 건 하나라는데 보따리에 목도리가 열두"
-    - "개나 있어."
+    - "보리가 짜 준 목도리는 하나라는데 설아 보따리엔"
+    - "열두 개나 있어! 설아랑 같이 다시 세어 보고"
+    - "보리가 직접 짠 게 어느 건지 찾아봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_054]}
   start_npc: npc/post
   end_npc: npc/post
@@ -989,8 +1045,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 6/10"
-    - "먹을 걸 쥐여 주면 선물은 자연스레 놓게 돼. 포 좀"
-    - "같이 말리자."
+    - "두 손 가득 선물을 꼭 쥐고 있어도 맛있는 냄새엔"
+    - "못 배기지. 협만 대구를 낚아 와서 나랑 포 좀"
+    - "말리자. 설아한테 한 조각 권해 볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_055]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1007,8 +1064,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 7/10"
-    - "다온 씨 글씨를 좀 빌릴까요? 이름표를 달면 말 안"
-    - "하고도 건넬 수 있잖아요."
+    - "이름표가 있으면 설아 씨도 쑥스러워서 말이 안 나올"
+    - "때 슬쩍 건넬 수 있잖아요. 작업대에서 꼬리표에"
+    - "구멍을 뚫고 다온 씨한테 글씨를 부탁해 봐요."
   requires: {quests: [quest/region/tale_frost_fjord_056]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -1024,8 +1082,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 8/10"
-    - "열빙어가 올라올 때 돌아올 거야. 하늬한테 그때까지"
-    - "표를 맡아 달라고 해."
+    - "열빙어 올라올 때면 나도 돌아올 거야. 그때까지"
+    - "하늬가 표를 맡아 주면 좋겠어. 협만에서 서리"
+    - "열빙어를 낚거든 하늬한테 가서 꼭 전해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_057]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1041,8 +1100,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 9/10"
-    - "동굴 앞에서 맞으러 나온대. 길 상태만 먼저 보고 와"
-    - "줄래?"
+    - "동굴 앞까지 설아를 마중 나오신대. 눈에 길이"
+    - "묻히면 엇갈릴 수도 있잖아. 네가 협만에 먼저"
+    - "다녀와서 설아한테 길을 알려 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_058]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -1058,8 +1118,9 @@
   type: region
   description:
     - "서리 협만 · 한 장 남은 표 10/10"
-    - "가던 배에 빈자리가 하나 남았잖아. 돌아오는 편은 왜"
-    - "꽉 찼지?"
+    - "갈 땐 빈자리가 하나였는데 돌아오는 배는 왜 꽉"
+    - "찼지? 하늬한테 좌석을 확인하고 유담이한테 누가"
+    - "탔는지 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_059]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1079,8 +1140,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 1/10"
-    - "설아가 명태는 눈 감고도 낚는다고? 한 마리 올리는"
-    - "데 얼마나 걸리나 보세."
+    - "설아가 명태는 눈 감고도 낚는다지 뭔가. 내 귀가"
+    - "잘못됐나? 해 질 무렵 협만에서 밤바다 명태를 낚아"
+    - "보고 설아랑 누가 빨랐는지 견줘 보게."
   requires: {quests: [quest/region/tale_frost_fjord_050], flags: [visited/frost_fjord]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1096,8 +1158,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 2/10"
-    - "명태는 재미없어. 협만 아귀로 바꾸자고 해. 이빨"
-    - "조심하고."
+    - "명태는 너무 쉽게 잡혀서 시시해. 새벽이나 밤에"
+    - "협만 아귀 한 마리 낚아 봐. 이빨 조심하고."
+    - "어르신께 시합은 아귀로 하자고 전해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_061]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1113,8 +1176,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 3/10"
-    - "돈은 걸면 안 돼. 그 대신 뭘 내놓을지 둘한테"
-    - "물어봐."
+    - "두 사람 기세로 봐선 지갑까지 털겠어. 돈은 걸면"
+    - "안 돼. 소이 씨랑 덕수 아저씨한테 돈 대신 뭘"
+    - "걸면 재밌을지 물어볼래?"
   requires: {quests: [quest/region/tale_frost_fjord_062]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -1131,8 +1195,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 4/10"
-    - "공평하게 줄부터 맞춰 드릴 테니 협만에서 몇 번 써"
-    - "보고 감아 주세요."
+    - "지고 나서 낚싯줄 탓하시면 제가 억울하잖아요. 두"
+    - "분 줄은 똑같이 맞춰 놓을게요. 협만에서 네 마리"
+    - "낚아 보고 보강 테이프를 만들어 감아 주세요."
   requires: {quests: [quest/region/tale_frost_fjord_063]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -1149,8 +1214,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 5/10"
-    - "유담인 뒤에서 본대. 동굴 근처에 의자 놓을 만한"
-    - "데가 있나 봐 줘."
+    - "유담이는 뒤에 앉겠다는데 거기서도 두 사람 낚싯대가"
+    - "다 보일까? 협만 얼음 동굴 앞에 의자 놓을 자리가"
+    - "있나 보고 유담이한테 알려 줘."
   requires: {quests: [quest/region/tale_frost_fjord_064]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -1166,8 +1232,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 6/10"
-    - "두 선수를 물고기로 그려 볼까? 청어랑 가자미, 어느"
-    - "쪽이 더 무뚝뚝해 보여?"
+    - "두 선수를 물고기로 그려 두면 나중에 봐도"
+    - "재밌겠지? 북방 청어랑 북방 가자미를 낚아 봐."
+    - "어느 쪽이 더 무뚝뚝한 얼굴이야?"
   requires: {quests: [quest/region/tale_frost_fjord_065]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -1184,8 +1251,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 7/10"
-    - "훈제한 거 좀 챙겨 가자. 어르신은 배가 고프면 말이"
-    - "짧아지시거든."
+    - "석주 어르신은 배가 고프시면 말이 뚝뚝 짧아지거든."
+    - "북방 청어 한 마리 낚아 올래? 자작나무로 훈제해서"
+    - "쉬는 틈에 갖다 드리자."
   requires: {quests: [quest/region/tale_frost_fjord_066]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1202,8 +1270,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 8/10"
-    - "네가 다섯 마리 낚는 동안 둘이 몇 마리를 놓쳤나 세"
-    - "볼게."
+    - "네가 협만에서 다섯 마리 낚는 동안 두 사람이 놓친"
+    - "고기를 위에서 세 볼게. 빈 바늘까진 안 보이니까"
+    - "설아한테 몇 마리 놓쳤는지 물어봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_067]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -1219,8 +1288,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 9/10"
-    - "먼저 올린 건 난데 설아 쪽이 더 크다네. 처음에"
-    - "뭘로 정했더라?"
+    - "내가 먼저 낚았는데 설아가 잡은 아귀가 더 크다네."
+    - "뭘로 승부를 가리기로 했더라? 설아한테 규칙표를"
+    - "받아서 명진이랑 한번 읽어 봐 주게."
   requires: {quests: [quest/region/tale_frost_fjord_068]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1237,8 +1307,9 @@
   type: region
   description:
     - "서리 협만 · 밤낚시 시합 10/10"
-    - "자네, 찌 하나 골라 보게. …비슷해? 어르신은 내"
-    - "말투 잘하셔?"
+    - "자네, 찌 하나 골라 보게. …비슷해? ‘자네’"
+    - "다음부터 영 입에 안 붙어. 어르신이 내 흉내 내는"
+    - "것도 듣고 소이 씨한테 누가 더 닮았나 물어봐."
   requires: {quests: [quest/region/tale_frost_fjord_069]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1258,8 +1329,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 1/10"
-    - "납작한 가자미를 밥 위에 이불처럼 덮어 주면 어때?"
-    - "보리 언니한테도 물어봐 줘."
+    - "눈덩이처럼 동그랗게 밥을 뭉쳐서 가자미 이불을 덮어"
+    - "주면 어때? 협만에서 납작한 북방 가자미 한 마리"
+    - "낚아서 보리 언니한테도 물어봐 줘!"
   requires: {quests: [quest/region/tale_frost_fjord_060], flags: [visited/frost_fjord]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -1275,8 +1347,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 2/10"
-    - "속까지 하얘야 한다는데 대구포를 잘게 찢어 넣어"
-    - "볼까?"
+    - "주먹밥을 반으로 갈라도 속까지 하얘야 한대. 꼭"
+    - "진짜 눈덩이 같게! 협만 대구를 낚아 와서 포로"
+    - "만들자. 잘게 찢어 넣으면 아무도 모르겠지?"
   requires: {quests: [quest/region/tale_frost_fjord_071]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1293,8 +1366,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 3/10"
-    - "도시락 일곱 개에 여섯 알씩. 하나가 비어. 세"
-    - "번이나 셌는데!"
+    - "도시락 일곱 개에 주먹밥 여섯 알씩. 세 번이나"
+    - "셌는데 딱 한 알이 비어! 초롱이랑 처음부터 다시"
+    - "세어 보고 명진 씨한테 내 셈이 맞나 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_072]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1311,8 +1385,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 4/10"
-    - "생선값 받듯이 시식에도 표를 끊자. 보리는 몇 장이나"
-    - "필요하대?"
+    - "생선 팔 때처럼 시식할 때도 표를 끊으면 몇 번"
+    - "먹었는지 바로 알잖아. 네가 낚은 거 팔고 보리한테"
+    - "시식표 몇 장 필요한지 물어봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_073]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -1328,8 +1403,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 5/10"
-    - "다온이가 들고 뛰어도 안 섞이게 한 칸씩 뚜껑을 달면"
-    - "어때?"
+    - "다온이가 뛰기만 하면 주먹밥이 옆 칸으로 이사를"
+    - "가잖아. 작업대에서 여섯 칸에 따로 뚜껑을 달자."
+    - "다온이한테 들고 뛰어 보라고 할까?"
   requires: {quests: [quest/region/tale_frost_fjord_074]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -1345,8 +1421,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 6/10"
-    - "풀잎을 밑에 깔고 끝만 당겨 봐요. 유담 씨 손가락도"
-    - "들어갈까요?"
+    - "주먹밥 밑에 풀잎을 깔고 끝만 당기면 꺼내기"
+    - "편하겠죠? 손 갈퀴로 풀잎을 모아 고리를 만들어"
+    - "봐요. 유담 씨 손가락도 쏙 들어갈까요?"
   requires: {quests: [quest/region/tale_frost_fjord_075]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -1362,8 +1439,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 7/10"
-    - "청어로 하자. 보리한테 그… 분홍색에 수염 길고 그건"
-    - "절대 넣지 말라고 해."
+    - "하얀 도시락엔 청어가 어울려. 그러니까 그…"
+    - "분홍색에 수염 긴 건 빼자. 북방 청어 한 마리"
+    - "낚아다 보리한테 꼭 그렇게 말해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_076]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1379,8 +1457,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 8/10"
-    - "초롱이가 열빙어로 얼음을 대신하겠대요. 팔딱거리는 걸"
-    - "한번 보여 주실래요?"
+    - "초롱이가 도시락에 얼음 대신 열빙어를 넣겠대요."
+    - "서리 열빙어를 낚아서 초롱이한테 꼬리가 얼마나"
+    - "힘차게 팔딱이는지 보여 주실래요?"
   requires: {quests: [quest/region/tale_frost_fjord_077]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1396,8 +1475,10 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 9/10"
-    - "북쪽에서 도시락을 나눠 주다가 하나 놓쳤어. 눈밭에서"
-    - "어떻게 찾지?"
+    - "북쪽에서 도시락을 나눠 주다 하나 떨어뜨렸어."
+    - "눈밭이 온통 하얘서 찾을 수가 없어. 협만에서"
+    - "낚시하며 둘러보고 다온이랑 눈에 띌 만한 표시를"
+    - "생각해 줘."
   requires: {quests: [quest/region/tale_frost_fjord_078]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -1413,8 +1494,9 @@
   type: region
   description:
     - "서리 협만 · 하얀 도시락 10/10"
-    - "이번엔 하나 빼고 보낼 거야. 두 사람한테는 왜"
-    - "그런지 비밀로 해 줘."
+    - "빈 도시락으로 꼭 해 보고 싶은 게 있어! 설아"
+    - "언니한테 한 통만 빼 달라고 해. 보리 언니한테도"
+    - "몇 통 보낼지만 알려 줘. 이유는 비밀이야!"
   requires: {quests: [quest/region/tale_frost_fjord_079]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -1434,8 +1516,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 1/10"
-    - "형에게 장갑 한 켤레 해 주고 싶은데 손이 얼마나"
-    - "큰지 모르겠네."
+    - "형에게 장갑 한 켤레 해 주고 싶은데 손 크기가 영"
+    - "생각이 안 나네. 한결 형 손에 자네 손을 대 보고"
+    - "다온이한테 그만한 편지지가 있는지 물어봐 주게."
   requires: {quests: [quest/region/tale_frost_fjord_070, quest/main/ch5_brothers_coat], flags: [visited/frost_fjord]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1452,8 +1535,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 2/10"
-    - "동생 녀석이 내 손을 그려 오라는데 종이 두 장을"
-    - "붙여도 되겠지?"
+    - "동생이 내 손을 그려 보내 달라는데 손끝이 종이"
+    - "밖으로 나가는구나. 한솔이한테 종이를 좀 더"
+    - "얻어다가 소이랑 장갑 본을 맞춰 보겠니?"
   requires: {quests: [quest/region/tale_frost_fjord_081]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -1470,8 +1554,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 3/10"
-    - "설아 씨 장갑은 손바닥에 다른 천을 대요. 바느질"
-    - "본을 같이 만들어 봐요."
+    - "설아 씨 장갑은 손바닥에만 다른 천을 덧대요."
+    - "주먹을 쥐어도 참 편해 보이더라고요. 설아 씨한테"
+    - "본을 떠 와서 작업대에서 덧감을 맞춰 볼까요?"
   requires: {quests: [quest/region/tale_frost_fjord_082]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -1487,8 +1572,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 4/10"
-    - "북쪽에서 대구 한 마리 낚는 동안 장갑에 물이 얼마나"
-    - "배는지 봐. 그거면 돼."
+    - "젖은 장갑이 얼면 주먹 쥔 채로 손이 안 펴져."
+    - "협만 얼음 동굴 앞부터 가 봐. 협만 대구 한 마리"
+    - "낚는 동안 어디에 물이 배는지만 봐 두면 돼."
   requires: {quests: [quest/region/tale_frost_fjord_083]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1505,8 +1591,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 5/10"
-    - "겹친 데가 뻣뻣하지? 줄 감는 동안 눌러 뒀다가"
-    - "소이한테 만져 보라고 해."
+    - "손등에 천을 겹쳐 댔더니 꿰맨 데가 좀 뻣뻣해. 줄"
+    - "보강 테이프를 만드는 동안 꾹 눌러 뒀다가 소이한테"
+    - "한번 만져 보라고 해 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_084]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -1522,8 +1609,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 6/10"
-    - "내 기억엔 형이 왼손잡이였는데 석주는 아니라네. 어느"
-    - "쪽이 닳았는지 보게."
+    - "형이 왼손잡이였던 것 같은데 석주는 아니라네."
+    - "석주와 옛 낚싯대를 살피고 형한테 장갑 어느 쪽이"
+    - "더 닳았나 물어봐 주게."
   requires: {quests: [quest/region/tale_frost_fjord_085]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1540,7 +1628,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 7/10"
-    - "동생이 청어를 좋아했는데 아직도 그런지 알아봐 주렴."
+    - "동생 녀석이 어릴 땐 청어 냄새만 나도 부엌으로"
+    - "달려왔단다. 북방 청어를 낚아다 자작나무로 훈제해서"
+    - "한솔이가 아직도 좋아하는지 봐 주렴."
   requires: {quests: [quest/region/tale_frost_fjord_086]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -1557,8 +1647,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 8/10"
-    - "내가 청어 손보는 동안 형님이 드실 대구포를 챙겨"
-    - "줘."
+    - "한결 어르신이 동생 챙기느라 정작 본인은 한술도 못"
+    - "뜨시겠어. 청어는 내가 손볼게. 넌 협만 대구를"
+    - "낚아다 가시 없는 포를 만들어 어르신께 드려 줘."
   requires: {quests: [quest/region/tale_frost_fjord_087]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1575,8 +1666,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 9/10"
-    - "장갑 한 켤레가 또 들어왔어. 발신인이 똑같은 이름을"
-    - "적어 놨는데?"
+    - "장갑 한 켤레가 더 왔는데 두 소포에 적힌 보낸"
+    - "사람 이름이 같아. 소이 씨한테 누가 주문했는지"
+    - "묻고 한솔 님께 이 글씨도 보여 드릴래?"
   requires: {quests: [quest/region/tale_frost_fjord_088]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1593,8 +1685,9 @@
   type: region
   description:
     - "서리 협만 · 한솔의 장갑 10/10"
-    - "형이랑 한 짝씩 바꾸면 안 될까? 설아가 보면 놀릴"
-    - "테지."
+    - "두 손을 펴면 형이 고른 색도 내가 고른 색도 함께"
+    - "보였으면 좋겠네. 형한테 장갑을 한 짝씩 바꾸자고"
+    - "해 주게. 설아가 보면 놀리려나?"
   requires: {quests: [quest/region/tale_frost_fjord_089]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1614,8 +1707,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 1/10"
-    - "동굴 앞 가자미 낚는 자리까지 가 봐. 작은 발자국이"
-    - "이어져 있어."
+    - "협만 얼음 동굴 앞에 서리가 걷히니까 작은 발자국이"
+    - "보이더라. 가서 북방 가자미 한 마리 낚는 김에 그"
+    - "자국이 어디서 끊기는지 봐 줘."
   requires: {quests: [quest/region/tale_frost_fjord_080, quest/main/ch5_brothers_coat], flags: [visited/frost_fjord]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1632,8 +1726,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 2/10"
-    - "업은 사람은 없대. 썰매 자국이 눈에 덮였을까?"
-    - "태석한테 물어보자."
+    - "애를 업고 돌아온 사람은 없더군. 썰매 자국이 눈에"
+    - "덮였나? 설아한테 그날 아무도 업고 가지 않았다고"
+    - "전하고 태석한테 썰매 얘길 들어 보자."
   requires: {quests: [quest/region/tale_frost_fjord_091]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -1650,8 +1745,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 3/10"
-    - "그 썰매에 달렸던 주머니래. 속에 마른 풀을 채워서"
-    - "모양을 잡아 줘."
+    - "그 썰매에 매달렸던 가죽 주머니가 납작하게 눌려서"
+    - "안쪽이 안 보여. 갈퀴로 마른 풀을 모아 와."
+    - "작업대에서 구석구석 채워 모양을 잡아 보자."
   requires: {quests: [quest/region/tale_frost_fjord_092]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -1668,8 +1764,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 4/10"
-    - "여관에서 애들한테 주는 숟가락이랑 비슷한데 이름이"
-    - "새겨져 있을까?"
+    - "주머니 속 숟가락이 꼭 여관에서 애들한테 내주는"
+    - "거랑 닮았어. 보리한테 하나 빌려서 나란히 놓고"
+    - "보자. 설아가 보면 이름을 알아볼까?"
   requires: {quests: [quest/region/tale_frost_fjord_093]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1686,8 +1783,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 5/10"
-    - "크기 좀 봐. 열빙어 하나, 청어 하나면 한참을 먹던"
-    - "때가 있었어."
+    - "어릴 땐 저 작은 숟가락으로 열빙어 한 마리 먹는"
+    - "데도 한참 걸렸어. 협만에서 서리 열빙어랑 북방"
+    - "청어를 낚아 볼래? 그땐 둘 다 참 커 보였는데."
   requires: {quests: [quest/region/tale_frost_fjord_094]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1704,8 +1802,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 6/10"
-    - "그 집 애가 처음 배 타던 날 한솔이 뭘 맡았다네."
-    - "둘의 기억을 맞춰 보게."
+    - "설아가 처음 배를 타던 날 한솔이한테 뭘 맡겼다네."
+    - "그 둘이 같은 걸 기억하는지 궁금하구먼. 한솔이"
+    - "얘기부터 듣고 설아한테 가 보게."
   requires: {quests: [quest/region/tale_frost_fjord_095]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1722,8 +1821,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 7/10"
-    - "그때 못 지킨 약속을 이제라도 지켜 보려네. 제일"
-    - "먼저 돋는 풀은 초롱이가 알겠지."
+    - "설아가 그토록 기다리던 봄을 올해는 내 손으로 쥐여"
+    - "주고 싶네. 초롱이한테 제일 먼저 돋는 풀이 뭔지"
+    - "물어서 한 줌만 모아 주겠나?"
   requires: {quests: [quest/region/tale_frost_fjord_096]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1739,8 +1839,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 8/10"
-    - "가자미 배처럼 하얀 건 주변부터 칠하면 돼. 설아"
-    - "얼굴도 그렇게 그려 볼까?"
+    - "가자미 배처럼 하얀 건 둘레만 칠해도 모양이"
+    - "살아나거든. 북방 가자미 한 마리 낚아서 설아한테"
+    - "보여 줘. 얼굴은 어디까지 그려도 될까?"
   requires: {quests: [quest/region/tale_frost_fjord_097]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -1756,8 +1857,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 9/10"
-    - "북쪽에서 부는 바람이 바뀔 때쯤 데리러 올게."
-    - "항구장님은 어디서 기다리신대?"
+    - "북쪽 바람이 따뜻해질 때쯤 설아를 데리러 갈게."
+    - "협만에서 낚시를 마치고 한솔 님께 봄에 어디서 뵈면"
+    - "될지 여쭤봐 줄래?"
   requires: {quests: [quest/region/tale_frost_fjord_098]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -1773,8 +1875,9 @@
   type: region
   description:
     - "서리 협만 · 봄까지 맡아 줘 10/10"
-    - "화분에 쓸 삽이 필요한데 내가 뭘 가져왔는지 그"
-    - "꼬마한테 보여 줘."
+    - "화분이 작아서 삽도 아주 작은 게 필요하거든. 한솔"
+    - "아저씨한테 이거면 되겠냐고 물어봐. 초롱이한테도"
+    - "보여 줘. 딱 보면 웃을걸."
   requires: {quests: [quest/region/tale_frost_fjord_099]}
   start_npc: npc/seori
   end_npc: npc/seori

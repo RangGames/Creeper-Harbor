@@ -6,8 +6,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 1/10"
-    - "귀 뒤요? 이미 봤어요. 두 분한테 제 연필 빌려 간"
-    - "적 있냐고 물어봐 주세요."
+    - "제 연필 못 보셨어요? 귀 뒤요? 거긴 양쪽 다"
+    - "봤어요. 이슬 씨가 빌려 가셨는지, 아니면 도윤 씨"
+    - "작업대에 남아 있는지 좀 알아봐 주세요."
   requires: {quests: [quest/main/ch6_trench_scholar], flags: [visited/ash_trench]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -24,8 +25,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 2/10"
-    - "지호 씨가 첫 측점에 뭘 적다 말았어요. 샛비늘치가"
-    - "지나갈 때 보였대요."
+    - "해구 첫 측점에 지호 씨가 쓴 글씨가 있대요."
+    - "샛비늘치가 지나갈 때만 보인다나요? 거기까지 잠수해"
+    - "심해 샛비늘치를 낚으면서 글씨를 봐 주실래요?"
   requires: {quests: [quest/region/tale_ash_trench_001]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -42,8 +44,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 3/10"
-    - "연필 끝에 끈을 달아 보자. 본인한테 손목 치수 좀"
-    - "재 달라고 해."
+    - "지호 씨가 물속에서 연필을 놓쳐도 손목에 매달려"
+    - "있으면 되잖아. 작업대에서 연필 끝에 끈을 묶어"
+    - "봐. 길이는 지호 씨 손목에 대 보고 맞추자."
   requires: {quests: [quest/region/tale_ash_trench_002]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -59,8 +62,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 4/10"
-    - "끝을 감아 보세요. 도끼고기처럼 빛나면 잃어버려도"
-    - "찾기 쉽겠죠?"
+    - "연필 끝이 반짝이면 어두워도 찾기 쉽겠죠? 은빛"
+    - "도끼고기를 한 마리 낚아 봐요. 그 배처럼 빛나게"
+    - "줄 보강 테이프를 만들어 감아 주세요."
   requires: {quests: [quest/region/tale_ash_trench_003]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -77,8 +81,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 5/10"
-    - "해구에서 낚을 때 줄에 낀 걸 봐 둬. 학자 양반이"
-    - "잃어버린 건가?"
+    - "해구에서 낚시하다 보면 별게 다 줄에 걸리더군. 네"
+    - "마리 낚는 동안 잘 봐 둬. 뭐가 끼었으면 지호"
+    - "씨한테 보여 줘. 그 양반 물건일지 몰라."
   requires: {quests: [quest/region/tale_ash_trench_004]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -94,8 +99,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 6/10"
-    - "연필이 하도 많이 들어와서 주인별로 나누려고. 둘이"
-    - "쓰는 게 달라?"
+    - "분실물 봉투를 기울일 때마다 연필이 우수수 쏟아져."
+    - "하나씩 주인 찾아 줘야지. 지호 씨랑 유담이한테"
+    - "자기 연필을 뭘 보고 구별하는지 물어볼래?"
   requires: {quests: [quest/region/tale_ash_trench_005]}
   start_npc: npc/post
   end_npc: npc/post
@@ -112,8 +118,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 7/10"
-    - "두 번째 측점에 떨어뜨리면 꼼치보다 더 푹"
-    - "가라앉겠지?"
+    - "해구 두 번째 측점은 바닥이 물렁해서 연필이 푹"
+    - "박힐 것 같아. 거기까지 잠수해서 물렁 꼼치를 낚아"
+    - "볼래? 꼼치보다 깊이 들어갈까?"
   requires: {quests: [quest/region/tale_ash_trench_006]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -130,8 +137,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 8/10"
-    - "받침 하나 만들죠. 그 자리에 연필을 꽂아 두면"
-    - "다음엔 안 들고 가도 되겠어요."
+    - "받침에 연필을 꽂아 두고 오면 다음엔 빈손으로"
+    - "잠수해도 되겠죠? 유담 씨한테 어디에 놓을지 물어본"
+    - "다음 작업대에서 받침 뒤에 고리를 달아 주세요."
   requires: {quests: [quest/region/tale_ash_trench_007]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -147,8 +155,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 9/10"
-    - "오징어 먹물로 쓰면 연필은 필요 없죠. 지호 씨한테"
-    - "직접 시연해 달라고 해요."
+    - "오징어 먹물로 글씨를 쓰면 지호 씨도 연필 걱정은"
+    - "덜겠죠. 해구에서 심해 오징어를 낚아다 지호 씨한테"
+    - "먹물로 쓰는 법을 보여 달라고 해요."
   requires: {quests: [quest/region/tale_ash_trench_008]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -164,8 +173,9 @@
   type: region
   description:
     - "잿빛 해구 · 연필을 찾습니다 10/10"
-    - "찾았어요. 이제 빌린 걸 돌려드려야 하는데 누구"
-    - "거였죠?"
+    - "연필을 찾았어요! 이제 돌려드리기만 하면 되는데…"
+    - "누구한테 빌렸더라? 다온 씨랑 분실물 봉투를"
+    - "살펴보고 공방 건 도윤 씨한테 돌려주세요."
   requires: {quests: [quest/region/tale_ash_trench_009]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -185,8 +195,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 1/10"
-    - "수면에서 배 밑을 세 번 두드렸는데 잠수한 사람한테"
-    - "들릴까?"
+    - "물속에서도 배로 돌아오라는 신호가 들려야 하잖아."
+    - "유적 위 수면에서 배 밑을 세 번 두드릴게. 첫"
+    - "측점까지 잠수해서 귀 기울여 볼래?"
   requires: {quests: [quest/main/ch6_trench_scholar], flags: [visited/ash_trench]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -203,8 +214,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 2/10"
-    - "홍어가 납작 엎드릴 때 방향을 보세요. 소리가 나는"
-    - "쪽은 피할까요?"
+    - "배를 두드리는 소리가 잿빛 홍어한테도 들릴까요?"
+    - "해구에서 한 마리 낚을 때 어느 쪽으로 움직였는지"
+    - "유담 씨한테 알려 주세요."
   requires: {quests: [quest/region/tale_ash_trench_011]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -220,8 +232,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 3/10"
-    - "쇠로 치면 판자가 상하잖아. 태석 아저씨도 허락하실"
-    - "만한 걸로 깎아 보자."
+    - "쇠망치로 배를 두드리면 판자도 상하고 태석"
+    - "아저씨한테 혼나지. 작업대에서 나무 망치 자루에"
+    - "쐐기를 박고 아저씨한테 이건 써도 될지 여쭤보자."
   requires: {quests: [quest/region/tale_ash_trench_012]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -237,8 +250,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 4/10"
-    - "자리를 바꿔 들을 거야. 첫 번째랑 두 번째 중"
-    - "어디서 또렷했어?"
+    - "배 밑을 두드리는 소리가 잘 닿는 곳을 지도에 그려"
+    - "둘래. 해구 첫 측점부터 두 번째 측점까지 차례로"
+    - "잠수해 봐. 어디서 더 또렷이 들려?"
   requires: {quests: [quest/region/tale_ash_trench_013]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -255,8 +269,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 5/10"
-    - "해구 장어가 줄을 끌 듯이 길게 문질러 봐. 해솔은"
-    - "그 소리가 좋다네."
+    - "짧게 두드리면 물소리에 묻히겠군. 해구 장어가"
+    - "낚싯줄을 끌 때 잘 들어 봐. 해솔이한테도 줄을"
+    - "나무에 길게 문질러 그 소리를 들려줘."
   requires: {quests: [quest/region/tale_ash_trench_014]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -272,8 +287,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 6/10"
-    - "위를 봐. 비행선에서 손을 흔들게. 잠수하는 사람은"
-    - "어떻게 답할래?"
+    - "비행선에서 내가 손을 흔들면 잠수한 사람은 어떻게"
+    - "답할까? 유담이한테 물결 너머로 손짓이 보이는지"
+    - "묻고 지호 씨랑 답할 방법을 정해 줘."
   requires: {quests: [quest/region/tale_ash_trench_015]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -290,8 +306,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 7/10"
-    - "소리가 안 들리면 줄을 쓰죠. 강재 씨가 쥘 자리에"
-    - "한 겹 감아 주세요."
+    - "소리가 안 들리면 줄을 당겨서 알려 주죠. 손에서"
+    - "미끄러지면 안 되니까요. 줄 보강 테이프를 만들어"
+    - "한 겹 감고 강재 씨한테 쥐어 보시라고 해요."
   requires: {quests: [quest/region/tale_ash_trench_016]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -307,8 +324,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 8/10"
-    - "다섯 마리쯤 잡으면 사람 손이랑 헷갈릴 거야."
-    - "소이한테 따로 쓸 줄을 부탁해."
+    - "줄을 당긴 게 고긴지 사람인지 헷갈릴걸. 해구에서"
+    - "다섯 마리만 낚아 봐. 소이한테 낚싯줄이랑 구별되는"
+    - "줄을 따로 부탁해 줘."
   requires: {quests: [quest/region/tale_ash_trench_017]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -324,8 +342,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 9/10"
-    - "두 번이면 올라오는 거예요. 두 번째 측점에서"
-    - "수면까지 같이 맞춰 볼까요?"
+    - "빨간 줄을 두 번 당기면 올라오는 거예요."
+    - "물속에서도 느껴질까요? 해구 두 번째 측점까지"
+    - "내려갔다가 유적 위 수면으로 올라와 봐요."
   requires: {quests: [quest/region/tale_ash_trench_018]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -342,8 +361,9 @@
   type: region
   description:
     - "잿빛 해구 · 안 들리는 노크 10/10"
-    - "마지막 한 번은 물 밖에서 들으면 돼. 두 사람한테"
-    - "배 옆으로 오라고 해 줘."
+    - "마지막 한 번은 물 밖에서 들어 봐. 그것까지"
+    - "들어야 셋을 다 채울 수 있거든. 지호 씨랑 태석"
+    - "아저씨한테 배 옆으로 와 달라고 해 줘."
   requires: {quests: [quest/region/tale_ash_trench_019]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -363,8 +383,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 1/10"
-    - "지호 씨가 은대구 구이를 딱 반만 달라는데 좀 두툼한"
-    - "걸로 구워 볼래?"
+    - "지호 씨가 은대구 구이를 딱 반만 달라시네. 그걸로"
+    - "배가 차시려나? 잿빛 은대구 한 마리 낚아다 살이"
+    - "두툼하게 구워 볼래?"
   requires: {quests: [quest/region/tale_ash_trench_010], flags: [visited/ash_trench]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -381,7 +402,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 2/10"
-    - "도시락에 ‘내일’이라고만 썼어. 대체 누굴까?"
+    - "도시락에 받는 사람 이름이 ‘내일’이야. 내일까지"
+    - "기다리면 누군지 알게 될까? 보리랑 글씨를 다시"
+    - "읽어 보고 지호 씨가 적으신 게 맞는지 물어봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_021]}
   start_npc: npc/post
   end_npc: npc/post
@@ -398,8 +421,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 3/10"
-    - "연구비에 밥값을 넣어도 될까? 해구 어획물 판 돈부터"
-    - "맞춰 보자."
+    - "지호 씨가 밥 한 끼 미루실 만큼 연구비가 모자란"
+    - "걸까? 해구에서 고기 네 마리 낚아 팔고 나랑"
+    - "장부를 맞춰 보자. 밥값 정도는 나오겠지?"
   requires: {quests: [quest/region/tale_ash_trench_022]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -416,8 +440,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 4/10"
-    - "지호 씨 영수증을 찾고 있어요. 어시장에 맡겨 둔 게"
-    - "있대요?"
+    - "지호 씨가 사신 생선값을 적어 두려는데 영수증이 통"
+    - "안 보여요. 어디에 두셨는지 지호 씨한테 묻고"
+    - "어시장 덕수 씨한테도 찾아봐 달라고 해 주실래요?"
   requires: {quests: [quest/region/tale_ash_trench_023]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -434,8 +459,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 5/10"
-    - "먹은 걸 그리면 증빙이 될까요? 꼼칫국이 식기 전에"
-    - "그려야겠어요."
+    - "먹은 걸 그려 놓으면 식비를 어디에 썼는지 알 수"
+    - "있겠죠? 물렁 꼼치를 낚아다 감자 하나 넣고"
+    - "꼼칫국을 끓여 주세요. 식기 전에 그릴게요!"
   requires: {quests: [quest/region/tale_ash_trench_024]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -452,8 +478,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 6/10"
-    - "이번엔 손에 묻는 걸로 하자. 한입만 먹어도 모른 척"
-    - "못 할걸."
+    - "이번엔 지호 씨가 딱 한입만 드셔도 손에 증거가"
+    - "남게 해 보자. 심해 오징어를 낚아 와서 감자 하나"
+    - "넣고 먹물 한입튀김을 만들어 줄래?"
   requires: {quests: [quest/region/tale_ash_trench_025]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -470,8 +497,10 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 7/10"
-    - "지호 오빠가 수염 기르는 줄 알았어! 보리 언니한테"
-    - "비누 좀 부탁해."
+    - "지호 오빠가 진짜 수염 기르는 줄 알았어! 웃을"
+    - "때마다 수염도 따라 웃어. 오빠한테 턱에 뭐가"
+    - "묻었다고 알려 주고 보리 언니한테 비누 좀 빌려"
+    - "줘."
   requires: {quests: [quest/region/tale_ash_trench_026]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -488,8 +517,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 8/10"
-    - "연필 사이에 넣으니 못 찾지. 식권만 따로 꽂을"
-    - "자리를 만들어 줘."
+    - "식권을 연필 사이에 끼워 두니까 밥 먹을 때마다"
+    - "한참 찾지. 갈퀴로 풀잎을 모아 와. 작업대에서"
+    - "식권 한 장이 쏙 들어갈 만큼만 엮어 보자."
   requires: {quests: [quest/region/tale_ash_trench_027]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -506,8 +536,9 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 9/10"
-    - "오늘은 식기 전에 같이 먹어요. 저도 옆에서 딴짓 안"
-    - "할게요."
+    - "오늘은 내일 몫을 떼어 놓지 않을래요. 저랑 같이"
+    - "드실래요? 잿빛 은대구를 낚아다가 구워서 식기 전에"
+    - "한입 드세요. 저도 딴짓 안 할게요."
   requires: {quests: [quest/region/tale_ash_trench_028]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -525,8 +556,10 @@
   type: region
   description:
     - "잿빛 해구 · 해구의 저녁값 10/10"
-    - "이제 밀린 밥값도 없으니 명진이한테 도장 하나만"
-    - "부탁해."
+    - "드디어 지호 씨가 밀린 밥값을 다 내셨어! 식사"
+    - "때마다 장부부터 들추시더니. 지호 씨한테 다"
+    - "끝났다고 전하고 명진이한테 완납 도장 하나만 받아"
+    - "줘."
   requires: {quests: [quest/region/tale_ash_trench_029]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -546,8 +579,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 1/10"
-    - "유적에서 회색도미를 보다가 빗살 같은 게 눈에"
-    - "띄었대요. 어디쯤인지 알려 주세요."
+    - "유적에서 회색도미가 숨은 자리에 빗살 같은 게"
+    - "있었대요. 해저 유적에 잠수해서 유적 회색도미를"
+    - "낚고 그 자리를 알려 주세요."
   requires: {quests: [quest/region/tale_ash_trench_020, quest/main/ch6_sunken_crown], flags: [visited/ash_trench]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -565,7 +599,8 @@
   description:
     - "잿빛 해구 · 왕관보다 작은 것 2/10"
     - "궁에서 쓰던 빗엔 이름을 새겼다네. 태석이 어머니도"
-    - "하나 갖고 계셨지."
+    - "하나 갖고 계셨지. 이슬이와 빗에 새긴 글씨를"
+    - "살피고 태석이한테 어머니 빗 얘길 들어 보게."
   requires: {quests: [quest/region/tale_ash_trench_031]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -582,8 +617,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 3/10"
-    - "곧게 자르면 머리에 안 맞으니 항구장님이 기억하시는"
-    - "모양대로 해 보자."
+    - "빗등을 곧게 깎으면 머리에 꽂아도 뜨기 십상이야."
+    - "작업대에서 둥그렇게 대패를 밀어 보고 항구장님이"
+    - "기억하시는 빗 모양이랑 견줘 볼까?"
   requires: {quests: [quest/region/tale_ash_trench_032]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -599,8 +635,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 4/10"
-    - "간격 좀 보여 줘. 바늘이빨고기처럼 촘촘하면 엉킨"
-    - "데는 못 써."
+    - "빗살이 바늘이빨고기 이빨처럼 촘촘하면 엉킨 머리는"
+    - "못 빗어. 해 질 녘이나 밤에 심해 바늘이빨고기를"
+    - "낚아서 도윤이한테 간격을 보여 줘."
   requires: {quests: [quest/region/tale_ash_trench_033]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -616,8 +653,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 5/10"
-    - "옥좌 쪽에서 본 문양을 잊기 전에 물 위에서 한번"
-    - "그려 봐."
+    - "빗에 새긴 둥근 무늬를 보니까 해구에서 본 게"
+    - "생각나. 가라앉은 옥좌까지 잠수해서 문양을 잘 봐"
+    - "둬. 수면에 오르면 잊기 전에 그려 보자."
   requires: {quests: [quest/region/tale_ash_trench_034]}
   start_npc: npc/post
   end_npc: npc/post
@@ -634,8 +672,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 6/10"
-    - "그림을 돌려 봐. 글씨로 보이지 않아? 두 사람은"
-    - "어떻게 읽어?"
+    - "이 그림을 거꾸로 돌려 봐. 반달 사이에 글씨가"
+    - "보이는 것 같지 않아? 다온이랑 이슬 씨한테 보여"
+    - "주고 둘은 어떻게 읽는지 들어 볼래?"
   requires: {quests: [quest/region/tale_ash_trench_035]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -652,8 +691,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 7/10"
-    - "먼바다 다녀와서 맨 먼저 누굴 만나? 태석"
-    - "아저씨한테도 물어봐."
+    - "넌 먼바다 다녀오면 누굴 먼저 만나? 난 배가 닿기"
+    - "전부터 아는 얼굴을 찾아. 해구에서 낚시하고"
+    - "돌아와서 태석 아저씨한테도 여쭤봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_036]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -669,8 +709,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 8/10"
-    - "안에 푹신한 걸 넣어요. 빗살이 부러지지 않게요."
-    - "저도 하나 갖고 싶네요."
+    - "저도 이런 빗 하나 갖고 싶네요. 주머니에 둘 다"
+    - "넣으면 빗살이 부러질까요? 손 갈퀴로 마른 풀을"
+    - "모아서 작업대에서 빗 사이에 푹신하게 끼워 봐요."
   requires: {quests: [quest/region/tale_ash_trench_037]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -687,8 +728,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 9/10"
-    - "발견한 곳을 기억하려고요. 회색도미 한 마리를 맡겨"
-    - "주시겠어요?"
+    - "이 빗을 어디서 찾았는지 기억하려면 그 곁에 있던"
+    - "물고기도 있어야죠. 해구 유적에서 유적 회색도미 한"
+    - "마리를 낚아 수족관에 기부해 주시겠어요?"
   requires: {quests: [quest/region/tale_ash_trench_038]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -705,8 +747,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕관보다 작은 것 10/10"
-    - "전시만 하긴 아깝네. 새로 깎은 건 귀항한 사람이"
-    - "써도 되겠나?"
+    - "새로 깎은 빗까지 전시만 하긴 아깝네. 배에서"
+    - "내리면 다들 머리가 엉키잖나. 이슬이한테 빌려줘도"
+    - "될지 물어보고 다온이한테도 소식을 전해 주게."
   requires: {quests: [quest/region/tale_ash_trench_039]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -726,8 +769,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 1/10"
-    - "물렁 꼼치랑 물렁 심해어. 누가 더 물렁해? 말로만"
-    - "하지 말고 보고 와."
+    - "물렁 꼼치랑 물렁 심해어가 물렁물렁 대결을 하면"
+    - "누가 이길까? 난 이름만 불러 봐도 헷갈려."
+    - "해구에서 한 마리씩 낚아 보고 나한테 알려 줘!"
   requires: {quests: [quest/region/tale_ash_trench_030, quest/main/ch6_palace_ruins], flags: [visited/ash_trench]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -744,8 +788,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 2/10"
-    - "제목에 ‘물렁’을 두 번 넣어도 될까요? 저 질문이"
-    - "자꾸 생각나서요."
+    - "초롱 양의 질문이 자꾸 떠올라요. 논문 제목에도"
+    - "넣고 싶어요. 초롱 양과 낱말을 고르고 이슬 씨한테"
+    - "‘물렁’을 두 번 써도 될지 물어봐 주세요."
   requires: {quests: [quest/region/tale_ash_trench_041]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -762,8 +807,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 3/10"
-    - "누르는 힘을 잴 거래. 내 손가락에 먼저 대 보고"
-    - "가져가 줘."
+    - "물렁한 정도를 알려면 누르는 힘부터 재야겠지?"
+    - "작업대에서 저울 바늘을 맞춰 줘. 지호 씨한테"
+    - "가져가서 내 손가락으로 먼저 시험해 보자."
   requires: {quests: [quest/region/tale_ash_trench_042]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -779,8 +825,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 4/10"
-    - "홍어랑 볼락이 움직일 때 몸이 얼마나 휘나 눈으로 재"
-    - "봐요. 할 수 있겠죠?"
+    - "살짝만 눌러도 아플 텐데 눈으로 재면 어떨까요?"
+    - "잿빛 홍어랑 잿빛 볼락을 낚을 때 몸이 어디까지"
+    - "휘는지 유심히 봐 주세요."
   requires: {quests: [quest/region/tale_ash_trench_043]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -797,8 +844,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 5/10"
-    - "위에서 보면 다 납작하니까 첫 측점까지 내려가서"
-    - "꼼치를 옆에서 볼래?"
+    - "위에서 내려다보면 물고기가 다 납작해 보여서 등을"
+    - "어떻게 그려야 할지 모르겠어. 해구 첫 측점까지"
+    - "내려가서 물렁 꼼치를 낚을 때 옆모습을 봐 줄래?"
   requires: {quests: [quest/region/tale_ash_trench_044]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -815,8 +863,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 6/10"
-    - "생선 이름에 물렁이 두 번 들어가면 값이 떨어질까?"
-    - "상인이랑 손님은 뭐래?"
+    - "꼼치 앞에 ‘물렁’을 두 번 붙이면 생선값도"
+    - "달라질까? 덕수 아저씨한텐 얼마에 파실지,"
+    - "초롱이한텐 어떤 이름을 고를지 물어봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_045]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -833,8 +882,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 7/10"
-    - "지호 씨가 주방에서까지 연구를 하겠다니 냄비 하나"
-    - "양보할까 봐."
+    - "지호 씨가 주방까지 따라오셔서 연구를 하시겠다네."
+    - "냄비 하나 내드려야지. 물렁 꼼치 한 마리 낚아"
+    - "올래? 감자 하나 넣고 해구 꼼칫국을 끓여 보자."
   requires: {quests: [quest/region/tale_ash_trench_046]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -851,8 +901,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 8/10"
-    - "해구에서 다섯 마리만 더 관찰해 주실래요? 전"
-    - "주방에서 재현할 게 있어서요."
+    - "물고기 꼬리가 휘는 걸 주방에서 똑같이 만들어"
+    - "볼게요. 해구에서 다섯 마리 더 낚아 보시고 보리"
+    - "씨랑 얼마나 비슷한지 봐 주세요."
   requires: {quests: [quest/region/tale_ash_trench_047]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -868,8 +919,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 9/10"
-    - "물렁물렁한 상을 주고 싶어. 풀을 돌돌 말아서 지호"
-    - "오빠 머리에 씌우면 돼."
+    - "그렇게 열심히 연구한 지호 오빠한테 세상에서 제일"
+    - "물렁한 상을 줄 거야! 갈퀴로 풀을 모아 돌돌 말아"
+    - "줘. 오빠 머리에 쏙 씌워 주자."
   requires: {quests: [quest/region/tale_ash_trench_048]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -885,8 +937,9 @@
   type: region
   description:
     - "잿빛 해구 · 물렁한 이름 10/10"
-    - "첫 질문을 누가 했는지 표지에 꼭 쓰라고 해 주세요."
-    - "아, 본인 동의도 받고요."
+    - "첫 질문을 한 초롱이 이름도 표지에 써야죠. 먼저"
+    - "그래도 좋을지 초롱이한테 묻고 지호 씨한테도 부탁해"
+    - "주세요."
   requires: {quests: [quest/region/tale_ash_trench_049]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -906,8 +959,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 1/10"
-    - "부두에 등 하나 달려고. 샛비늘치랑 도끼고기가 나란히"
-    - "있으면 얼마나 밝아?"
+    - "밤에도 서로 얼굴이 보이게 부두에 등을 달려고 해."
+    - "심해 샛비늘치랑 은빛 도끼고기를 낚아서 나란히 두면"
+    - "얼마나 밝은지 봐 줄래?"
   requires: {quests: [quest/region/tale_ash_trench_040, quest/main/ch6_palace_ruins], flags: [visited/ash_trench]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -924,8 +978,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 2/10"
-    - "태석네 창고에 금 간 거울이 있는데 유담이가 써도"
-    - "되나 알아봐."
+    - "태석네 창고에 금 간 거울이 하나 있어. 등 뒤에"
+    - "대면 빛을 반사할 수 있겠군. 유담이한테 필요한"
+    - "크기를 묻고 태석한테 빌려도 될지 알아봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_051]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -942,8 +997,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 3/10"
-    - "도윤 씨가 틀을 맞추다 손 다치면 안 되니까 날카로운"
-    - "데부터 감아요."
+    - "도윤 씨가 거울에 틀을 끼우다 손을 베실까 봐요."
+    - "줄 보강 테이프를 만들어 감고 도윤 씨랑 걸리는"
+    - "모서리가 없나 봐 주세요."
   requires: {quests: [quest/region/tale_ash_trench_052]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -959,8 +1015,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 4/10"
-    - "어두워지면 아귀가 켠 불도 위에서 보이니? 난"
-    - "하늘에서 보니까 별이랑 자꾸 헷갈려."
+    - "비행선에서 내려다보면 아귀 불빛이랑 물에 비친 별이"
+    - "자꾸 헷갈려. 어두워지면 해구에서 초롱아귀를 낚아"
+    - "봐. 유적 위 수면에선 어떻게 보여?"
   requires: {quests: [quest/region/tale_ash_trench_053]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -977,8 +1034,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 5/10"
-    - "물에 반사되는 빛까지 그리니 등이 두 개야. 두"
-    - "사람은 어느 쪽을 따라와?"
+    - "등은 하나만 달았는데 물에 비친 빛까지 그리니 둘이"
+    - "됐어. 유담이는 배에서 어느 쪽을 따라갈까?"
+    - "하늬한테도 하늘에선 뭐가 보이는지 물어봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_054]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -995,8 +1053,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 6/10"
-    - "물결 따라 도는 거울을 만들자. 강재 부표에 달아도"
-    - "기울지 않을까?"
+    - "물결을 따라 거울도 돌아가게 만들면 어때?"
+    - "작업대에서 받침 가운데 축을 박고 강재랑 부표에"
+    - "거울을 달 자리를 찾아 줘."
   requires: {quests: [quest/region/tale_ash_trench_055]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -1012,8 +1071,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 7/10"
-    - "초롱아귀가 빛으로 뭘 부르는지 알지? 작은 놈들도 좀"
-    - "보고 와."
+    - "초롱아귀가 왜 불을 켜는지 알지? 부두의 등도 작은"
+    - "놈들을 끌어들일지 몰라. 어두워지면 해구에서"
+    - "초롱아귀랑 심해 샛비늘치를 차례로 낚아 봐."
   requires: {quests: [quest/region/tale_ash_trench_056]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1030,8 +1090,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 8/10"
-    - "물고기가 피할 길을 남겨야 해요. 수조에 한 마리"
-    - "들이고 유담 씨께 구조를 보여 드려요."
+    - "고기도 배를 피할 길이 있어야죠. 수족관에 한 마리"
+    - "기부해 주실래요? 유담 씨한테 수조 안에서 어느"
+    - "쪽으로 빠져나가는지 보여 드려요."
   requires: {quests: [quest/region/tale_ash_trench_057]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1047,8 +1108,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 9/10"
-    - "해구에서 돌아올 때 내 부두 쪽을 보고 도윤이한테"
-    - "밝기가 어떤지 말해 줘."
+    - "등을 반이나 가렸더니 배에서 부두를 못 찾을까 봐"
+    - "걱정이야. 해구에서 낚시하고 돌아올 때 내 부두"
+    - "쪽을 보고 도윤이한테 밝기가 어떤지 말해 줘."
   requires: {quests: [quest/region/tale_ash_trench_058]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -1064,8 +1126,9 @@
   type: region
   description:
     - "잿빛 해구 · 빛을 빌리는 집 10/10"
-    - "아저씨한테 물어봐. 남은 조각은 어디 달았는지"
-    - "궁금하군."
+    - "부두에 단 거울은 반쪽인데 태석 아저씨는 나머질"
+    - "어디에 다셨을까? 유담이랑 등 틀을 살펴보고"
+    - "아저씨한테 남은 조각 얘기 좀 들어 봐."
   requires: {quests: [quest/region/tale_ash_trench_059]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -1085,8 +1148,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 1/10"
-    - "주머니는 닫았지? 첫 측점까지 갔다 올라오는 동안"
-    - "쪽지가 얼마나 젖나 보자."
+    - "잠수복 주머니 꼭 닫았지? 안에 넣은 쪽지가 물에"
+    - "젖으면 글씨가 번지거든. 해구 첫 측점까지"
+    - "잠수했다가 유적 위 수면으로 돌아와 봐."
   requires: {quests: [quest/region/tale_ash_trench_050], flags: [visited/ash_trench]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1103,8 +1167,10 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 2/10"
-    - "두 겹이면 될 거예요. 다온 씨는 편지를 몇 번"
-    - "접나요?"
+    - "안감 두 겹이면 물이 안 새겠죠? 작업대에서"
+    - "귀퉁이까지 꾹 눌러 주세요. 편지가 들어가려나"
+    - "모르겠네요. 다온 씨한테 몇 번 접는지 물어봐"
+    - "주실래요?"
   requires: {quests: [quest/region/tale_ash_trench_061]}
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
@@ -1120,8 +1186,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 3/10"
-    - "둘째 측점에 내려갈 땐 종이를 장어처럼 길게 말아"
-    - "보세요."
+    - "종이를 계속 접으니까 너무 두꺼워지잖아요. 해구"
+    - "장어를 낚아서 길쭉한 몸을 보세요. 종이도 그처럼"
+    - "가늘게 말아 두 번째 측점까지 잠수해 볼까요?"
   requires: {quests: [quest/region/tale_ash_trench_062]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -1138,8 +1205,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 4/10"
-    - "끝에 작은 꼬리를 붙이면 되지. 지호 씨 장갑으로도"
-    - "잡히나 봐 줘."
+    - "편지 끝에 꼬리를 달면 주머니에 손을 넣지 않아도"
+    - "돼. 줄 보강 테이프로 꼬리를 만들어서 지호 씨가"
+    - "장갑 끼고도 잡을 수 있나 봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_063]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -1155,8 +1223,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 5/10"
-    - "글씨는 내가 쓸게. 잠수부한테 꼭 해 주고 싶은 말"
-    - "한 줄씩만 받아 와."
+    - "잠수복에서 편지를 꺼내면 맨 먼저 눈에 들어올"
+    - "말이잖아. 글씨는 내가 쓸게. 보리랑 한솔 님한테"
+    - "잠수부에게 꼭 해 주고 싶은 말 한 줄씩 받아 와."
   requires: {quests: [quest/region/tale_ash_trench_064]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1173,8 +1242,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 6/10"
-    - "내가 말한 밥은 이거야. 옆에 생선 그림도 작게 넣어"
-    - "달라고 전해 줘."
+    - "밥 먹고 가랬는데 반찬이 빠지면 섭섭하지. 잿빛"
+    - "은대구 한 마리 낚아다 구워 줄래? 다온이한테"
+    - "편지에 요 생선도 작게 그려 달라고 해 줘."
   requires: {quests: [quest/region/tale_ash_trench_065]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1191,8 +1261,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 7/10"
-    - "깊은 데서 보낸 답장은 물 위에서 읽는 거라더군."
-    - "천천히 다녀오게."
+    - "잠수부한테 보낸 편지에 뭐라 답이 올지 궁금하군."
+    - "가라앉은 옥좌까지 천천히 다녀오게. 답장은 유적 위"
+    - "수면에서 펼쳐 보세."
   requires: {quests: [quest/region/tale_ash_trench_066]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1209,8 +1280,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 8/10"
-    - "잠수복에서 꺼낸 봉투가 하늘에서 부풀었어. 터져도"
-    - "되는지 둘한테 물어봐."
+    - "잠수복에서 꺼낸 봉투를 비행선에 실었더니 자꾸"
+    - "부풀어 올라. 이러다 터지겠어! 지호 씨한테 까닭을"
+    - "묻고 다온이랑 안에 든 편지가 괜찮나 봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_067]}
   start_npc: npc/aircrew
   end_npc: npc/aircrew
@@ -1227,8 +1299,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 9/10"
-    - "내가 풀 냄새를 넣어서 답장할게. 근데 하늘에선 무슨"
-    - "냄새 나?"
+    - "난 풀 냄새를 담아 답장할래! 갈퀴로 향 좋은 풀을"
+    - "모아 줄래? 참, 하늘에선 무슨 냄새가 나? 하늬"
+    - "언니한테 꼭 물어봐 줘!"
   requires: {quests: [quest/region/tale_ash_trench_068]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -1244,8 +1317,9 @@
   type: region
   description:
     - "잿빛 해구 · 잠수복 편지 10/10"
-    - "이번 건 글자가 없어. 잠수 끝나고 헬멧 벗을 때"
-    - "열어 보시라고 해."
+    - "초롱이가 부친 편지엔 글자가 없어. 그래도 헬멧을"
+    - "벗으면 읽을 수 있을걸? 해구에서 낚시하고 돌아오면"
+    - "지호 씨한테 헬멧 벗고 열어 보시라고 해 줘."
   requires: {quests: [quest/region/tale_ash_trench_069]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1264,8 +1338,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 1/10"
-    - "수면에 서면 생각나려나. 장어가 낚일 때 뱃사람들이"
-    - "길게 뽑던 가락이 있네."
+    - "장어가 낚이면 뱃사람들이 길게 뽑던 가락이 있는데"
+    - "영 생각이 안 나는군. 유적 위 수면으로 가서 해구"
+    - "장어를 낚아 보게. 자네 입에선 어떤 소리가 나나?"
   requires: {quests: [quest/region/tale_ash_trench_060], flags: [visited/ash_trench]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1282,8 +1357,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 2/10"
-    - "그 노래는 둘이 불러야 한다. 누가 앞소리를 했는지"
-    - "물어보렴."
+    - "그 노래는 한 사람이 먼저 불러 줘야 다른 사람이"
+    - "받을 수 있단다. 석주한테 누가 앞소리를 했는지"
+    - "물어보고 태석이한테도 그 사람 얘길 들어 보렴."
   requires: {quests: [quest/region/tale_ash_trench_071]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -1300,8 +1376,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 3/10"
-    - "태석 아저씨한테 박자를 배워 와. 노 젓는 시늉이라도"
-    - "해 보자."
+    - "나도 그 노래에 맞춰 노 한번 저어 보고 싶어."
+    - "작업대에서 짧은 연습용 노를 다듬고 태석 아저씨한테"
+    - "박자를 배워 와!"
   requires: {quests: [quest/region/tale_ash_trench_072]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -1317,8 +1394,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 4/10"
-    - "점 둘을 이으면 악보 한 줄이 돼. 그 사이 어디서"
-    - "물살이 바뀌어?"
+    - "해구의 두 측점을 이었더니 악보 같아. 어디서 숨을"
+    - "돌려야 할까? 첫 측점부터 두 번째 측점까지"
+    - "잠수해서 물살이 바뀌는 자리를 찾아 줘."
   requires: {quests: [quest/region/tale_ash_trench_073]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -1335,8 +1413,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 5/10"
-    - "오징어 다리를 세다 보면 꼭 틀려. 차라리 볼락 꼬리"
-    - "움직임이 더 맞을지도."
+    - "오징어 다리를 하나씩 세며 노를 저으면 어째 꼭"
+    - "박자가 틀려. 심해 오징어부터 낚아 봐. 그다음엔"
+    - "잿빛 볼락을 낚아서 꼬리로 박자를 맞춰 보자."
   requires: {quests: [quest/region/tale_ash_trench_074]}
   start_npc: npc/trapper
   end_npc: npc/trapper
@@ -1353,8 +1432,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 6/10"
-    - "여관에서 냄비 치는 소리가 그 노래라는데 어르신들도"
-    - "그렇게 기억하시는지 알아봐."
+    - "국자로 냄비를 톡톡 쳤더니 그게 옛날에 노 저을 때"
+    - "부르던 노래래. 석주 어르신이랑 한결 어르신도 이"
+    - "가락으로 기억하시는지 여쭤봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_075]}
   start_npc: npc/cook
   end_npc: npc/cook
@@ -1371,8 +1451,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 7/10"
-    - "가오리가 지나가도 수면은 조용해. 북쪽에선 이럴 때"
-    - "노래를 멈춰."
+    - "북쪽에선 물이 잠잠해지면 노래부터 멈춰. 들을 게"
+    - "있거든. 새벽이나 밤에 유령 가오리를 낚고 유적 위"
+    - "수면에 올라와서 가만히 귀 기울여 봐."
   requires: {quests: [quest/region/tale_ash_trench_076]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1389,8 +1470,10 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 8/10"
-    - "옛날엔 메아리인 줄 알았네. 뒷배에서 뭐라고 답했는지"
-    - "들어 봤나?"
+    - "바다에서 내가 부르면 저 멀리서 꼭 대답이 왔지."
+    - "그땐 메아리인 줄만 알았네. 하늬한테 어디서"
+    - "들렸는지 묻고 설아한테 뒷배가 뭐라 답했는지 들어"
+    - "보게."
   requires: {quests: [quest/region/tale_ash_trench_077]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1407,8 +1490,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 9/10"
-    - "오늘은 내가 뒷소릴 해 보려고. 항해 마치면 태석한테"
-    - "먼저 불러 달라고 전하게."
+    - "오늘은 내가 뒷소리를 해 보려네. 앞에서 불러"
+    - "줬으면 하는 사람이 있어. 해구에서 고기 다섯 마리"
+    - "낚고 돌아오거든 태석이한테 앞소릴 부탁해 주게."
   requires: {quests: [quest/region/tale_ash_trench_078]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1424,8 +1508,9 @@
   type: region
   description:
     - "잿빛 해구 · 박자를 잃은 노 10/10"
-    - "‘허이, 같이 가세.’ 둘한테 이 가사를 전해 주렴."
-    - "그 뒤는 비워 두고."
+    - "‘허이, 같이 가세.’ 석주한테 이 한마디만 전해"
+    - "주렴. 한솔이에겐 그 뒤를 비워 두라고 해. 노를"
+    - "젓다 보면 숨 쉴 자리도 필요하잖니."
   requires: {quests: [quest/region/tale_ash_trench_079]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -1445,8 +1530,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 1/10"
-    - "측점 두 군데에 까만 돌멩이가 하나씩 있어요. 제가"
-    - "볼 땐 꼼짝도 않던데, 다리가 보이나요?"
+    - "해구의 두 측점에 까만 돌멩이가 하나씩 있는데 제가"
+    - "볼 땐 꼼짝도 안 해요. 첫 측점부터 차례로 잠수해"
+    - "보시고 돌 밑에 다리가 보이는지 알려 주실래요?"
   requires: {quests: [quest/region/tale_ash_trench_070, quest/main/ch6_lord_wrath], flags: [visited/ash_trench]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1463,8 +1549,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 2/10"
-    - "초롱 양이 만든 탈이 있다던데 그걸로 제 얼굴만"
-    - "가리면 충분하겠죠?"
+    - "구족충이 제 얼굴을 보면 걷다 말고 멈춰요. 저도"
+    - "걷는 모습이 보고 싶거든요. 이슬 씨랑 얼굴 가릴"
+    - "방법을 의논하고 초롱 양한테 탈을 빌려 와 주세요."
   requires: {quests: [quest/region/tale_ash_trench_081]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -1481,8 +1568,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 3/10"
-    - "그럼 크게 만들자. 풀로 다리를 달면 구족충인 줄 알"
-    - "거야."
+    - "지호 오빠 턱까지 가릴 큰 탈에 다리도 잔뜩 달면"
+    - "구족충인 줄 알겠지? 갈퀴로 풀을 모아 작업대에서"
+    - "탈 가장자리에 하나씩 꽂아 보자!"
   requires: {quests: [quest/region/tale_ash_trench_082]}
   start_npc: npc/shore
   end_npc: npc/shore
@@ -1499,8 +1587,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 4/10"
-    - "이번 특별전에 볼락도 모실까? 불빛 아래서"
-    - "불그스름하니 예쁘던데. 이슬 씨는 뭐래?"
+    - "볼락이 불빛 아래서 불그스름하니 예쁘더라. 해구에서"
+    - "잿빛 볼락을 낚아 볼래? 이슬 씨한테 이번 특별전에"
+    - "이 친구도 모시자고 해 봐."
   requires: {quests: [quest/region/tale_ash_trench_083]}
   start_npc: npc/auctioneer
   end_npc: npc/auctioneer
@@ -1516,8 +1605,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 5/10"
-    - "심해 오징어가 숨을 만한 틈을 내 뒀어요. 한 마리만"
-    - "데려와 주실래요?"
+    - "수조에 심해 오징어가 쏙 숨을 만한 틈을 내"
+    - "뒀어요. 마음에 들면 좋을 텐데요. 해구에서 심해"
+    - "오징어 한 마리를 낚아 수족관에 기부해 주실래요?"
   requires: {quests: [quest/region/tale_ash_trench_084]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1534,8 +1624,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 6/10"
-    - "저 수조를 보니 배 위에 오두막 하나 얹고 싶은데 두"
-    - "분이 말리실까?"
+    - "배 위에 오두막을 얹으면 나도 집을 데리고 다닐 수"
+    - "있잖아! 태석 아저씨한테 모형을 보여 드리고"
+    - "도윤이한테 지붕 높이를 물어봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_085]}
   start_npc: npc/dockkeeper
   end_npc: npc/dockkeeper
@@ -1552,8 +1643,10 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 7/10"
-    - "넓적한 애, 흐물거리는 애. 그럼 넓적하고 흐물거리면"
-    - "어디로 갈까?"
+    - "넓적한 애랑 흐물거리는 애를 따로 그리려는데 한"
+    - "마리가 둘 다라면 어떡하지? 잿빛 홍어랑 물렁"
+    - "심해어를 낚아 보고 그림을 어느 칸에 넣을지 골라"
+    - "줘."
   requires: {quests: [quest/region/tale_ash_trench_086]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -1570,8 +1663,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 8/10"
-    - "눈에 안 보여도 좀 둬. 자꾸 돌을 들추면 편히 못"
-    - "자잖아."
+    - "수조에서 안 보인다고 유담이가 자꾸 돌을 들춰."
+    - "잠이나 푹 자겠어? 그러지 말라고 좀 전해 줘."
+    - "이슬이한테는 숨을 자리도 만들어 달라고 하고."
   requires: {quests: [quest/region/tale_ash_trench_087]}
   start_npc: npc/seori
   end_npc: npc/seori
@@ -1588,8 +1682,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 9/10"
-    - "해구 다녀오실 때까지 걸음 수는 제가 셀게요. 기록은"
-    - "초롱 양한테 부탁하고요."
+    - "구족충이 몇 걸음 만에 숨을까요? 해구에서 다섯"
+    - "마리 낚고 오실 동안 제가 셀게요. 돌아오시면 초롱"
+    - "양한테 기록을 부탁해 주세요."
   requires: {quests: [quest/region/tale_ash_trench_088]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -1605,8 +1700,9 @@
   type: region
   description:
     - "잿빛 해구 · 도감 바깥 식구들 10/10"
-    - "전시 일정에서 두 시간은 낮잠 자게 비워 주세요. 두"
-    - "분께 양해도 구해 주시고요."
+    - "다들 종일 들여다보면 수조 안 친구들은 언제 낮잠을"
+    - "자죠? 지호 씨한테 관찰을 좀 쉬자고 하고 명진"
+    - "씨랑 전시 일정에서 두 시간만 비워요."
   requires: {quests: [quest/region/tale_ash_trench_089]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1626,8 +1722,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 1/10"
-    - "계단 아래가 궁금하네. 왕좌에 앉은 사람 눈에"
-    - "회색도미가 보였을까?"
+    - "옥좌에 앉아 있으면 계단 아래 작은 물고기까지 눈에"
+    - "들어올까? 가라앉은 옥좌까지 잠수해서 유적"
+    - "회색도미를 낚을 때 어디까지 보이나 살펴봐 주게."
   requires: {quests: [quest/region/tale_ash_trench_080, quest/main/ch6_lord_wrath], flags: [visited/ash_trench]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1644,8 +1741,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 2/10"
-    - "도끼고기 빛이 유적 안까지 닿았을까요? 어느 방향으로"
-    - "비추는지 봐 주세요."
+    - "계단 밑에선 눈이 부셔 위쪽이 잘 안 보였을지도"
+    - "몰라요. 해저 유적에 잠수해서 은빛 도끼고기를"
+    - "낚으며 빛이 어디로 가는지 봐 주세요."
   requires: {quests: [quest/region/tale_ash_trench_091]}
   start_npc: npc/morae
   end_npc: npc/morae
@@ -1663,7 +1761,9 @@
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 3/10"
     - "왕명이 바뀐 날에도 우편물이 나갔을까? 기록엔 누가"
-    - "전달했는지 안 나와."
+    - "전했는지 안 나와. 이슬 씨랑 그날 우편 장부를"
+    - "찾아보고 한솔 님께 누가 왕명을 전했는지 여쭤봐"
+    - "줘."
   requires: {quests: [quest/region/tale_ash_trench_092]}
   start_npc: npc/post
   end_npc: npc/post
@@ -1680,8 +1780,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 4/10"
-    - "오징어 먹물을 종이에 묻히면 어느 쪽에 더"
-    - "가까울까요? 다온 씨 눈이 더 정확해요."
+    - "두 자국은 왜 먹빛이 다를까요? 심해 오징어를"
+    - "낚아다 먹물을 종이에 묻혀 봐요. 다온 씨랑 장부에"
+    - "찍힌 것 중 어느 쪽에 가까운지 견줘 주세요."
   requires: {quests: [quest/region/tale_ash_trench_093]}
   start_npc: npc/iseul
   end_npc: npc/iseul
@@ -1697,8 +1798,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 5/10"
-    - "글자를 거꾸로 파는 게 맞지? 석주 선생님이 쓰던 걸"
-    - "좀 보고 와."
+    - "나무 도장은 글자를 거꾸로 파야 종이에 똑바로"
+    - "찍히겠지? 작업대에서 뒤집은 글자 본을 대 보고"
+    - "석주 선생님 도장도 어떻게 새겼는지 봐 줘."
   requires: {quests: [quest/region/tale_ash_trench_094]}
   start_npc: npc/artisan
   end_npc: npc/artisan
@@ -1714,8 +1816,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 6/10"
-    - "유적 위에서 은대구를 낚아 오게. 도장 쥔 손으로도"
-    - "밥은 먹었을 거야."
+    - "도장을 쥐던 손으로도 밥은 먹었을 걸세. 그날"
+    - "밥상엔 누가 함께 앉았을까? 해저 유적까지 잠수해서"
+    - "잿빛 은대구 한 마리 낚아 와 보게."
   requires: {quests: [quest/region/tale_ash_trench_095]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -1732,8 +1835,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 7/10"
-    - "그날 받은 명령을 지금 고쳐 쓴다면 뭐라고 할지"
-    - "물어봐 주겠니?"
+    - "그날 받은 명령을 지금 다시 쓴다면 어떤 말을"
+    - "남기고 싶을까? 석주한테 먼저 물어봐 주렴."
+    - "다온이랑 둘이 그 말을 편지 한 줄로 옮겨 보겠니?"
   requires: {quests: [quest/region/tale_ash_trench_096]}
   start_npc: npc/hermit
   end_npc: npc/hermit
@@ -1750,8 +1854,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 8/10"
-    - "측점을 이을 땐 꼭 수면도 넣어 줘. 지도에서 숨"
-    - "돌릴 데가 또 빠졌어."
+    - "해도에 숨 돌릴 곳을 빼먹었어. 물속으로만 돌아올"
+    - "순 없잖아. 해구 첫 측점에 잠수한 뒤 유적 위"
+    - "수면에 나왔다가 두 번째 측점으로 가 줘."
   requires: {quests: [quest/region/tale_ash_trench_097]}
   start_npc: npc/navigator
   end_npc: npc/navigator
@@ -1769,8 +1874,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 9/10"
-    - "새 해도에 내가 서명해도 될까? 배 모는 사람부터"
-    - "이름을 올려야겠네."
+    - "새 해도에 나부터 서명하려다 펜을 내려놨네. 배를"
+    - "모는 사람이 먼저여야지. 해솔이와 이름 쓸 자리를"
+    - "확인하고 하늬한테 먼저 서명해 달라고 해 주게."
   requires: {quests: [quest/region/tale_ash_trench_098]}
   start_npc: npc/hansol
   end_npc: npc/hansol
@@ -1787,8 +1893,9 @@
   type: region
   description:
     - "잿빛 해구 · 왕명이 닿지 않는 곳 10/10"
-    - "회색도미가 보이던 자리에서 옥좌까지 갔다가 수면으로"
-    - "나와 주세요. 마지막 그림은 거기예요."
+    - "마지막 그림을 넣고 싶어요. 유적 회색도미를 낚고"
+    - "가라앉은 옥좌까지 잠수해 보세요. 거기서 유적 위"
+    - "수면까지 올라오면 맨 끝에 뭐가 보이나요?"
   requires: {quests: [quest/region/tale_ash_trench_099]}
   start_npc: npc/iseul
   end_npc: npc/iseul

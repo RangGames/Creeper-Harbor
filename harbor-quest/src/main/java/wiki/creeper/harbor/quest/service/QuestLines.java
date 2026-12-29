@@ -11,7 +11,7 @@ import wiki.creeper.harbor.quest.content.TaleBranch;
 
 /** Keeps printed stage directions out of the NPC's spoken lines. */
 public final class QuestLines {
-    // Proposed maximum for a single in-world speech page.
+    // Maximum for a single in-world speech page.
     private static final int PAGE_LIMIT = 46;
     private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"|“([^”]+)”");
 
@@ -49,45 +49,51 @@ public final class QuestLines {
         return String.join(" ", pieces);
     }
 
-    // Printed lines are wrapped for item lore. In-world pages use complete sentences instead.
+    // Plain-text callers use a narrow line. The book itself wraps styled paragraphs in pixels.
     static List<String> wrap(String text) {
-        List<String> result = new ArrayList<>();
-        int start = 0;
-        while (text.length() - start > 26) {
-            int end = text.lastIndexOf(' ', start + 26);
-            if (end <= start) break;
-            result.add(text.substring(start, end));
-            start = end + 1;
-        }
-        if (start < text.length()) result.add(text.substring(start));
-        return result;
+        return split(text, 26, false);
     }
 
     static List<Component> pages(Component line) {
         var text = QuestEngine.plain(line);
-        if (text.length() <= PAGE_LIMIT) return List.of(line);
+        if (text.length() <= PAGE_LIMIT && !text.contains("\n")) return List.of(line);
         List<Component> result = new ArrayList<>();
         for (String page : pages(text)) result.add(ClickHints.decorate(Component.text(page)));
         return result;
     }
 
     static List<String> pages(String text) {
+        return split(text, PAGE_LIMIT, true);
+    }
+
+    private static List<String> split(String text, int limit, boolean sentence) {
         List<String> result = new ArrayList<>();
-        // Prefer pauses over word breaks.
-        String rest = text.strip();
-        while (rest.length() > PAGE_LIMIT) {
-            int cut = rest.lastIndexOf(' ', PAGE_LIMIT);
-            if (cut < 1) break;
-            for (int i = cut; i >= 12; i--) {
-                if (rest.charAt(i) == ' ' && ".?!…".indexOf(rest.charAt(i - 1)) >= 0) {
-                    cut = i;
-                    break;
+        for (String paragraph : text.lines().toList()) {
+            String rest = paragraph.strip();
+            while (rest.codePointCount(0, rest.length()) > limit) {
+                int end = rest.offsetByCodePoints(0, limit);
+                int cut = rest.lastIndexOf(' ', end);
+                if (sentence) {
+                    // Keep a polite ending with its clause instead of leaving one word on a page.
+                    if (cut > 0 && rest.codePointCount(cut, rest.length()) <= 12) {
+                        int earlier =
+                                rest.lastIndexOf(' ', rest.offsetByCodePoints(rest.length(), -13));
+                        if (earlier >= 12) cut = earlier;
+                    }
+                    for (int i = cut; i >= 12; i--) {
+                        if (rest.charAt(i) == ' ' && ".?!…".indexOf(rest.charAt(i - 1)) >= 0) {
+                            cut = i;
+                            break;
+                        }
+                    }
                 }
+                // Keep the first glyph of the next page even when there is no separator.
+                if (cut <= 0) cut = end;
+                result.add(rest.substring(0, cut).stripTrailing());
+                rest = rest.substring(cut).stripLeading();
             }
-            result.add(rest.substring(0, cut));
-            rest = rest.substring(cut + 1).stripLeading();
+            if (!rest.isEmpty()) result.add(rest);
         }
-        if (!rest.isEmpty()) result.add(rest);
         return List.copyOf(result);
     }
 

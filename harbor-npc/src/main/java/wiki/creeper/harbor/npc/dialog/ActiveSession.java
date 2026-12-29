@@ -22,11 +22,13 @@ final class ActiveSession {
     static final HarborId SPEECH_ID = HarborId.parse("dialog/speech");
 
     /** What one button does. */
-    sealed interface Button permits Next, Choose, CloseButton, Replies {}
+    sealed interface Button permits Next, Previous, Choose, CloseButton, Replies {}
 
     record Replies(SpeechPage page) implements Button {}
 
     record Next() implements Button {}
+
+    record Previous() implements Button {}
 
     record Choose(int option) implements Button {}
 
@@ -113,5 +115,10 @@ final class ActiveSession {
         IntConsumer callback = onSpeech;
         onSpeech = null;
         return callback;
+    }
+
+    // Reading another inner page or changing a selection is activity. HUD refreshes are not.
+    void touch(Instant now, long timeoutSeconds) {
+        if (!shownAt.plusSeconds(timeoutSeconds).isBefore(now)) shownAt = now;
     }
 }

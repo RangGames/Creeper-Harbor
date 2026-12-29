@@ -38,7 +38,7 @@ final class TalkLabel {
                         case "등대지기" -> "";
                         default -> prefix;
                     };
-            detail = (prefix + " " + action).strip();
+            detail = (prefix + " " + action).strip().replaceFirst(" ·$", "");
             break;
         }
         if (detail.isEmpty() || detail.equals(name + "와(과) 대화")) return heading;

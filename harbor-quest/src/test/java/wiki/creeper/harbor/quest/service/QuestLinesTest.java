@@ -45,4 +45,22 @@ class QuestLinesTest {
         assertEquals(a + " " + b, String.join(" ", pages));
         assertEquals(a + " " + b, String.join(" ", QuestLines.wrap(a + " " + b)));
     }
+
+    @Test
+    void aPoliteEndingDoesNotTakeAnEntirePage() {
+        String line = "왕관 안쪽의 문장을 베꼈어요. 석주 씨한테 어디서부터 읽어야 하는지 여쭤봐 주실래요?";
+        var pages = QuestLines.pages(line);
+        assertEquals(2, pages.size());
+        assertEquals(line, String.join(" ", pages));
+        assertTrue(pages.getLast().length() >= 12);
+    }
+
+    @Test
+    void hardBreakDoesNotEatTheNextLetterOrHalfAnEmoji() {
+        String text = "말".repeat(45) + "🌊".repeat(155) + "끝";
+        var pages = QuestLines.pages(text);
+        assertEquals(text, String.join("", pages));
+        assertTrue(pages.stream().allMatch(p -> p.codePointCount(0, p.length()) <= 46));
+        assertEquals(List.of("처음", "마지막"), QuestLines.pages("처음\n마지막"));
+    }
 }

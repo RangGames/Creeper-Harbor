@@ -3,6 +3,7 @@ package wiki.creeper.harbor.quest.ui;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.Dialogs;
@@ -14,7 +15,6 @@ import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.BoardState;
-import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestServices;
 
@@ -93,42 +93,29 @@ final class BoardDialogs {
         List<QuestDef> offers = new ArrayList<>();
         List<Dialogs.Choice> choices = new ArrayList<>();
         for (var id : board.offers()) {
-            engine().def(id)
-                    .ifPresent(
-                            def -> {
-                                offers.add(def);
-                                QuestState state = engine().avail(hp, def).state();
-                                String key =
-                                        switch (state) {
-                                            case ACTIVE, READY, COMPLETING ->
-                                                    "quest.board.offer_active";
-                                            case COMPLETED -> "quest.board.offer_done";
-                                            case AVAILABLE -> "quest.board.offer";
-                                            default -> "quest.board.offer_locked";
-                                        };
-                                Progress.Snapshot snap = q.preview(hp, def);
-                                choices.add(
-                                        new Dialogs.Choice(
-                                                msg().get(
-                                                                key,
-                                                                Placeholder.unparsed(
-                                                                        "name", def.name())),
-                                                msg().get(
-                                                                "quest.board.offer_reward",
-                                                                Placeholder.unparsed(
-                                                                        "money",
-                                                                        String.valueOf(
-                                                                                snap.gold())),
-                                                                Placeholder.unparsed(
-                                                                        "mulbineul",
-                                                                        String.valueOf(
-                                                                                snap.mulbineul())),
-                                                                Placeholder.unparsed(
-                                                                        "reputation",
-                                                                        String.valueOf(
-                                                                                snap
-                                                                                        .reputation())))));
-                            });
+            var definition = engine().def(id);
+            if (definition.isEmpty()) continue;
+            QuestDef def = definition.get();
+            offers.add(def);
+            QuestState state = engine().avail(hp, def).state();
+            boolean taken = state == QuestState.AVAILABLE && !q.board().canChoose(hp, def);
+            var display = QuestDisplay.capture(api, q, player, def, state);
+            String key =
+                    switch (display.state()) {
+                        case ACTIVE, COMPLETING -> "quest.board.offer_active";
+                        case READY -> "quest.read.board_ready";
+                        case COMPLETED -> "quest.board.offer_done";
+                        case AVAILABLE -> taken ? "quest.board.offer_locked" : "quest.board.offer";
+                        default -> "quest.board.offer_locked";
+                    };
+            var lines = new ArrayList<Component>();
+            if (taken) lines.add(msg().get("quest.board.no_pick"));
+            if (state.open() || state == QuestState.AVAILABLE || state == QuestState.COMPLETED)
+                lines.addAll(QuestRewards.rows(msg(), display.rewards()));
+            choices.add(
+                    new Dialogs.Choice(
+                            msg().get(key, Placeholder.unparsed("name", def.name())),
+                            Component.join(JoinConfiguration.newlines(), lines)));
         }
         if (offers.isEmpty()) {
             msg().send(player, "quest.board.empty");
@@ -153,13 +140,28 @@ final class BoardDialogs {
                 choices,
                 i -> {
                     QuestDef def = offers.get(i);
-                    QuestState state = engine().avail(hp, def).state();
-                    if (state.open()) {
-                        dialogs.detail(player, def);
+                    if (!player.isOnline()
+                            || player.isDead()
+                            || api.players().frozen(player.getUniqueId())) return;
+                    if (engine().def(def.id()).filter(def::equals).isEmpty()
+                            || !board.current(q.board().cycle(board.kind()))) {
+                        board(player, board.kind());
+                        return;
+                    }
+                    var current = api.players().get(player);
+                    var availability = engine().avail(current, def);
+                    var state = availability.state();
+                    if (state.open() || state == QuestState.COMPLETED) {
+                        dialogs.info(
+                                player,
+                                def,
+                                state == QuestState.COMPLETED,
+                                () -> board(player, board.kind()));
                     } else if (state == QuestState.AVAILABLE) {
-                        dialogs.offer(player, def);
+                        if (q.board().canChoose(current, def)) dialogs.offer(player, def);
+                        else msg().send(player, "quest.board.no_pick");
                     } else {
-                        engine().explainLocked(player, def, engine().avail(hp, def));
+                        engine().explainLocked(player, def, availability);
                     }
                 });
     }

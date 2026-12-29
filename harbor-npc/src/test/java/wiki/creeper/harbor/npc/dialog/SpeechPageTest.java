@@ -3,9 +3,12 @@ package wiki.creeper.harbor.npc.dialog;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.npc.api.Speech;
 
 class SpeechPageTest {
     private static final Component PROMPT = Component.text("대답하기");
@@ -17,10 +20,26 @@ class SpeechPageTest {
             new Dialogs.Choice(Component.text("가 보자."), Component.empty());
 
     @Test
+    void readingExtendsTheTimeoutButCannotReviveAnExpiredSpeech() {
+        var session =
+                new ActiveSession(
+                        UUID.randomUUID(),
+                        NpcId.parse("npc/bawi"),
+                        new Speech(null, null, List.of(LINE), List.of()),
+                        ignored -> {});
+        var start = session.shownAt;
+        session.touch(start.plusSeconds(55), 60);
+        session.touch(start.plusSeconds(103), 60);
+        assertEquals(start.plusSeconds(103), session.shownAt);
+        session.touch(start.plusSeconds(164), 60);
+        assertEquals(start.plusSeconds(103), session.shownAt);
+    }
+
+    @Test
     void cancelledGiftPromptRejectsLateConfirmAndReentryUsesAnIndependentCallback() {
-        var player = java.util.UUID.randomUUID();
-        var npc = wiki.creeper.harbor.common.id.NpcId.parse("npc/bawi");
-        var prompt = new wiki.creeper.harbor.npc.api.Speech(null, null, List.of(LINE), List.of());
+        var player = UUID.randomUUID();
+        var npc = NpcId.parse("npc/bawi");
+        var prompt = new Speech(null, null, List.of(LINE), List.of());
         var results = new java.util.ArrayList<Integer>();
         var first = new ActiveSession(player, npc, prompt, results::add);
         first.resolve(-1);

@@ -204,7 +204,10 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
             }
             pendingBar.remove(e.getKey());
             if (player != null && !ActivityFeed.offer(player, e.getValue().notice())) {
-                engine.api.ui().actionBar(player, e.getValue().text());
+                // Short NPC replies have no session but keep refreshing the action bar.
+                engine.api
+                        .ui()
+                        .ambientActionBar(player, e.getValue().text(), Duration.ofSeconds(1));
             }
         }
     }
@@ -215,7 +218,7 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
      * without covering it while fishing, in a cutscene, or while another action bar is showing.
      */
     void showWaypoints() {
-        if (engine.isViewOnly() && residents.isEmpty()) return;
+        if (engine.isViewOnly() && residents.isEmpty() && offers.isEmpty()) return;
         if (!engine.balance().bool("quest.tracker.waypoint_actionbar", true)) {
             return;
         }
@@ -273,12 +276,14 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
 
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
         var resident = residentTarget(player, hp.uuid());
-        if (resident.isPresent() || engine.isViewOnly()) return resident;
+        if (resident.isPresent()) return resident;
         QuestData data = hp.get(QuestEngine.COMPONENT);
         QuestId offer = offers.get(hp.uuid());
         if (offer != null && !guides.fighting(hp.uuid())) {
             var def = engine.def(offer).orElse(null);
-            if (def != null && engine.avail(hp, def).state() == QuestState.AVAILABLE) {
+            if (def != null
+                    && engine.runsHere(def)
+                    && engine.avail(hp, def).state() == QuestState.AVAILABLE) {
                 var npc = def.startNpc();
                 if (npc != null) {
                     var dest = engine.deps.npcs().location(npc).orElse(null);
@@ -293,6 +298,7 @@ public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide 
             }
             offers.remove(hp.uuid());
         }
+        if (engine.isViewOnly()) return Optional.empty();
         var tracked = data.tracked();
         if (tracked == null || guides.fighting(hp.uuid()) || guides.covers(hp.uuid(), tracked)) {
             return Optional.empty();

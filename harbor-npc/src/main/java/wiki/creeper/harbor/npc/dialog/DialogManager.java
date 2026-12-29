@@ -188,13 +188,19 @@ public final class DialogManager implements DialogService, Listener {
     public boolean advance(Player player, NpcId npc) {
         ActiveSession s = sessions.get(player.getUniqueId());
         if (s == null || !s.npc.equals(npc)) return false;
-        if (!s.busy) presenters.confirm(player);
+        if (s.busy || expired(player, s)) return true;
+        if (presenters.confirm(player) && sessions.get(s.player) == s)
+            s.touch(Instant.now(), balance().dialogTimeoutSeconds());
         return true;
     }
 
     public void scroll(Player player, int delta) {
         ActiveSession s = sessions.get(player.getUniqueId());
-        if (s != null && !s.busy) presenters.scroll(player, delta);
+        if (s == null || s.busy || expired(player, s)) return;
+        if (presenters.scroll(player, delta))
+            s.touch(Instant.now(), balance().dialogTimeoutSeconds());
+        else if (delta < 0 && s.speech != null && s.page > 0)
+            onClick(player, s.nonce, new ActiveSession.Previous());
     }
 
     public boolean dismiss(Player p) {
@@ -347,8 +353,6 @@ public final class DialogManager implements DialogService, Listener {
         return actions.test(ctx, ref);
     }
 
-    // ------------------------------------------------------------------ screens
-
     void render(Player player, ActiveSession s) {
         DialogDef def = s.def;
         if (def == null) {
@@ -421,7 +425,7 @@ public final class DialogManager implements DialogService, Listener {
                                 onClick(player, nonce, buttons.get(index));
                             }
                         });
-        presenters.show(player, frame);
+        presenters.show(player, frame, s.speech, s.page);
     }
 
     private Dialogs.Choice choice(String label, @Nullable String tooltip) {
@@ -434,8 +438,6 @@ public final class DialogManager implements DialogService, Listener {
         return new DialogContext(player, s.npc, s.dialogId(), s.node);
     }
 
-    // ------------------------------------------------------------------ clicks
-
     private void onClick(Player player, long nonce, Button button) {
         ActiveSession s = sessions.get(player.getUniqueId());
         if (s == null
@@ -445,13 +447,8 @@ public final class DialogManager implements DialogService, Listener {
                 || api.players().frozen(player.getUniqueId())) {
             return; // Stale screen, duplicate click, or in progress
         }
-        NpcBalance balance = balance();
-        if (s.shownAt.plusSeconds(balance.dialogTimeoutSeconds()).isBefore(Instant.now())) {
-            api.messages().send(player, "npc.dialog.expired");
-            end(s, DialogEndReason.EXPIRED);
-            return;
-        }
-        if (!s.preview && !nearNpc(player, s.npc, balance.optionDistance())) {
+        if (expired(player, s)) return;
+        if (!s.preview && !nearNpc(player, s.npc, balance().optionDistance())) {
             api.messages().send(player, "npc.dialog.too_far");
             end(s, DialogEndReason.EXPIRED);
             return;
@@ -460,6 +457,11 @@ public final class DialogManager implements DialogService, Listener {
             case ActiveSession.Replies(var page) -> show(player, s, page, 0);
             case Next() -> {
                 s.page++;
+                render(player, s);
+            }
+            case ActiveSession.Previous() -> {
+                if (s.speech == null || s.page == 0) return;
+                s.page--;
                 render(player, s);
             }
             case CloseButton() -> {
@@ -529,9 +531,16 @@ public final class DialogManager implements DialogService, Listener {
                         .callEvent(new DialogEndEvent(player, s.npc, def.id(), s.node, reason));
             }
         }
-        // Deliver last: so the cleanup above does not remove a new dialog opened while handling the
-        // result
+        // Cleanup must precede callbacks that can open another dialog.
         s.resolve(-1);
+    }
+
+    private boolean expired(Player player, ActiveSession s) {
+        if (!s.shownAt.plusSeconds(balance().dialogTimeoutSeconds()).isBefore(Instant.now()))
+            return false;
+        api.messages().send(player, "npc.dialog.expired");
+        end(s, DialogEndReason.EXPIRED);
+        return true;
     }
 
     private void expireSessions() {
@@ -543,10 +552,7 @@ public final class DialogManager implements DialogService, Listener {
         }
     }
 
-    /**
-     * Non-DIALOG styles: end when the player moves away (clean up the bubble), otherwise keep the
-     * display up.
-     */
+    /** Clean up non-modal conversations when the player walks away. */
     private void watch() {
         double distance = balance().optionDistance();
         for (ActiveSession s : List.copyOf(sessions.values())) {

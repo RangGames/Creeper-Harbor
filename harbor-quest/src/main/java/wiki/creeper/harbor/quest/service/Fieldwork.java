@@ -18,7 +18,7 @@ import wiki.creeper.harbor.quest.logic.QuestMachine;
 
 /** Player-local, non-destructive gestures near a quest contact or workbench. */
 final class Fieldwork {
-    private static final double RANGE = 5;
+    static final double RANGE = 5;
     private final QuestEngine engine;
     private final Map<UUID, Attempt> attempts = new HashMap<>();
 

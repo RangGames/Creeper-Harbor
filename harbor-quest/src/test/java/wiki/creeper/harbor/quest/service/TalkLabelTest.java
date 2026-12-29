@@ -30,4 +30,9 @@ class TalkLabelTest {
         assertEquals("레오와 대화", TalkLabel.format("레오", "NPC 레오와 대화하세요.", "인사"));
         assertEquals("한결과 대화", TalkLabel.format("한결", "", "인사"));
     }
+
+    @Test
+    void noDanglingSeparatorsAfterAPlaceAndGreeting() {
+        assertEquals("태석과 대화 · 조선소", TalkLabel.format("태석", "조선소 태석과 대화하기", "수리"));
+    }
 }

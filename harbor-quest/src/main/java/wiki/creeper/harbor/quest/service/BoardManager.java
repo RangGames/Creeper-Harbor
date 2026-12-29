@@ -78,7 +78,7 @@ public final class BoardManager implements Listener {
      * Whether more can be accepted (daily allows only 1 of 3; an already chosen request can be
      * taken again after abandoning).
      */
-    boolean canChoose(HarborPlayer hp, QuestDef def) {
+    public boolean canChoose(HarborPlayer hp, QuestDef def) {
         Optional<BoardState> board = current(hp, def.type());
         if (board.isEmpty() || !board.get().offers().contains(def.id())) {
             return false;

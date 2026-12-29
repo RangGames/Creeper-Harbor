@@ -24,7 +24,8 @@ final class DialogueLayout {
     private static final float MAX = 262;
     private final List<String> lines;
     private final List<String> labels;
-    private final List<String> tips;
+    private final List<List<String>> tips;
+    private int tipPart;
     private final String name;
     private final String title;
     private final String menuTitle;
@@ -39,6 +40,9 @@ final class DialogueLayout {
     private int revealed = 1;
     private int page;
     private int selected;
+    private int before;
+    private int after;
+    private String previous = "";
 
     DialogueLayout(
             String title,
@@ -63,7 +67,33 @@ final class DialogueLayout {
         this.close = close;
         lines = wrap(plain(body), MAX);
         labels = choices.stream().map(c -> plain(c.label()).replace('\n', ' ')).toList();
-        tips = choices.stream().map(c -> plain(c.tooltip()).replace('\n', ' ')).toList();
+        tips = choices.stream().map(DialogueLayout::choiceNotes).toList();
+    }
+
+    // The side panel is narrow. Keep a full copy of long answers on the wider caption row.
+    private static List<String> choiceNotes(Dialogs.Choice choice) {
+        String label = plain(choice.label()).replace('\n', ' ');
+        String note = plain(choice.tooltip()).replace('\n', ' ');
+        if (width(label, 8) > 103) {
+            if (note.isBlank() || label.equals(note)) return wrap(label, MAX);
+            String both = label + " · " + note;
+            if (width(both, 8) <= MAX) return List.of(both);
+            var parts = new ArrayList<>(wrap(label, MAX));
+            parts.addAll(wrap(note, MAX));
+            return List.copyOf(parts);
+        }
+        return wrap(note, MAX);
+    }
+
+    String note() {
+        if (!last() || tips.isEmpty() || tips.get(selected).isEmpty()) return "";
+        return tips.get(selected).get(tipPart);
+    }
+
+    boolean nextNote() {
+        if (!last() || typing() || tips.isEmpty() || tips.get(selected).size() < 2) return false;
+        tipPart = (tipPart + 1) % tips.get(selected).size();
+        return true;
     }
 
     static String plain(@Nullable Component c) {
@@ -123,6 +153,38 @@ final class DialogueLayout {
 
     int pages() {
         return Math.max(1, (lines.size() + 1) / 2);
+    }
+
+    // Count physical two-line screens across the entire speech, including wrapped paragraphs.
+    void sequence(List<? extends Component> parts, int index, String previous) {
+        this.previous = previous;
+        before = 0;
+        after = 0;
+        for (int i = 0; i < parts.size(); i++) {
+            if (i == index) continue;
+            int size = Math.max(1, (wrap(plain(parts.get(i)), MAX).size() + 1) / 2);
+            if (i < index) before += size;
+            else after += size;
+        }
+    }
+
+    boolean backward() {
+        if (page == 0) return false;
+        page--;
+        revealed = pageLength();
+        sounded = revealed;
+        tipPart = 0;
+        return true;
+    }
+
+    String position(boolean many) {
+        int total = before + pages() + after;
+        if (!many) return total > 1 ? (before + page + 1) + " / " + total : "";
+        String choice = (selected + 1) + " / " + labels.size();
+        if (total == 1) return choice;
+        String both =
+                (before + page + 1) + "/" + total + "쪽 · " + (selected + 1) + "/" + labels.size();
+        return width(both, 7) <= 47 ? both : choice;
     }
 
     boolean last() {
@@ -192,6 +254,7 @@ final class DialogueLayout {
     boolean rotate(int delta) {
         if (!last() || labels.size() < 2) return false;
         selected = Math.floorMod(selected + delta, labels.size());
+        tipPart = 0;
         return true;
     }
 
@@ -271,6 +334,7 @@ final class DialogueLayout {
             out.append(art(0xe110, tile, 253));
         }
         boolean many = last() && labels.size() > 1;
+        boolean earlier = !many && before + page > 0 && !previous.isEmpty();
         boolean menu =
                 many
                         || (last()
@@ -289,7 +353,7 @@ final class DialogueLayout {
             out.append(menuOffset(rows, true));
         }
         if (!labels.isEmpty()) {
-            if (many) out.append(art(0xeba2, -75, 8));
+            if (many || earlier) out.append(art(0xeba2, -75, 8));
             out.append(art(0xeba4, -21, 8));
             out.append(art(0xeba3, 38, 9));
         }
@@ -297,7 +361,8 @@ final class DialogueLayout {
         if (!heading.isBlank()) {
             boolean wide = width(heading, 9) > 54;
             out.append(wide ? art(0xe111, -48, 97) : art(0xe101, -30, 61));
-            String clipped = fit(heading, 9, 91);
+            String clipped =
+                    width(heading, 9) <= 91 ? heading : fit(name.isBlank() ? heading : name, 9, 91);
             if (!title.isBlank() && clipped.equals(heading)) {
                 out.append(row(60, -width(" " + name, 9) / 2, title, AQUA));
                 out.append(row(60, width(title + " ", 9) / 2, name, WHITE));
@@ -338,18 +403,11 @@ final class DialogueLayout {
             }
             out.append(menuOffset(rows, true));
         }
-        if (last()) {
-            String tip = tips.get(selected);
-            if (menu && width(labels.get(selected), 8) > 103)
-                tip = labels.get(selected) + (tip.isBlank() ? "" : " · " + tip);
-            if (!tip.isBlank()) out.append(row(110, 0, fit(tip, 8, MAX), GOLD));
-        }
-        String count =
-                many
-                        ? (selected + 1) + " / " + labels.size()
-                        : pages() > 1 ? (page + 1) + " / " + pages() : "";
+        String tip = note();
+        if (!tip.isBlank()) out.append(row(110, 0, tip, GOLD));
+        String count = position(many);
         if (!count.isEmpty()) out.append(row(120, -87 - width(count, 7) / 2, count, SOFT));
-        if (many) out.append(instruction(-65, select, 40));
+        if (many || earlier) out.append(instruction(-65, many ? select : previous, 40));
         out.append(
                 instruction(
                         -11, menu ? confirm : !last() || nextOnly ? next : labels.getFirst(), 46));
