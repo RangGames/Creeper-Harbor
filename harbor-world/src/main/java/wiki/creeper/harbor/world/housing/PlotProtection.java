@@ -153,7 +153,12 @@ public final class PlotProtection implements Listener {
             clear(player);
             return;
         }
-        if (!builds.allowBreak(player, block, false)) {
+        // A listener may have changed the held tool since the damage event was created.
+        // Never apply an old instant mode after checking rights against a slower tool.
+        var heldTool = player.getInventory().getItemInMainHand();
+        if (!DockTool.matches(heldTool)
+                || DockTool.mode(heldTool) != DockTool.mode(event.getItemInHand())
+                || !builds.allowBreak(player, block, false)) {
             event.setCancelled(true);
             clear(player);
             return;

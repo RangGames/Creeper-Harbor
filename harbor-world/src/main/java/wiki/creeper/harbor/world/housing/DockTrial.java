@@ -279,6 +279,7 @@ final class DockTrial {
                     .info(
                             "Dock speeds PASS modes=3 materials=4 slot=0 restored=3 zero=3 catalogue={}",
                             checked);
+            FleetToolTrial.run(kit, block, player);
             var guest = actor(UUID.randomUUID(), at, bag, data);
             var denied = new BlockDamageEvent(guest, block, BlockFace.UP, tool, false);
             protection.onTool(denied);
