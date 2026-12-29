@@ -8,6 +8,7 @@ package wiki.creeper.harbor.common.ledger;
 public enum LedgerReason {
     // Operations (Core, Season)
     ADMIN_GRANT,
+    DAILY_PLAY,
     ADMIN_TAKE,
     FLEET_FOUND,
     SEASON_RESET,

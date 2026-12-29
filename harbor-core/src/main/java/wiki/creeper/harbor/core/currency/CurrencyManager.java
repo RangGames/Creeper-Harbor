@@ -431,7 +431,7 @@ public final class CurrencyManager implements CurrencyService {
     }
 
     /** Main thread: applies the committed change to the cache and fires the event. */
-    private void committed(LedgerEntry entry, long balance, int cents) {
+    public void committed(LedgerEntry entry, long balance, int cents) {
         topCache.remove(entry.currency());
         if (cents >= 0 && entry.currency() == Currency.GOLD)
             players.updateGoldCents(entry.player(), cents);

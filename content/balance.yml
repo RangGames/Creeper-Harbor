@@ -1286,3 +1286,10 @@ shared_table:
   guests: 5
   duration_seconds: 90
   invite_cooldown_seconds: 20
+
+# 일일 접속 보상 (제안값). 이미 지급한 단계는 같은 날 다시 지급하지 않는다.
+daily_play:
+  first: {minutes: 15, gold: 30, item: item/bait/earthworm, amount: 10}
+  second: {minutes: 30, gold: 50, item: item/bait/shrimp, amount: 10}
+  third: {minutes: 60, gold: 100, item: item/bait/glow, amount: 10}
+  fourth: {minutes: 120, gold: 150, item: item/bait/deep_glow, amount: 5}

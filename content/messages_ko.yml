@@ -1303,6 +1303,7 @@ economy:
       rpg_hunt: "사냥 보상"
       forge: "장비 제련"
       rod_enchant: "낚싯대 강화"
+      daily_play: "일일 접속 보상"
       fortune: "행운의 물고기 보상"
       topup: "진주 충전"
       subscription_monthly: "정기 후원 진주"
@@ -1431,6 +1432,7 @@ economy:
     from: "<dark_gray>보낸 곳: <source>"
     source:
       fleet: "<dark_gray>선단"
+      daily_play: "<dark_gray>일일 접속 보상"
       companion: "<dark_gray>동행 보상"
       forge_glow: "<dark_gray>제련소"
       trap_give: "<dark_gray>통발 지급"
@@ -8163,3 +8165,11 @@ shared_table:
   eaten: "<green><name></green>님이 차린 <dish> 한 접시를 먹었어요."
   closed: "<gray>식탁을 닫았어요. 남은 음식은 그대로 보관됩니다."
   inactive: "<gray>열어 둔 식탁이 없어요."
+
+daily_play:
+  status: "<aqua>오늘 접속 <white><minutes>분 <seconds>초 <gray>· 자정 초기화 · 아이템은 /우편함"
+  paid: "<green>✓ <minutes>분 지급 완료 <gray>· <gold><gold_amount>G <gray>· <item> <amount>개"
+  waiting: "<gray>○ <minutes>분 <dark_gray>· <gold><gold_amount>G <gray>· <item> <amount>개"
+  earned: "<aqua>접속 <minutes>분 달성! <gold>+<gold_amount>G <white>· <item> <amount>개를 우편함에 보냈어요. <gray>/우편함"
+  busy: "<gray>접속 시간을 정산 중이에요. 잠시 후 다시 확인해 주세요."
+  error: "<red>오늘의 접속 보상을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."

@@ -92,6 +92,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     private final TradeGuard guard;
     private final java.util.function.Predicate<UUID> inventoryReady;
     private final RewardMail rewards;
+    private final DailyPlay dailyPlay;
     private final MailDeliveries deliveries;
     final PostOffice post;
 
@@ -113,6 +114,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         rewards = new RewardMail(api.writeBehind());
         deliveries = new MailDeliveries(api, tasks, log, inventoryReady);
         post = new PostOffice(this, tasks, log);
+        dailyPlay = new DailyPlay(api, tasks, this, log);
     }
 
     public com.mojang.brigadier.builder.LiteralArgumentBuilder<
@@ -123,15 +125,18 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     public void registerCommands(io.papermc.paper.command.brigadier.Commands commands) {
         post.register(commands);
+        dailyPlay.register(commands);
     }
 
     @org.bukkit.event.EventHandler
     public void joined(org.bukkit.event.player.PlayerJoinEvent event) {
+        dailyPlay.join(event.getPlayer());
         post.remind(event.getPlayer());
     }
 
     @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
     public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        dailyPlay.quit(event.getPlayer());
         deliveries.quit(event.getPlayer());
     }
 
@@ -141,6 +146,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     public void start() {
         deliveries.start();
+        dailyPlay.start();
         api.bus()
                 .subscribe(
                         CHANNEL,
@@ -218,6 +224,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     }
 
     public void prepareShutdown() {
+        dailyPlay.shutdown();
         rewards.prepareShutdown();
     }
 
