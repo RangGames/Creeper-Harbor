@@ -35,7 +35,7 @@ public final class Fleet implements Listener, FleetService {
     private final FleetFeed feed;
     private final FleetScreen screen;
     private final PartyNetwork parties;
-    private final FleetCommands commands;
+    final FleetCommands commands;
     final FleetChannel channel;
     final Map<UUID, FleetBadge> drafts = new HashMap<>();
     private final Map<UUID, Long> lastChat = new HashMap<>();
@@ -136,18 +136,12 @@ public final class Fleet implements Listener, FleetService {
                 || !key.value().startsWith(FleetBadge.PREFIX)
                 || !(event.getCommonConnection()
                         instanceof io.papermc.paper.connection.PlayerGameConnection game)) return;
-        String button = key.value().substring(FleetBadge.PREFIX.length());
-        if (!button.matches("[0-9]{1,2}")) return;
-        String operation = FleetBadge.action(Integer.parseInt(button));
-        if (operation.isEmpty()) return;
         Player p = game.getPlayer();
         tasks.main()
                 .execute(
                         () -> {
-                            if (p.isOnline()
-                                    && p.hasPermission("harbor.social")
-                                    && drafts.containsKey(p.getUniqueId()))
-                                commands.run(p, operation);
+                            FleetBadge badge = drafts.get(p.getUniqueId());
+                            if (badge != null) badge.click(p, key.value(), commands);
                         });
     }
 
@@ -235,6 +229,10 @@ public final class Fleet implements Listener, FleetService {
     }
 
     void error(Player p, Throwable error) {
+        error(p, error, null);
+    }
+
+    void error(Player p, Throwable error, @Nullable FleetDecision decision) {
         Throwable cause = error;
         while (cause.getCause() != null) cause = Objects.requireNonNull(cause.getCause());
         String message;
@@ -248,7 +246,8 @@ public final class Fleet implements Listener, FleetService {
             message = FleetText.text("failed");
             report(error);
         }
-        if (p.isOnline()) p.sendMessage(FleetText.plain(message));
+        if (decision != null) decision.result(p, FleetText.plain(message), false);
+        else if (p.isOnline()) p.sendMessage(FleetText.plain(message));
     }
 
     @Override
@@ -279,8 +278,11 @@ public final class Fleet implements Listener, FleetService {
                         .exceptionally(this::report);
     }
 
-    private static CompletableFuture<Void> hint(Player p, String key, Object... values) {
-        p.sendMessage(FleetText.line(key, values));
+    private static CompletableFuture<Void> hint(
+            Player p, @Nullable FleetDecision decision, String key, Object... values) {
+        var message = FleetText.line(key, values);
+        if (decision == null) p.sendMessage(message);
+        else decision.result(p, message, false);
         return CompletableFuture.completedFuture(null);
     }
 
@@ -295,36 +297,49 @@ public final class Fleet implements Listener, FleetService {
             String s,
             String d,
             @Nullable UUID target,
-            @Nullable FleetManagement selected) {
-        if (!p.isOnline()) return CompletableFuture.completedFuture(null);
+            @Nullable FleetDecision decision) {
+        if (!p.isOnline() || !p.hasPermission("harbor.social"))
+            return CompletableFuture.completedFuture(null);
         UUID u = p.getUniqueId();
-        if (api.players().frozen(u)) return hint(p, "frozen");
+        if (api.players().frozen(u)) return hint(p, decision, "frozen");
         var a = new Action(u, cmd, s, d, target, day(), System.currentTimeMillis(), rules());
-        if (FleetViews.READ.contains(cmd))
+        if (FleetViews.READ.contains(cmd) || (s.isEmpty() && FleetViews.FORMS.contains(cmd))) {
+            var pending = api.dialogs().reserve(p);
             return api.database()
-                    .async(c -> FleetViews.load(c, a))
-                    .thenAcceptAsync(
-                            view -> {
-                                if (!p.isOnline() || api.players().frozen(u)) return;
+                    .async(c -> FleetViews.menu(c, a))
+                    .handleAsync(
+                            (view, failure) -> {
+                                if (!pending.getAsBoolean() || !FleetDecision.available(p))
+                                    return null;
+                                if (failure != null) {
+                                    error(
+                                            p,
+                                            failure,
+                                            new FleetDecision(
+                                                    decision == null ? "" : decision.back()));
+                                    return null;
+                                }
                                 screen.display(p, a, view);
                                 if ((cmd.isEmpty() || cmd.equals("정보")) && view.crew() != null)
                                     new wiki.creeper.harbor.core.api.event.FleetMenuOpenedEvent(p)
                                             .callEvent();
+                                return null;
                             },
                             tasks.main());
+        }
         if (cmd.equals("원정")) {
             if (s.equals("모집")
                     && (parties.busy(u)
                             || parties.partyOf(u)
                                     .filter(team -> !team.leader().equals(u))
-                                    .isPresent())) return hint(p, "trip_leader");
-            if (s.equals("참가") && parties.partyOf(u).isPresent()) return hint(p, "in_party");
+                                    .isPresent())) return hint(p, decision, "trip_leader");
+            if (s.equals("참가") && parties.partyOf(u).isPresent())
+                return hint(p, decision, "in_party");
         }
         var port = dock();
-        if (cmd.equals("생성")) return foundFleet(p, a, port);
+        if (cmd.equals("생성")) return foundFleet(p, a, port, decision);
         if (cmd.equals("채팅")) {
-            if (!p.hasPermission("harbor.social")) return hint(p, "channel_denied");
-            if (a.now() - lastChat.getOrDefault(u, 0L) < 900) return hint(p, "slow");
+            if (a.now() - lastChat.getOrDefault(u, 0L) < 900) return hint(p, decision, "slow");
             lastChat.put(u, a.now());
         }
         String sender = p.getName();
@@ -335,13 +350,11 @@ public final class Fleet implements Listener, FleetService {
         return api.database()
                 .async(
                         c -> {
-                            if (selected != null) selected.verify(c, checked);
+                            if (decision != null) decision.check().verify(c, checked);
                             if (cmd.equals("문양저장")) {
                                 Crew m = get(c, u, true);
                                 require(
-                                        m != null
-                                                && draft != null
-                                                && draft.original.equals(m.badge()),
+                                        m != null && draft != null && draft.matches(m),
                                         FleetText.text("draft_changed"));
                             }
                             return FleetFeed.execute(c, checked, port, mail, sender, head);
@@ -365,9 +378,16 @@ public final class Fleet implements Listener, FleetService {
                             UUID owner = reply.visit();
                             if (owner != null) return travel(p, owner, cmd, s);
                             UUID leader = reply.leader();
-                            if (leader != null) return joinTrip(p, leader);
-                            if (!reply.text().isEmpty())
-                                p.sendMessage(FleetText.plain(reply.text()));
+                            if (leader != null) return joinTrip(p, leader, decision);
+                            if (!reply.text().isEmpty()) {
+                                var message = FleetText.plain(reply.text());
+                                if (decision == null) p.sendMessage(message);
+                                else decision.result(p, message, true);
+                            } else if (decision != null
+                                    && decision.current().getAsBoolean()
+                                    && cmd.equals("채팅")) {
+                                FleetDecision.open(p, "대화");
+                            }
                             return CompletableFuture.completedFuture(null);
                         },
                         tasks.main());
@@ -409,41 +429,45 @@ public final class Fleet implements Listener, FleetService {
                 return CompletableFuture.completedFuture(null);
             }
         }
-        return hint(p, "travel_after");
+        return hint(p, null, "travel_after");
     }
 
-    private CompletableFuture<Void> joinTrip(Player p, UUID leader) {
+    private CompletableFuture<Void> joinTrip(
+            Player p, UUID leader, @Nullable FleetDecision decision) {
         return parties.joinExpedition(p.getUniqueId(), leader)
-                .thenAccept(
-                        r -> {
+                .thenAcceptAsync(
+                        result -> {
                             if (!p.isOnline()) return;
-                            if (r == PartyService.Result.OK)
-                                p.sendMessage(FleetText.line("party_join"));
-                            else if (r == PartyService.Result.UNSUPPORTED)
-                                p.sendMessage(FleetText.line("trip_unavailable"));
-                            else
-                                api.messages()
-                                        .send(
-                                                p,
-                                                "boss.party.error."
-                                                        + r.name().toLowerCase(Locale.ROOT));
-                        });
+                            Component message =
+                                    switch (result) {
+                                        case OK -> FleetText.line("party_join");
+                                        case UNSUPPORTED -> FleetText.line("trip_unavailable");
+                                        default ->
+                                                api.messages()
+                                                        .get(
+                                                                "boss.party.error."
+                                                                        + result.name()
+                                                                                .toLowerCase(
+                                                                                        Locale
+                                                                                                .ROOT));
+                                    };
+                            if (decision == null) p.sendMessage(message);
+                            else decision.result(p, message, result == PartyService.Result.OK);
+                        },
+                        tasks.main());
     }
 
-    private CompletableFuture<Void> foundFleet(Player p, Action a, FleetDock port) {
+    private CompletableFuture<Void> foundFleet(
+            Player p, Action a, FleetDock port, @Nullable FleetDecision decision) {
         String s = a.arg();
         UUID u = a.who();
         int min = setting("found_level", 15), amount = setting("found_gold", 20000);
-        if (!validName(s)) return hint(p, "name");
-        if (words.matches(s)) return hint(p, "restricted_name");
+        if (!validName(s)) return hint(p, decision, "name");
+        if (words.matches(s)) return hint(p, decision, "restricted_name");
         if (api.players().get(p).level() < min)
-            return hint(p, "level", min, api.players().get(p).level());
+            return hint(p, decision, "level", min, api.players().get(p).level());
         if (!a.detail().equals("확인")) {
-            p.sendMessage(
-                    FleetBadge.link(
-                            FleetText.text("confirm", s, String.format(Locale.ROOT, "%,d", amount)),
-                            "생성 " + s + " 확인",
-                            true));
+            new FleetForms(api, p, this).found(s, amount);
             return CompletableFuture.completedFuture(null);
         }
         UUID id = UUID.randomUUID();
@@ -469,11 +493,12 @@ public final class Fleet implements Listener, FleetService {
                         refresh(plot.get());
                         feed.refresh(new FleetFeed.Refresh(List.of(u.toString()), true));
                     }
-                    if (p.isOnline())
-                        p.sendMessage(
-                                ok
-                                        ? FleetText.line("created", s)
-                                        : FleetText.line("create_fail", amount));
+                    var message =
+                            ok
+                                    ? FleetText.line("created", s)
+                                    : FleetText.line("create_fail", amount);
+                    if (decision != null) decision.result(p, message, ok);
+                    else if (p.isOnline()) p.sendMessage(message);
                 },
                 tasks.main());
     }

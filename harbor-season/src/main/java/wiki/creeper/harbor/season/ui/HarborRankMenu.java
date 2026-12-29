@@ -97,6 +97,7 @@ public final class HarborRankMenu {
             menu.hit(p, 47 + j, label("season"), List.of(), () -> home(p, false));
             menu.hit(p, 51 + j, label("lifetime"), List.of(), () -> home(p, true));
         }
+        RankingMenu.leagueButton(api, p, menu);
         menu.open(p);
     }
 

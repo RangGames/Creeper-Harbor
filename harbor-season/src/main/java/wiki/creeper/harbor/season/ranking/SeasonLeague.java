@@ -32,7 +32,7 @@ public final class SeasonLeague implements RankingSource {
         return standings.getOrDefault(id, new Standing(0, 0, 0, 0, 0));
     }
 
-    static int points(int place) {
+    public static int points(int place) {
         if (place < 1) throw new IllegalArgumentException();
         return place == 1 ? 100 : place <= 3 ? 75 : place <= 10 ? 50 : 25;
     }

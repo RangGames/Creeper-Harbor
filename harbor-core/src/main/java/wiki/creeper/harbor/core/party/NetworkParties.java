@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.*;
@@ -64,6 +65,10 @@ public final class NetworkParties implements PartyNetwork, Listener {
     }
 
     public PartyCommands commands(java.util.function.BiConsumer<Player, String> chat) {
+        return commandsWithAudience((player, text, _) -> chat.accept(player, text));
+    }
+
+    public PartyCommands commandsWithAudience(PartyCommands.Chat chat) {
         return new PartyCommands(api, this, roster, notices, queue, chat);
     }
 
@@ -144,7 +149,7 @@ public final class NetworkParties implements PartyNetwork, Listener {
                                                     r.apply(view);
                                                     remember(r);
                                                 });
-                                    invitation(id).ifPresent(i -> notices.invitation(p, i, false));
+                                    invitation(id).ifPresent(i -> notices.invitation(p, i));
                                 },
                                 tasks.main())
                         .exceptionally(
@@ -316,6 +321,11 @@ public final class NetworkParties implements PartyNetwork, Listener {
     }
 
     CompletableFuture<PartyStore.Outcome> submit(PartyChange op) {
+        return submit(op, null);
+    }
+
+    CompletableFuture<PartyStore.Outcome> submit(
+            PartyChange op, @Nullable PartySelection selection) {
         if (!loaded) return CompletableFuture.completedFuture(PartyStore.Outcome.error("loading"));
         if (op.kind() != DROP && api.players().frozen(op.actor()))
             return CompletableFuture.completedFuture(PartyStore.Outcome.error("moving"));
@@ -333,7 +343,7 @@ public final class NetworkParties implements PartyNetwork, Listener {
                                         return new PartyStore.Outcome(Result.SELF, null, null);
                                     if (op.needsContact() && !allowed(op.actor(), op.target()))
                                         return PartyStore.Outcome.error("contact_denied");
-                                    return store.change(op, ttl);
+                                    return store.change(op, ttl, selection);
                                 })
                         .thenApplyAsync(
                                 outcome -> {
@@ -348,11 +358,16 @@ public final class NetworkParties implements PartyNetwork, Listener {
 
     /** Recipient list must come from the committed room, even just after a server change. */
     public void chat(Player p, java.util.function.Consumer<List<UUID>> send) {
+        chat(p, null, send);
+    }
+
+    public void chat(
+            Player p, @Nullable Party expected, java.util.function.Consumer<List<UUID>> send) {
         UUID id = p.getUniqueId();
         queue.run(
                 p,
                 () ->
-                        tasks.supplyAsync(() -> store.chat(id))
+                        tasks.supplyAsync(() -> store.chat(id, expected))
                                 .thenCompose(
                                         members ->
                                                 members.size() < 2
@@ -369,7 +384,13 @@ public final class NetworkParties implements PartyNetwork, Listener {
                                         members -> {
                                             if (!p.isOnline() || api.players().frozen(id)) return;
                                             if (members.size() < 2)
-                                                api.messages().send(p, "boss.party.chat_alone");
+                                                api.messages()
+                                                        .send(
+                                                                p,
+                                                                expected != null
+                                                                                && members.isEmpty()
+                                                                        ? "party_menu.chat_changed"
+                                                                        : "boss.party.chat_alone");
                                             else send.accept(members);
                                         },
                                         tasks.main()));

@@ -2,15 +2,12 @@ package wiki.creeper.harbor.core.relay;
 
 import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.SetArgs;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickCallback;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -242,31 +239,25 @@ public final class CommandRelay implements Listener {
             return;
         }
         String prefix = target == ServerRole.MAIN ? "relay.to_main." : "relay.to_lobby.";
-        Component button =
-                messages.get(prefix + "button")
-                        .clickEvent(
-                                ClickEvent.callback(
-                                        audience -> {
-                                            if (audience instanceof Player clicker
-                                                    && clicker.getUniqueId()
-                                                            .equals(player.getUniqueId())) {
-                                                tasks.main()
-                                                        .execute(
-                                                                () ->
-                                                                        go(
-                                                                                clicker, target,
-                                                                                label, command));
-                                            }
-                                        },
-                                        ClickCallback.Options.builder()
-                                                .uses(1)
-                                                .lifetime(Duration.ofMinutes(5))
-                                                .build()));
-        messages.send(
-                player,
-                prefix + "offer",
-                Placeholder.unparsed("command", "/" + label),
-                Placeholder.component("button", button));
+        var api = Harbor.api();
+        api.dialogs()
+                .afterRegistration()
+                .confirm(
+                        player,
+                        messages.get("relay.title"),
+                        List.of(
+                                messages.get(
+                                        prefix + "offer",
+                                        Placeholder.unparsed("command", "/" + label),
+                                        Placeholder.component("button", Component.empty())),
+                                messages.get(
+                                        "relay.review",
+                                        Placeholder.unparsed("command", "/" + command))),
+                        messages.get(prefix + "continue"),
+                        messages.get("dialog_menu.cancel"),
+                        accepted -> {
+                            if (accepted) go(player, target, label, command);
+                        });
     }
 
     /**
@@ -331,6 +322,8 @@ public final class CommandRelay implements Listener {
                                     if (error != null
                                             || !"OK".equals(saved)
                                             || !player.isOnline()
+                                            || Harbor.api().players().frozen(uuid)
+                                            || !balance.get().bool("command_relay.enabled", true)
                                             || !directory.knowsDock(
                                                     server, balance.get(), arrival.label())) {
                                         cancelDock(player, key, ticket);
@@ -374,10 +367,10 @@ public final class CommandRelay implements Listener {
     }
 
     private void go(Player player, ServerRole target, String label, String line) {
-        if (!player.isOnline()) {
-            return;
-        }
-        if (!directory.knows(label, target, balance.get())) {
+        if (!player.isOnline() || Harbor.api().players().frozen(player.getUniqueId())) return;
+        if (!balance.get().bool("command_relay.enabled", true)
+                || line.chars().anyMatch(Character::isISOControl)
+                || !directory.knows(label, target, balance.get())) {
             schedule.request();
             messages.send(player, "relay.unavailable");
             return;
@@ -400,6 +393,8 @@ public final class CommandRelay implements Listener {
                                 (_, error) -> {
                                     if (error != null
                                             || !player.isOnline()
+                                            || Harbor.api().players().frozen(uuid)
+                                            || !balance.get().bool("command_relay.enabled", true)
                                             || !directory.knows(label, target, balance.get())) {
                                         discard(uuid, value);
                                         if (player.isOnline())
@@ -497,7 +492,9 @@ public final class CommandRelay implements Listener {
     }
 
     private void arrived(Player player, Pending pending) {
-        if (pending.line() == null || pending.line().length() > MAX_LINE) {
+        if (pending.line() == null
+                || pending.line().length() > MAX_LINE
+                || pending.line().chars().anyMatch(Character::isISOControl)) {
             return;
         }
         String line = pending.line();
@@ -521,14 +518,30 @@ public final class CommandRelay implements Listener {
                             if (infra.role() == ServerRole.MAIN && label.equals("선단")) {
                                 if (fleetTravel(line))
                                     window.travel(player, () -> player.performCommand(line));
-                                else
-                                    player.sendMessage(
-                                            messages.get(
-                                                            "fleet.resume",
-                                                            Placeholder.unparsed(
-                                                                    "arg0", "/" + line))
-                                                    .clickEvent(
-                                                            ClickEvent.suggestCommand("/" + line)));
+                                else {
+                                    // Membership and prices may have changed during travel. Do
+                                    // not replay any mutating command from a prior backend.
+                                    Harbor.api()
+                                            .dialogs()
+                                            .afterRegistration()
+                                            .confirm(
+                                                    player,
+                                                    messages.get("relay.fleet_title"),
+                                                    List.of(
+                                                            messages.get(
+                                                                    "relay.fleet_resume",
+                                                                    Placeholder.unparsed(
+                                                                            "command",
+                                                                            "/" + line))),
+                                                    messages.get("relay.fleet_open"),
+                                                    messages.get("dialog_menu.cancel"),
+                                                    yes -> {
+                                                        if (yes
+                                                                && player.hasPermission(
+                                                                        "harbor.social"))
+                                                            player.performCommand("선단");
+                                                    });
+                                }
                                 return;
                             }
                             // An automatic move was already announced when the command was typed

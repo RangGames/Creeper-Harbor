@@ -227,6 +227,24 @@ class AuctionTransactionsIT {
     }
 
     @Test
+    void anOldNoticeCannotCancelAnotherItemAccountOrDay() throws SQLException {
+        var id = UUID.randomUUID();
+        var day = java.time.LocalDate.of(2026, 12, 1);
+        var row = new WantedBoard.Notice("산호 조각", 63, 4);
+        db.txVoid(
+                c -> {
+                    WantedBoard.save(c, id, day, "항구 고등어", 4);
+                    assertFalse(WantedBoard.remove(c, id, day, row));
+                    WantedBoard.save(c, id, day, row.item(), 5);
+                    assertFalse(WantedBoard.remove(c, id, day, row));
+                    WantedBoard.save(c, id, day, row.item(), 4);
+                    assertFalse(WantedBoard.remove(c, UUID.randomUUID(), day, row));
+                    assertFalse(WantedBoard.remove(c, id, day.plusDays(1), row));
+                    assertTrue(WantedBoard.remove(c, id, day, row));
+                });
+    }
+
+    @Test
     void concurrentBuyersReceiveOneUniqueItemAndOneNetPayout() throws Exception {
         UUID seller = player(START);
         Candidate fish = unique(seller, false);

@@ -7,13 +7,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.world.api.PlotInfo;
+import wiki.creeper.harbor.world.api.VisitPolicy;
 
 final class GalleryRecords {
     private GalleryRecords() {}
 
     record Exhibit(String fish, double size, int quality, String story) {}
 
-    record Stop(String owner, Exhibit entry, boolean visited) {}
+    record Stop(long plotId, UUID ownerId, String owner, Exhibit entry, boolean visited) {
+        boolean matches(PlotInfo plot) {
+            return plotId == plot.plotId()
+                    && ownerId.equals(plot.owner())
+                    && plot.visitPolicy() == VisitPolicy.PUBLIC;
+        }
+    }
 
     record Personal(int runs, int best, int most, int score, int catches) {
         boolean beaten() {
@@ -29,16 +37,28 @@ final class GalleryRecords {
         }
     }
 
+    /** Bind a delayed confirmation to the actual exhibit displayed in that dialog. */
+    static boolean withdraw(Connection c, UUID owner, @Nullable Exhibit shown) throws SQLException {
+        String sql =
+                "UPDATE housing_profile SET exhibit_owner=NULL,exhibit_fish=NULL,exhibit_cm=NULL,exhibit_quality=NULL,exhibit_story=NULL WHERE exhibit_owner=?";
+        if (shown != null)
+            sql +=
+                    " AND exhibit_fish=? AND exhibit_cm=? AND exhibit_quality=? AND BINARY exhibit_story=?";
+        try (var ps = c.prepareStatement(sql)) {
+            ps.setObject(1, owner);
+            if (shown != null) {
+                ps.setString(2, shown.fish());
+                ps.setDouble(3, shown.size());
+                ps.setInt(4, shown.quality());
+                ps.setString(5, shown.story());
+            }
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     static boolean publish(Connection c, UUID owner, @Nullable Exhibit exhibit)
             throws SQLException {
-        if (exhibit == null) {
-            try (var ps =
-                    c.prepareStatement(
-                            "UPDATE housing_profile SET exhibit_owner=NULL,exhibit_fish=NULL,exhibit_cm=NULL,exhibit_quality=NULL,exhibit_story=NULL WHERE exhibit_owner=?")) {
-                ps.setObject(1, owner);
-                return ps.executeUpdate() > 0;
-            }
-        }
+        if (exhibit == null) return withdraw(c, owner, null);
         try (var ps =
                 c.prepareStatement(
                         "INSERT INTO housing_profile(plot_id,exhibit_owner,exhibit_fish,exhibit_cm,exhibit_quality,exhibit_story) SELECT p.plot_id,p.owner,?,?,?,? FROM housing_plot p WHERE p.owner=? ON DUPLICATE KEY UPDATE exhibit_owner=VALUES(exhibit_owner),exhibit_fish=VALUES(exhibit_fish),exhibit_cm=VALUES(exhibit_cm),exhibit_quality=VALUES(exhibit_quality),exhibit_story=VALUES(exhibit_story)")) {
@@ -67,7 +87,7 @@ final class GalleryRecords {
         // Proposed: visit three public plots each game week, with a stable rotation per visitor.
         try (var ps =
                 c.prepareStatement(
-                        "SELECT u.name,f.exhibit_fish,f.exhibit_cm,f.exhibit_quality,f.exhibit_story,EXISTS(SELECT 1 FROM housing_visit v WHERE v.plot_id=p.plot_id AND v.uuid=? AND v.day>=?) FROM housing_profile f JOIN housing_plot p ON p.plot_id=f.plot_id AND p.owner=f.exhibit_owner JOIN players u ON u.uuid=p.owner WHERE "
+                        "SELECT u.name,f.exhibit_fish,f.exhibit_cm,f.exhibit_quality,f.exhibit_story,EXISTS(SELECT 1 FROM housing_visit v WHERE v.plot_id=p.plot_id AND v.uuid=? AND v.day>=?),p.plot_id,p.owner FROM housing_profile f JOIN housing_plot p ON p.plot_id=f.plot_id AND p.owner=f.exhibit_owner JOIN players u ON u.uuid=p.owner WHERE "
                                 + gate
                                 + " ORDER BY CRC32(CONCAT(?,p.plot_id)),p.plot_id LIMIT 3")) {
             ps.setObject(1, viewer);
@@ -80,6 +100,8 @@ final class GalleryRecords {
                 while (rs.next())
                     rows.add(
                             new Stop(
+                                    rs.getLong(7),
+                                    rs.getObject(8, UUID.class),
                                     rs.getString(1),
                                     new Exhibit(
                                             rs.getString(2),

@@ -36,4 +36,20 @@ class TableSeatsTest {
         assertTrue(seats.available(first, 9));
         assertFalse(seats.begin(first, 10));
     }
+
+    @Test
+    void reopeningOrReplacingATableNeverReusesItsTicket() {
+        var firstOffer = new TableSeats(host, first, 2100, 2);
+        assertEquals(3, firstOffer.seconds(0));
+        assertEquals(1, firstOffer.seconds(2099));
+        assertEquals(0, firstOffer.seconds(2100));
+        var oldClick = firstOffer.ticket();
+        assertTrue(firstOffer.matches(oldClick));
+        assertFalse(firstOffer.available(first, 2100));
+        var replacement = new TableSeats(host, first, 4200, 2);
+        assertTrue(replacement.available(first, 2200));
+        assertFalse(replacement.matches(oldClick));
+        assertTrue(replacement.matches(replacement.ticket()));
+        assertFalse(replacement.available(second, 2200));
+    }
 }

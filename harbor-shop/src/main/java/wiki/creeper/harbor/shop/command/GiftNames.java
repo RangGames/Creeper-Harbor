@@ -5,6 +5,9 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -31,17 +34,32 @@ final class GiftNames {
         return s.replace(" ", "").toLowerCase(Locale.ROOT);
     }
 
+    private static boolean matches(CosmeticDef def, String typed) {
+        var id = def.id();
+        return key(def.name()).contains(typed)
+                || id.name().startsWith(typed)
+                || id.path().startsWith(typed)
+                || id.toString().startsWith(typed);
+    }
+
+    static List<CosmeticDef> catalog(
+            Collection<CosmeticDef> defs, String query, Predicate<CosmeticDef> include) {
+        String typed = key(query.strip());
+        return defs.stream()
+                .filter(d -> matches(d, typed) && include.test(d))
+                .sorted(
+                        Comparator.comparingInt(CosmeticDef::price)
+                                .thenComparing(CosmeticDef::name)
+                                .thenComparing(d -> d.id().toString()))
+                .toList();
+    }
+
     static void suggest(
             SuggestionsBuilder b, Map<HarborId, CosmeticDef> defs, Predicate<CosmeticDef> include) {
         String typed = key(b.getRemainingLowerCase());
-        defs.forEach(
-                (id, def) -> {
-                    if ((key(def.name()).contains(typed)
-                                    || id.name().startsWith(typed)
-                                    || id.path().startsWith(typed)
-                                    || id.toString().startsWith(typed))
-                            && include.test(def)) b.suggest(def.name());
-                });
+        for (var def : defs.values()) {
+            if (matches(def, typed) && include.test(def)) b.suggest(def.name());
+        }
     }
 
     static Optional<CosmeticDef> resolve(Map<HarborId, CosmeticDef> defs, String input) {

@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
@@ -37,7 +36,7 @@ final class LetterMenu {
         menu.band(0).band(5);
         if (archive) menu.caption(98, "archive");
         if (rows.isEmpty()) menu.caption(97, "empty");
-        if (post.friendMailEnabled()) addFriendMail(menu, p);
+        if (post.friendMailEnabled()) addFriendMail(menu, p, archive, page);
         menu.button(1, MailMenu.named(Material.CHEST, text("gifts"), List.of()), e -> post.open(p));
         menu.button(
                 4,
@@ -106,27 +105,22 @@ final class LetterMenu {
         menu.open(p);
     }
 
-    private void addFriendMail(Menu menu, Player p) {
+    private void addFriendMail(Menu menu, Player p, boolean archive, int page) {
         menu.button(
                 47,
                 MailMenu.named(
                         Material.FEATHER,
                         api.messages().get("harbor_trade.hello"),
                         List.of(
-                                api.messages().get("harbor_trade.friend_help"),
-                                api.messages().get("harbor_trade.friend_opt"))),
+                                api.messages().get("friend_mail_menu.hint"),
+                                api.messages().get("friend_mail_menu.preferences"))),
                 e ->
                         menu.afterClick(
                                 p,
                                 () -> {
-                                    if (!post.friendMailEnabled()) return;
+                                    if (!post.canWrite(p)) return;
                                     p.closeInventory();
-                                    p.sendMessage(
-                                            api.messages()
-                                                    .get("harbor_trade.friend_help")
-                                                    .clickEvent(
-                                                            ClickEvent.suggestCommand("/우편함 안부 ")));
-                                    api.messages().send(p, "harbor_trade.friend_opt");
+                                    post.write(p, null, archive, page);
                                 }));
     }
 

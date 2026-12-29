@@ -21,7 +21,7 @@ public final class BondStore {
         this.social = social;
     }
 
-    private static int day() {
+    static int day() {
         return Math.toIntExact(LocalDate.now(ZoneId.of("Asia/Seoul")).toEpochDay());
     }
 
@@ -158,14 +158,29 @@ public final class BondStore {
                 });
     }
 
-    public CompletableFuture<List<String>> quests(UUID player) {
+    record Goal(int slot, int progress, int goal, boolean selected) {
+        String state() {
+            if (selected) return progress >= goal ? "done" : "active";
+            return progress >= goal ? "ready" : "waiting";
+        }
+    }
+
+    record Quests(int day, List<Goal> goals) {
+        int selected() {
+            return (int) goals.stream().filter(Goal::selected).count();
+        }
+
+        boolean available(Goal goal, int today) {
+            return day == today && !goal.selected() && selected() < 2;
+        }
+    }
+
+    CompletableFuture<Quests> quests(UUID player) {
         int today = day();
         return social.api().database().async(c -> quests(c, player, today));
     }
 
-    private List<String> quests(Connection c, UUID player, int today) throws SQLException {
-        List<String> lines = new ArrayList<>();
-        lines.add(text("quest_title"));
+    private Quests quests(Connection c, UUID player, int today) throws SQLException {
         var marks = new HashMap<Integer, Integer>();
         var chosen = new HashSet<Integer>();
         try (var p =
@@ -180,18 +195,17 @@ public final class BondStore {
                 if (r.getBoolean(3)) chosen.add(r.getInt(1));
             }
         }
-        for (Task t : TASKS) {
-            int n = marks.getOrDefault(t.id(), 0);
-            String state =
-                    chosen.contains(t.id())
-                            ? (n >= t.goal() ? "done" : "active")
-                            : (n >= t.goal() ? "ready" : "waiting");
-            lines.add(text("row", t.id(), text("task_" + t.id()), n, t.goal(), text(state)));
-        }
-        lines.add(text("choices", chosen.size()));
-        lines.add(text("usage"));
-        lines.add(text("extra"));
-        return lines;
+        return new Quests(
+                today,
+                TASKS.stream()
+                        .map(
+                                t ->
+                                        new Goal(
+                                                t.id(),
+                                                marks.getOrDefault(t.id(), 0),
+                                                t.goal(),
+                                                chosen.contains(t.id())))
+                        .toList());
     }
 
     public CompletableFuture<Integer> level(UUID a, UUID b) {
@@ -278,17 +292,18 @@ public final class BondStore {
                         });
     }
 
-    public CompletableFuture<List<String>> bonds(UUID player) {
+    record Friend(UUID id, String name, int level, long points) {}
+
+    CompletableFuture<List<Friend>> bonds(UUID player) {
         return social.api()
                 .database()
                 .async(
                         c -> {
-                            List<String> lines = new ArrayList<>();
-                            lines.add(text("friends"));
+                            List<Friend> lines = new ArrayList<>();
                             try (var p =
                                             prepare(
                                                     c,
-                                                    "SELECT p.name,MAX(m.points) AS score FROM (SELECT a,b,points FROM social_bond WHERE a=? OR b=? UNION ALL SELECT a,b,points FROM social_friend WHERE a=? OR b=?) m JOIN players p ON p.uuid=IF(m.a=?,m.b,m.a) WHERE NOT EXISTS(SELECT 1 FROM social_block x WHERE (x.owner=m.a AND x.target=m.b) OR (x.owner=m.b AND x.target=m.a)) GROUP BY p.uuid,p.name HAVING score>0 ORDER BY score DESC,p.name LIMIT 10",
+                                                    "SELECT p.name,MAX(m.points) AS score,p.uuid FROM (SELECT a,b,points FROM social_bond WHERE a=? OR b=? UNION ALL SELECT a,b,points FROM social_friend WHERE a=? OR b=?) m JOIN players p ON p.uuid=IF(m.a=?,m.b,m.a) WHERE NOT EXISTS(SELECT 1 FROM social_block x WHERE (x.owner=m.a AND x.target=m.b) OR (x.owner=m.b AND x.target=m.a)) GROUP BY p.uuid,p.name HAVING score>0 ORDER BY score DESC,p.name LIMIT 10",
                                                     player,
                                                     player,
                                                     player,
@@ -297,14 +312,12 @@ public final class BondStore {
                                     var r = p.executeQuery()) {
                                 while (r.next())
                                     lines.add(
-                                            text(
-                                                    "friend",
+                                            new Friend(
+                                                    r.getObject(3, UUID.class),
                                                     r.getString(1),
                                                     BondLedger.level(r.getLong(2)),
                                                     r.getLong(2)));
                             }
-                            if (lines.size() == 1) lines.add(text("empty_friends"));
-                            lines.add(text("friend_usage"));
                             return lines;
                         });
     }

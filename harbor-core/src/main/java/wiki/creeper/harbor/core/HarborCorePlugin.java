@@ -1,13 +1,11 @@
 package wiki.creeper.harbor.core;
 
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -40,17 +38,11 @@ import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.border.WorldBorderManager;
-import wiki.creeper.harbor.core.chat.ChatBridge;
-import wiki.creeper.harbor.core.chat.ChatHeads;
-import wiki.creeper.harbor.core.chat.ChatTagRegistry;
-import wiki.creeper.harbor.core.chat.PlaceholderApiHook;
 import wiki.creeper.harbor.core.command.HarborCommand;
-import wiki.creeper.harbor.core.command.HelpCommand;
 import wiki.creeper.harbor.core.consent.ConsentGate;
 import wiki.creeper.harbor.core.content.DefaultContent;
 import wiki.creeper.harbor.core.content.HarborContent;
 import wiki.creeper.harbor.core.currency.CurrencyManager;
-import wiki.creeper.harbor.core.currency.GoldCommand;
 import wiki.creeper.harbor.core.currency.SeasonBalanceStore;
 import wiki.creeper.harbor.core.flag.FlagManager;
 import wiki.creeper.harbor.core.furniture.BlockBreakSpeed;
@@ -60,35 +52,20 @@ import wiki.creeper.harbor.core.furniture.FurnishingService;
 import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
 import wiki.creeper.harbor.core.fx.FxManager;
-import wiki.creeper.harbor.core.fx.FxSettingsCommand;
-import wiki.creeper.harbor.core.fx.HarborMinimap;
-import wiki.creeper.harbor.core.fx.LobbyAmbience;
-import wiki.creeper.harbor.core.gui.ChestPanel;
-import wiki.creeper.harbor.core.gui.MenuListener;
 import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
 import wiki.creeper.harbor.core.item.ItemManager;
 import wiki.creeper.harbor.core.item.ItemModelSync;
-import wiki.creeper.harbor.core.jump.LobbySuperJump;
 import wiki.creeper.harbor.core.ledger.LedgerAuditJob;
 import wiki.creeper.harbor.core.message.DialogManager;
 import wiki.creeper.harbor.core.message.MessageManager;
 import wiki.creeper.harbor.core.message.UiManager;
 import wiki.creeper.harbor.core.modifier.ModifierManager;
-import wiki.creeper.harbor.core.pack.LobbyMusic;
-import wiki.creeper.harbor.core.pack.PackCommand;
 import wiki.creeper.harbor.core.pack.PackManager;
-import wiki.creeper.harbor.core.pack.PackRefresh;
-import wiki.creeper.harbor.core.pack.ResourcePacks;
-import wiki.creeper.harbor.core.pack.SoundCues;
 import wiki.creeper.harbor.core.player.PlayerManager;
 import wiki.creeper.harbor.core.playerlog.PlayerLogCommand;
 import wiki.creeper.harbor.core.playerlog.PlayerLogWriter;
 import wiki.creeper.harbor.core.playerlog.PlayerLogs;
-import wiki.creeper.harbor.core.proxy.AfkWatcher;
-import wiki.creeper.harbor.core.proxy.NetworkAnnouncer;
-import wiki.creeper.harbor.core.proxy.NetworkEvents;
-import wiki.creeper.harbor.core.proxy.NetworkTeleport;
 import wiki.creeper.harbor.core.proxy.ProxyLink;
 import wiki.creeper.harbor.core.relay.CommandRelay;
 import wiki.creeper.harbor.core.rig.FishDemoCommand;
@@ -403,6 +380,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(transferWindow, this);
         pm.registerEvents(playerManager, this);
+        pm.registerEvents(dialogs, this);
         pm.registerEvents(new ConsentGate(database, log), this);
         pm.registerEvents(seasonWatcher, this);
         CommandRelay commandRelay =
@@ -489,171 +467,17 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         command.addModuleCommand(
                 new FishDemoCommand(rigManager, api.content(), items, playerManager, msg, adminLog)
                         .build());
-        HelpCommand help = new HelpCommand(this, api.content(), msg, flags);
-        pm.registerEvents(help, this);
-        GoldCommand gold = new GoldCommand(currency, playerManager, msg, adminLog);
-        FxSettingsCommand fxSettings =
-                new FxSettingsCommand(flags, msg, dialogs, api.content(), fxManager);
-        pm.registerEvents(new MenuListener(), this);
-        pm.registerEvents(new ChestPanel(), this);
-        SoundCues soundCues = new SoundCues(api.content(), flags);
-        pm.registerEvents(soundCues, this);
-        soundCues.subscribe(messageBus, tasks);
-        NetworkEvents.subscribe(messageBus, tasks);
-        pm.registerEvents(new NetworkAnnouncer(msg), this);
-        NetworkTeleport teleport =
-                new NetworkTeleport(
-                        infra.serverId(),
-                        playerManager,
-                        proxy,
-                        r,
-                        messageBus,
-                        msg,
-                        adminLog,
-                        tasks,
-                        log);
-        pm.registerEvents(teleport, this);
-        teleport.start();
-        ChatHeads chatHeads = new ChatHeads(content::snapshot, r, tasks, log);
-        pm.registerEvents(chatHeads, this);
-        chatHeads.start();
-        org.bukkit.plugin.Plugin papiPlugin = pm.getPlugin("PlaceholderAPI");
-        if (papiPlugin != null && papiPlugin.isEnabled()) {
-            // Bridge class: only loaded when PlaceholderAPI is there
-            wiki.creeper.harbor.core.chat.HeadExpansion.register(chatHeads);
-        }
-        ChatTagRegistry chatTags = new ChatTagRegistry(log, chatHeads);
-        var fleetFlags =
-                new wiki.creeper.harbor.core.chat.FleetFlags(database, tasks, messageBus, log);
-        pm.registerEvents(fleetFlags, this);
-        chatTags.register(this, "fleet_flag", fleetFlags::flag);
-        Bukkit.getServicesManager()
-                .register(
-                        wiki.creeper.harbor.core.api.ChatTags.class,
-                        chatTags,
-                        this,
-                        org.bukkit.plugin.ServicePriority.Normal);
-        var groups = new wiki.creeper.harbor.core.group.NetworkRoster(api, tasks);
-        pm.registerEvents(groups, this);
-        pm.registerEvents(new wiki.creeper.harbor.core.group.GroupButtons(api, tasks), this);
-        var requests = new wiki.creeper.harbor.core.group.GroupQueue(api, tasks, log);
-        var networkParties =
-                new wiki.creeper.harbor.core.party.NetworkParties(
-                        api, tasks, groups, requests, log);
-        pm.registerEvents(networkParties, this);
-        services.register(
-                wiki.creeper.harbor.core.api.PartyService.class,
-                networkParties,
-                this,
-                org.bukkit.plugin.ServicePriority.Normal);
-        services.register(
-                wiki.creeper.harbor.core.api.PartyNetwork.class,
-                networkParties,
-                this,
-                org.bukkit.plugin.ServicePriority.Normal);
-        var chat =
-                new ChatBridge(
-                        infra,
-                        r,
-                        messageBus,
-                        content::snapshot,
-                        ui,
-                        new PlaceholderApiHook(log),
-                        chatHeads,
-                        chatTags,
-                        tasks,
-                        networkParties);
-        pm.registerEvents(chat, this);
-        var groupCommands = networkParties.commands(chat::party);
-        var fleets =
-                new wiki.creeper.harbor.core.fleet.Fleet(
-                        api, tasks, log, groups, requests, networkParties);
-        services.register(
-                wiki.creeper.harbor.core.api.FleetService.class,
-                fleets,
-                this,
-                org.bukkit.plugin.ServicePriority.Normal);
-        pm.registerEvents(fleets, this);
-        pm.registerEvents(this, this);
         PackManager packManager =
-                new PackManager(infra, harborDir, content::snapshot, r, messageBus, tasks, log);
-        command.addModuleCommand(new PackCommand(packManager, msg, adminLog).build());
-        packManager.onChange(
-                pack -> {
-                    for (var player : getServer().getOnlinePlayers()) {
-                        if (api.players().frozen(player.getUniqueId())) continue;
-                        items.syncModels(player.getInventory());
-                        items.syncModels(player.getEnderChest());
-                    }
-                });
-        // Discard only the retired pad list, leaving all other world metadata intact.
-        var oldPads = new NamespacedKey(this, "jumpzones_v1");
-        for (var world : getServer().getWorlds()) {
-            var data = world.getPersistentDataContainer();
-            if (data.has(oldPads)) {
-                data.remove(oldPads);
-                log.info("기존 점프 구역 데이터 정리 완료 · {}", world.getName());
-            }
-        }
-        if (infra.role() == ServerRole.LOBBY) {
-            var plaza = getServer().getWorlds().getFirst();
-            pm.registerEvents(
-                    new LobbySuperJump(
-                            plaza.getUID(),
-                            playerManager::frozen,
-                            () -> content.snapshot().single(Balance.TYPE)),
-                    this);
-            log.info("로비 슈퍼점프 활성화 · {}", plaza.getName());
-            pm.registerEvents(
-                    new ResourcePacks(infra, packManager, messageBus, msg, dialogs, r, tasks),
-                    this);
-            LobbyMusic music = new LobbyMusic(content::snapshot);
-            pm.registerEvents(music, this);
-            music.start(tasks);
-            // Shader look of the lobby for players with shader effects on (no World there)
-            LobbyAmbience ambience = new LobbyAmbience(content::snapshot, tasks, fxManager);
-            pm.registerEvents(ambience, this);
-            ambience.start(tasks);
-        }
-        pm.registerEvents(new PackRefresh(packManager, msg, tasks, transferWindow, r), this);
-        if (infra.role() == ServerRole.MAIN) {
-            AfkWatcher afk = new AfkWatcher(content::snapshot, proxy, msg, tasks);
-            pm.registerEvents(afk, this);
-            afk.start();
-        }
-
-        if (infra.serverId().equals("play")
-                && content.snapshot().single(Balance.TYPE).bool("fx_settings.minimap", false)) {
-            HarborMinimap.start(this, tasks, fxManager, msg, flags);
-        }
-
-        command.addDedicatedCommand(gold.adminCommand());
-        command.addDedicatedCommand(mail.postCommand());
-        command.addDedicatedCommand(teleport.adminCommand());
-        command.addDedicatedCommand(teleport.bringCommand());
-
-        var adminActions =
-                new wiki.creeper.harbor.core.admin.AdminActions(api, tasks, log, balanceStore);
-        // 6. Commands (fired after all modules are enabled, so module subcommands are included)
-        getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> {
-                            command.register(event.registrar(), adminActions);
-                            help.register(event.registrar());
-                            HarborGuide.register(event.registrar(), this, infra.role());
-                            gold.register(event.registrar());
-                            mail.registerCommands(event.registrar());
-                            groupCommands.register(event.registrar(), tasks.main());
-                            fleets.register(event.registrar());
-                            if (infra.role() == ServerRole.LOBBY)
-                                new wiki.creeper.harbor.core.relay.LobbyDocks(
-                                                commandRelay, database, groups)
-                                        .register(event.registrar());
-                            if (infra.role() == ServerRole.LOBBY)
-                                commandRelay.registerLobby(event.registrar(), contentRoot);
-                            fxSettings.register(event.registrar());
-                        });
+                new CorePlayerSetup(this, api, tasks, fxManager, adminLog, log)
+                        .register(
+                                command,
+                                mail,
+                                commandRelay,
+                                balanceStore,
+                                transferWindow,
+                                harborDir,
+                                contentRoot,
+                                items);
 
         playerManager.start();
         proxy.start();

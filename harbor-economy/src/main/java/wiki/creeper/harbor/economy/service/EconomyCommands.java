@@ -182,11 +182,13 @@ public final class EconomyCommands {
                         .executes(ctx -> run(ctx, p -> auction.open(p, "all", null, false, 0)))
                         .then(
                                 Commands.literal("등록")
+                                        .executes(ctx -> run(ctx, auction::askPrice))
                                         .then(
                                                 Commands.argument(
                                                                 "price",
                                                                 LongArgumentType.longArg(
-                                                                        1, 1_000_000_000L))
+                                                                        1,
+                                                                        AuctionDialogs.MAX_PRICE))
                                                         .executes(
                                                                 ctx ->
                                                                         run(
@@ -201,6 +203,7 @@ public final class EconomyCommands {
                                                                                                                         "price"))))))
                         .then(
                                 Commands.literal("검색")
+                                        .executes(ctx -> run(ctx, auction::askSearch))
                                         .then(
                                                 Commands.argument(
                                                                 "word",

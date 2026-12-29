@@ -1,11 +1,11 @@
 package wiki.creeper.harbor.jobs.ui;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
@@ -14,10 +14,11 @@ import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.jobs.api.Practice;
 import wiki.creeper.harbor.jobs.content.SkillNode;
+import wiki.creeper.harbor.jobs.content.Technique;
 import wiki.creeper.harbor.jobs.service.JobsManager;
 import wiki.creeper.harbor.jobs.service.Techniques;
 
-/** Clickable handbook, calculated from the same values that are applied in the game. */
+/** Review both active timers and mastery goals before using a technique. */
 record TechniqueGuide(HarborApi api, JobsManager jobs) {
     private static final String PREFIX = "jobs.technique.";
 
@@ -44,18 +45,49 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
 
     void show(Player player) {
         var hp = api.players().get(player);
-        var specialty = jobs.techniques().specialty(hp);
-        show(player, Practice.ROD);
-        specialty.ifPresentOrElse(
-                t -> show(player, t),
-                () ->
-                        player.sendMessage(
-                                api.messages()
-                                        .get(PREFIX + "choose")
-                                        .clickEvent(ClickEvent.runCommand("/직업 목록"))));
+        var screen = new JobDialog(api, player);
+        List<Component> body = new ArrayList<>();
+        append(screen, body, Practice.ROD);
+        jobs.techniques()
+                .specialty(hp)
+                .ifPresentOrElse(
+                        t -> append(screen, body, t),
+                        () ->
+                                body.add(
+                                        screen.text(
+                                                "unlock",
+                                                value(
+                                                        "level",
+                                                        jobs.balance()
+                                                                .advanceLevel(
+                                                                        wiki.creeper.harbor.common
+                                                                                .model.JobTier
+                                                                                .SECOND)))));
+        screen.command("lines", "직업 목록");
+        screen.command("effects", "직업 효과");
+        screen.command("tree", "스킬");
+        screen.command("refresh", "기술");
+        screen.home();
+        screen.show("techniques", body);
     }
 
-    private void show(Player player, Practice track) {
+    static String status(boolean lobby, long remaining, long wait) {
+        return lobby ? "preview" : remaining > 0 ? "active" : wait > 0 ? "cooling" : "ready";
+    }
+
+    private void activate(Player player, Practice shown, int tier, Technique spec) {
+        var hp = api.players().get(player);
+        if (!shown.available(hp.jobTier().level(), hp.jobLine())
+                || tier != hp.jobTier().level()
+                || !spec.equals(jobs.techniques().spec(shown))) {
+            show(player);
+            return;
+        }
+        jobs.techniques().activate(player, shown == Practice.ROD);
+    }
+
+    private void append(JobDialog screen, List<Component> body, Practice track) {
+        var player = screen.player();
         var hp = api.players().get(player);
         var service = jobs.techniques();
         var skill = service.spec(track);
@@ -71,56 +103,62 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
                         ? Techniques.seconds(now, window.ends())
                         : 0;
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
-        String status =
-                lobby ? "preview" : remaining > 0 ? "active" : wait > 0 ? "cooling" : "ready";
-        var action = track == Practice.ROD ? "/기술 공통" : "/기술 전용";
-        Component button =
-                messages.get(
-                        PREFIX + status,
-                        value("left", remaining),
-                        value("wait", wait),
-                        Placeholder.unparsed("command", action));
-        if (!lobby && wait == 0) button = button.clickEvent(ClickEvent.runCommand(action));
-        player.sendMessage(
+        String state = status(lobby, remaining, wait);
+        boolean ready = state.equals("ready");
+        Component badge =
+                ready
+                        ? screen.text("ready")
+                        : messages.get(
+                                PREFIX + state, value("left", remaining), value("wait", wait));
+        var instruction = messages.get(Techniques.key(track, "use"));
+        if (ready)
+            screen.menu()
+                    .add(
+                            screen.text("activate", Placeholder.component("name", name(track))),
+                            instruction,
+                            () -> activate(player, track, tier, skill));
+        body.add(
                 messages.get(
                         PREFIX + "status",
                         Placeholder.component("name", name(track)),
                         value("stage", stage),
                         value("duration", skill.durationAt(count)),
                         value("cooldown", skill.cooldown()),
-                        Placeholder.component("button", button)));
-        messages.send(
-                player,
-                PREFIX + "benefit",
-                Placeholder.unparsed("effects", effects(skill.effectsAt(tier))));
-        messages.send(player, Techniques.key(track, "use"));
+                        Placeholder.component("button", badge)));
+        body.add(
+                messages.get(
+                        PREFIX + "benefit",
+                        Placeholder.unparsed("effects", effects(skill.effectsAt(tier)))));
+        body.add(instruction);
         int target = skill.goals().get(Math.min(stage, skill.goals().size() - 1));
-        messages.send(
-                player,
-                stage >= skill.goals().size() ? PREFIX + "finished" : PREFIX + "goal",
-                Placeholder.component("action", messages.get(Techniques.key(track, "goal"))),
-                value("count", count),
-                value("target", target),
-                value("next", skill.durationAt(target)),
-                Placeholder.unparsed("reward", effects(skill.mastery())));
+        body.add(
+                messages.get(
+                        stage >= skill.goals().size() ? PREFIX + "finished" : PREFIX + "goal",
+                        Placeholder.component(
+                                "action", messages.get(Techniques.key(track, "goal"))),
+                        value("count", count),
+                        value("target", target),
+                        value("next", skill.durationAt(target)),
+                        Placeholder.unparsed("reward", effects(skill.mastery()))));
     }
 
-    void preview(Player player, JobLine line) {
+    void preview(List<Component> rows, JobLine line) {
         var track = Practice.specialty(2, Optional.of(line)).orElseThrow();
         var spec = jobs.techniques().spec(track);
-        api.messages()
-                .send(
-                        player,
-                        PREFIX + "specialty",
-                        Placeholder.component("name", name(track)),
-                        value("duration", spec.duration()),
-                        value("cooldown", spec.cooldown()),
-                        Placeholder.unparsed("effects", effects(spec.active())),
-                        Placeholder.unparsed("third", effects(spec.third())),
-                        Placeholder.component(
-                                "action", api.messages().get(Techniques.key(track, "goal"))),
-                        Placeholder.unparsed("reward", effects(spec.mastery())));
-        api.messages().send(player, Techniques.key(track, "use"));
-        api.messages().send(player, Techniques.key(track, "ultimate"));
+        rows.add(
+                api.messages()
+                        .get(
+                                PREFIX + "specialty",
+                                Placeholder.component("name", name(track)),
+                                value("duration", spec.duration()),
+                                value("cooldown", spec.cooldown()),
+                                Placeholder.unparsed("effects", effects(spec.active())),
+                                Placeholder.unparsed("third", effects(spec.third())),
+                                Placeholder.component(
+                                        "action",
+                                        api.messages().get(Techniques.key(track, "goal"))),
+                                Placeholder.unparsed("reward", effects(spec.mastery()))));
+        rows.add(api.messages().get(Techniques.key(track, "use")));
+        rows.add(api.messages().get(Techniques.key(track, "ultimate")));
     }
 }

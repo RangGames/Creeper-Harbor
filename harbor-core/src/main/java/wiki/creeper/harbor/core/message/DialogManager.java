@@ -8,39 +8,53 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.core.message.DialogReplies.Ticket;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /** Paper Dialog API wrapper. If the API changes, only this class needs fixing. */
 @SuppressWarnings("UnstableApiUsage")
-public final class DialogManager implements Dialogs {
+public final class DialogManager implements Dialogs, Listener {
 
-    private static final ClickCallback.Options ONCE =
-            ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(5)).build();
+    // Paper stores callbacks until their timeout. Store only the ticket and index there.
+    // A foreign click cannot consume the intended player's answer; the first valid answer
+    // atomically invalidates all sibling actions and releases the screen's captured state.
+    private static final ClickCallback.Options CALLBACK =
+            ClickCallback.Options.builder()
+                    .uses(ClickCallback.UNLIMITED_USES)
+                    .lifetime(DialogReplies.LIFETIME)
+                    .build();
 
     private final Tasks tasks;
     private final boolean buffered;
-    private final java.util.Map<UUID, Dialog> pending;
+    private final DialogReplies replies;
 
     public DialogManager(Tasks tasks) {
         this.tasks = tasks;
         buffered = false;
-        pending = new java.util.HashMap<>();
+        replies = new DialogReplies();
+        var _ = tasks.timer(1200, 1200, replies::prune);
     }
 
     private DialogManager(DialogManager parent) {
         tasks = parent.tasks;
         buffered = true;
-        pending = parent.pending;
+        replies = parent.replies;
         frozen = id -> parent.frozen.test(id);
     }
 
@@ -49,21 +63,35 @@ public final class DialogManager implements Dialogs {
         return buffered ? this : new DialogManager(this);
     }
 
-    private void show(Player player, Dialog dialog) {
+    @EventHandler
+    public void quit(PlayerQuitEvent event) {
+        replies.forget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void inventoryOpened(InventoryOpenEvent event) {
+        replies.forget(event.getPlayer().getUniqueId());
+    }
+
+    @Override
+    public BooleanSupplier reserve(Player player) {
+        var ticket = replies.begin(player.getUniqueId());
+        return () -> replies.active(ticket) && player.isOnline() && !frozen.test(ticket.owner());
+    }
+
+    private void show(Player player, Dialog dialog, Ticket ticket) {
         UUID id = player.getUniqueId();
         if (!buffered) {
-            pending.remove(id);
             player.showDialog(dialog);
             return;
         }
         // Paper enqueues new custom callbacks until its next tick. A local client can
         // otherwise answer a freshly opened command prompt before the callback is active.
-        pending.put(id, dialog);
         var _ =
                 tasks.later(
                         1,
                         () -> {
-                            if (!pending.remove(id, dialog)) return;
+                            if (!replies.active(ticket)) return;
                             if (player.isOnline() && !frozen.test(id)) player.showDialog(dialog);
                         });
     }
@@ -78,29 +106,36 @@ public final class DialogManager implements Dialogs {
         this.frozen = frozen;
     }
 
-    /**
-     * Runs button results on the main thread. Drops them once the server-transfer snapshot has been
-     * taken, and for players who left. Button callbacks stay alive for 5 minutes even after the
-     * dialog closes, so if one is pressed (by a modified client) during the transfer lock, a trade
-     * such as a sale or auction listing would run outside the snapshot and duplicate items.
-     */
-    private void onMain(Player player, Runnable action) {
+    private DialogAction action(Ticket ticket, int index, boolean input) {
+        return DialogAction.customClick(
+                (response, audience) -> {
+                    String value = input ? response.getText(INPUT_KEY) : null;
+                    answer(ticket, audience, index, value == null ? "" : value.strip());
+                },
+                CALLBACK);
+    }
+
+    private void answer(Ticket ticket, Audience audience, int index, String value) {
+        if (!(audience instanceof Player sender) || !ticket.owner().equals(sender.getUniqueId()))
+            return;
         tasks.main()
                 .execute(
                         () -> {
-                            if (player.isOnline() && !frozen.test(player.getUniqueId())) {
-                                action.run();
-                            }
+                            // Never commit a trade, party change or other answer after a transfer
+                            // snapshot.
+                            if (sender.isOnline() && !frozen.test(ticket.owner()))
+                                replies.answer(ticket, sender.getUniqueId(), index, value);
                         });
     }
 
     @Override
     public void notice(Player player, Component title, List<Component> body) {
+        Ticket ticket = replies.begin(player.getUniqueId());
         Dialog dialog =
                 Dialog.create(
                         factory ->
                                 factory.empty().base(base(title, body)).type(DialogType.notice()));
-        show(player, dialog);
+        show(player, dialog, ticket);
     }
 
     @Override
@@ -110,11 +145,10 @@ public final class DialogManager implements Dialogs {
             List<Component> body,
             Component button,
             Runnable pressed) {
+        Ticket ticket = replies.begin(player.getUniqueId(), (_, _) -> pressed.run());
         ActionButton ok =
-                ActionButton.builder(button)
-                        .action(
-                                DialogAction.customClick(
-                                        (response, audience) -> onMain(player, pressed), ONCE))
+                ActionButton.builder(DialogStyle.button(button))
+                        .action(action(ticket, 0, false))
                         .build();
         Dialog dialog =
                 Dialog.create(
@@ -122,7 +156,7 @@ public final class DialogManager implements Dialogs {
                                 factory.empty()
                                         .base(base(title, body))
                                         .type(DialogType.notice(ok)));
-        show(player, dialog);
+        show(player, dialog, ticket);
     }
 
     @Override
@@ -133,21 +167,15 @@ public final class DialogManager implements Dialogs {
             Component yes,
             Component no,
             Consumer<Boolean> result) {
+        Ticket ticket =
+                replies.begin(player.getUniqueId(), (index, _) -> result.accept(index == 0));
         ActionButton yesButton =
-                ActionButton.builder(yes)
-                        .action(
-                                DialogAction.customClick(
-                                        (response, audience) ->
-                                                onMain(player, () -> result.accept(true)),
-                                        ONCE))
+                ActionButton.builder(DialogStyle.button(yes))
+                        .action(action(ticket, 0, false))
                         .build();
         ActionButton noButton =
-                ActionButton.builder(no)
-                        .action(
-                                DialogAction.customClick(
-                                        (response, audience) ->
-                                                onMain(player, () -> result.accept(false)),
-                                        ONCE))
+                ActionButton.builder(DialogStyle.button(no))
+                        .action(action(ticket, 1, false))
                         .build();
         Dialog dialog =
                 Dialog.create(
@@ -155,7 +183,7 @@ public final class DialogManager implements Dialogs {
                                 factory.empty()
                                         .base(base(title, body))
                                         .type(DialogType.confirmation(yesButton, noButton)));
-        show(player, dialog);
+        show(player, dialog, ticket);
     }
 
     @Override
@@ -178,19 +206,16 @@ public final class DialogManager implements Dialogs {
             int columns,
             int buttonWidth,
             Consumer<Integer> result) {
+        Ticket ticket = replies.begin(player.getUniqueId(), (index, _) -> result.accept(index));
         List<ActionButton> buttons = new ArrayList<>();
         for (int i = 0; i < choices.size(); i++) {
             int index = i;
             Choice choice = choices.get(i);
+            var builder = ActionButton.builder(DialogStyle.button(choice.label()));
+            if (!choice.tooltip().equals(Component.empty())) builder.tooltip(choice.tooltip());
             buttons.add(
-                    ActionButton.builder(choice.label())
-                            .tooltip(choice.tooltip())
-                            .width(buttonWidth > 0 ? Math.clamp(buttonWidth, 1, 1024) : 150)
-                            .action(
-                                    DialogAction.customClick(
-                                            (response, audience) ->
-                                                    onMain(player, () -> result.accept(index)),
-                                            ONCE))
+                    builder.width(buttonWidth > 0 ? Math.clamp(buttonWidth, 1, 1024) : 150)
+                            .action(action(ticket, index, false))
                             .build());
         }
         Dialog dialog =
@@ -202,7 +227,7 @@ public final class DialogManager implements Dialogs {
                                                 DialogType.multiAction(buttons)
                                                         .columns(columns)
                                                         .build()));
-        show(player, dialog);
+        show(player, dialog, ticket);
     }
 
     @Override
@@ -217,8 +242,33 @@ public final class DialogManager implements Dialogs {
             Component confirm,
             Component cancel,
             Consumer<String> result) {
+        input(
+                player, title, body, label, initial, maxLength, multiline, confirm, cancel, result,
+                () -> {});
+    }
+
+    @Override
+    public void input(
+            Player player,
+            Component title,
+            List<Component> body,
+            Component label,
+            String initial,
+            int maxLength,
+            boolean multiline,
+            Component confirm,
+            Component cancel,
+            Consumer<String> result,
+            Runnable cancelled) {
+        Ticket ticket =
+                replies.begin(
+                        player.getUniqueId(),
+                        (index, value) -> {
+                            if (index == 0) result.accept(value);
+                            else cancelled.run();
+                        });
         TextDialogInput.Builder text =
-                DialogInput.text(INPUT_KEY, label)
+                DialogInput.text(INPUT_KEY, DialogStyle.message(label))
                         .initial(initial)
                         .maxLength(Math.max(1, maxLength))
                         .width(300);
@@ -226,42 +276,39 @@ public final class DialogManager implements Dialogs {
             text.multiline(TextDialogInput.MultilineOptions.create(8, 120));
         }
         ActionButton ok =
-                ActionButton.builder(confirm)
-                        .action(
-                                DialogAction.customClick(
-                                        (response, audience) -> {
-                                            String value = response.getText(INPUT_KEY);
-                                            String v = value == null ? "" : value.strip();
-                                            onMain(player, () -> result.accept(v));
-                                        },
-                                        ONCE))
+                ActionButton.builder(DialogStyle.button(confirm))
+                        .action(action(ticket, 0, true))
                         .build();
-        ActionButton no = ActionButton.builder(cancel).build();
+        ActionButton no =
+                ActionButton.builder(DialogStyle.button(cancel))
+                        .action(action(ticket, 1, false))
+                        .build();
         Dialog dialog =
                 Dialog.create(
                         factory ->
                                 factory.empty()
                                         .base(
-                                                DialogBase.builder(title)
+                                                DialogBase.builder(DialogStyle.message(title))
                                                         .canCloseWithEscape(true)
-                                                        .body(
-                                                                body.stream()
-                                                                        .map(
-                                                                                DialogBody
-                                                                                        ::plainMessage)
-                                                                        .toList())
+                                                        .body(bodyRows(body))
                                                         .inputs(List.of(text.build()))
                                                         .build())
                                         .type(DialogType.confirmation(ok, no)));
-        show(player, dialog);
+        show(player, dialog, ticket);
     }
 
     private static final String INPUT_KEY = "value";
 
-    private static DialogBase base(Component title, List<Component> body) {
-        return DialogBase.builder(title)
+    private List<DialogBody> bodyRows(List<Component> body) {
+        return buffered
+                ? DialogStyle.body(body)
+                : body.stream().<DialogBody>map(DialogBody::plainMessage).toList();
+    }
+
+    private DialogBase base(Component title, List<Component> body) {
+        return DialogBase.builder(DialogStyle.message(title))
                 .canCloseWithEscape(true)
-                .body(body.stream().map(DialogBody::plainMessage).toList())
+                .body(bodyRows(body))
                 .build();
     }
 }

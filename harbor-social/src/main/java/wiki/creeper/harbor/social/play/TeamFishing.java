@@ -15,10 +15,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.social.Social;
+import wiki.creeper.harbor.social.SocialPage;
 
 /** Optional, main-thread co-op encounter after a successful rod catch (proposed). */
 public final class TeamFishing {
@@ -162,36 +164,79 @@ public final class TeamFishing {
                         .append(link("join", "참가 " + host.getName() + " " + haul.token)));
     }
 
-    private void show(Player p, TeamHaul haul, long now) {
+    private Runnable action(Player p, TeamHaul haul, String command) {
+        String ticket = haul.token;
+        int stage = haul.stage();
+        return () -> {
+            var current = active.get(p.getUniqueId());
+            if (current == null || !current.current(ticket, stage, System.currentTimeMillis())) {
+                notice(p, "stale");
+                return;
+            }
+            p.performCommand("동행 낚시 " + command);
+        };
+    }
+
+    private void show(Player p, TeamHaul haul, long now, @Nullable String feedback) {
+        if (!hub.access(p) || !hub.enabled(p)) return;
         UUID id = p.getUniqueId();
-        Component line;
+        var menu = new DialogMenu(social.api(), p, "harbor.social");
+        List<Component> body = new ArrayList<>();
+        if (feedback != null) body.add(msg(feedback));
         if (haul.recruiting()) {
-            line =
+            body.add(
                     msg(
                             "lobby",
                             text("count", haul.crew().size()),
                             text("seconds", haul.seconds(now)),
                             text("radius", haul.radius),
-                            text("fish", haul.species));
-            if (haul.host().equals(id) && haul.crew().size() > 1)
-                line = line.append(link("start", "시작 " + haul.token));
+                            text("fish", haul.species)));
+            if (haul.host().equals(id) && haul.crew().size() > 1) {
+                menu.add(msg("begin"), action(p, haul, "시작 " + haul.token));
+            } else body.add(msg(haul.host().equals(id) ? "waiting_host" : "waiting_helper"));
         } else if (haul.waiting(id)) {
-            line = msg("ready");
+            body.add(msg("ready"));
         } else {
             String role = "role" + haul.role(id) + ".";
             String command = "행동 " + haul.token + " " + haul.stage() + " ";
-            line =
-                    msg("prompt", text("stage", haul.stage()), text("seconds", haul.seconds(now)))
-                            .append(msg(role + "ask" + haul.target(id)))
-                            .append(link(role + "do0", command + "0"))
-                            .append(link(role + "do1", command + "1"));
+            body.add(
+                    msg("prompt", text("stage", haul.stage()), text("seconds", haul.seconds(now))));
+            body.add(msg(role + "ask" + haul.target(id)));
+            menu.add(msg(role + "do0"), action(p, haul, command + "0"));
+            menu.add(msg(role + "do1"), action(p, haul, command + "1"));
         }
-        p.sendMessage(line.append(link("cancel", "취소 " + haul.token)));
+        menu.add(
+                social.api().messages().get("group.board.refresh"),
+                () -> p.performCommand("동행 낚시"));
+        if (haul.recruiting() && !haul.host().equals(id)) {
+            menu.add(msg("leave"), action(p, haul, "취소 " + haul.token));
+        } else {
+            Runnable cancel = action(p, haul, "취소 " + haul.token);
+            menu.add(
+                    msg("stop"),
+                    () ->
+                            new DialogMenu(social.api(), p, "harbor.social")
+                                    .add(msg("stop"), cancel)
+                                    .add(msg("continue"), () -> p.performCommand("동행 낚시"))
+                                    .show(msg("title"), List.of(msg("stop_tip")), 2));
+        }
+        menu.show(msg("title"), body, 2);
+    }
+
+    private void notice(Player p, String key) {
+        if (!hub.access(p)) return;
+        var menu = new DialogMenu(social.api(), p, "harbor.social");
+        if (enabled)
+            menu.add(
+                    social.api().messages().get("group.board.refresh"),
+                    () -> p.performCommand("동행 낚시"));
+        menu.add(social.api().messages().get("companions.back"), () -> p.performCommand("동행 퀘스트"));
+        menu.show(msg("title"), List.of(msg(key)), 2);
     }
 
     private void tellCrew(TeamHaul haul) {
         long now = System.currentTimeMillis();
-        for (Player p : members(haul, null)) show(p, haul, now);
+        for (Player p : members(haul, null)) show(p, haul, now, null);
     }
 
     private void tick() {
@@ -247,21 +292,56 @@ public final class TeamFishing {
         return args.length == index || (args.length == index + 1 && args[index].equals(haul.token));
     }
 
-    private void list(Player p, long now) {
-        p.sendMessage(msg("help"));
-        p.sendMessage(msg("usage"));
+    private void list(Player p, int requested) {
+        if (!hub.access(p) || !hub.enabled(p)) return;
+        if (active.containsKey(p.getUniqueId())) {
+            p.performCommand("동행 낚시");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        var menu = new DialogMenu(social.api(), p, "harbor.social");
+        List<Component> body = new ArrayList<>();
+        body.add(msg("help"));
         var offer = offers.get(p.getUniqueId());
-        if (offer != null && !offer.expired(now)) prompt(p, offer, now);
+        if (offer != null && !offer.expired(now)) {
+            String action = "동행 낚시 모집 " + offer.token;
+            body.add(
+                    msg("found", text("fish", offer.species), text("seconds", offer.seconds(now))));
+            menu.add(msg("gather"), () -> p.performCommand(action));
+        }
+        Map<String, TeamHaul> open = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (TeamHaul haul : new HashSet<>(active.values())) {
             if (!haul.recruiting() || haul.expired(now)) continue;
             var joined = members(haul, p);
-            if (!joined.isEmpty()) announce(p, haul, joined.getFirst(), now);
+            if (!joined.isEmpty()) open.put(joined.getFirst().getName(), haul);
         }
+        if (open.isEmpty()) body.add(msg("empty"));
+        else body.add(msg("join_tip"));
+        var page = SocialPage.of(open.size(), requested, 6);
+        for (var entry : List.copyOf(open.entrySet()).subList(page.first(), page.end())) {
+            var haul = entry.getValue();
+            String name = entry.getKey();
+            String action = "동행 낚시 참가 " + name + " " + haul.token;
+            menu.add(
+                    msg("crew", text("name", name), text("count", haul.crew().size())),
+                    msg(
+                            "candidate",
+                            text("name", name),
+                            text("fish", haul.species),
+                            text("count", haul.crew().size()),
+                            text("seconds", haul.seconds(now))),
+                    () -> p.performCommand(action));
+        }
+        var messages = social.api().messages();
+        page.controls(menu, messages, body, n -> list(p, n));
+        menu.add(messages.get("group.board.refresh"), () -> list(p, page.number()));
+        menu.add(messages.get("companions.back"), () -> p.performCommand("동행 퀘스트"));
+        menu.show(msg("title"), body, 2);
     }
 
     public void command(Player p, String[] args) {
         if (!enabled) {
-            p.sendMessage(msg("disabled"));
+            notice(p, "disabled");
             return;
         }
         if (!available(p)) return;
@@ -270,7 +350,7 @@ public final class TeamFishing {
         TeamHaul haul = active.get(id);
         if (haul == null) {
             if (args.length == 0 || args[0].isBlank()) {
-                list(p, now);
+                list(p, 0);
                 return;
             }
             if (args[0].equals("모집")) {
@@ -280,7 +360,7 @@ public final class TeamFishing {
                     if (!players.isEmpty()) {
                         offers.remove(id);
                         active.put(id, offer);
-                        show(p, offer, now);
+                        show(p, offer, now, null);
                         for (Player other : players) announce(other, offer, p, now);
                         return;
                     }
@@ -301,7 +381,7 @@ public final class TeamFishing {
                     return;
                 }
             }
-            p.sendMessage(msg("stale"));
+            notice(p, "stale");
             return;
         }
         if (haul.expired(now)) {
@@ -314,7 +394,7 @@ public final class TeamFishing {
             return;
         }
         if (args.length == 0 || args[0].isBlank()) {
-            show(p, haul, now);
+            show(p, haul, now, null);
             return;
         }
         if (args[0].equals("취소") && matches(haul, args, 1)) {
@@ -323,7 +403,7 @@ public final class TeamFishing {
         }
         if (args[0].equals("시작") && matches(haul, args, 1)) {
             if (haul.start(id, now)) tellCrew(haul);
-            else p.sendMessage(msg("need_two"));
+            else show(p, haul, now, "need_two");
             return;
         }
         if (args[0].equals("행동")
@@ -336,15 +416,15 @@ public final class TeamFishing {
                         default -> -1;
                     };
             switch (haul.move(id, args[1], haul.stage(), choice, now)) {
-                case STALE -> p.sendMessage(msg("stale"));
-                case WAIT -> p.sendMessage(msg("wait"));
-                case RETRY -> p.sendMessage(msg("retry"));
-                case READY -> p.sendMessage(msg("ready"));
+                case STALE -> notice(p, "stale");
+                case WAIT -> show(p, haul, now, "wait");
+                case RETRY -> show(p, haul, now, "retry");
+                case READY -> p.sendActionBar(msg("ready"));
                 case NEXT -> tellCrew(haul);
                 case LANDED -> landed(haul, team);
             }
             return;
         }
-        p.sendMessage(msg("stale"));
+        notice(p, "stale");
     }
 }

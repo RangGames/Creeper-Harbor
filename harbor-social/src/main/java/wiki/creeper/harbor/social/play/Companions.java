@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.social.play;
 
 import java.util.*;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
@@ -12,6 +13,7 @@ import org.bukkit.event.player.*;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.CompanionService;
 import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.core.api.PartyNetwork;
 import wiki.creeper.harbor.social.Presence;
 import wiki.creeper.harbor.social.Social;
 
@@ -20,6 +22,7 @@ public final class Companions implements CompanionService, Listener {
     private final Social social;
     private final Presence presence;
     private final BondStore store;
+    private final CompanionMenus screens;
     private final TeamFishing fishing;
     private final SharedTable table;
     private final @Nullable DuoSailing sailing;
@@ -38,6 +41,7 @@ public final class Companions implements CompanionService, Listener {
         this.social = social;
         this.presence = presence;
         store = new BondStore(social);
+        screens = new CompanionMenus(social, this, store);
         fishing = new TeamFishing(social, this, store);
         table = new SharedTable(social, this);
         ctx.listen(this);
@@ -83,8 +87,10 @@ public final class Companions implements CompanionService, Listener {
 
     private void linked(Player a, Player b) {
         for (var p : List.of(a, b)) {
-            send(p, "matched", p.equals(a) ? b.getName() : a.getName());
-            p.sendMessage(button("greet", "퀘스트 인사").appendSpace().append(button("end", "퀘스트 해제")));
+            p.sendMessage(
+                    message("matched", p.equals(a) ? b.getName() : a.getName())
+                            .appendSpace()
+                            .append(button("view", "퀘스트")));
         }
     }
 
@@ -179,6 +185,22 @@ public final class Companions implements CompanionService, Listener {
         } else ids.remove(target);
     }
 
+    boolean access(Player p) {
+        var id = p.getUniqueId();
+        return p.isOnline()
+                && p.hasPermission("harbor.social")
+                && p.hasPermission("harbor.party")
+                && !social.api().players().frozen(id)
+                && !social.api()
+                        .service(PartyNetwork.class)
+                        .map(service -> service.busy(id))
+                        .orElse(false);
+    }
+
+    boolean disabled(UUID id) {
+        return disabled.contains(id);
+    }
+
     public boolean enabled(Player p) {
         UUID id = p.getUniqueId();
         return p.isOnline()
@@ -246,6 +268,7 @@ public final class Companions implements CompanionService, Listener {
         }
         if (!saving.add(id)) return;
         if (off) stop(id);
+        var current = social.api().dialogs().reserve(p);
         var _ =
                 social.api()
                         .database()
@@ -271,7 +294,9 @@ public final class Companions implements CompanionService, Listener {
                                     }
                                     if (off) disabled.add(id);
                                     else disabled.remove(id);
-                                    if (p.isOnline()) send(p, off ? "off" : "on");
+                                    if (current.getAsBoolean())
+                                        screens.open(p, message(off ? "off" : "on"));
+                                    else if (access(p)) send(p, off ? "off" : "on");
                                 },
                                 social.main());
     }
@@ -283,72 +308,14 @@ public final class Companions implements CompanionService, Listener {
                 .clickEvent(ClickEvent.runCommand("/동행 " + args));
     }
 
-    private void send(Player p, String key, Object... args) {
+    private Component message(String key, Object... args) {
         var msg = social.api().messages();
-        if (args.length == 0) p.sendMessage(msg.get("companions." + key));
-        else p.sendMessage(msg.get("companions." + key, Social.text("value", args[0])));
+        if (args.length == 0) return msg.get("companions." + key);
+        return msg.get("companions." + key, Social.text("value", args[0]));
     }
 
-    private void panel(Player p) {
-        var id = p.getUniqueId();
-        social.then(
-                p,
-                store.quests(id),
-                rows -> {
-                    for (int i = 0; i < rows.size(); i++) {
-                        Component line = Component.text(rows.get(i));
-                        if (i >= 1 && i <= 5)
-                            line = line.appendSpace().append(button("select", "퀘스트 선택 " + i));
-                        p.sendMessage(line);
-                    }
-                    var mate = partner(p);
-                    if (mate != null) send(p, "matched", mate.getName());
-                    if (disabled.contains(id)) p.sendMessage(button("enable", "퀘스트 켜기"));
-                    else if (mate != null)
-                        p.sendMessage(
-                                button("greet", "퀘스트 인사")
-                                        .appendSpace()
-                                        .append(button("emote", "퀘스트 연출"))
-                                        .appendSpace()
-                                        .append(button("end", "퀘스트 해제")));
-                    else if (pairs.busy(id)) p.sendMessage(button("end", "퀘스트 해제"));
-                    else {
-                        social.api()
-                                .parties()
-                                .flatMap(service -> service.partyOf(id))
-                                .ifPresent(
-                                        party -> {
-                                            for (UUID member : party.players()) {
-                                                var peer = Bukkit.getPlayer(member);
-                                                if (peer != null
-                                                        && allowed(p, peer, 48)
-                                                        && !pairs.busy(member))
-                                                    p.sendMessage(
-                                                            Component.text(peer.getName() + " ")
-                                                                    .append(
-                                                                            button(
-                                                                                    "invite",
-                                                                                    "퀘스트 초대 "
-                                                                                            + peer
-                                                                                                    .getName())));
-                                            }
-                                        });
-                        p.sendMessage(
-                                button("match", "퀘스트 매칭")
-                                        .appendSpace()
-                                        .append(button("invite_list", "퀘스트 초대")));
-                    }
-                    p.sendMessage(
-                            button("fish", "낚시")
-                                    .appendSpace()
-                                    .append(
-                                            button("food", "식탁")
-                                                    .appendSpace()
-                                                    .append(button("history", "퀘스트 기록")))
-                                    .appendSpace()
-                                    .append(button("friend", "친밀도")));
-                    if (!disabled.contains(id)) p.sendMessage(button("disable", "퀘스트 끄기"));
-                });
+    private void send(Player p, String key, Object... args) {
+        p.sendMessage(message(key, args));
     }
 
     @Override
@@ -365,7 +332,7 @@ public final class Companions implements CompanionService, Listener {
             return switch (a[0]) {
                 case "퀘스트" -> List.of("선택", "매칭", "초대", "해제", "인사", "연출", "기록", "켜기", "끄기");
                 case "낚시" -> List.of("모집", "참가", "시작", "취소");
-                case "식탁" -> List.of("열기", "먹기", "목록", "닫기");
+                case "식탁" -> List.of("열기", "초대", "먹기", "목록", "닫기");
                 default -> nearby(p);
             };
         if (a.length == 3 && a[1].equals("선택")) return List.of("1", "2", "3", "4", "5");
@@ -381,21 +348,16 @@ public final class Companions implements CompanionService, Listener {
                 .toList();
     }
 
-    private void rows(Player p, List<String> rows) {
-        for (String row : rows) p.sendMessage(Component.text(row));
-    }
-
     @Override
     public void command(Player p, String line) {
         var id = p.getUniqueId();
-        if (!p.hasPermission("harbor.social")
-                || !p.hasPermission("harbor.party")
-                || social.api().players().frozen(id)) return;
+        if (!access(p)) return;
+        var current = social.api().dialogs().reserve(p);
         presence.active(id);
         String[] parts = line.strip().split("\\s+", -1);
         String[] args = Arrays.copyOfRange(parts, 1, parts.length);
         if (parts[0].equals("친밀도")) {
-            if (args.length == 0) social.then(p, store.bonds(id), list -> rows(p, list));
+            if (args.length == 0) screens.bonds(p);
             else
                 social.resolve(
                         p,
@@ -405,19 +367,13 @@ public final class Companions implements CompanionService, Listener {
                                 send(p, "invalid");
                                 return;
                             }
-                            social.then(
-                                    p,
-                                    store.profile(id, ref.uuid()),
-                                    list -> {
-                                        send(p, "with", ref.name());
-                                        rows(p, list);
-                                    });
+                            if (current.getAsBoolean()) screens.profile(p, ref.uuid(), ref.name());
                         });
             return;
         }
         if (parts[0].equals("퀘스트")) {
             if (args.length == 0) {
-                panel(p);
+                screens.open(p, null);
                 return;
             }
             if (args[0].equals("켜기") || args[0].equals("끄기")) {
@@ -425,17 +381,13 @@ public final class Companions implements CompanionService, Listener {
                 return;
             }
             if (args[0].equals("기록")) {
-                social.then(p, store.history(id), list -> rows(p, list));
+                screens.history(p);
                 return;
             }
-            if (args[0].equals("선택") && args.length == 2 && args[1].matches("[1-5]")) {
-                social.then(
-                        p,
-                        store.select(id, Integer.parseInt(args[1])),
-                        list -> {
-                            rows(p, list);
-                            panel(p);
-                        });
+            if (args[0].equals("선택")) {
+                if (args.length == 2 && args[1].matches("[1-5]"))
+                    screens.select(p, Integer.parseInt(args[1]));
+                else screens.goals(p, List.of());
                 return;
             }
         }
@@ -446,57 +398,56 @@ public final class Companions implements CompanionService, Listener {
         switch (parts[0]) {
             case "낚시" -> fishing.command(p, args);
             case "식탁" -> table.command(p, args);
-            case "퀘스트" -> session(p, args);
-            default -> panel(p);
+            case "퀘스트" -> session(p, args, p::sendMessage);
+            default -> screens.open(p, null);
         }
     }
 
-    private void session(Player p, String[] a) {
+    void session(Player p, String[] a, Consumer<Component> feedback) {
+        if (!access(p) || !enabled(p)) return;
         var id = p.getUniqueId();
+        presence.active(id);
         long now = System.currentTimeMillis();
         pairs.expire(now);
         switch (a[0]) {
             case "해제" -> {
                 unpair(id);
-                send(p, "ended");
+                feedback.accept(message("ended"));
             }
             case "매칭" -> {
                 if (pairs.busy(id)) {
-                    send(p, "busy");
+                    feedback.accept(message("busy"));
                     return;
                 }
                 pairs.enqueue(id, now);
                 match(p, now);
-                if (pairs.partner(id) == null) send(p, "waiting");
+                feedback.accept(message(pairs.partner(id) == null ? "waiting" : "connected"));
             }
             case "초대" -> {
                 if (a.length == 1) {
-                    var nearby = nearby(p);
-                    if (nearby.isEmpty()) send(p, "empty");
-                    for (String n : nearby)
-                        p.sendMessage(
-                                Component.text(n + " ").append(button("invite", "퀘스트 초대 " + n)));
+                    screens.nearby(p, 0);
                     return;
                 }
                 if (cooldown.getOrDefault(id, 0L) > now) {
-                    send(p, "slow");
+                    feedback.accept(message("slow"));
                     return;
                 }
                 var other = Bukkit.getPlayerExact(a[1]);
                 if (other == null || !allowed(p, other, 48)) {
-                    send(p, "invalid");
+                    feedback.accept(message("invalid"));
                     return;
                 }
                 var r = pairs.invite(id, other.getUniqueId(), now);
                 if (r == null) {
-                    send(p, "busy");
+                    feedback.accept(message("busy"));
                     return;
                 }
                 cooldown.put(id, now + 15000);
-                send(p, "sent", other.getName());
-                send(other, "offer", p.getName());
+                feedback.accept(message("sent", other.getName()));
                 other.sendMessage(
-                        button("yes", "퀘스트 수락 " + r.ticket())
+                        message("offer", p.getName())
+                                .appendSpace()
+                                .append(button("yes", "퀘스트 수락 " + r.ticket()))
                                 .appendSpace()
                                 .append(button("no", "퀘스트 거절 " + r.ticket())));
             }
@@ -504,29 +455,31 @@ public final class Companions implements CompanionService, Listener {
                 var r = pairs.request(id);
                 boolean yes = a[0].equals("수락");
                 if (a.length != 2 || r == null || !r.ticket().toString().equals(a[1])) {
-                    send(p, "expired");
+                    feedback.accept(message("expired"));
                     return;
                 }
                 var sender = Bukkit.getPlayer(r.sender());
                 if (sender == null || !allowed(p, sender, 48)) {
                     unpair(id);
-                    send(p, "invalid");
+                    feedback.accept(message("invalid"));
                     return;
                 }
                 if (!pairs.answer(id, a[1], yes, now)) {
-                    send(p, "expired");
+                    feedback.accept(message("expired"));
                     return;
                 }
-                if (yes) linked(p, sender);
-                else {
-                    send(p, "ended");
+                if (yes) {
+                    linked(p, sender);
+                    feedback.accept(message("connected"));
+                } else {
+                    feedback.accept(message("ended"));
                     send(sender, "ended");
                 }
             }
             case "인사", "연출" -> {
                 Player mate = partner(p);
                 if (mate == null || !allowed(p, mate, 12)) {
-                    send(p, "close");
+                    feedback.accept(message("close"));
                     return;
                 }
                 if (a[0].equals("연출")) {
@@ -535,19 +488,21 @@ public final class Companions implements CompanionService, Listener {
                 }
                 switch (pairs.greet(id, now)) {
                     case WAIT -> {
-                        send(p, "greeted");
-                        send(mate, "hello", p.getName());
-                        mate.sendMessage(button("greet", "퀘스트 인사"));
+                        feedback.accept(message("greeted"));
+                        mate.sendMessage(
+                                message("hello", p.getName())
+                                        .appendSpace()
+                                        .append(button("view", "퀘스트")));
                     }
                     case RETURN -> {
                         credit(p, mate, "교류", "서로 인사");
-                        send(p, "together");
+                        feedback.accept(message("together"));
                         send(mate, "together");
                     }
-                    case COOLDOWN -> send(p, "slow");
+                    case COOLDOWN -> feedback.accept(message("slow"));
                 }
             }
-            default -> panel(p);
+            default -> screens.open(p, null);
         }
     }
 

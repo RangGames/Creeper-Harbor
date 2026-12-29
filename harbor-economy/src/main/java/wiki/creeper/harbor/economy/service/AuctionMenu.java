@@ -41,6 +41,7 @@ final class AuctionMenu {
         }
     }
 
+    static final View ALL = new View("all", null, false, 0, AuctionSort.LATEST);
     private static final int HISTORY_PAGE = 4;
 
     /** Listings per page (also the size of one database page). */
@@ -53,6 +54,7 @@ final class AuctionMenu {
     private static final int NAV = 45;
     private static final int SORT = NAV;
     private static final int SEARCH = NAV + 8;
+    private static final int LIST_HELD = 7;
     private static final int CLEAR_SEARCH = 8;
     private static final int HISTORY = NAV + 2;
 
@@ -67,6 +69,7 @@ final class AuctionMenu {
     private final AuctionSettlement settlement;
     private final AuctionReturns returns;
     private final WantedBoard wanted;
+    private final AuctionLister lister;
     private final java.util.function.BooleanSupplier viewOnly;
 
     AuctionMenu(
@@ -76,6 +79,7 @@ final class AuctionMenu {
             AuctionSettlement settlement,
             AuctionReturns returns,
             WantedBoard wanted,
+            AuctionLister lister,
             java.util.function.BooleanSupplier viewOnly) {
         this.api = api;
         this.log = log;
@@ -83,6 +87,7 @@ final class AuctionMenu {
         this.settlement = settlement;
         this.returns = returns;
         this.wanted = wanted;
+        this.lister = lister;
         this.viewOnly = viewOnly;
     }
 
@@ -92,6 +97,8 @@ final class AuctionMenu {
     }
 
     void open(Player player, View view) {
+        if (!AuctionDialogs.available(api, player)) return;
+        var current = AuctionDialogs.reserve(api, player);
         var _ =
                 listings.page(
                                 view.category(),
@@ -101,12 +108,14 @@ final class AuctionMenu {
                                 view.sort(),
                                 PAGE)
                         .thenAccept(
-                                result ->
+                                result -> {
+                                    if (current.getAsBoolean())
                                         show(
                                                 player,
                                                 view.with(result.page()),
                                                 result.rows(),
-                                                result.pages()))
+                                                result.pages());
+                                })
                         .exceptionally(
                                 e -> {
                                     log.warn("경매 목록을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
@@ -185,20 +194,37 @@ final class AuctionMenu {
                 TABS + categories,
                 tab(Material.CHEST, api.messages().get("economy.auction.my_listings"), view.mine()),
                 e -> open(player, new View("all", null, true, 0, AuctionSort.LATEST)));
+        if (!viewOnly.getAsBoolean()) {
+            menu.button(
+                    LIST_HELD,
+                    named(
+                            Material.GOLD_INGOT,
+                            api.messages().get("auction_ui.list"),
+                            List.of(api.messages().get("auction_ui.list_tip"))),
+                    e ->
+                            menu.afterClick(
+                                    player,
+                                    () -> {
+                                        player.closeInventory();
+                                        lister.askPrice(player, () -> open(player, view));
+                                    }));
+        }
         menu.button(
                 46,
                 named(
                         Material.WRITABLE_BOOK,
                         api.messages().get("harbor_trade.wanted"),
                         List.of(api.messages().get("harbor_trade.wanted_hint"))),
-                e -> wanted.open(player, viewOnly.getAsBoolean(), 0));
+                e -> wanted.open(player, new WantedBoard.View(viewOnly.getAsBoolean(), 0, view)));
         // Middle: listings
         for (int i = 0; i < rows.size() && i < PAGE; i++) {
             Row row = rows.get(i);
             menu.button(
                     9 + i,
                     icon(row, view.mine()),
-                    viewOnly.getAsBoolean() ? null : e -> clicked(player, row, view.mine()));
+                    viewOnly.getAsBoolean()
+                            ? null
+                            : e -> menu.afterClick(player, () -> clicked(player, row, view)));
         }
         if (rows.isEmpty()) {
             menu.button(
@@ -254,7 +280,7 @@ final class AuctionMenu {
                                                         Placeholder.unparsed("search", search)),
                                         Component.empty(),
                                         api.messages().get("economy.auction.search_hint"))),
-                e -> askSearch(player, view));
+                e -> menu.afterClick(player, () -> askSearch(player, view)));
         if (search != null) {
             menu.button(
                     CLEAR_SEARCH,
@@ -293,15 +319,17 @@ final class AuctionMenu {
         }
     }
 
-    private void askSearch(Player player, View view) {
+    void askSearch(Player player, View view) {
+        if (!AuctionDialogs.available(api, player)) return;
         player.closeInventory();
         api.dialogs()
+                .afterRegistration()
                 .input(
                         player,
                         api.messages().get("economy.auction.search"),
                         List.of(api.messages().get("economy.auction.search_body")),
                         api.messages().get("economy.auction.search_label"),
-                        view.search() == null ? "" : view.search(),
+                        view.search() == null || view.search().length() > 32 ? "" : view.search(),
                         32,
                         false,
                         api.messages().get("economy.auction.yes"),
@@ -314,19 +342,26 @@ final class AuctionMenu {
                                                 text.isBlank() ? null : text,
                                                 view.mine(),
                                                 0,
-                                                view.sort())));
+                                                view.sort())),
+                        () -> open(player, view));
     }
 
     // ------------------------------------------------------------------ Trade history
 
     void history(Player player) {
-        history(player, true, new View("all", null, false, 0, AuctionSort.LATEST));
+        history(player, true, ALL);
     }
 
     private void history(Player player, boolean sold, View back) {
+        if (!AuctionDialogs.available(api, player)) return;
+        var current = AuctionDialogs.reserve(api, player);
         var _ =
                 listings.history(player.getUniqueId(), sold, HISTORY_LIMIT)
-                        .thenAccept(rows -> showHistory(player, sold, back, rows, 0))
+                        .thenAccept(
+                                rows -> {
+                                    if (current.getAsBoolean())
+                                        showHistory(player, sold, back, rows, 0);
+                                })
                         .exceptionally(
                                 e -> {
                                     log.warn("경매 기록을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
@@ -525,12 +560,8 @@ final class AuctionMenu {
         };
     }
 
-    private void clicked(Player player, Row row, boolean mine) {
-        if (viewOnly.getAsBoolean()) {
-            // Lobby: listings are only shown; trades are made on the main server
-
-            return;
-        }
+    private void clicked(Player player, Row row, View view) {
+        if (viewOnly.getAsBoolean() || !AuctionDialogs.available(api, player)) return;
         player.closeInventory();
         TagResolver[] tags = {
             Placeholder.unparsed("name", row.itemName()),
@@ -538,30 +569,22 @@ final class AuctionMenu {
             Placeholder.unparsed("price", String.valueOf(row.price())),
             Placeholder.unparsed("seller", row.sellerName())
         };
-        if (mine || row.seller().equals(player.getUniqueId())) {
-            api.dialogs()
-                    .confirm(
-                            player,
-                            api.messages().get("economy.auction.cancel_title"),
-                            List.of(api.messages().get("economy.auction.cancel_body", tags)),
-                            api.messages().get("economy.auction.yes"),
-                            api.messages().get("economy.auction.no"),
-                            ok -> {
-                                if (ok) {
-                                    returns.cancel(player, row.id());
-                                }
-                            });
-            return;
-        }
+        boolean mine = view.mine() || row.seller().equals(player.getUniqueId());
+        String key = mine ? "economy.auction.cancel" : "economy.auction.buy";
         api.dialogs()
+                .afterRegistration()
                 .confirm(
                         player,
-                        api.messages().get("economy.auction.buy_title"),
-                        List.of(api.messages().get("economy.auction.buy_body", tags)),
+                        api.messages().get(key + "_title"),
+                        List.of(api.messages().get(key + "_body", tags)),
                         api.messages().get("economy.auction.yes"),
                         api.messages().get("economy.auction.no"),
                         ok -> {
-                            if (ok) {
+                            if (viewOnly.getAsBoolean() || !AuctionDialogs.available(api, player))
+                                return;
+                            if (!ok) open(player, view);
+                            else if (mine) returns.cancel(player, row.id());
+                            else {
                                 var _ = settlement.buy(player, row);
                             }
                         });

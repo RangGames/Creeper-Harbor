@@ -28,14 +28,15 @@ import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.ContentService;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.fx.FxManager;
 import wiki.creeper.harbor.core.fx.WelcomeDialog;
 
 /**
  * Player /도움말 command (alias /명령어, proposed). Shows commands in help.yml order, hiding commands
- * missing on this server and commands the player cannot use (Brigadier requires). Clicking a line
- * runs it or puts it in the chat input.
+ * missing on this server and commands the player cannot use (Brigadier requires). The player
+ * browses a dialog. The server console retains its line-oriented view.
  *
  * <p>First-time players get a one-time welcome message (permanent flag {@value #WELCOMED}; not
  * resent after moving servers).
@@ -76,6 +77,10 @@ public final class HelpCommand implements Listener {
     private int show(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();
         CommandNode<CommandSourceStack> root = ctx.getRootNode();
+        if (src.getSender() instanceof Player player) {
+            new HelpMenu(Harbor.api(), player, src, root).home(0);
+            return Command.SINGLE_SUCCESS;
+        }
         HelpBook book = content.snapshot().single(HelpBook.TYPE);
         List<Component> lines = new ArrayList<>();
         for (HelpBook.Section section : book.sections()) {

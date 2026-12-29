@@ -264,6 +264,78 @@
       "chars": [
         "\ue328"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/goat_horn.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue329"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/bamboo_chest_raft.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue32a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/name_tag.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue32b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_green.png",
+      "height": 21,
+      "ascent": 14,
+      "chars": [
+        "\ue340\ue341\ue342"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_blue.png",
+      "height": 21,
+      "ascent": 14,
+      "chars": [
+        "\ue343\ue344\ue345"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_slate.png",
+      "height": 21,
+      "ascent": 14,
+      "chars": [
+        "\ue346\ue347\ue348"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_beige.png",
+      "height": 21,
+      "ascent": 14,
+      "chars": [
+        "\ue349\ue34a\ue34b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/logo_tab.png",
+      "height": 32,
+      "ascent": 16,
+      "chars": [
+        "\ue350"
+      ]
     }
   ]
 }

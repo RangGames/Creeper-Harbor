@@ -5,6 +5,7 @@ import static wiki.creeper.harbor.core.fleet.FleetStore.*;
 import java.sql.*;
 import java.util.*;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.group.GroupButtons;
 
 /** A pending application and an invitation are different decisions, each bound to its expiry. */
 final class FleetRequests {
@@ -133,10 +134,8 @@ final class FleetRequests {
         net.kyori.adventure.text.Component message() {
             boolean invite = command.equals("초대장");
             var link =
-                    FleetBadge.link(
-                            FleetText.text(invite ? "waiting_invites" : "waiting_requests", count),
-                            command,
-                            false);
+                    FleetText.line(invite ? "waiting_invites" : "waiting_requests", count)
+                            .clickEvent(GroupButtons.run("선단 " + command));
             return count == 1
                     ? FleetScreen.buttons(
                             net.kyori.adventure.text.Component.empty()
@@ -169,6 +168,13 @@ final class FleetRequests {
         }
     }
 
+    record Request(String name, UUID fleet, UUID guest, long expires, String captain)
+            implements FleetViews.Entry {
+        String ticket() {
+            return token(fleet, expires);
+        }
+    }
+
     static FleetViews.View inbox(Connection c, Action a, @Nullable Crew m, int offset)
             throws SQLException {
         boolean officers = a.cmd().equals("신청") || a.cmd().equals("보낸초대");
@@ -177,10 +183,15 @@ final class FleetRequests {
             throw new Denied(FleetText.text("applications"));
         String sql =
                 officers
-                        ? "SELECT p.name,r.fleet,r.expiry FROM social_fleet_request r JOIN players p ON p.uuid=r.uuid WHERE r.fleet=?"
-                        : "SELECT f.name,r.fleet,r.expiry FROM social_fleet_request r JOIN social_fleet f ON f.id=r.fleet WHERE r.uuid=? AND NOT f.closed AND f.dissolve_at=0";
-        List<String> names = new ArrayList<>();
-        Map<String, String> tickets = new HashMap<>();
+                        ? "SELECT p.name,r.fleet,r.uuid,r.expiry,'' FROM social_fleet_request r JOIN players p ON p.uuid=r.uuid WHERE r.fleet=?"
+                        : """
+                          SELECT f.name,r.fleet,r.uuid,r.expiry,COALESCE(p.name,'')
+                          FROM social_fleet_request r JOIN social_fleet f ON f.id=r.fleet
+                          LEFT JOIN social_crew captain ON captain.fleet=f.id AND captain.grade=4
+                          LEFT JOIN players p ON captain.uuid=p.uuid
+                          WHERE r.uuid=? AND NOT f.closed AND f.dissolve_at=0
+                          """;
+        List<FleetViews.Entry> entries = new ArrayList<>();
         try (var ps =
                         prepare(
                                 c,
@@ -192,15 +203,15 @@ final class FleetRequests {
                                 offset);
                 var rows = ps.executeQuery()) {
             while (rows.next()) {
-                String name = rows.getString(1);
-                names.add(name);
-                tickets.put(name, token(rows.getObject(2, UUID.class), rows.getLong(3)));
+                entries.add(
+                        new Request(
+                                rows.getString(1),
+                                rows.getObject(2, UUID.class),
+                                rows.getObject(3, UUID.class),
+                                rows.getLong(4),
+                                rows.getString(5)));
             }
         }
-        return new FleetViews.View(
-                m,
-                List.copyOf(names.subList(0, Math.min(10, names.size()))),
-                names.size() > 10,
-                Map.copyOf(tickets));
+        return FleetViews.View.choices(m, entries);
     }
 }

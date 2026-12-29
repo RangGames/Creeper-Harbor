@@ -5,33 +5,31 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
-import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
-import wiki.creeper.harbor.jobs.api.InvestResult;
 import wiki.creeper.harbor.jobs.content.JobLineDef;
 import wiki.creeper.harbor.jobs.content.SkillNode;
 import wiki.creeper.harbor.jobs.service.CapstoneService;
 import wiki.creeper.harbor.jobs.service.JobsManager;
+import wiki.creeper.harbor.jobs.service.SkillResets;
 
 /** Player queries use the current snapshot. Purchases go through the same dialog as the tree. */
 record JobPlayerCommands(
         HarborApi api, JobsManager jobs, SkillMenu menu, CapstoneService capstones) {
-    private static final int MATCH_LIMIT = 8;
 
     private static LiteralArgumentBuilder<CommandSourceStack> action(
             String name, Consumer<Player> handler) {
@@ -47,6 +45,7 @@ record JobPlayerCommands(
 
     void register(Commands commands, Consumer<Player> info, Consumer<Player> effects) {
         var guide = new TechniqueGuide(api, jobs);
+        var skills = new SkillGuide(api, jobs, menu);
         commands.register(
                 action("기술", guide::show)
                         .then(action("확인", guide::show))
@@ -61,7 +60,7 @@ record JobPlayerCommands(
         }
         commands.register(
                 action("직업", info)
-                        .then(action("도움말", p -> api.messages().send(p, "jobs.commands.help")))
+                        .then(action("도움말", this::help))
                         .then(action("목록", this::list))
                         .then(action("기술", guide::show))
                         .then(action("숙련", guide::show))
@@ -77,10 +76,10 @@ record JobPlayerCommands(
                 List.of());
         commands.register(
                 action("스킬", p -> menu.open(p, 0))
-                        .then(action("보유", this::learned))
+                        .then(action("보유", skills::learned))
                         .then(action("기술", guide::show))
                         .then(action("포인트", this::points))
-                        .then(action("비교", this::compare))
+                        .then(action("비교", skills::compare))
                         .then(skillCommand("검색", false))
                         .then(skillCommand("투자", true))
                         .build(),
@@ -102,75 +101,91 @@ record JobPlayerCommands(
         };
     }
 
+    void help(Player player) {
+        var screen = new JobDialog(api, player);
+        screen.command("techniques", "기술");
+        screen.command("effects", "직업 효과");
+        screen.command("lines", "직업 목록");
+        screen.command("advance", "직업 전직");
+        screen.command("tree", "스킬");
+        screen.command("learned", "스킬 보유");
+        screen.command("search", "스킬 검색");
+        screen.command("compare", "스킬 비교");
+        screen.command("points", "물비늘");
+        screen.command("management", "직업 관리");
+        screen.command("ultimate", "궁극기 확인");
+        screen.home();
+        screen.show("help", List.of(screen.text("help_hint")));
+    }
+
     private void list(Player player) {
+        var screen = new JobDialog(api, player);
+        var rows = new ArrayList<Component>();
         for (JobLine line : JobLine.values()) {
-            jobs.lineDef(line)
-                    .ifPresent(
-                            def ->
-                                    player.sendMessage(
-                                            api.messages()
-                                                    .get(
-                                                            "jobs.commands.line",
-                                                            Placeholder.unparsed(
-                                                                    "line", label(line)),
-                                                            Placeholder.unparsed(
-                                                                    "second", def.name(2)),
-                                                            Placeholder.component(
-                                                                    "focus",
-                                                                    api.messages()
-                                                                            .get(
-                                                                                    "jobs.technique."
-                                                                                            + line
-                                                                                                    .key()
-                                                                                            + ".focus")),
-                                                            Placeholder.unparsed(
-                                                                    "third", def.name(3)))
-                                                    .clickEvent(
-                                                            ClickEvent.runCommand(
-                                                                    "/직업 정보 " + label(line)))));
+            var def = jobs.lineDef(line).orElse(null);
+            if (def == null) continue;
+            var focus = api.messages().get("jobs.technique." + line.key() + ".focus");
+            rows.add(
+                    api.messages()
+                            .get(
+                                    "jobs.commands.line",
+                                    Placeholder.unparsed("line", label(line)),
+                                    Placeholder.unparsed("second", def.name(2)),
+                                    Placeholder.unparsed("third", def.name(3)),
+                                    Placeholder.component("focus", focus)));
+            screen.menu()
+                    .add(
+                            screen.text("branch", JobDialog.value("line", label(line))),
+                            focus,
+                            () -> describe(player, line));
         }
-        api.messages().send(player, "jobs.commands.line_hint");
+        if (rows.isEmpty()) rows.add(api.messages().get("jobs.commands.missing"));
+        screen.command("advance", "직업 전직");
+        screen.home();
+        screen.show("lines", rows);
     }
 
     private void describe(Player player, JobLine line) {
         var def = jobs.lineDef(line).orElse(null);
         if (def == null) {
-            api.messages().send(player, "jobs.commands.missing");
+            list(player);
             return;
         }
-        api.messages().send(player, "jobs.select.description." + line.key());
-        api.messages().send(player, "jobs.technique.trials");
+        var screen = new JobDialog(api, player);
+        var msg = api.messages();
+        var rows = new ArrayList<Component>();
+        rows.add(msg.get("jobs.select.description." + line.key()));
+        rows.add(msg.get("jobs.technique.trials"));
         for (int tier : List.of(2, 3)) {
             var target = JobTier.of(tier);
-            api.messages()
-                    .send(
-                            player,
+            rows.add(
+                    msg.get(
                             "jobs.commands.requirements",
-                            Placeholder.unparsed("job", def.name(tier)),
-                            Placeholder.unparsed(
-                                    "level", String.valueOf(jobs.balance().advanceLevel(target))),
-                            Placeholder.unparsed(
-                                    "cost", String.valueOf(jobs.balance().advanceCost(target))));
-            passives(api, player, def, tier);
+                            JobDialog.value("job", def.name(tier)),
+                            JobDialog.value("level", jobs.balance().advanceLevel(target)),
+                            JobDialog.value("cost", jobs.balance().advanceCost(target))));
+            passives(api, rows, def, tier);
         }
-        new TechniqueGuide(api, jobs).preview(player, line);
+        new TechniqueGuide(api, jobs).preview(rows, line);
         var cap = def.capstone();
         if (cap != null) {
             var node = jobs.nodes().get(cap.node());
             if (node != null)
-                api.messages()
-                        .send(
-                                player,
+                rows.add(
+                        msg.get(
                                 "jobs.commands.ultimate",
-                                Placeholder.unparsed("name", node.name()),
-                                Placeholder.unparsed(
-                                        "required",
-                                        String.valueOf(jobs.balance().capstoneRequires())),
-                                Placeholder.unparsed("cost", String.valueOf(node.cost())));
+                                JobDialog.value("name", node.name()),
+                                JobDialog.value("required", jobs.balance().capstoneRequires()),
+                                JobDialog.value("cost", node.cost())));
         }
+        screen.command("lines", "직업 목록");
+        screen.command("advance", "직업 전직");
+        screen.command("techniques", "기술");
+        screen.home();
+        screen.menu().show(screen.text("branch", JobDialog.value("line", label(line))), rows, 2);
     }
 
-    static void passives(HarborApi api, Player player, JobLineDef def, int tier) {
+    static void passives(HarborApi api, List<Component> rows, JobLineDef def, int tier) {
         var totals = new LinkedHashMap<StatKey, Double>();
         for (var passive : def.passives()) {
             if (passive.tier() <= tier) totals.merge(passive.stat(), passive.value(), Double::sum);
@@ -181,13 +196,13 @@ record JobPlayerCommands(
                             SkillEffectText.of(
                                     new SkillNode.Effect(stat, Modifier.Op.ADD, value),
                                     api.messages().plainText("display_fallback.stat"));
-                    api.messages()
-                            .send(
-                                    player,
-                                    "jobs.info.passive",
-                                    Placeholder.unparsed("job", def.name(tier)),
-                                    Placeholder.unparsed("stat", display.label()),
-                                    Placeholder.unparsed("amount", display.value()));
+                    rows.add(
+                            api.messages()
+                                    .get(
+                                            "jobs.info.passive",
+                                            JobDialog.value("job", def.name(tier)),
+                                            JobDialog.value("stat", display.label()),
+                                            JobDialog.value("amount", display.value())));
                 });
     }
 
@@ -257,50 +272,38 @@ record JobPlayerCommands(
         var data = jobs.data(hp);
         var b = jobs.balance();
         var msg = api.messages();
-        msg.send(
-                player,
-                "jobs.commands.reset",
-                Placeholder.unparsed(
-                        "cost", String.valueOf(data.freeResetUsed() ? b.commonResetCost() : 0)),
-                Placeholder.unparsed(
-                        "amount",
-                        String.valueOf(
+        var screen = new JobDialog(api, player);
+        var rows = new ArrayList<Component>();
+        rows.add(
+                msg.get(
+                        "jobs.commands.reset",
+                        JobDialog.value("cost", data.freeResetUsed() ? b.commonResetCost() : 0),
+                        JobDialog.value(
+                                "amount",
                                 jobs.pointsIn(data, n -> n.kind() == SkillNode.Kind.COMMON))));
         if (hp.jobTier() == JobTier.FIRST) {
-            msg.send(player, "jobs.npc.change_line_tier");
+            rows.add(msg.get("jobs.npc.change_line_tier"));
         } else {
             long spent = jobs.pointsIn(data, n -> n.kind() != SkillNode.Kind.COMMON);
-            msg.send(
-                    player,
-                    "jobs.commands.change",
-                    Placeholder.unparsed("cost", String.valueOf(b.lineChangeCost(hp.jobTier()))),
-                    Placeholder.unparsed(
-                            "amount", String.valueOf((long) Math.floor(spent * b.refundRatio()))),
-                    Placeholder.unparsed("days", String.valueOf(b.lineChangeCooldownDays())));
-            if (!jobs.lineChangeBlocked(player)) msg.send(player, "jobs.commands.ready");
+            rows.add(
+                    msg.get(
+                            "jobs.commands.change",
+                            JobDialog.value("cost", b.lineChangeCost(hp.jobTier())),
+                            JobDialog.value("amount", (long) Math.floor(spent * b.refundRatio())),
+                            JobDialog.value("days", b.lineChangeCooldownDays())));
+            rows.add(SkillResets.changeStatus(jobs, data));
         }
-        msg.send(player, "jobs.info.manage");
-    }
-
-    private void learned(Player player) {
-        var hp = api.players().get(player);
-        var data = jobs.data(hp);
-        var owned =
-                jobs.nodes().values().stream()
-                        .filter(n -> data.rank(n.id()) > 0)
-                        .sorted(
-                                Comparator.comparing(SkillNode::tree)
-                                        .thenComparing(SkillNode::name))
-                        .toList();
-        if (owned.isEmpty()) {
-            api.messages().send(player, "jobs.commands.empty");
-            return;
-        }
-        for (var node : owned) summary(player, node);
+        rows.add(msg.get("jobs.info.manage"));
+        screen.command("lines", "직업 목록");
+        screen.command("tree", "스킬");
+        screen.command("learned", "스킬 보유");
+        screen.home();
+        screen.show("management", rows);
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> skillCommand(String name, boolean invest) {
-        return action(name, p -> api.messages().send(p, "jobs.commands.usage"))
+        var skills = new SkillGuide(api, jobs, menu);
+        return action(name, p -> skills.prompt(p, invest, "", () -> menu.open(p, 0)))
                 .then(
                         Commands.argument("skill", StringArgumentType.greedyString())
                                 .suggests(
@@ -314,7 +317,7 @@ record JobPlayerCommands(
                                         ctx -> {
                                             if (ctx.getSource().getExecutor()
                                                     instanceof Player player)
-                                                search(
+                                                skills.search(
                                                         player,
                                                         StringArgumentType.getString(ctx, "skill"),
                                                         invest);
@@ -339,99 +342,17 @@ record JobPlayerCommands(
         return matches.stream().filter(n -> normalize(n.name()).equals(key)).toList();
     }
 
-    private void summary(Player player, SkillNode node) {
-        var hp = api.players().get(player);
-        player.sendMessage(
-                api.messages()
-                        .get(
-                                "jobs.commands.skill",
-                                Placeholder.unparsed("name", node.name()),
-                                Placeholder.unparsed("tree", menu.branchName(node)),
-                                Placeholder.unparsed(
-                                        "rank", String.valueOf(jobs.data(hp).rank(node.id()))),
-                                Placeholder.unparsed("max", String.valueOf(node.maxRank())),
-                                Placeholder.unparsed("cost", String.valueOf(node.cost())))
-                        .clickEvent(ClickEvent.runCommand("/스킬 검색 " + node.name())));
-    }
-
     private void advancement(Player player) {
         if (Bukkit.getCommandMap().getCommand("전직") == null) {
-            api.messages().send(player, "jobs.commands.advancement_away");
+            var screen = new JobDialog(api, player);
+            screen.command("lobby", "로비");
+            screen.command("lines", "직업 목록");
+            screen.home();
+            screen.show("advance", List.of(screen.text("away")));
             return;
         }
         if (!player.hasPermission("harbor.quest") || !player.performCommand("전직")) {
             api.messages().send(player, "jobs.commands.advancement_unavailable");
-        }
-    }
-
-    /** A free lesson using fixed examples. Never enter the purchase flow from this command. */
-    private void compare(Player player) {
-        var skills = jobs.nodes();
-        var casting = skills.get(SkillId.parse("skill/common/casting"));
-        var feel = skills.get(SkillId.parse("skill/common/feel"));
-        if (casting == null || feel == null) {
-            api.messages().send(player, "jobs.invest.unknown_node");
-            return;
-        }
-        api.messages().send(player, "jobs.commands.comparison");
-        for (SkillNode node : List.of(casting, feel)) {
-            summary(player, node);
-            effectsOf(player, node);
-        }
-        var id = player.getUniqueId();
-        if (!api.flags().hasPlayer(id, "journey/skills")) {
-            var _ = api.flags().setPlayer(id, FlagService.Scope.SEASON, "journey/skills");
-        }
-    }
-
-    private void search(Player player, String query, boolean invest) {
-        var found = matches(jobs.nodes().values(), query);
-        var exact = exact(found, query);
-        var msg = api.messages();
-        if (found.isEmpty() || query.isBlank()) {
-            msg.send(player, "jobs.invest.unknown_node");
-            return;
-        }
-        if (exact.size() != 1 && (invest || found.size() > 1)) {
-            found.stream().limit(MATCH_LIMIT).forEach(n -> summary(player, n));
-            msg.send(
-                    player,
-                    "jobs.commands.refine",
-                    Placeholder.unparsed("count", String.valueOf(found.size())));
-            return;
-        }
-        var node = exact.isEmpty() ? found.getFirst() : exact.getFirst();
-        if (invest) {
-            menu.confirmByName(player, node);
-            return;
-        }
-        summary(player, node);
-        msg.send(player, SkillMenu.tip(node));
-        menu.gate(api.players().get(player), node).ifPresent(player::sendMessage);
-        effectsOf(player, node);
-        if (node.isActive())
-            msg.send(
-                    player,
-                    "jobs.skill.lore.active",
-                    Placeholder.unparsed("minutes", String.valueOf(node.cooldown() / 60)));
-        var check = jobs.checkInvest(api.players().get(player), node.id());
-        if (check == InvestResult.OK) {
-            player.sendMessage(
-                    msg.get("jobs.commands.invest", Placeholder.unparsed("name", node.name()))
-                            .clickEvent(ClickEvent.suggestCommand("/스킬 투자 " + node.name())));
-        } else if (check != InvestResult.TIER_LOCKED && check != InvestResult.JOB_LOCKED)
-            msg.send(player, check.messageKey());
-    }
-
-    private void effectsOf(Player player, SkillNode node) {
-        var msg = api.messages();
-        for (var effect : node.effects()) {
-            var text = SkillEffectText.of(effect, node.name());
-            msg.send(
-                    player,
-                    "jobs.skill.lore.effect",
-                    Placeholder.unparsed("stat", text.label()),
-                    Placeholder.unparsed("value", text.value()));
         }
     }
 }

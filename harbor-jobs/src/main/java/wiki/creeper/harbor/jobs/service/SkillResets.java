@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -35,7 +36,7 @@ import wiki.creeper.harbor.jobs.data.JobsRepository;
  * Currency changes go through CurrencyService.atomic with the module table update in one
  * transaction. Main thread only.
  */
-final class SkillResets {
+public final class SkillResets {
 
     private final JobsManager m;
 
@@ -185,13 +186,24 @@ final class SkillResets {
         return left.isNegative() ? Duration.ZERO : left;
     }
 
-    /** Line change cooldown message (days and hours left, hours rounded up). */
+    /** Only the read-only countdown is exposed to the management screen. */
+    public static Component changeStatus(JobsManager m, JobsData data) {
+        Duration left = cooldownLeft(data, m.lineChangeCooldown(), Instant.now());
+        return left.isPositive()
+                ? cooldown(m, left)
+                : m.api().messages().get("jobs.commands.ready");
+    }
+
     static void sendCooldown(JobsManager m, Player player, Duration left) {
+        player.sendMessage(cooldown(m, left));
+    }
+
+    /** Line change cooldown message (days and hours left, hours rounded up). */
+    private static Component cooldown(JobsManager m, Duration left) {
         long hours = Math.max(1, (left.toMinutes() + 59) / 60);
-        m.api()
+        return m.api()
                 .messages()
-                .send(
-                        player,
+                .get(
                         "jobs.npc.change_line_cooldown",
                         Placeholder.unparsed("days", String.valueOf(hours / 24)),
                         Placeholder.unparsed("hours", String.valueOf(hours % 24)));

@@ -84,11 +84,13 @@ public final class ProfileMenu {
                 viewer.getUniqueId().equals(id)
                         ? CompletableFuture.completedFuture(false)
                         : pop.store().isFan(viewer.getUniqueId(), id);
+        var current = social.api().dialogs().reserve(viewer);
         social.then(
                 viewer,
                 CompletableFuture.allOf(view, where, fan)
                         .thenApply(v -> new Loaded(view.join(), where.join(), fan.join())),
                 loaded -> {
+                    if (!current.getAsBoolean()) return;
                     if (loaded.view().isEmpty()) {
                         social.send(viewer, "social.unknown_player", Social.name(target.name()));
                         return;
@@ -320,10 +322,13 @@ public final class ProfileMenu {
                         Material.PAPER,
                         msg.get("social.profile.btn_code"),
                         List.of(msg.get("social.profile.btn_code_tip"))),
-                e -> {
-                    viewer.closeInventory();
-                    friends.showCode(viewer);
-                });
+                e ->
+                        menu.afterClick(
+                                viewer,
+                                () -> {
+                                    viewer.closeInventory();
+                                    viewer.performCommand("친구 코드");
+                                }));
         menu.button(
                 52,
                 Icons.of(
@@ -343,7 +348,13 @@ public final class ProfileMenu {
                         Material.RED_DYE,
                         msg.get("social.profile.btn_heart"),
                         List.of(msg.get("social.profile.btn_heart_tip"))),
-                e -> pop.heart(viewer, target, reopen));
+                e ->
+                        menu.afterClick(
+                                viewer,
+                                () -> {
+                                    viewer.closeInventory();
+                                    pop.confirmHeart(viewer, target, reopen, reopen);
+                                }));
         menu.button(
                 46,
                 Icons.of(
@@ -360,14 +371,28 @@ public final class ProfileMenu {
                                         ? "social.profile.btn_friend_yes"
                                         : "social.profile.btn_friend"),
                         List.of()),
-                friend ? null : e -> friends.request(viewer, target));
+                friend
+                        ? null
+                        : e ->
+                                menu.afterClick(
+                                        viewer,
+                                        () -> {
+                                            viewer.closeInventory();
+                                            friends.confirm(viewer, target, false, reopen);
+                                        }));
         menu.button(
                 48,
                 Icons.of(
                         fan ? Material.GLOW_INK_SAC : Material.INK_SAC,
                         msg.get(fan ? "social.profile.btn_unfan" : "social.profile.btn_fan"),
                         List.of(msg.get("social.profile.btn_fan_tip"))),
-                e -> pop.toggleFan(viewer, target, reopen));
+                e ->
+                        menu.afterClick(
+                                viewer,
+                                () -> {
+                                    viewer.closeInventory();
+                                    pop.confirmFan(viewer, target, reopen, reopen);
+                                }));
         menu.button(
                 49,
                 Icons.of(Material.NAUTILUS_SHELL, msg.get("social.profile.btn_talk"), List.of()),
@@ -384,22 +409,12 @@ public final class ProfileMenu {
                         msg.get("social.profile.btn_block"),
                         List.of(msg.get("social.profile.btn_block_tip"))),
                 e ->
-                        social.api()
-                                .dialogs()
-                                .confirm(
-                                        viewer,
-                                        msg.get("social.profile.block_title"),
-                                        List.of(
-                                                msg.get(
-                                                        "social.profile.block_body",
-                                                        Social.name(target.name()))),
-                                        msg.get("social.yes"),
-                                        msg.get("social.no"),
-                                        yes -> {
-                                            if (yes) {
-                                                friends.block(viewer, target);
-                                            }
-                                        }));
+                        menu.afterClick(
+                                viewer,
+                                () -> {
+                                    viewer.closeInventory();
+                                    friends.confirm(viewer, target, true, reopen);
+                                }));
     }
 
     private void editIntro(Player viewer, String current, Runnable reopen) {

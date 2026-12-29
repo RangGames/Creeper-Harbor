@@ -135,7 +135,8 @@ public final class AuctionHouse implements AuctionService {
         this.returns = new AuctionReturns(api, tasks, log, mail, guard, this, listings);
         this.wanted = new WantedBoard(api, tasks, log, this);
         this.menu =
-                new AuctionMenu(api, log, listings, settlement, returns, wanted, () -> viewOnly);
+                new AuctionMenu(
+                        api, log, listings, settlement, returns, wanted, lister, () -> viewOnly);
     }
 
     public void start() {
@@ -298,6 +299,18 @@ public final class AuctionHouse implements AuctionService {
     public void open(
             Player player, String category, @Nullable String search, boolean mine, int page) {
         menu.open(player, category, search, mine, page);
+    }
+
+    void askPrice(Player player) {
+        lister.askPrice(player, () -> menu.open(player, AuctionMenu.ALL));
+    }
+
+    void askSearch(Player player) {
+        menu.askSearch(player, AuctionMenu.ALL);
+    }
+
+    void open(Player player, AuctionMenu.View view) {
+        menu.open(player, view);
     }
 
     void history(Player player) {

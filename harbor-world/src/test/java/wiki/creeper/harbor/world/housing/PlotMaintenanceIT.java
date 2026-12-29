@@ -20,6 +20,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
 import wiki.creeper.harbor.world.api.PlotDisplays;
+import wiki.creeper.harbor.world.api.VisitPolicy;
 import wiki.creeper.harbor.world.content.WorldBalance;
 
 /** Exercise the owner fence, visit history and pending removals against the deployed schema. */
@@ -43,6 +44,7 @@ class PlotMaintenanceIT {
                             "V1__world",
                             "V2__housing_profile",
                             "V3__housing_guestbook",
+                            "V4__catch_gallery",
                             "V7__pending_tank_cleanup")) {
                 var text =
                         Files.readString(
@@ -126,6 +128,33 @@ class PlotMaintenanceIT {
         return ProfileRepository.browse(c, sort, 1, today, visitor, balance, text).stream()
                 .map(ProfileRepository.BrowseRow::plotId)
                 .toList();
+    }
+
+    @Test
+    void exhibitVisitsAndWithdrawalsCheckCurrentAccessAndDisplayedStory() throws Exception {
+        try (var c = connect()) {
+            long plot = settled(c);
+            var first = new GalleryRecords.Exhibit("fish/mackerel", 38.5, 3, "Morning");
+            var second = new GalleryRecords.Exhibit("fish/mackerel", 38.5, 3, "morning");
+            assertTrue(GalleryRecords.publish(c, owner, first));
+            var stop = GalleryRecords.tour(c, visitor, today, false).getFirst();
+            assertEquals(plot, stop.plotId());
+            assertEquals(owner, stop.ownerId());
+            assertEquals(first, stop.entry());
+            assertFalse(stop.visited());
+            ProfileRepository.visit(c, plot, visitor, today);
+            assertTrue(GalleryRecords.tour(c, visitor, today, false).getFirst().visited());
+            ProfileRepository.ban(c, plot, visitor, true);
+            assertTrue(GalleryRecords.tour(c, visitor, today, false).isEmpty());
+            ProfileRepository.ban(c, plot, visitor, false);
+            HousingRepository.updatePolicy(c, plot, VisitPolicy.PRIVATE);
+            assertTrue(GalleryRecords.tour(c, visitor, today, false).isEmpty());
+            assertTrue(GalleryRecords.publish(c, owner, second));
+            assertFalse(GalleryRecords.withdraw(c, owner, first));
+            assertEquals(second, GalleryRecords.tour(c, owner, today, true).getFirst().entry());
+            assertTrue(GalleryRecords.withdraw(c, owner, second));
+            assertTrue(GalleryRecords.tour(c, owner, today, true).isEmpty());
+        }
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 /** One reservation per guest and per physical serving. Main thread only. */
 final class TableSeats {
     private final UUID host;
+    private final String ticket = UUID.randomUUID().toString();
     private final @Nullable UUID invited;
     private final long until;
     private final int portions;
@@ -21,12 +22,24 @@ final class TableSeats {
         this.portions = invited == null ? portions : Math.min(1, portions);
     }
 
+    String ticket() {
+        return ticket;
+    }
+
+    boolean matches(String presented) {
+        return ticket.equals(presented);
+    }
+
     int remaining() {
         return portions - served.size();
     }
 
     boolean invited(UUID player) {
         return player.equals(invited);
+    }
+
+    long seconds(long now) {
+        return Math.max(0, (until - now + 999) / 1000);
     }
 
     boolean open(long now) {

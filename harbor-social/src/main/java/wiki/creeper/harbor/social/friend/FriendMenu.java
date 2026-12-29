@@ -18,6 +18,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.social.Icons;
 import wiki.creeper.harbor.social.Presence;
 import wiki.creeper.harbor.social.Social;
+import wiki.creeper.harbor.social.SocialPrompt;
 import wiki.creeper.harbor.social.profile.ProfileMenu;
 import wiki.creeper.harbor.social.profile.ProfileStore;
 
@@ -39,6 +40,7 @@ public final class FriendMenu {
 
     private final Social social;
     private final FriendService friends;
+    private final FriendDialogs dialogs;
     private final Presence presence;
     private final ProfileStore profiles;
     private final Links links;
@@ -51,26 +53,26 @@ public final class FriendMenu {
             Links links) {
         this.social = social;
         this.friends = friends;
+        dialogs = new FriendDialogs(social, friends);
         this.presence = presence;
         this.profiles = profiles;
         this.links = links;
     }
 
     private record Loaded(
-            List<FriendStore.Friend> friends,
-            Map<UUID, Presence.Where> where,
-            List<PlayerRef> requests) {}
+            List<FriendStore.Friend> friends, Map<UUID, Presence.Where> where, int requests) {}
 
     public void open(Player player) {
         UUID self = player.getUniqueId();
         CompletableFuture<List<FriendStore.Friend>> list = friends.store().friends(self);
-        CompletableFuture<List<PlayerRef>> requests = friends.store().incoming(self);
+        var requests = friends.store().incoming(self);
         CompletableFuture<Loaded> all =
                 list.thenCompose(
                         l ->
                                 presence.lookup(l.stream().map(FriendStore.Friend::uuid).toList())
-                                        .thenCombine(requests, (w, r) -> new Loaded(l, w, r)));
-        social.then(player, all, loaded -> show(player, loaded, 0));
+                                        .thenCombine(
+                                                requests, (w, r) -> new Loaded(l, w, r.size())));
+        new SocialPrompt(social, player).read(all, loaded -> show(player, loaded, 0));
     }
 
     private void show(Player player, Loaded loaded, int page) {
@@ -132,24 +134,24 @@ public final class FriendMenu {
                                 Material.WRITABLE_BOOK,
                                 msg.get(
                                         "social.friend.btn_requests",
-                                        Social.text("count", loaded.requests().size())),
-                                List.of(msg.get("social.friend.btn_requests_tip"))),
-                        loaded.requests().size()),
-                e -> requests(player, loaded.requests()));
+                                        Social.text("count", loaded.requests())),
+                                List.of(msg.get("social_menu.requests_tip"))),
+                        loaded.requests()),
+                e -> navigate(menu, player, "받은신청"));
         menu.button(
                 46,
                 Icons.of(
                         Material.EMERALD,
                         msg.get("social.friend.btn_add"),
                         List.of(msg.get("social.friend.btn_add_tip"))),
-                e -> askName(player));
+                e -> navigate(menu, player, "추가"));
         menu.button(
                 47,
                 Icons.of(
                         Material.PAPER,
                         msg.get("social.friend.btn_code"),
                         List.of(msg.get("social.friend.btn_code_tip"))),
-                e -> askCode(player));
+                e -> navigate(menu, player, "코드"));
         if (shown > 0) {
             menu.button(
                     48,
@@ -165,7 +167,7 @@ public final class FriendMenu {
         menu.button(
                 52,
                 Icons.of(Material.BARRIER, msg.get("social.friend.btn_blocked"), List.of()),
-                e -> blocked(player));
+                e -> navigate(menu, player, "차단해제"));
         menu.button(
                 53,
                 Icons.of(Material.NAUTILUS_SHELL, msg.get("social.friend.btn_talk"), List.of()),
@@ -230,7 +232,7 @@ public final class FriendMenu {
                     switch (index) {
                         case 4 -> player.performCommand("친구 친밀도 " + ref.name());
                         case 5 -> player.performCommand("동행 퀘스트 초대 " + ref.name());
-                        case 6 -> player.performCommand("동행 식탁 열기 " + ref.name());
+                        case 6 -> player.performCommand("동행 식탁 초대 " + ref.name());
                         case 0 -> links.talk(player, ref);
                         case 1 -> links.profile(player, ref);
                         case 2 ->
@@ -244,132 +246,22 @@ public final class FriendMenu {
                                                                 ? "social.friend.best_set"
                                                                 : "social.friend.not_friend",
                                                         Social.name(f.name())));
-                        case 3 ->
-                                social.api()
-                                        .dialogs()
-                                        .confirm(
-                                                player,
-                                                msg.get("social.friend.remove_title"),
-                                                List.of(
-                                                        msg.get(
-                                                                "social.friend.remove_body",
-                                                                Social.name(f.name()))),
-                                                msg.get("social.yes"),
-                                                msg.get("social.no"),
-                                                yes -> {
-                                                    if (yes) {
-                                                        friends.remove(player, ref);
-                                                    }
-                                                });
+                        case 3 -> dialogs.remove(player, f);
                         default -> {}
                     }
                 });
     }
 
-    private void requests(Player player, List<PlayerRef> requests) {
-        MessageService msg = social.api().messages();
-        if (requests.isEmpty()) {
-            social.send(player, "social.friend.no_requests");
-            return;
-        }
-        Menu menu = new Menu(msg.get("social.friend.requests_title"), 6);
-        for (int i = 0; i < 45 && i < requests.size(); i++) {
-            PlayerRef r = requests.get(i);
-            menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(i, requests.size(), 0, 5, 9),
-                    Icons.head(
-                            r.uuid(),
-                            msg.get("social.friend.request_name", Social.name(r.name())),
-                            List.of(msg.get("social.friend.request_tip"))),
-                    e -> {
-                        if (e.isRightClick()) {
-                            friends.deny(player, r);
-                        } else {
-                            friends.accept(player, r);
-                        }
-                        player.closeInventory();
-                    });
-        }
-        menu.open(player);
+    public void action(Player player, String action) {
+        dialogs.open(player, action);
     }
 
-    private void askName(Player player) {
-        MessageService msg = social.api().messages();
-        social.api()
-                .dialogs()
-                .input(
-                        player,
-                        msg.get("social.friend.add_title"),
-                        List.of(msg.get("social.friend.add_body")),
-                        msg.get("social.friend.add_label"),
-                        "",
-                        16,
-                        false,
-                        msg.get("social.ok"),
-                        msg.get("social.cancel"),
-                        name -> {
-                            if (!name.isBlank()) {
-                                social.resolve(
-                                        player, name.strip(), ref -> friends.request(player, ref));
-                            }
-                        });
-    }
-
-    private void askCode(Player player) {
-        MessageService msg = social.api().messages();
-        social.then(
+    private void navigate(Menu menu, Player player, String action) {
+        menu.afterClick(
                 player,
-                friends.store().code(player.getUniqueId()),
-                code ->
-                        social.api()
-                                .dialogs()
-                                .input(
-                                        player,
-                                        msg.get("social.friend.code_title"),
-                                        List.of(
-                                                msg.get(
-                                                        "social.friend.code_body",
-                                                        Social.text("code", code))),
-                                        msg.get("social.friend.code_label"),
-                                        "",
-                                        6,
-                                        false,
-                                        msg.get("social.ok"),
-                                        msg.get("social.cancel"),
-                                        input -> {
-                                            if (!input.isBlank()) {
-                                                friends.byCode(player, input.strip());
-                                            }
-                                        }));
-    }
-
-    private void blocked(Player player) {
-        MessageService msg = social.api().messages();
-        social.then(
-                player,
-                friends.store().blocked(player.getUniqueId()),
-                list -> {
-                    if (list.isEmpty()) {
-                        social.send(player, "social.friend.no_blocked");
-                        return;
-                    }
-                    Menu menu = new Menu(msg.get("social.friend.blocked_title"), 6);
-                    for (int i = 0; i < 45 && i < list.size(); i++) {
-                        PlayerRef r = list.get(i);
-                        menu.button(
-                                wiki.creeper.harbor.core.gui.MenuGrid.slot(i, list.size(), 0, 5, 9),
-                                Icons.head(
-                                        r.uuid(),
-                                        msg.get(
-                                                "social.friend.request_name",
-                                                Social.name(r.name())),
-                                        List.of(msg.get("social.friend.unblock_tip"))),
-                                e -> {
-                                    friends.unblock(player, r);
-                                    player.closeInventory();
-                                });
-                    }
-                    menu.open(player);
+                () -> {
+                    player.closeInventory();
+                    dialogs.open(player, action);
                 });
     }
 }

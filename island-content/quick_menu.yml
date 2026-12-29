@@ -1,7 +1,11 @@
 # Island only. Install as plugins/Harbor/content/quick_menu.yml before startup.
-title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:tab>\uE000</font>"
+title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:quick_menu>\uE350</font>"
 columns: 3
+button_width: 100
 buttons:
+  - {label: "파티", tooltip: "<gray>받은 초대 · 파티원 관리 · 역할 선택<newline><gray>다른 서버의 친구도 초대할 수 있어요.", command: "파티", skin: beige, icon: party}
+  - {label: "선단", tooltip: "<gray>초대장 · 가입 신청 · 선단 관리", command: "선단", skin: beige, icon: fleet}
+  - {label: "명령어 안내", tooltip: "<gray>이름이나 설명으로 기능을 찾아서 실행해요.", command: "도움말", skin: beige, icon: commands}
   - {label: "내 부두", tooltip: "<gray>부두 관리 · 이동 · 섬 설정", command: "부두", roles: [main], skin: beige, icon: pier}
   - {label: "건축 상점", tooltip: "<gray>블록과 가구를 골라 구매해요.", command: "부두 상점", roles: [main], skin: beige, icon: market}
   - {label: "도구 받기", tooltip: "<gray>건축할 수 있는 부두에서 무료로 받아요.<newline><gray>이미 받은 도구는 가방 위치를 알려 드려요.", command: "부두 도구", roles: [main], skin: beige, icon: anvil}

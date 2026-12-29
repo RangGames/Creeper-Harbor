@@ -12,7 +12,13 @@ import wiki.creeper.harbor.core.api.Dialogs;
 
 /** Bind a management dialog to the selected crew member, their tenure and both grades. */
 record FleetManagement(
-        UUID fleet, UUID member, int officer, int grade, long since, boolean closing) {
+        UUID fleet,
+        UUID member,
+        int officer,
+        int grade,
+        long since,
+        boolean closing,
+        long officerSince) {
     static boolean interactive(String cmd, String detail) {
         return detail.isEmpty() && Set.of("위임", "추방", "직책").contains(cmd);
     }
@@ -38,7 +44,8 @@ record FleetManagement(
                     me.rank(),
                     row.getInt(1),
                     row.getTimestamp(2).getTime(),
-                    me.closing() != 0);
+                    me.closing() != 0,
+                    me.since());
         }
     }
 
@@ -53,20 +60,25 @@ record FleetManagement(
                 .toList();
     }
 
-    void open(Dialogs dialogs, Player p, String cmd, String name, Consumer<String> done) {
+    void open(
+            Dialogs dialogs,
+            Player p,
+            String cmd,
+            String name,
+            Consumer<String> done,
+            Runnable back) {
         var title = FleetText.line("member_title", name, RANKS.get(grade));
         var cancel = FleetText.line("dialog_cancel");
         switch (cmd) {
             case "직책" -> {
                 var options = grades();
-                var choices =
-                        options.stream()
-                                .map(
-                                        option ->
-                                                new Dialogs.Choice(
-                                                        Component.text(option),
-                                                        FleetText.line("set_grade", name, option)))
-                                .toList();
+                var choices = new ArrayList<Dialogs.Choice>();
+                for (String option : options)
+                    choices.add(
+                            new Dialogs.Choice(
+                                    Component.text(option),
+                                    FleetText.line("set_grade", name, option)));
+                choices.add(new Dialogs.Choice(cancel, Component.empty()));
                 dialogs.choose(
                         p,
                         title,
@@ -75,6 +87,7 @@ record FleetManagement(
                         1,
                         i -> {
                             if (i >= 0 && i < options.size()) done.accept(options.get(i));
+                            else if (i == options.size()) back.run();
                         });
             }
             case "위임" -> {
@@ -90,6 +103,7 @@ record FleetManagement(
                         cancel,
                         ok -> {
                             if (ok) done.accept("확인");
+                            else back.run();
                         });
             }
             case "추방" ->
@@ -108,7 +122,12 @@ record FleetManagement(
                                 if (reason.isEmpty()
                                         || reason.length() > 80
                                         || reason.chars().anyMatch(Character::isISOControl)) {
-                                    p.sendMessage(FleetText.line("reason", name));
+                                    dialogs.notice(
+                                            p,
+                                            title,
+                                            List.of(FleetText.line("reason", name)),
+                                            FleetText.line("ui_return"),
+                                            back);
                                     return;
                                 }
                                 dialogs.confirm(
@@ -119,8 +138,10 @@ record FleetManagement(
                                         cancel,
                                         ok -> {
                                             if (ok) done.accept(reason);
+                                            else back.run();
                                         });
-                            });
+                            },
+                            back);
             default -> throw new IllegalArgumentException(cmd);
         }
     }

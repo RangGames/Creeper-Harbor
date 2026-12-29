@@ -205,7 +205,28 @@ public final class RankingMenu {
                                                 "minutes", String.valueOf(def.refreshMinutes())))),
                         false),
                 null);
+        leagueButton(api, viewer, menu);
         menu.open(viewer);
+    }
+
+    static void leagueButton(HarborApi api, Player viewer, Menu menu) {
+        if (!viewer.hasPermission("harbor.season")) return;
+        menu.button(
+                49,
+                Icons.icon(
+                        Material.FISHING_ROD,
+                        api.messages().get("season.dialog.league"),
+                        List.of(api.messages().get("season.dialog.league_hint")),
+                        false),
+                event ->
+                        menu.afterClick(
+                                viewer,
+                                () -> {
+                                    if (!viewer.hasPermission("harbor.season")
+                                            || api.players().frozen(viewer.getUniqueId())) return;
+                                    viewer.closeInventory();
+                                    viewer.performCommand("리그");
+                                }));
     }
 
     private ItemStack entryIcon(RankingBoardDef def, RankEntry e) {

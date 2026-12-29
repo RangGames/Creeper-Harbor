@@ -23,6 +23,7 @@ import wiki.creeper.harbor.common.proxy.ProxyMessages.ChatMessage;
 import wiki.creeper.harbor.common.redis.MessageBus;
 import wiki.creeper.harbor.common.redis.Redis;
 import wiki.creeper.harbor.core.api.Harbor;
+import wiki.creeper.harbor.core.api.PartyService.Party;
 import wiki.creeper.harbor.core.api.Ui;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -119,6 +120,10 @@ public final class ChatBridge implements Listener {
 
     /** A private message must never fall back to public chat. */
     public void party(Player player, String text) {
+        party(player, text, null);
+    }
+
+    public void party(Player player, String text, @Nullable Party expected) {
         if (text.isBlank()) {
             Harbor.api().messages().send(player, "boss.party.usage_chat");
             return;
@@ -127,7 +132,7 @@ public final class ChatBridge implements Listener {
             Harbor.api().messages().send(player, "boss.party.denied");
             return;
         }
-        parties.chat(player, members -> relay(player, text, "party", members));
+        parties.chat(player, expected, members -> relay(player, text, "party", members));
     }
 
     private void relay(Player player, String text, String channel, List<UUID> recipients) {

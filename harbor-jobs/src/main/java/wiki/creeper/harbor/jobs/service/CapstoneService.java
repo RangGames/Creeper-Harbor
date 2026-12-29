@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -208,6 +209,10 @@ public final class CapstoneService implements Listener {
     }
 
     public void describe(Player player) {
+        player.sendMessage(summary(player));
+    }
+
+    public Component summary(Player player) {
         HarborPlayer hp = api.players().get(player);
         var cap = owned(hp).orElse(null);
         if (cap == null) {
@@ -217,30 +222,26 @@ public final class CapstoneService implements Listener {
                             n ->
                                     n.kind() == SkillNode.Kind.LINE_THIRD
                                             && n.line() == hp.jobLine().orElse(null));
-            api.messages()
-                    .send(
-                            player,
+            return api.messages()
+                    .get(
                             "jobs.capstone.requirements",
                             Placeholder.unparsed("paid", String.valueOf(invested)),
                             Placeholder.unparsed(
                                     "required", String.valueOf(jobs.balance().capstoneRequires())));
-            return;
         }
         if (cap.weeklyUses() > 0) {
-            api.messages()
-                    .send(
-                            player,
+            return api.messages()
+                    .get(
                             "jobs.capstone.weekly",
                             Placeholder.unparsed(
                                     "left", String.valueOf(state(hp.uuid()).weeklyUsesLeft())));
         } else if (cap.item() == null) {
-            api.messages().send(player, "jobs.capstone.passive");
+            return api.messages().get("jobs.capstone.passive");
         } else {
             var node = jobs.nodes().get(cap.node());
-            if (node == null) return;
-            api.messages()
-                    .send(
-                            player,
+            if (node == null) return api.messages().get("jobs.invest.unknown_node");
+            return api.messages()
+                    .get(
                             "jobs.capstone.status",
                             Placeholder.unparsed("name", node.name()),
                             Placeholder.unparsed(

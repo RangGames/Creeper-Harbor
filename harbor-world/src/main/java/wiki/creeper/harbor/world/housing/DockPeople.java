@@ -3,13 +3,13 @@ package wiki.creeper.harbor.world.housing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.world.Icons;
 import wiki.creeper.harbor.world.WorldKit;
@@ -45,23 +45,70 @@ final class DockPeople extends DockMenuBase {
 
     // ------------------------------------------------------------------ builders and bans
 
-    /** Co-builder list (bans=false) or ban list (bans=true) of my plot. */
+    private boolean available(Player player) {
+        return player.isOnline()
+                && !player.isDead()
+                && player.hasPermission("harbor.world.housing")
+                && !kit.api().players().frozen(player.getUniqueId());
+    }
+
+    private boolean owner(Player player, PlotState own) {
+        return available(player)
+                && own.info.owner().equals(player.getUniqueId())
+                && housing.state(own.info.plotId()).orElse(null) == own;
+    }
+
+    /** The command manages the approved visitor list, not the people currently on the plot. */
+    void open(Player player, boolean adding) {
+        if (!available(player)) return;
+        var current = kit.api().dialogs().reserve(player);
+        var _ =
+                housing.loadOwner(player.getUniqueId())
+                        .whenCompleteAsync(
+                                (found, error) -> {
+                                    if (!current.getAsBoolean() || !available(player)) return;
+                                    if (error != null) {
+                                        kit.log().warn("Dock visitor lookup failed", error);
+                                        kit.send(player, "world.housing.failed");
+                                    } else if (found.isEmpty()) {
+                                        kit.send(player, "world.housing.no_plot");
+                                    } else if (adding) {
+                                        askName(player, found.get(), false, 0, null);
+                                    } else {
+                                        people(player, found.get(), false, 0);
+                                    }
+                                },
+                                kit.tasks().main());
+    }
+
+    /** Approved visitors (bans=false) or the ban list (bans=true) of my plot. */
     void people(Player player, PlotState own, boolean bans, int page) {
+        if (!owner(player, own)) return;
+        var current = kit.api().dialogs().reserve(player);
+        var source = player.getOpenInventory().getTopInventory().getHolder(false);
         var uuids = bans ? own.profile.banned() : own.info.members();
         var _ =
                 kit.api()
                         .database()
                         .async(c -> ProfileRepository.names(c, uuids))
-                        .thenAcceptAsync(
-                                names -> showPeople(player, own, bans, names, page),
+                        .whenCompleteAsync(
+                                (names, error) -> {
+                                    if (!current.getAsBoolean() || !owner(player, own)) return;
+                                    if (source instanceof Menu previous
+                                            && !previous.showing(player)) return;
+                                    if (error != null) {
+                                        kit.log().warn("Dock visitor names lookup failed", error);
+                                        kit.send(player, "world.housing.failed");
+                                        return;
+                                    }
+                                    showPeople(player, own, bans, names, page);
+                                },
                                 kit.tasks().main());
     }
 
     private void showPeople(
             Player player, PlotState own, boolean bans, List<String[]> names, int page) {
-        if (!player.isOnline()) {
-            return;
-        }
+        if (!owner(player, own)) return;
         String kind = bans ? "bans" : "builders";
         int pages = Math.max(1, (names.size() + PER_PAGE - 1) / PER_PAGE);
         int pg = Math.clamp(page, 0, pages - 1);
@@ -88,61 +135,102 @@ final class DockPeople extends DockMenuBase {
                             i, names.size() - pg * PER_PAGE, 1, 4, COLUMNS),
                     stack,
                     e -> {
+                        if (!player.equals(e.getWhoClicked()) || !owner(player, own)) return;
+                        var refresh = menu.ifOpen(player, () -> people(player, own, bans, pg));
                         if (bans) {
                             settings.banUuid(player, own, own.info.plotId(), uuid, name, false);
-                        } else {
-                            var _ = actions.applyMember(own, uuid, false);
-                            kit.send(
-                                    player,
-                                    "world.housing.member_removed",
-                                    Placeholder.unparsed("name", name));
+                            var _ = kit.tasks().later(5, refresh);
+                            return;
                         }
+                        if (!own.info.members().contains(uuid)) {
+                            menu.afterClick(player, refresh);
+                            return;
+                        }
+                        menu.clear(e.getRawSlot());
                         var _ =
-                                kit.tasks()
-                                        .later(
-                                                5,
-                                                menu.ifOpen(
-                                                        player,
-                                                        () -> people(player, own, bans, pg)));
+                                actions.applyMember(own, uuid, false)
+                                        .whenCompleteAsync(
+                                                (_, error) -> {
+                                                    if (!owner(player, own)) return;
+                                                    if (error == null) {
+                                                        kit.send(
+                                                                player,
+                                                                "world.housing.member_removed",
+                                                                Placeholder.unparsed("name", name));
+                                                    } else {
+                                                        kit.log()
+                                                                .warn(
+                                                                        "Dock visitor removal failed",
+                                                                        error);
+                                                        kit.send(player, "world.housing.failed");
+                                                    }
+                                                    refresh.run();
+                                                },
+                                                kit.tasks().main());
                     });
         }
         if (names.isEmpty()) {
             menu.button(22, icon(Material.MAP, kind + "_empty"), null);
         }
-        menu.button(47, icon(Material.ARROW, "back"), e -> housing.openMenu(player));
+        menu.button(
+                47,
+                icon(Material.ARROW, "back"),
+                e ->
+                        menu.afterClick(
+                                player,
+                                () -> {
+                                    if (owner(player, own)) housing.openMenu(player);
+                                }));
         if (pg > 0) {
-            menu.button(45, arrow("previous"), e -> showPeople(player, own, bans, names, pg - 1));
+            menu.button(
+                    45,
+                    arrow("previous"),
+                    e ->
+                            menu.afterClick(
+                                    player, () -> showPeople(player, own, bans, names, pg - 1)));
         }
         if (pg < pages - 1) {
-            menu.button(53, arrow("next"), e -> showPeople(player, own, bans, names, pg + 1));
+            menu.button(
+                    53,
+                    arrow("next"),
+                    e ->
+                            menu.afterClick(
+                                    player, () -> showPeople(player, own, bans, names, pg + 1)));
         }
         menu.button(
                 51,
                 icon(bans ? Material.IRON_BARS : Material.WRITABLE_BOOK, kind + "_add"),
-                e -> {
-                    player.closeInventory();
-                    askName(
-                            player,
-                            kind,
-                            name -> {
-                                if (bans) {
-                                    settings.ban(player, name, true);
-                                } else {
-                                    actions.member(player, name, true);
-                                }
-                            });
-                });
+                e ->
+                        menu.afterClick(
+                                player,
+                                () -> {
+                                    if (!owner(player, own)) return;
+                                    player.closeInventory();
+                                    askName(player, own, bans, pg, null);
+                                }));
         menu.open(player);
     }
 
-    private void askName(Player player, String kind, Consumer<String> result) {
+    static boolean validName(String name) {
+        return name.matches("[A-Za-z0-9_]{1,16}");
+    }
+
+    private void askName(
+            Player player, PlotState own, boolean bans, int page, @Nullable Component issue) {
+        if (!owner(player, own)) return;
         var msg = kit.api().messages();
+        String kind = bans ? "bans" : "builders";
+        var body = new ArrayList<Component>();
+        body.add(t(kind + "_add.lore"));
+        if (issue != null) body.add(issue);
+        Runnable back = () -> people(player, own, bans, page);
         kit.api()
                 .dialogs()
+                .afterRegistration()
                 .input(
                         player,
                         t(kind + "_add.name"),
-                        List.of(t(kind + "_add.lore")),
+                        body,
                         msg.get("world.housing.ask_player"),
                         "",
                         16,
@@ -150,13 +238,34 @@ final class DockPeople extends DockMenuBase {
                         msg.get("world.housing.ask_confirm"),
                         msg.get("world.housing.ask_cancel"),
                         name -> {
+                            if (!owner(player, own)) return;
                             String n = name.strip();
-                            if (n.matches("[A-Za-z0-9_]{2,16}")) {
-                                result.accept(n);
+                            if (!validName(n) || (bans && n.length() < 2)) {
+                                askName(player, own, bans, page, msg.get("world.housing.bad_name"));
+                            } else if (bans) {
+                                settings.ban(player, n, true);
                             } else {
-                                kit.send(player, "world.housing.bad_name");
+                                var current = kit.api().dialogs().reserve(player);
+                                actions.member(
+                                        player,
+                                        n,
+                                        true,
+                                        found -> {
+                                            if (!current.getAsBoolean()) return;
+                                            if (found) back.run();
+                                            else
+                                                askName(
+                                                        player,
+                                                        own,
+                                                        false,
+                                                        page,
+                                                        msg.get(
+                                                                "world.housing.not_found",
+                                                                Placeholder.unparsed("name", n)));
+                                        });
                             }
-                        });
+                        },
+                        back);
     }
 
     // ------------------------------------------------------------------ visitors

@@ -1,10 +1,13 @@
 package wiki.creeper.harbor.world.housing;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
@@ -101,6 +104,55 @@ final class DockTravel {
                             .load(wiki.creeper.harbor.npc.api.CutsceneService.class);
             return scenes != null && scenes.playing(player).isPresent();
         }
+    }
+
+    /** Named visits, including a gallery choice, use the same trip and access checks. */
+    void visit(Player player, String name, GalleryRecords.@Nullable Stop exhibit) {
+        var trip = requests.begin(player.getUniqueId());
+        var current = kit.api().dialogs().reserve(player);
+        World origin = player.getWorld();
+        var ownerId =
+                exhibit == null
+                        ? kit.api().database().async(c -> HousingRepository.uuidByName(c, name))
+                        : CompletableFuture.completedFuture(Optional.of(exhibit.ownerId()));
+        var _ =
+                ownerId.thenComposeAsync(
+                                owner ->
+                                        owner.isEmpty()
+                                                ? CompletableFuture.completedFuture(
+                                                        Optional.<PlotState>empty())
+                                                : store.loadOwner(owner.get()),
+                                kit.tasks().main())
+                        .whenCompleteAsync(
+                                (state, error) -> {
+                                    if (!trip.finish()
+                                            || !current.getAsBoolean()
+                                            || player.isDead()
+                                            || !origin.equals(player.getWorld())) return;
+                                    if (error != null)
+                                        kit.log().warn("Dock visit lookup failed", error);
+                                    if (!player.hasPermission("harbor.world.housing")
+                                            || error != null
+                                            || state == null) {
+                                        kit.send(player, "world.housing.failed");
+                                    } else if (state.isEmpty()) {
+                                        kit.send(
+                                                player,
+                                                "world.housing.not_found",
+                                                Placeholder.unparsed("name", name));
+                                    } else if (store.state(state.get().info.plotId()).orElse(null)
+                                                    != state.get()
+                                            || (exhibit != null
+                                                    && !exhibit.matches(state.get().info))
+                                            || !PlotPresence.allowed(player, state.get())) {
+                                        kit.send(player, "world.housing.closed");
+                                    } else {
+                                        go(player, state.get().info);
+                                        return;
+                                    }
+                                    safety.returnIfWaiting(player);
+                                },
+                                kit.tasks().main());
     }
 
     boolean go(Player player, PlotInfo plot) {

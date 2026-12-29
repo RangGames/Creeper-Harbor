@@ -1,21 +1,24 @@
 package wiki.creeper.harbor.social.friend;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.kyori.adventure.text.event.ClickCallback;
+import java.util.function.Consumer;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
+import wiki.creeper.harbor.social.SocialPrompt;
 
 /**
  * Friend actions and the friend sets of players online on this server (main thread). Every change
@@ -105,30 +108,12 @@ public final class FriendService {
         if (target == null) {
             return;
         }
-        String name = event.senderName();
-        // The buttons run code on this server (click callbacks), not a typed command: a
-        // run_command click with the name inside a MiniMessage argument stayed "<name>" and the
-        // client asked to confirm every click
-        social.send(
-                target,
-                "social.friend.request_arrived",
-                Social.name(name),
-                button("accept", () -> social.resolve(target, name, ref -> accept(target, ref))),
-                button("deny", () -> social.resolve(target, name, ref -> deny(target, ref))));
-    }
-
-    /** A {@code <key>..</key>} tag that runs {@code action} once when its holder clicks it. */
-    private TagResolver button(String key, Runnable action) {
-        return Placeholder.styling(
-                key,
-                ClickEvent.callback(
-                        audience -> {
-                            if (audience instanceof Player) {
-                                social.main()
-                                        .execute(action); // callbacks may run off the main thread
-                            }
-                        },
-                        ClickCallback.Options.builder().uses(1).build()));
+        // A notification only opens a fresh inbox. Never act on a name from an old server.
+        target.sendMessage(
+                social.api()
+                        .messages()
+                        .get("social_menu.request_notice", Social.name(event.senderName()))
+                        .clickEvent(ClickEvent.runCommand("/친구 받은신청")));
     }
 
     private void changed(UUID a, UUID b, boolean added) {
@@ -138,6 +123,25 @@ public final class FriendService {
     }
 
     // ------------------------------------------------------------------ actions
+
+    public void confirm(Player player, PlayerRef target, boolean block, Runnable back) {
+        var msg = social.api().messages();
+        new SocialPrompt(social, player)
+                .confirm(
+                        msg.get(block ? "social.profile.block_title" : "social.friend.add_title"),
+                        List.of(
+                                msg.get(
+                                        block
+                                                ? "social_menu.block_confirm"
+                                                : "social_menu.add_confirm",
+                                        Social.name(target.name()))),
+                        msg.get(block ? "social.profile.btn_block" : "social.profile.btn_friend"),
+                        () -> {
+                            if (block) block(player, target);
+                            else request(player, target);
+                        },
+                        back);
+    }
 
     public void request(Player player, PlayerRef target) {
         int max = social.balance().friendMax();
@@ -155,8 +159,10 @@ public final class FriendService {
                                             new SocialBus.RequestArrived(
                                                     target.uuid() + "", player.getName()));
                         }
-                        case BECAME_FRIENDS ->
-                                becameFriends(player.getUniqueId(), player.getName(), target);
+                        case BECAME_FRIENDS -> {
+                            becameFriends(player.getUniqueId(), player.getName(), target);
+                            social.send(player, "social.friend.added", Social.name(target.name()));
+                        }
                         case ALREADY_FRIENDS ->
                                 social.send(
                                         player,
@@ -181,7 +187,6 @@ public final class FriendService {
     }
 
     private void becameFriends(UUID self, String selfName, PlayerRef other) {
-        social.sendIfOnline(self, "social.friend.added", Social.name(other.name()));
         changed(self, other.uuid(), true);
         // The other side may be on another server: whichever server has them tells them
         social.api()
@@ -192,52 +197,89 @@ public final class FriendService {
     }
 
     public void accept(Player player, PlayerRef sender) {
+        accept(player, sender, null, player::sendMessage);
+    }
+
+    void accept(
+            Player player,
+            PlayerRef sender,
+            @Nullable Instant expected,
+            Consumer<Component> feedback) {
         int max = social.balance().friendMax();
         social.then(
                 player,
-                store.accept(player.getUniqueId(), sender.uuid(), max),
+                store.accept(player.getUniqueId(), sender.uuid(), max, expected),
                 result -> {
-                    switch (result) {
-                        case OK -> becameFriends(player.getUniqueId(), player.getName(), sender);
-                        case NO_REQUEST ->
-                                social.send(
-                                        player,
-                                        "social.friend.no_request",
-                                        Social.name(sender.name()));
-                        case SELF_FULL ->
-                                social.send(player, "social.friend.full", Social.text("max", max));
-                        case TARGET_FULL ->
-                                social.send(
-                                        player,
-                                        "social.friend.target_full",
-                                        Social.name(sender.name()));
-                    }
+                    var msg = social.api().messages();
+                    var name = Social.name(sender.name());
+                    feedback.accept(
+                            switch (result) {
+                                case OK -> {
+                                    becameFriends(player.getUniqueId(), player.getName(), sender);
+                                    yield msg.get("social.friend.added", name);
+                                }
+                                case NO_REQUEST ->
+                                        msg.get(
+                                                expected == null
+                                                        ? "social.friend.no_request"
+                                                        : "social_menu.changed",
+                                                name);
+                                case SELF_FULL ->
+                                        msg.get("social.friend.full", Social.text("max", max));
+                                case TARGET_FULL -> msg.get("social.friend.target_full", name);
+                            });
                 });
     }
 
     public void deny(Player player, PlayerRef sender) {
+        deny(player, sender, null, player::sendMessage);
+    }
+
+    void deny(
+            Player player,
+            PlayerRef sender,
+            @Nullable Instant expected,
+            Consumer<Component> feedback) {
         social.then(
                 player,
-                store.deny(player.getUniqueId(), sender.uuid()),
+                store.deny(player.getUniqueId(), sender.uuid(), expected),
                 ok ->
-                        social.send(
-                                player,
-                                ok ? "social.friend.denied" : "social.friend.no_request",
-                                Social.name(sender.name())));
+                        feedback.accept(
+                                social.api()
+                                        .messages()
+                                        .get(
+                                                ok
+                                                        ? "social.friend.denied"
+                                                        : expected == null
+                                                                ? "social.friend.no_request"
+                                                                : "social_menu.changed",
+                                                Social.name(sender.name()))));
     }
 
     public void remove(Player player, PlayerRef other) {
+        remove(player, other, null, player::sendMessage);
+    }
+
+    void remove(
+            Player player,
+            PlayerRef other,
+            @Nullable Instant expected,
+            Consumer<Component> feedback) {
         social.then(
                 player,
-                store.remove(player.getUniqueId(), other.uuid()),
+                store.remove(player.getUniqueId(), other.uuid(), expected),
                 ok -> {
-                    social.send(
-                            player,
-                            ok ? "social.friend.removed" : "social.friend.not_friend",
-                            Social.name(other.name()));
-                    if (ok) {
-                        changed(player.getUniqueId(), other.uuid(), false);
-                    }
+                    if (ok) changed(player.getUniqueId(), other.uuid(), false);
+                    feedback.accept(
+                            social.api()
+                                    .messages()
+                                    .get(
+                                            ok
+                                                    ? "social.friend.removed"
+                                                    : expected == null
+                                                            ? "social.friend.not_friend"
+                                                            : "social_menu.changed",
+                                            Social.name(other.name())));
                 });
     }
 
@@ -259,23 +301,30 @@ public final class FriendService {
     }
 
     public void unblock(Player player, PlayerRef other) {
-        social.then(
-                player,
-                store.unblock(player.getUniqueId(), other.uuid()),
-                ok -> {
-                    onBlock.accept(player.getUniqueId(), other.uuid(), false);
-                    social.send(
-                            player,
-                            ok ? "social.friend.unblock_done" : "social.friend.not_blocked",
-                            Social.name(other.name()));
-                });
+        unblock(player, other, null, player::sendMessage);
     }
 
-    public void showCode(Player player) {
+    void unblock(
+            Player player,
+            PlayerRef other,
+            @Nullable Instant expected,
+            Consumer<Component> feedback) {
         social.then(
                 player,
-                store.code(player.getUniqueId()),
-                code -> social.send(player, "social.friend.code", Social.text("code", code)));
+                store.unblock(player.getUniqueId(), other.uuid(), expected),
+                ok -> {
+                    if (ok) onBlock.accept(player.getUniqueId(), other.uuid(), false);
+                    feedback.accept(
+                            social.api()
+                                    .messages()
+                                    .get(
+                                            ok
+                                                    ? "social.friend.unblock_done"
+                                                    : expected == null
+                                                            ? "social.friend.not_blocked"
+                                                            : "social_menu.changed",
+                                            Social.name(other.name())));
+                });
     }
 
     public void byCode(Player player, String code) {

@@ -1,9 +1,10 @@
 package wiki.creeper.harbor.world.housing;
 
+import static net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed;
+
 import java.util.*;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -16,6 +17,7 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
+import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
@@ -25,8 +27,26 @@ final class Reclamation {
     private final PlotStore store;
     private final Map<UUID, Preview> pending = new HashMap<>();
 
-    private record Preview(
-            UUID world, long id, int cx, int cz, int size, List<ShorePlan> cells, long until) {}
+    private long sequence;
+
+    record Preview(
+            long revision,
+            UUID world,
+            long id,
+            int cx,
+            int cz,
+            int size,
+            List<ShorePlan> cells,
+            int left,
+            long until) {
+        long remaining(long now) {
+            return Math.max(0, (until - now + 999) / 1000);
+        }
+
+        boolean active(UUID location, long now) {
+            return world.equals(location) && now < until;
+        }
+    }
 
     Reclamation(WorldKit kit, PlotStore store) {
         this.kit = kit;
@@ -63,9 +83,85 @@ final class Reclamation {
         return world.getNearbyEntities(new BoundingBox(x, y, z, x + 1, y + 2, z + 1)).isEmpty();
     }
 
+    private Component line(String key, TagResolver... tags) {
+        return kit.api().messages().get("shore_menu." + key, tags);
+    }
+
+    private DialogMenu menu(Player player) {
+        return new DialogMenu(kit.api(), player, "harbor.world.housing");
+    }
+
+    private void sizes(Player player, int left, int limit) {
+        var dialog = menu(player);
+        for (int count : List.of(1, 4, 16, 64)) {
+            dialog.add(
+                    line("size", unparsed("count", String.valueOf(count))),
+                    () -> command(player, String.valueOf(count)));
+        }
+        dialog.add(line("close"), () -> {});
+        dialog.show(
+                line("title"),
+                List.of(
+                        line(
+                                "available",
+                                unparsed("left", String.valueOf(left)),
+                                unparsed("limit", String.valueOf(limit))),
+                        line("aim"),
+                        line("tip")),
+                2);
+    }
+
+    // Leave the world unobscured while surveying the outline. Reopen with G → 부두.
+    boolean review(Player player) {
+        var id = player.getUniqueId();
+        var preview = pending.get(id);
+        long now = System.currentTimeMillis();
+        if (preview == null) return false;
+        if (!preview.active(player.getWorld().getUID(), now)) {
+            cancel(player);
+            return false;
+        }
+        var origin = preview.cells().getFirst();
+        var body =
+                List.of(
+                        line(
+                                "area",
+                                unparsed("x", String.valueOf(preview.cx() + origin.x())),
+                                unparsed("z", String.valueOf(preview.cz() + origin.z())),
+                                unparsed("count", String.valueOf(preview.cells().size()))),
+                        line(
+                                "after",
+                                unparsed("left", String.valueOf(preview.left())),
+                                unparsed("seconds", String.valueOf(preview.remaining(now)))),
+                        line("final"));
+        menu(player)
+                .add(line("back"), () -> {})
+                .add(line("cancel"), () -> decide(player, preview, false))
+                .add(line("confirm"), () -> decide(player, preview, true))
+                .show(line("review"), body, 1);
+        return true;
+    }
+
+    private void decide(Player player, Preview expected, boolean confirm) {
+        // The revision distinguishes two previews made in the same millisecond.
+        if (!expected.equals(pending.get(player.getUniqueId()))
+                || !expected.active(player.getWorld().getUID(), System.currentTimeMillis())) {
+            player.sendMessage(line("expired"));
+            return;
+        }
+        command(player, confirm ? "확정 " + expected.until() : "취소");
+    }
+
     void command(Player player, String arg) {
         var id = player.getUniqueId();
         var old = pending.get(id);
+        if (arg.equals("확인") || (arg.equals("정보") && old != null)) {
+            if (review(player)) return;
+            if (arg.equals("확인")) {
+                player.sendMessage(line("expired"));
+                return;
+            }
+        }
         if (arg.startsWith("확정 ")) {
             if (old == null || !arg.equals("확정 " + old.until())) {
                 player.sendMessage("이전 미리보기입니다. 현재 표시된 범위를 확인하세요.");
@@ -95,14 +191,12 @@ final class Reclamation {
         for (int n : data.getOrDefault(key, PersistentDataType.INTEGER_ARRAY, new int[0]))
             used.add(n);
         int limit = ShorePlan.limit(plot.size()), left = limit - used.size();
-        player.sendMessage(
-                "간척 가능 " + Math.max(0, left) + "칸 / 총 " + limit + "칸 · 사용 " + used.size() + "칸");
-        if (left <= 0) {
-            player.sendMessage(limit == 768 ? "간척 한도를 모두 사용했습니다." : "/부두 확장으로 간척 면적을 늘릴 수 있습니다.");
+        if (left > 0 && arg.equals("정보")) {
+            sizes(player, left, limit);
             return;
         }
-        if (arg.equals("정보")) {
-            player.sendMessage("해변이나 간척지 바로 옆 물을 보고 /부두 간척 [1~64] · 한 칸만 지정하려면 /부두 간척 1");
+        if (left <= 0) {
+            player.sendMessage(limit == 768 ? "간척 한도를 모두 사용했습니다." : "/부두 확장으로 간척 면적을 늘릴 수 있습니다.");
             return;
         }
         if (!PlotAccess.canModify(player, state)
@@ -187,45 +281,32 @@ final class Reclamation {
         }
         var preview =
                 new Preview(
+                        ++sequence,
                         world.getUID(),
                         plot.plotId(),
                         cx,
                         cz,
                         plot.size(),
                         cells,
+                        left - cells.size(),
                         System.currentTimeMillis() + 30000);
         pending.put(id, preview);
-        player.sendMessage(
-                "시작 X "
-                        + target.getX()
-                        + " Z "
-                        + target.getZ()
-                        + " · 표시된 "
-                        + cells.size()
-                        + "칸 간척 후 "
-                        + (left - cells.size())
-                        + "칸 남음 · 확정 후 면적 반환 불가");
-        player.sendMessage(
-                Component.text("30초 안에 ", NamedTextColor.GRAY)
-                        .append(
-                                Component.text("[/부두 간척 확정]", NamedTextColor.GREEN)
-                                        .clickEvent(
-                                                ClickEvent.runCommand(
-                                                        "/부두 간척 확정 " + preview.until())))
-                        .append(
-                                Component.text("  [취소]", NamedTextColor.YELLOW)
-                                        .clickEvent(ClickEvent.runCommand("/부두 간척 취소"))));
+        player.sendMessage(line("start", unparsed("count", String.valueOf(cells.size()))));
         show(player, preview);
     }
 
     private void show(Player player, Preview preview) {
         if (!preview.equals(pending.get(player.getUniqueId()))) return;
-        if (!player.isOnline()
-                || !player.getWorld().getUID().equals(preview.world())
-                || preview.until() <= System.currentTimeMillis()) {
+        long now = System.currentTimeMillis();
+        if (!player.isOnline() || !preview.active(player.getWorld().getUID(), now)) {
             cancel(player);
             return;
         }
+        player.sendActionBar(
+                line(
+                        "timer",
+                        unparsed("count", String.valueOf(preview.cells().size())),
+                        unparsed("seconds", String.valueOf(preview.remaining(now)))));
         var dust = new Particle.DustOptions(Color.fromRGB(0x52f0c1), 1.2f);
         for (var cell : preview.cells())
             player.spawnParticle(

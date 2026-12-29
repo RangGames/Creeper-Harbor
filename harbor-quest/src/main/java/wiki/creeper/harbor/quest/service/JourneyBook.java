@@ -3,7 +3,8 @@ package wiki.creeper.harbor.quest.service;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -70,7 +71,8 @@ final class JourneyBook {
         return place + 6;
     }
 
-    void row(Player p, QuestDef d) {
+    void row(JourneyPage view, QuestDef d) {
+        Player p = view.player;
         QuestState state = state(p, d);
         String key =
                 state == QuestState.READY
@@ -78,28 +80,48 @@ final class JourneyBook {
                         : state == QuestState.ACTIVE
                                 ? "active"
                                 : practiced(p, d) ? "verified" : "offer";
-        j.link(p, "row." + key, "길 " + name(d), npc(p, d), d.name(), d.rewards().gold());
+        Component label =
+                engine.api
+                        .messages()
+                        .get("journey_ui.row." + key, Placeholder.unparsed("name", d.name()));
+        Component tip = j.line("row." + key, npc(p, d), d.name(), d.rewards().gold());
+        if (name(d).startsWith("journey_")) {
+            for (var o : d.objectives()) {
+                tip =
+                        tip.appendNewline()
+                                .append(
+                                        j.line(
+                                                j.has(p, o.target().raw()) ? "checked" : "todo",
+                                                engine.objectiveText(p, d, o)));
+            }
+        }
+        view.link(label, tip, "길 " + name(d));
     }
 
-    void guide(Player p, String key) {
+    void guide(JourneyPage view, String key) {
+        Player p = view.player;
         QuestDef d = find(key).orElse(null);
         if (d == null) {
-            home(p);
+            j.open(p, view.route.back());
             return;
         }
         var a = engine.avail(engine.api.players().get(p), d);
         if (a.state() == QuestState.LOCKED) {
             if (key.equals("lesson_3_13_dish") && !j.done(p, "region/lesson_1_05_fire")) {
-                j.link(p, "prereq", "길 lesson_1_05_fire");
+                view.text("prereq");
+                view.link(view.ui("prerequisite"), j.line("prereq"), "길 lesson_1_05_fire");
+                view.show();
             } else engine.explainLocked(p, d, a);
             return;
         }
         if (a.state() == QuestState.COMPLETED) {
-            j.link(p, "finished", "남은", d.name());
+            view.text("finished", d.name());
+            view.link(view.ui("remaining"), j.line("journal"), "남은");
+            view.show();
             return;
         }
         if (!action(a.state())) return;
-        if (name(d).startsWith("journey_")) {
+        if (view.route.trail().isEmpty() && name(d).startsWith("journey_")) {
             for (var o : d.objectives()) {
                 j.send(
                         p,
@@ -152,32 +174,68 @@ final class JourneyBook {
                 .toList();
     }
 
-    void home(Player p) {
+    void home(JourneyPage view) {
+        Player p = view.player;
         j.history(p);
-        j.send(p, "title");
-        near(p, j.details.region(p));
+        var nearby = nearOffer(p, j.details.region(p));
+        view.line(
+                nearby.map(d -> j.line("local", npc(p, d), d.name()))
+                        .orElseGet(() -> j.line("journal")));
         var rows = candidates();
-        var chapters = net.kyori.adventure.text.Component.empty();
         for (int i = 1; i <= 4; i++) {
             int n = i;
             var all = rows.stream().filter(d -> JourneyRoutes.chapter(name(d)) == n).toList();
             long finished = all.stream().filter(d -> state(p, d) == QuestState.COMPLETED).count();
-            chapters =
-                    chapters.append(
-                            j.line("chapter", n, finished, all.size())
-                                    .clickEvent(ClickEvent.runCommand("/여정 " + i + "장")));
+            var progress = j.line("chapter", n, finished, all.size());
+            view.link(progress, progress, i + "장");
         }
-        p.sendMessage(chapters);
-        j.send(p, "menu");
-        j.send(p, "menu2");
-        j.send(p, "menu3");
-        j.send(p, "menu4");
-        if (j.done(p, "main/ch3_coral_invite") && engine.api.players().get(p).jobTier().level() < 2)
-            j.details.balance(p);
-        if (j.done(p, "main/ch4_logbook_2")) j.send(p, "after");
+        view.text("menu");
+        nearby.ifPresent(
+                d ->
+                        view.link(
+                                view.ui("nearby"),
+                                j.line("local", npc(p, d), d.name()),
+                                "길 " + name(d)));
+        view.link(view.ui("index"), view.ui("index_tip"), "안내");
+        if (j.done(p, "main/ch3_coral_invite")
+                && engine.api.players().get(p).jobTier().level() < 2) {
+            var balance = j.details.balance(p);
+            view.line(balance);
+            view.link(view.ui("career"), balance, "전직");
+        }
+        view.show(j.line("title"), 2);
     }
 
-    void list(Player p, String group, String raw) {
+    void more(JourneyPage view) {
+        view.line(view.ui("index_tip"));
+        for (String key : List.of("menu2", "menu3", "menu4")) view.text(key);
+        if (j.done(view.player, "main/ch4_logbook_2")) view.text("after");
+        view.show(view.ui("index"), 2);
+    }
+
+    private List<String> suggestions(Player p, String group) {
+        return switch (group) {
+            case "1장" -> List.of("bay_people");
+            case "2장" -> List.of("swamp_people");
+            case "3장" -> List.of("coral_people");
+            case "4장" -> List.of("tours");
+            case "남은" -> {
+                var keys = new java.util.ArrayList<String>();
+                if (j.done(p, "main/ch4_logbook_2")) keys.add("after");
+                if (j.done(p, "main/ch4_fire_ship_rumor")) keys.add("tours");
+                yield keys;
+            }
+            default -> List.of();
+        };
+    }
+
+    void suggestions(JourneyPage view, String group) {
+        for (var key : suggestions(view.player, group)) view.text(key);
+        view.show(view.ui("suggestions"), 2);
+    }
+
+    void list(JourneyPage view, String group, String raw) {
+        Player p = view.player;
         var rows =
                 candidates().stream()
                         .filter(
@@ -204,40 +262,21 @@ final class JourneyBook {
         int pages = Math.max(1, Math.ceilDiv(choices.size(), SIZE));
         int page = JourneyRoutes.page(raw, pages);
         long completed = rows.stream().filter(d -> state(p, d) == QuestState.COMPLETED).count();
-        j.send(
-                p,
+        view.text(
                 "summary",
                 group,
                 completed,
                 rows.size(),
                 choices.size(),
                 rows.size() - completed - choices.size());
-        if (group.equals("남은") && j.done(p, "main/ch4_logbook_2")) j.send(p, "after");
+        if (choices.isEmpty()) view.text(completed == rows.size() ? "all" : "locked");
+        else view.line(view.ui("select"));
+        choices.stream().skip((long) (page - 1) * SIZE).limit(SIZE).forEach(d -> row(view, d));
+        view.pages(group, page, pages);
         if (group.equals("3장") && !j.done(p, "region/lesson_1_05_fire"))
-            j.link(p, "prereq", "길 lesson_1_05_fire");
-        if (choices.isEmpty()) j.send(p, completed == rows.size() ? "all" : "locked");
-        choices.stream().skip((long) (page - 1) * SIZE).limit(SIZE).forEach(d -> row(p, d));
-        var nav = j.line("back").clickEvent(ClickEvent.runCommand("/여정"));
-        if (page > 1)
-            nav =
-                    nav.append(
-                            j.line("prev")
-                                    .clickEvent(
-                                            ClickEvent.runCommand(
-                                                    "/여정 " + group + " " + (page - 1))));
-        nav = nav.append(j.line("page", page, pages));
-        if (page < pages)
-            nav =
-                    nav.append(
-                            j.line("next")
-                                    .clickEvent(
-                                            ClickEvent.runCommand(
-                                                    "/여정 " + group + " " + (page + 1))));
-        p.sendMessage(nav);
-        if (group.equals("4장") || (group.equals("남은") && j.done(p, "main/ch4_fire_ship_rumor")))
-            j.send(p, "tours");
-        if (group.equals("1장")) j.send(p, "bay_people");
-        if (group.equals("2장")) j.send(p, "swamp_people");
-        if (group.equals("3장")) j.send(p, "coral_people");
+            view.link(view.ui("prerequisite"), j.line("prereq"), "길 lesson_1_05_fire");
+        if (!suggestions(p, group).isEmpty())
+            view.link(view.ui("suggestions"), view.ui("suggestions_tip"), "추천 " + group);
+        view.show();
     }
 }

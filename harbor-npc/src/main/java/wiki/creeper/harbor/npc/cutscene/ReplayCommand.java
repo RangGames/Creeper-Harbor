@@ -5,12 +5,12 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
 import java.util.Optional;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.api.CutsceneResult;
@@ -70,32 +70,29 @@ public final class ReplayCommand {
 
     private int list(Player p) {
         var messages = api.messages();
+        var menu = new DialogMenu(api, p);
         boolean any = false;
         for (int i = 1; i <= SCENES.size(); i++) {
             var entry = unlocked(p, i);
             if (entry.isEmpty()) continue;
-            if (!any) messages.send(p, KEY + "heading");
             any = true;
             var scene = entry.get();
             int seconds = (scene.duration() + 19) / 20;
-            p.sendMessage(
+            int slot = i;
+            var label =
                     messages.get(
-                                    KEY + "row",
-                                    Placeholder.unparsed("number", String.valueOf(i)),
-                                    Placeholder.component(
-                                            "title", messages.get(KEY + scene.id().name())),
-                                    Placeholder.unparsed("seconds", String.valueOf(seconds)))
-                            .clickEvent(ClickEvent.runCommand("/시네마틱 " + i)));
+                            KEY + "selection",
+                            Placeholder.unparsed("number", String.valueOf(i)),
+                            Placeholder.component("title", messages.get(KEY + scene.id().name())),
+                            Placeholder.unparsed("seconds", String.valueOf(seconds)));
+            menu.add(label, label, () -> play(p, slot));
         }
-        if (!any) messages.send(p, KEY + "empty");
-        else
-            messages.send(
-                    p,
-                    KEY
-                            + (worlds.id(p.getWorld()).equals("harbor_main")
-                                            && api.infra().role() == ServerRole.MAIN
-                                    ? "hint"
-                                    : "harbor"));
+        boolean here =
+                worlds.id(p.getWorld()).equals("harbor_main")
+                        && api.infra().role() == ServerRole.MAIN;
+        String hint = !any ? "empty" : here ? "choose" : "harbor";
+        menu.add(messages.get("dialog_menu.close"), () -> {})
+                .show(messages.get(KEY + "heading"), List.of(messages.get(KEY + hint)), 2);
         return Command.SINGLE_SUCCESS;
     }
 

@@ -1,12 +1,16 @@
 package wiki.creeper.harbor.core.fleet;
 
+import static wiki.creeper.harbor.core.fleet.FleetText.line;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.group.GroupCommand;
@@ -117,6 +121,10 @@ final class FleetChannel {
     private void send(Player p, Line line) {
         if (!p.isOnline()) return;
         var mode = line.selection();
+        if (!p.hasPermission("harbor.social")) {
+            denied(p, mode);
+            return;
+        }
         if (mode != null && (mode.pending() || mode.fleet() == null)) {
             p.sendMessage(FleetText.line(mode.pending() ? "channel_busy" : "channel_changed"));
             return;
@@ -132,7 +140,7 @@ final class FleetChannel {
                 p,
                 () -> {
                     if (!p.hasPermission("harbor.social")) {
-                        p.sendMessage(FleetText.line("channel_denied"));
+                        denied(p, mode);
                         return CompletableFuture.completedFuture(null);
                     }
                     return fleet.execute(p, "채팅", body, "", mode == null ? null : mode.fleet())
@@ -145,8 +153,135 @@ final class FleetChannel {
                 });
     }
 
+    /** A revoked permission must neither publish the blocked line nor trap the sender. */
+    private void denied(Player p, @Nullable Selection mode) {
+        if (mode == null
+                || mode.pending()
+                || !mode.equals(selected.get(p.getUniqueId()))
+                || api.players().frozen(p.getUniqueId())) {
+            p.sendMessage(line("channel_denied"));
+            return;
+        }
+        api.dialogs()
+                .afterRegistration()
+                .confirm(
+                        p,
+                        line("ui_channel_disable"),
+                        List.of(line("ui_channel_blocked"), line("ui_channel_public")),
+                        line("ui_channel_disable"),
+                        line("dialog_cancel"),
+                        ok -> {
+                            if (!ok || !p.isOnline() || api.players().frozen(p.getUniqueId()))
+                                return;
+                            if (mode.equals(selected.get(p.getUniqueId())))
+                                change(p, mode, false, null, null);
+                        });
+    }
+
+    boolean recovery(Player p) {
+        Selection previous = selected.get(p.getUniqueId());
+        if (previous == null) return false;
+        var menu = FleetDecision.menu(p);
+        if (!previous.pending())
+            menu.add(line("ui_channel_disable"), () -> review(p, previous, null, "대화"));
+        FleetDecision.link(menu, p, "ui_inbox", "초대장");
+        FleetDecision.link(menu, p, "ui_home", "정보");
+        menu.show(
+                line("ui_title", "채팅"),
+                List.of(line(previous.pending() ? "ui_channel_busy" : "ui_channel_left")),
+                1);
+        return true;
+    }
+
     void message(Player player, String body) {
         send(player, new Line(body.strip(), selected.get(player.getUniqueId())));
+    }
+
+    static boolean canSend(@Nullable Selection mode, UUID shown) {
+        return mode == null || (!mode.pending() && shown.equals(mode.fleet()));
+    }
+
+    boolean ready(Player p, FleetStore.Crew shown) {
+        return canSend(selected.get(p.getUniqueId()), shown.id());
+    }
+
+    void compose(Player p, FleetStore.Crew shown, String body) {
+        Selection mode = selected.get(p.getUniqueId());
+        var decision = FleetDecision.member("대화", shown);
+        if (!canSend(mode, shown.id())) {
+            decision.result(
+                    p,
+                    line(mode != null && mode.pending() ? "channel_busy" : "channel_changed"),
+                    false);
+            return;
+        }
+        // Bind the one-off input to the displayed fleet. Even a message such as 켜기 is literal.
+        fleet.commands.submit(p, "채팅", body, "", shown.id(), decision);
+    }
+
+    void controls(
+            Player p,
+            DialogMenu menu,
+            List<Component> body,
+            FleetStore.@Nullable Crew shown,
+            String back) {
+        Selection mode = selected.get(p.getUniqueId());
+        if (mode != null && mode.pending()) {
+            body.addFirst(line("ui_channel_busy"));
+            return;
+        }
+        boolean active = mode != null && shown != null && canSend(mode, shown.id());
+        if (shown == null && mode == null) {
+            body.addFirst(line("ui_channel_guest"));
+            FleetDecision.link(menu, p, "ui_inbox", "초대장");
+            FleetDecision.link(menu, p, "ui_browse", "목록");
+            return;
+        }
+        if (shown == null) body.addFirst(line("ui_channel_left"));
+        else if (active) body.addFirst(line("ui_channel_on", shown.name()));
+        else body.addFirst(line(mode == null ? "ui_channel_off" : "ui_channel_stale"));
+        if (shown != null) {
+            if (active || mode == null)
+                menu.add(line("ui_write"), () -> new FleetForms(api, p, fleet).compose(shown));
+            if (!active) menu.add(line("ui_channel_enable"), () -> review(p, mode, shown, back));
+        }
+        if (mode != null) menu.add(line("ui_channel_disable"), () -> review(p, mode, null, back));
+    }
+
+    private void review(
+            Player p, @Nullable Selection previous, FleetStore.@Nullable Crew shown, String back) {
+        var label = line(shown == null ? "ui_channel_disable" : "ui_channel_enable");
+        var explanation =
+                shown == null
+                        ? line("ui_channel_public")
+                        : line("ui_channel_private", shown.name());
+        api.dialogs()
+                .afterRegistration()
+                .confirm(
+                        p,
+                        label,
+                        List.of(explanation),
+                        label,
+                        line("dialog_cancel"),
+                        ok -> {
+                            if (!FleetDecision.available(p)) return;
+                            if (!ok) {
+                                FleetDecision.open(p, back);
+                                return;
+                            }
+                            if (!java.util.Objects.equals(
+                                    previous, selected.get(p.getUniqueId()))) {
+                                new FleetDecision(back)
+                                        .result(p, line("ui_settings_changed"), false);
+                                return;
+                            }
+                            change(
+                                    p,
+                                    previous,
+                                    shown != null,
+                                    shown,
+                                    new FleetDecision(back).reserve(p));
+                        });
     }
 
     int command(Player p, String input) {
@@ -171,6 +306,16 @@ final class FleetChannel {
             return 0;
         }
         boolean enable = arg.isEmpty() ? old == null : arg.equals("켜기");
+        return change(p, old, enable, null, null);
+    }
+
+    private int change(
+            Player p,
+            @Nullable Selection old,
+            boolean enable,
+            FleetStore.@Nullable Crew shown,
+            @Nullable FleetDecision decision) {
+        UUID id = p.getUniqueId();
         Selection pending = new Selection(null, true);
         selected.put(id, pending);
         CompletableFuture<FleetStore.@Nullable Crew> change;
@@ -183,6 +328,9 @@ final class FleetChannel {
                                         if (crew == null)
                                             throw new FleetStore.Denied(
                                                     FleetText.text("not_member"));
+                                        if (shown != null && !FleetDecision.matches(shown, crew))
+                                            throw new FleetStore.Denied(
+                                                    FleetText.text("member_changed"));
                                         return crew;
                                     })
                             .thenComposeAsync(
@@ -213,17 +361,20 @@ final class FleetChannel {
                             if (error != null) {
                                 if (old == null) selected.remove(id);
                                 else selected.put(id, old);
-                                fleet.error(p, error);
+                                fleet.error(p, error, decision);
                                 return;
                             }
                             if (crew == null) {
                                 selected.remove(id);
-                                p.sendMessage(FleetText.line("channel_off"));
+                                if (decision == null) p.sendMessage(line("channel_off"));
+                                else decision.result(p, line("ui_channel_disabled"), true);
                             } else {
                                 selected.put(id, new Selection(crew.id(), false));
                                 new wiki.creeper.harbor.core.api.event.FleetChatEnabledEvent(p)
                                         .callEvent();
-                                p.sendMessage(FleetText.line("channel_on", crew.name()));
+                                if (decision == null)
+                                    p.sendMessage(line("channel_on", crew.name()));
+                                else decision.result(p, line("ui_channel_on", crew.name()), true);
                             }
                         },
                         tasks.main());

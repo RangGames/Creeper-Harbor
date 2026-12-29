@@ -6,9 +6,11 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -231,6 +233,113 @@ class PendingMailIT {
             queue.flushNow("player:" + owner + ":");
             assertEquals(1, count(owner, "quest", "key"));
         }
+    }
+
+    @Test
+    void friendLetterChecksRecipientPreferenceAndQuotaAgainAfterPreview() throws Exception {
+        String social =
+                Files.readString(
+                        Path.of(
+                                "..",
+                                "harbor-social",
+                                "src",
+                                "main",
+                                "resources",
+                                "db",
+                                "migration",
+                                "social",
+                                "V1__social.sql"));
+        UUID captain = UUID.randomUUID(), mate = UUID.randomUUID(), other = UUID.randomUUID();
+        LocalDate today = LocalDate.of(2026, 12, 29);
+        db.txVoid(
+                c -> {
+                    // Use the real social table definitions without adding a Core plugin
+                    // dependency.
+                    try (var statement = c.createStatement()) {
+                        for (var sql : social.replaceAll("(?m)^--.*$", "").split(";", -1)) {
+                            String q = sql.strip();
+                            if (q.startsWith("CREATE TABLE social_friend (")
+                                    || q.startsWith("CREATE TABLE social_block (")) {
+                                statement.execute(
+                                        q.replace("CREATE TABLE", "CREATE TEMPORARY TABLE"));
+                            }
+                        }
+                    }
+                    try (var ps =
+                            c.prepareStatement(
+                                    "INSERT INTO players(uuid,name) VALUES (?,'Captain'),(?,'Mate'),(?,'NewMate')")) {
+                        ps.setString(1, captain.toString());
+                        ps.setString(2, mate.toString());
+                        ps.setString(3, other.toString());
+                        ps.executeUpdate();
+                    }
+                    try (var ps =
+                            c.prepareStatement(
+                                    "INSERT INTO social_friend(a,b) VALUES (?,?),(?,?)")) {
+                        ps.setString(1, captain.toString());
+                        ps.setString(2, mate.toString());
+                        ps.setString(3, other.toString());
+                        ps.setString(4, captain.toString());
+                        ps.executeUpdate();
+                    }
+                    var preview = FriendPost.contacts(c, captain, today);
+                    assertTrue(preview.accepts());
+                    assertEquals(2, preview.friends().size());
+                    assertEquals(mate, preview.named("mate").orElseThrow().uuid());
+                    assertEquals(1, preview.remaining(1));
+
+                    // Both players are friends. A mismatched UUID must still fail without spending
+                    // quota.
+                    assertTrue(
+                            FriendPost.deliver(
+                                            c, captain, "Captain", "NewMate", "hi", 1, today, 1,
+                                            mate)
+                                    .isEmpty());
+                    FriendPost.accept(c, mate, false);
+                    assertFalse(FriendPost.contacts(c, mate, today).accepts());
+                    assertTrue(
+                            FriendPost.deliver(
+                                            c, captain, "Captain", "Mate", "hi", 1, today, 1, mate)
+                                    .isEmpty());
+                    FriendPost.accept(c, mate, true);
+                    try (var ps =
+                            c.prepareStatement(
+                                    "INSERT INTO social_block(owner,target) VALUES (?,?)")) {
+                        ps.setString(1, other.toString());
+                        ps.setString(2, captain.toString());
+                        ps.executeUpdate();
+                    }
+                    assertTrue(FriendPost.contacts(c, captain, today).named("NewMate").isEmpty());
+                    assertTrue(
+                            FriendPost.deliver(
+                                            c, captain, "Captain", "NewMate", "hi", 1, today, 1,
+                                            other)
+                                    .isEmpty());
+                    assertEquals(1, FriendPost.contacts(c, captain, today).remaining(1));
+
+                    String body = "안녕\n<gold>친구";
+                    assertEquals(
+                            mate,
+                            FriendPost.deliver(
+                                            c, captain, "Captain", "Mate", body, 1, today, 1, mate)
+                                    .orElseThrow());
+                    assertEquals(0, FriendPost.contacts(c, captain, today).remaining(1));
+                    assertTrue(
+                            FriendPost.deliver(c, captain, "Captain", "Mate", "again", 1, today, 1)
+                                    .isEmpty());
+                    assertEquals(
+                            1, FriendPost.contacts(c, captain, today.plusDays(1)).remaining(1));
+                    try (var ps =
+                            c.prepareStatement(
+                                    "SELECT letter_body FROM mailbox WHERE uuid=? AND source='friend'")) {
+                        ps.setString(1, mate.toString());
+                        try (var rs = ps.executeQuery()) {
+                            assertTrue(rs.next());
+                            assertEquals(body, rs.getString(1));
+                            assertFalse(rs.next());
+                        }
+                    }
+                });
     }
 
     private static WriteBehindQueue.Durable letter(UUID owner, String source, String ref) {

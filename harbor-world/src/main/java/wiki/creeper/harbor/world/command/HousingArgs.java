@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.housing.DecorManager;
 import wiki.creeper.harbor.world.housing.HousingManager;
 
@@ -42,8 +41,7 @@ final class HousingArgs {
                         });
     }
 
-    static void register(
-            Commands commands, WorldKit kit, HousingManager housing, DecorManager decor) {
+    static void register(Commands commands, HousingManager housing, DecorManager decor) {
         commands.register(
                 Commands.literal("부두")
                         .requires(src -> src.getSender().hasPermission("harbor.world.housing"))
@@ -119,20 +117,21 @@ final class HousingArgs {
                                         .executes(ctx -> player(ctx, decor::buildingTool)))
                         .then(Commands.literal("상점").executes(ctx -> player(ctx, decor::openShop)))
                         .then(Commands.literal("나가기").executes(ctx -> player(ctx, housing::leave)))
-                        .then(visitors(kit, housing))
+                        .then(visitors(housing))
                         .build(),
                 "나의 항구",
                 List.of("섬", "나의항구", "항구"));
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> visitors(
-            WorldKit kit, HousingManager housing) {
-        com.mojang.brigadier.Command<CommandSourceStack> help =
-                ctx -> player(ctx, p -> kit.send(p, "world.housing.visitor_usage"));
+    private static LiteralArgumentBuilder<CommandSourceStack> visitors(HousingManager housing) {
         return Commands.literal("방문자")
-                .executes(help)
-                .then(name("추가", (p, target) -> housing.member(p, target, true)).executes(help))
-                .then(name("제거", (p, target) -> housing.member(p, target, false)).executes(help));
+                .executes(ctx -> player(ctx, p -> housing.visitors(p, false)))
+                .then(
+                        name("추가", (p, target) -> housing.member(p, target, true))
+                                .executes(ctx -> player(ctx, p -> housing.visitors(p, true))))
+                .then(
+                        name("제거", (p, target) -> housing.member(p, target, false))
+                                .executes(ctx -> player(ctx, p -> housing.visitors(p, false))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> list(

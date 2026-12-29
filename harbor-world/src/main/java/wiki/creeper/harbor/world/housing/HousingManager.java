@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -325,35 +324,11 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     public void visit(Player player, String name) {
-        var _ =
-                kit.api()
-                        .database()
-                        .async(c -> HousingRepository.uuidByName(c, name))
-                        .thenComposeAsync(
-                                owner ->
-                                        owner.isEmpty()
-                                                ? CompletableFuture.completedFuture(
-                                                        Optional.<PlotState>empty())
-                                                : loadOwner(owner.get()),
-                                kit.tasks().main())
-                        .thenAccept(
-                                s -> {
-                                    if (!player.isOnline()) return;
-                                    if (s.isEmpty()) {
-                                        kit.send(
-                                                player,
-                                                "world.housing.not_found",
-                                                Placeholder.unparsed("name", name));
-                                        safety.returnIfWaiting(player);
-                                        return;
-                                    }
-                                    if (!PlotPresence.allowed(player, s.get())) {
-                                        kit.send(player, "world.housing.closed");
-                                        safety.returnIfWaiting(player);
-                                        return;
-                                    }
-                                    go(player, s.get().info);
-                                });
+        travel.visit(player, name, null);
+    }
+
+    void visitExhibit(Player player, GalleryRecords.Stop stop) {
+        travel.visit(player, stop.owner(), stop);
     }
 
     @Override
@@ -407,6 +382,7 @@ public final class HousingManager implements HousingService, Listener {
             kit.send(player, "world.housing.not_in_housing");
             return;
         }
+        travel.requests.leave(player.getUniqueId());
         returns.leave(player);
     }
 
@@ -417,7 +393,7 @@ public final class HousingManager implements HousingService, Listener {
     // ------------------------------------------------------------------ menus and owner settings
 
     public void openMenu(Player player) {
-        menu.hub(player);
+        if (!protection.shore.reclamation.review(player)) menu.hub(player);
     }
 
     public void browse(Player player, String sort, int page) {
@@ -510,7 +486,11 @@ public final class HousingManager implements HousingService, Listener {
         actions.settings(player);
     }
 
-    /** /부두 건축자 추가·제거 &lt;name&gt; (add/remove builder). */
+    public void visitors(Player player, boolean add) {
+        menu.people.open(player, add);
+    }
+
+    /** /부두 방문자 추가·제거 &lt;name&gt; (add/remove visitor). */
     public void member(Player player, String name, boolean add) {
         actions.member(player, name, add);
     }

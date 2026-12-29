@@ -68,6 +68,10 @@ final class TeamHaul {
         return Math.max(0, (deadline - now + 999) / 1000);
     }
 
+    boolean current(String ticket, int round, long now) {
+        return token.equals(ticket) && stage == round && stage <= STAGES && !expired(now);
+    }
+
     boolean recruiting() {
         return stage == 0;
     }
@@ -100,11 +104,8 @@ final class TeamHaul {
     }
 
     Result move(UUID actor, String ticket, int round, int choice, long now) {
-        if (!token.equals(ticket)
-                || expired(now)
+        if (!current(ticket, round, now)
                 || recruiting()
-                || stage > STAGES
-                || round != stage
                 || !players.contains(actor)
                 || ready.contains(actor)
                 || choice < 0

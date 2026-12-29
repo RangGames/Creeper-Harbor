@@ -428,4 +428,58 @@ class PartyStoreIT {
         assertFalse(guests.list().contains(open));
         assertEquals("host", hosts.change(a, DepartureStore.Kind.POST, open));
     }
+
+    private PartySelection shown(UUID viewer) {
+        PartyManager state = new PartyManager(id -> false);
+        Optional.ofNullable(play.room(viewer)).ifPresent(room -> room.apply(state));
+        return PartySelection.of(state, viewer);
+    }
+
+    @Test
+    void anOpenMenuCannotDiscardAnIncomingInviteOrDisbandAReplacementParty() {
+        var alone = shown(a);
+        ok(play, INVITE, b, a);
+        assertEquals("retry", lobby.change(command(CREATE, a, a, ""), 60000, alone).problem());
+        assertEquals("retry", lobby.change(command(INVITE, a, c, ""), 60000, alone).problem());
+        assertEquals(Result.OK, lobby.change(accept(a, b), 60000).result());
+        var first = shown(b);
+        var end = command(DISBAND, b, b, "");
+        assertEquals(Result.OK, play.change(end, 60000, first).result());
+        ok(play, INVITE, b, a);
+        assertEquals(Result.OK, lobby.change(accept(a, b), 60000).result());
+        assertEquals("retry", play.change(end, 60000, first).problem());
+        assertEquals("retry", play.change(command(KICK, b, a, ""), 60000, first).problem());
+        assertEquals(List.of(b, a), lobby.chat(a));
+    }
+
+    @Test
+    void aMessageDraftNeverFollowsTheSenderIntoAnotherRoomOrAChangedAudience() {
+        ok(play, INVITE, b, a);
+        assertEquals(Result.OK, lobby.change(accept(a, b), 60000).result());
+        var state = new PartyManager(id -> false);
+        assertTrue(Objects.requireNonNull(play.room(a)).apply(state));
+        var shown = state.partyOf(a).orElseThrow();
+        assertEquals(List.of(b, a), lobby.chat(a, shown));
+        ok(play, INVITE, b, c);
+        assertEquals(Result.OK, island.change(accept(c, b), 60000).result());
+        assertTrue(lobby.chat(a, shown).isEmpty());
+        ok(play, DISBAND, b, b);
+        ok(play, INVITE, b, a);
+        assertEquals(Result.OK, lobby.change(accept(a, b), 60000).result());
+        assertTrue(lobby.chat(a, shown).isEmpty());
+        assertEquals(List.of(b, a), lobby.chat(a));
+    }
+
+    @Test
+    void anotherBackendJoiningInvalidatesAnOpenManagementConfirmation() {
+        ok(lobby, INVITE, a, b);
+        assertEquals(Result.OK, play.change(accept(b, a), 60000).result());
+        ok(lobby, INVITE, a, c);
+        var before = shown(a);
+        assertEquals(Result.OK, island.change(accept(c, a), 60000).result());
+        var transfer = command(PROMOTE, a, b, "");
+        assertEquals("retry", lobby.change(transfer, 60000, before).problem());
+        assertEquals(Result.OK, lobby.change(transfer, 60000, shown(a)).result());
+        assertEquals(b, Objects.requireNonNull(play.room(b)).party().leader());
+    }
 }

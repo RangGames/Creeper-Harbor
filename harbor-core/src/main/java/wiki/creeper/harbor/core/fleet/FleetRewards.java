@@ -5,7 +5,6 @@ import static wiki.creeper.harbor.core.fleet.FleetStore.*;
 import java.sql.*;
 import java.time.Instant;
 import java.util.*;
-import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
@@ -218,58 +217,62 @@ final class FleetRewards {
         return list;
     }
 
-    static void run(Player p, String command) {
-        if (p.isOnline() && p.hasPermission("harbor.social")) p.performCommand("선단 " + command);
-    }
-
-    static void show(HarborApi api, Player p, String cmd, List<String> rows) {
-        var actions = new ArrayList<String>();
-        var buttons = new ArrayList<Dialogs.Choice>();
-        if (cmd.equals("증표"))
+    static void show(
+            HarborApi api,
+            Player p,
+            String cmd,
+            List<String> rows,
+            Crew crew,
+            FleetCommands commands) {
+        var menu = FleetDecision.menu(p);
+        if (cmd.equals("증표")) {
             for (String name : options()) {
                 Good g = GOODS.get(name);
-                String label =
+                var label =
                         g == null
-                                ? name
-                                        + " · "
-                                        + (name.equals("미끼") ? 5 : name.equals("깃발") ? 30 : 20)
-                                        + " 주화"
-                                : g.label
-                                        + (g.price == 0
-                                                ? " · Lv." + g.level
-                                                : " · " + g.price + " 증표");
-                actions.add("상점 " + name);
-                buttons.add(new Dialogs.Choice(Component.text(label), Component.text("교환 확인")));
-            }
-        for (String name : List.of("의뢰", "혜택", "기여도", "증표", "정보")) {
-            actions.add(name);
-            buttons.add(
-                    new Dialogs.Choice(
-                            Component.text(name.equals("증표") ? "선단 상점" : name),
-                            Component.text("열기")));
-        }
-        api.dialogs()
-                .afterRegistration()
-                .choose(
-                        p,
-                        Component.text("선단 " + (cmd.equals("증표") ? "상점" : cmd)),
-                        rows.stream().map(Component::text).map(Component.class::cast).toList(),
-                        buttons,
-                        2,
-                        i -> {
-                            if (i < 0 || i >= actions.size() || !p.isOnline()) return;
-                            String action = actions.get(i);
-                            if (action.startsWith("상점 "))
+                                ? FleetText.line("ui_shop_coins", name, coins(name))
+                                : g.price == 0
+                                        ? FleetText.line("ui_shop_level", g.label, g.level)
+                                        : FleetText.line("ui_shop_tokens", g.label, g.price);
+                menu.add(
+                        label,
+                        label,
+                        () ->
                                 api.dialogs()
                                         .afterRegistration()
                                         .confirm(
                                                 p,
-                                                Component.text("교환하시겠어요?"),
-                                                List.of(buttons.get(i).label()),
-                                                Component.text("교환"),
-                                                Component.text("취소"),
-                                                yes -> run(p, yes ? action : "상점"));
-                            else run(p, action);
-                        });
+                                                FleetText.line("ui_shop_review"),
+                                                List.of(label),
+                                                FleetText.line("ui_shop_redeem"),
+                                                FleetText.line("dialog_cancel"),
+                                                yes -> {
+                                                    if (yes)
+                                                        commands.submit(
+                                                                p,
+                                                                "상점",
+                                                                name,
+                                                                "",
+                                                                null,
+                                                                FleetDecision.member("상점", crew));
+                                                    else FleetDecision.open(p, "상점");
+                                                }));
+            }
+        }
+        for (String name : List.of("의뢰", "혜택", "기여도", "증표")) {
+            if (name.equals(cmd)) continue;
+            menu.add(
+                    FleetText.line("ui_name", name.equals("증표") ? "상점" : name),
+                    () -> FleetDecision.open(p, name));
+        }
+        FleetDecision.home(menu, p);
+        menu.show(
+                FleetText.line("ui_title", cmd.equals("증표") ? "상점" : cmd),
+                rows.stream().map(FleetText::plain).toList(),
+                2);
+    }
+
+    static int coins(String name) {
+        return name.equals("미끼") ? 5 : name.equals("깃발") ? 30 : 20;
     }
 }

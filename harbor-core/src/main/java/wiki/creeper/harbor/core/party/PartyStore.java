@@ -9,6 +9,7 @@ import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.common.redis.Envelope;
 import wiki.creeper.harbor.common.session.SessionLocks;
 import wiki.creeper.harbor.common.util.Json;
+import wiki.creeper.harbor.core.api.PartyService.Party;
 import wiki.creeper.harbor.core.api.PartyService.Result;
 
 /**
@@ -159,17 +160,31 @@ final class PartyStore {
     }
 
     List<UUID> chat(UUID player) {
+        return chat(player, null);
+    }
+
+    List<UUID> chat(UUID player, @Nullable Party expected) {
         PartyRoom room = room(player);
         if (room == null) return List.of();
         List<UUID> members = room.players();
+        // Never send a message composed on an older screen to a new room or new recipients.
+        if (expected != null
+                && (!expected.id().equals(room.id()) || !expected.players().equals(members)))
+            return List.of();
         return members.contains(player) ? members : List.of();
     }
 
     Outcome change(PartyChange op, long ttl) {
+        return change(op, ttl, null);
+    }
+
+    Outcome change(PartyChange op, long ttl, @Nullable PartySelection selection) {
         for (int i = 0; i < 12; i++) {
             var raw = read(op.actor(), op.target());
             var before = PartyRoom.unique(parse(raw.getFirst()), parse(raw.getLast()));
             long now = System.currentTimeMillis();
+            if (selection != null && !selection.matches(op.actor(), before, now))
+                return Outcome.error("retry");
             var plan = op.plan(before, server, now, ttl);
             if (plan.result() != Result.OK) return new Outcome(plan.result(), null, null);
             Map<UUID, String> rooms = new HashMap<>();

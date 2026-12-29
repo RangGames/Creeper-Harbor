@@ -13,6 +13,7 @@ import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
@@ -225,17 +226,33 @@ public final class ShopOrders {
      */
     public CompletableFuture<Optional<String>> gift(
             Player sender, String recipientName, CosmeticDef def, UUID orderId) {
+        return gift(sender, recipientName, def, orderId, null);
+    }
+
+    /** Pin a confirmed recipient across the asynchronous wallet transaction. */
+    public CompletableFuture<Optional<String>> gift(
+            Player sender,
+            String recipientName,
+            CosmeticDef def,
+            UUID orderId,
+            @Nullable UUID expected) {
+        if (!canOrder(sender)) return done("shop.error.rejected");
         ShopSettings settings = rt.settings();
         UUID uuid = sender.getUniqueId();
+        String senderName = sender.getName();
         if (!settings.features().gifting()) {
             return done("shop.gift.disabled");
         }
+        if (rt.cosmetic(def.id()).filter(def::equals).isEmpty())
+            return done("shop_dialog.price_changed");
         if (!def.giftable() || !onSale(def)) {
             return done("shop.gift.not_giftable");
         }
         Player online = Bukkit.getPlayerExact(recipientName);
-        if (def.fishRequirement().isPresent()
-                && (online == null || !meetsRequirement(online.getUniqueId(), def))) {
+        UUID local = online == null ? null : online.getUniqueId();
+        if (local != null && expected != null && !local.equals(expected))
+            return done("shop_dialog.recipient_changed");
+        if (def.fishRequirement().isPresent() && (local == null || !meetsRequirement(local, def))) {
             return done("shop.gift.requirement");
         }
         long minPlay = Duration.ofHours(settings.gift().minPlaytimeHours()).toSeconds();
@@ -246,14 +263,16 @@ public final class ShopOrders {
                             ShopRepository.lockWallet(tx.connection(), uuid);
                             tx.requireUnlocked(uuid);
                             UUID recipient =
-                                    online != null
-                                            ? online.getUniqueId()
+                                    local != null
+                                            ? local
                                             : ShopRepository.uuidByName(
                                                             tx.connection(), recipientName)
                                                     .orElseThrow(
                                                             () ->
                                                                     new ShopReject(
                                                                             "shop.gift.unknown"));
+                            if (expected != null && !expected.equals(recipient))
+                                throw new ShopReject("shop_dialog.recipient_changed");
                             if (recipient.equals(uuid)) {
                                 throw new ShopReject("shop.gift.self");
                             }
@@ -301,7 +320,7 @@ public final class ShopOrders {
                                     recipient,
                                     "GIFT",
                                     0,
-                                    sender.getName() + "|" + def.id());
+                                    senderName + "|" + def.id());
                             return recipient;
                         })
                 .thenApply(
@@ -312,7 +331,7 @@ public final class ShopOrders {
                                         rt.log()
                                                 .info(
                                                         "선물 {} → {} {}",
-                                                        sender.getName(),
+                                                        senderName,
                                                         recipient,
                                                         def.id());
                                         yield Optional.<String>empty();
@@ -337,8 +356,20 @@ public final class ShopOrders {
                 && NAME.matcher(name).matches();
     }
 
+    private boolean canOrder(Player player) {
+        return player.isOnline()
+                && player.hasPermission("harbor.shop")
+                && !rt.api().players().frozen(player.getUniqueId());
+    }
+
     public CompletableFuture<Optional<String>> changeName(
             Player player, String name, UUID orderId) {
+        return changeName(player, name, orderId, rt.settings().nameChange().price());
+    }
+
+    public CompletableFuture<Optional<String>> changeName(
+            Player player, String name, UUID orderId, int expectedPrice) {
+        if (!canOrder(player)) return done("shop.error.rejected");
         ShopSettings settings = rt.settings();
         UUID uuid = player.getUniqueId();
         if (!settings.features().nameChange()) {
@@ -351,6 +382,7 @@ public final class ShopOrders {
             return done("shop.name.banned");
         }
         int price = settings.nameChange().price();
+        if (price != expectedPrice) return done("shop_dialog.price_changed");
         return pearls.transact(
                         tx -> {
                             ShopRepository.lockWallet(tx.connection(), uuid);

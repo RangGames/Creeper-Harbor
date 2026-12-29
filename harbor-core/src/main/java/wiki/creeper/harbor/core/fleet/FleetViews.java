@@ -5,11 +5,13 @@ import static wiki.creeper.harbor.core.fleet.FleetStore.*;
 
 import java.sql.*;
 import java.util.*;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.gui.PortMenu;
 import wiki.creeper.harbor.core.gui.PortMenu.Frame;
@@ -19,19 +21,68 @@ final class FleetViews {
 
     static final Set<String> READ =
             Set.of(
-                    "", "정보", "목록", "순위", "초대장", "신청", "보낸초대", "내신청", "조회", "명단", "대화", "기록", "수족관",
-                    "혜택", "기여도", "증표", "의뢰", "깃발", "문양", "원정대", "보급고");
+                    "", "정보", "목록", "가입 검토", "순위", "초대장", "신청", "보낸초대", "내신청", "조회", "명단", "대화",
+                    "기록", "수족관", "혜택", "기여도", "증표", "의뢰", "깃발", "문양", "원정대", "보급고");
 
-    record Person(UUID id, String name, int grade) {}
+    static final Set<String> FORMS =
+            Set.of(
+                    "초대", "버프", "모집", "공개", "탈퇴", "승계", "해산", "원정 모집", "공지", "소개", "채팅", "축제 확인",
+                    "운영");
+
+    sealed interface Entry permits Person, Listing, FleetRequests.Request {
+        String name();
+    }
+
+    record Person(UUID id, String name, int grade, long credit, long since) implements Entry {
+        FleetManagement management(Crew actor) {
+            return new FleetManagement(
+                    actor.id(),
+                    id,
+                    actor.rank(),
+                    grade,
+                    since,
+                    actor.closing() != 0,
+                    actor.since());
+        }
+    }
+
+    record Listing(
+            UUID id,
+            String name,
+            String policy,
+            boolean visitors,
+            boolean festival,
+            String intro,
+            long invitation)
+            implements Entry {
+        // An "apply" button may not become an instant join after a policy change or a new invite.
+        boolean canApply(String target, String currentPolicy, boolean invited) {
+            return target.equals(name)
+                    && currentPolicy.equals(policy)
+                    && (policy.equals("자유") || (policy.equals("승인") && !invited));
+        }
+
+        void verify(Connection c, Action a) throws SQLException {
+            String mode =
+                    one(
+                            c,
+                            "SELECT admission FROM social_fleet WHERE id=? AND name=? AND NOT closed AND dissolve_at=0 FOR UPDATE",
+                            id,
+                            name);
+            boolean invited =
+                    policy.equals("승인") && FleetRequests.expiry(c, id, a.who(), true) > a.now();
+            require(canApply(a.arg(), mode, invited), FleetText.text("ui_listing_changed"));
+        }
+    }
 
     record View(
             @Nullable Crew crew,
             List<String> rows,
             boolean more,
             Map<String, String> tickets,
-            Map<String, Person> members) {
+            List<Entry> entries) {
         View(@Nullable Crew crew, List<String> rows, boolean more, Map<String, String> tickets) {
-            this(crew, rows, more, tickets, Map.of());
+            this(crew, rows, more, tickets, List.of());
         }
 
         View(@Nullable Crew crew, List<String> rows, boolean more) {
@@ -46,23 +97,82 @@ final class FleetViews {
             var first = List.copyOf(rows.subList(0, Math.min(10, rows.size())));
             return new View(crew, reverse ? first.reversed() : first, rows.size() > 10);
         }
+
+        static View choices(@Nullable Crew crew, List<Entry> entries) {
+            var first = List.copyOf(entries.subList(0, Math.min(10, entries.size())));
+            Map<String, String> tickets = new HashMap<>();
+            for (Entry entry : first)
+                if (entry instanceof FleetRequests.Request r) tickets.put(r.name(), r.ticket());
+            return new View(
+                    crew,
+                    first.stream().map(Entry::name).toList(),
+                    entries.size() > 10,
+                    Map.copyOf(tickets),
+                    first);
+        }
+    }
+
+    private static View listings(Connection c, Action a, @Nullable Crew crew, int offset)
+            throws SQLException {
+        List<Entry> entries = new ArrayList<>();
+        boolean named = a.cmd().equals("가입 검토");
+        try (var ps =
+                        prepare(
+                                c,
+                                """
+                SELECT f.id,f.name,f.admission,f.visitors,f.festival_end>?,f.intro,COALESCE(r.expiry,0)
+                FROM social_fleet f LEFT JOIN social_fleet_request r
+                  ON r.fleet=f.id AND r.uuid=? AND r.invite AND r.expiry>?
+                WHERE NOT f.closed AND f.dissolve_at=0 AND (? OR f.name=?)
+                ORDER BY f.festival_end>? DESC,f.xp DESC,f.name LIMIT 11 OFFSET ?
+                """,
+                                a.now(),
+                                a.who(),
+                                a.now(),
+                                !named,
+                                a.arg(),
+                                a.now(),
+                                offset);
+                var row = ps.executeQuery()) {
+            while (row.next())
+                entries.add(
+                        new Listing(
+                                row.getObject(1, UUID.class),
+                                row.getString(2),
+                                row.getString(3),
+                                row.getBoolean(4),
+                                row.getBoolean(5),
+                                row.getString(6),
+                                row.getLong(7)));
+        }
+        if (named) {
+            require(crew == null, FleetText.text("member"));
+            require(!entries.isEmpty(), FleetText.text("no_name", a.arg()));
+        }
+        return View.choices(crew, entries);
+    }
+
+    private static @Nullable Crew lookup(Connection c, Action a) throws SQLException {
+        return get(c, a.target() != null ? a.target() : a.who(), a.cmd().equals("의뢰"));
     }
 
     static View load(Connection c, Action a) throws SQLException {
+        return load(c, a, lookup(c, a));
+    }
+
+    static View menu(Connection c, Action a) throws SQLException {
+        Crew m = lookup(c, a);
+        // Only show the destination controls when there is no crew. Do not load history.
+        if (a.cmd().equals("대화") && m == null) return new View(null, List.of());
+        return load(c, a, m);
+    }
+
+    private static View load(Connection c, Action a, @Nullable Crew m) throws SQLException {
         String cmd = a.cmd();
         int week = week(a.day());
-        Crew m = get(c, a.target() != null ? a.target() : a.who(), cmd.equals("의뢰"));
         int offset = Math.max(0, FleetPlay.quantity(a.arg()) - 1) * 10;
-        if (cmd.equals("목록"))
-            return View.page(
-                    m,
-                    lines(
-                            c,
-                            "SELECT CONCAT(name,' · ',admission,IF(visitors,' · 공개',''),IF(festival_end>?,' · 축제',''),' ',intro) FROM social_fleet WHERE NOT closed AND dissolve_at=0 ORDER BY festival_end>? DESC,xp DESC,name LIMIT 11 OFFSET ?",
-                            a.now(),
-                            a.now(),
-                            offset),
-                    false);
+        if (cmd.equals("목록")) return listings(c, a, m, offset);
+        if (cmd.equals("가입 검토")) return listings(c, a, m, 0);
         if (cmd.equals("순위"))
             return View.page(
                     m,
@@ -82,36 +192,27 @@ final class FleetViews {
                             ? FleetText.text("no_target", a.arg())
                             : FleetText.text("not_member"));
         UUID id = m.id();
+        if (FORMS.contains(cmd)) return new View(m, List.of());
         if (cmd.equals("명단")) {
-            List<String> names = new ArrayList<>();
-            Map<String, Person> members = new HashMap<>();
+            List<Entry> entries = new ArrayList<>();
             try (var ps =
                             prepare(
                                     c,
-                                    "SELECT p.uuid,p.name,t.grade,t.credit FROM social_crew t JOIN players p ON p.uuid=t.uuid WHERE fleet=? ORDER BY grade DESC,credit DESC,p.name LIMIT 11 OFFSET ?",
+                                    "SELECT p.uuid,p.name,t.grade,t.credit,t.joined_at FROM social_crew t JOIN players p ON p.uuid=t.uuid WHERE fleet=? ORDER BY grade DESC,credit DESC,p.name LIMIT 11 OFFSET ?",
                                     id,
                                     offset);
                     var row = ps.executeQuery()) {
                 while (row.next()) {
-                    var person =
+                    entries.add(
                             new Person(
-                                    row.getObject(1, UUID.class), row.getString(2), row.getInt(3));
-                    String label =
-                            FleetText.text(
-                                    "roster_line",
-                                    person.name(),
-                                    RANKS.get(person.grade()),
-                                    row.getLong(4));
-                    names.add(label);
-                    members.put(label, person);
+                                    row.getObject(1, UUID.class),
+                                    row.getString(2),
+                                    row.getInt(3),
+                                    row.getLong(4),
+                                    row.getTimestamp(5).getTime()));
                 }
             }
-            return new View(
-                    m,
-                    List.copyOf(names.subList(0, Math.min(names.size(), 10))),
-                    names.size() > 10,
-                    Map.of(),
-                    Map.copyOf(members));
+            return View.choices(m, entries);
         }
         if (cmd.equals("원정대")) {
             try (var ps =
@@ -155,7 +256,7 @@ final class FleetViews {
                         var list =
                                 lines(
                                         c,
-                                        "SELECT CONCAT(DATE_FORMAT(t.created_at,'%m/%d %H:%i'),' ',p.name,' · ',t.kind,' ',t.detail) FROM social_fleet_log t JOIN players p ON p.uuid=t.actor WHERE t.fleet=? AND (t.kind='채팅')=? AND (?=0 OR (t.created_at>=(SELECT joined_at FROM social_crew WHERE uuid=?) AND NOT EXISTS(SELECT 1 FROM social_block b WHERE (b.owner=? AND b.target=t.actor) OR (b.target=? AND b.owner=t.actor)))) ORDER BY t.id DESC LIMIT 11 OFFSET ?",
+                                        "SELECT CONCAT(DATE_FORMAT(t.created_at,'%m/%d %H:%i'),' ',p.name,' · ',IF(t.kind='채팅','',CONCAT(t.kind,' ')),t.detail) FROM social_fleet_log t JOIN players p ON p.uuid=t.actor WHERE t.fleet=? AND (t.kind='채팅')=? AND (?=0 OR (t.created_at>=(SELECT joined_at FROM social_crew WHERE uuid=?) AND NOT EXISTS(SELECT 1 FROM social_block b WHERE (b.owner=? AND b.target=t.actor) OR (b.target=? AND b.owner=t.actor)))) ORDER BY t.id DESC LIMIT 11 OFFSET ?",
                                         id,
                                         chat,
                                         chat,
@@ -221,84 +322,53 @@ final class FleetViews {
                                 p,
                                 () -> {
                                     p.closeInventory();
-                                    if (cmd.endsWith(" ")) prompt(p, cmd.strip(), label, hint);
-                                    else p.performCommand("선단 " + cmd);
+                                    FleetDecision.open(p, cmd);
                                 }));
     }
 
-    /** Use the same input and confirmation dialogs as the rest of the server. */
-    static boolean prompt(Player p, String cmd) {
+    /** Name entry is also available when the target is offline or not in the visible list. */
+    static boolean prompt(Player p, String cmd, Consumer<String> submit) {
         String key =
                 switch (cmd) {
                     case "생성" -> "name";
                     case "가입" -> "hint_4";
                     case "방문" -> "hint_3";
-                    case "초대" -> "hint_15";
-                    case "공지" -> "hint_14";
-                    case "소개" -> "intro_hint";
-                    case "원정 모집" -> "trip_usage";
+                    case "조회" -> "help_0_4";
+                    case "응원" -> "help_0_6";
                     default -> "";
                 };
         if (key.isEmpty()) return false;
-        prompt(p, cmd, FleetText.text("form", cmd), FleetText.text(key));
+        if (!FleetDecision.available(p)) return true;
+        var dialogs = Harbor.api().dialogs().afterRegistration();
+        String back = cmd.equals("가입") || cmd.equals("응원") ? "목록" : "";
+        var title = FleetText.line("ui_title", cmd);
+        boolean player = cmd.equals("조회");
+        int limit = player ? 16 : 10;
+        dialogs.input(
+                p,
+                title,
+                List.of(FleetText.line(key)),
+                FleetText.line(player ? "player_input" : "name_input"),
+                "",
+                limit,
+                false,
+                FleetText.line(cmd.equals("생성") ? "creation_review" : "dialog_confirm"),
+                FleetText.line("dialog_cancel"),
+                value -> {
+                    if (!FleetDecision.available(p)) return;
+                    if (!input(cmd, value, limit)) {
+                        dialogs.notice(
+                                p,
+                                title,
+                                List.of(FleetText.line(player ? "ui_bad_player" : "name")),
+                                FleetText.line("ui_again"),
+                                () -> prompt(p, cmd, submit));
+                        return;
+                    }
+                    submit.accept(value);
+                },
+                () -> FleetDecision.open(p, back));
         return true;
-    }
-
-    private static void prompt(Player p, String cmd, String label, String hint) {
-        var api = wiki.creeper.harbor.core.api.Harbor.api();
-        if (!p.hasPermission("harbor.social") || api.players().frozen(p.getUniqueId())) return;
-        var title = Component.text(label, NamedTextColor.AQUA);
-        List<Component> body = List.of(Component.text(hint, NamedTextColor.GRAY));
-        var cancel = FleetText.line("dialog_cancel");
-        if (cmd.equals("축제")) {
-            api.dialogs()
-                    .afterRegistration()
-                    .confirm(
-                            p,
-                            title,
-                            body,
-                            FleetText.line("festival_start"),
-                            cancel,
-                            ok -> {
-                                if (ok && p.isOnline()) p.performCommand("선단 축제");
-                            });
-            return;
-        }
-        String key =
-                switch (cmd) {
-                    case "공지" -> "notice_input";
-                    case "소개" -> "intro_input";
-                    case "원정 모집" -> "trip_input";
-                    case "초대" -> "player_input";
-                    default -> "name_input";
-                };
-        int limit =
-                switch (cmd) {
-                    case "공지", "소개" -> 60;
-                    case "원정 모집" -> 24;
-                    case "초대" -> 16;
-                    default -> 10;
-                };
-        api.dialogs()
-                .afterRegistration()
-                .input(
-                        p,
-                        title,
-                        body,
-                        FleetText.line(key),
-                        "",
-                        limit,
-                        false,
-                        FleetText.line(cmd.equals("생성") ? "creation_review" : "dialog_confirm"),
-                        cancel,
-                        value -> {
-                            if (!p.isOnline() || api.players().frozen(p.getUniqueId())) return;
-                            if (!input(cmd, value, limit)) {
-                                FleetText.usage(p, cmd);
-                                return;
-                            }
-                            p.performCommand("선단 " + cmd + " " + value);
-                        });
     }
 
     static boolean input(String cmd, String value, int limit) {
@@ -306,9 +376,9 @@ final class FleetViews {
                 || value.length() > limit
                 || value.chars().anyMatch(Character::isISOControl)) return false;
         return switch (cmd) {
-            case "공지", "소개", "원정 모집" -> true;
-            case "초대" -> value.matches("[A-Za-z0-9_]{1,16}");
-            case "가입", "방문", "생성" -> validName(value);
+            case "공지", "소개", "원정 모집", "채팅" -> true;
+            case "초대", "조회" -> value.matches("[A-Za-z0-9_]{1,16}");
+            case "가입", "방문", "생성", "응원" -> validName(value);
             default -> false;
         };
     }
@@ -335,10 +405,10 @@ final class FleetViews {
         button(menu, p, 46, 2, 1, Material.COMPASS, "선단 목록", FleetText.text("hint_0"), "목록");
         button(menu, p, 48, 2, 1, Material.GOLD_INGOT, "주간 순위", FleetText.text("hint_1"), "순위");
         button(menu, p, 50, 2, 1, Material.WRITABLE_BOOK, "사용 안내", FleetText.text("hint_2"), "도움말");
-        button(menu, p, 52, 2, 1, Material.OAK_BOAT, "부두 방문", FleetText.text("hint_3"), "방문 ");
+        button(menu, p, 52, 2, 1, Material.OAK_BOAT, "부두 방문", FleetText.text("hint_3"), "방문");
         if (m == null) {
-            button(menu, p, 9, 3, 2, Material.OAK_SIGN, "선단 창설", requirement, "생성 ");
-            button(menu, p, 12, 3, 2, Material.MAP, "가입 신청", FleetText.text("hint_4"), "가입 ");
+            button(menu, p, 9, 3, 2, Material.OAK_SIGN, "선단 창설", requirement, "생성");
+            button(menu, p, 12, 3, 2, Material.MAP, "가입 신청", FleetText.text("hint_4"), "목록");
             button(menu, p, 15, 3, 2, Material.PAPER, "초대장", FleetText.text("hint_5"), "초대장");
         } else {
             int lv = level(m.xp(), cfg.step());
@@ -446,7 +516,7 @@ final class FleetViews {
                     Material.FIREWORK_ROCKET,
                     "부두 축제",
                     FleetText.text("hint_11"),
-                    "축제 ");
+                    "축제 확인");
             if (m.rank() >= 3) {
                 button(
                         menu,
@@ -468,7 +538,7 @@ final class FleetViews {
                         Material.FEATHER,
                         "공지 작성",
                         FleetText.text("hint_14"),
-                        "공지 ");
+                        "공지");
                 button(
                         menu,
                         p,
@@ -478,7 +548,7 @@ final class FleetViews {
                         Material.SPYGLASS,
                         "선원 초대",
                         FleetText.text("hint_15"),
-                        "초대 ");
+                        "초대");
             }
         }
         menu.open(p);

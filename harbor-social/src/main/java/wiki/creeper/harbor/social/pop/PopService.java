@@ -12,11 +12,10 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
+import wiki.creeper.harbor.social.SocialPrompt;
 
 /** Hearts (once a day to anyone), praise cards (once a day), fans and the weekly ranking. */
 public final class PopService {
-
-    private static final int TOP = 10;
 
     private final Social social;
     private final PopStore store;
@@ -51,6 +50,17 @@ public final class PopService {
                 .publish(
                         SocialBus.CHEERED,
                         new SocialBus.Cheered(target.uuid() + "", giver.getName(), kind, detail));
+    }
+
+    public void confirmHeart(Player player, PlayerRef target, Runnable back, Runnable after) {
+        var messages = social.api().messages();
+        var prompt = new SocialPrompt(social, player);
+        prompt.confirm(
+                messages.get("social_menu.heart"),
+                List.of(messages.get("social_menu.heart_confirm", Social.name(target.name()))),
+                messages.get("social.profile.btn_heart"),
+                () -> heart(player, target, prompt.after(after)),
+                back);
     }
 
     public void heart(Player player, PlayerRef target, Runnable after) {
@@ -102,7 +112,24 @@ public final class PopService {
                                 .messages()
                                 .get("social.praise.body", Social.name(target.name()))),
                 choices,
-                index -> givePraise(player, target, PopStore.PRAISE_KINDS.get(index), after));
+                index -> {
+                    String kind = PopStore.PRAISE_KINDS.get(index);
+                    var messages = social.api().messages();
+                    var prompt = new SocialPrompt(social, player);
+                    prompt.confirm(
+                            messages.get("social.praise.title"),
+                            List.of(
+                                    messages.get(
+                                            "social_menu.praise_confirm",
+                                            Social.name(target.name()),
+                                            net.kyori.adventure.text.minimessage.tag.resolver
+                                                    .Placeholder.component(
+                                                    "card",
+                                                    messages.get("social.praise.kinds." + kind)))),
+                            messages.get("social_menu.send"),
+                            () -> givePraise(player, target, kind, prompt.after(after)),
+                            () -> praise(player, target, after));
+                });
     }
 
     private void givePraise(Player player, PlayerRef target, String kind, Runnable after) {
@@ -158,26 +185,45 @@ public final class PopService {
                 });
     }
 
-    /** Weekly ranking in chat. */
-    public void showTop(Player player) {
-        LocalDate from = social.api().time().nextWeeklyReset().minusWeeks(1).toLocalDate();
-        social.then(
-                player,
-                store.top(from, TOP),
-                ranks -> {
-                    social.send(player, "social.heart.top_header");
-                    if (ranks.isEmpty()) {
-                        social.send(player, "social.heart.top_empty");
-                    }
-                    int i = 1;
-                    for (PopStore.Rank r : ranks) {
-                        social.send(
-                                player,
-                                "social.heart.top_line",
-                                Social.text("rank", i++),
-                                Social.name(r.name()),
-                                Social.text("hearts", r.hearts()));
-                    }
+    public void confirmFan(Player player, PlayerRef star, Runnable back, Runnable after) {
+        var prompt = new SocialPrompt(social, player);
+        if (!prompt.available() || player.getUniqueId().equals(star.uuid())) return;
+        var messages = social.api().messages();
+        prompt.read(
+                store.isFan(player.getUniqueId(), star.uuid()),
+                current -> {
+                    boolean desired = !current;
+                    prompt.confirm(
+                            messages.get("social_menu.fan"),
+                            List.of(
+                                    messages.get(
+                                            desired
+                                                    ? "social_menu.fan_confirm"
+                                                    : "social_menu.unfan_confirm",
+                                            Social.name(star.name()))),
+                            messages.get(
+                                    desired
+                                            ? "social.profile.btn_fan"
+                                            : "social.profile.btn_unfan"),
+                            () -> {
+                                Runnable done = prompt.after(after);
+                                social.then(
+                                        player,
+                                        store.setFan(player.getUniqueId(), star.uuid(), desired),
+                                        changed -> {
+                                            if (changed) {
+                                                social.send(
+                                                        player,
+                                                        desired
+                                                                ? "social.fan.on"
+                                                                : "social.fan.off",
+                                                        Social.name(star.name()));
+                                                if (desired) cheered(star, player, "fan", "");
+                                            } else social.send(player, "social_menu.changed");
+                                            done.run();
+                                        });
+                            },
+                            back);
                 });
     }
 

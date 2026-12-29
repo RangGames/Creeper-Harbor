@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -43,11 +44,12 @@ public final class Journey implements Listener {
 
     private record Hint(int weight, String topic, String page) {}
 
+    static final String PERMISSION = "harbor.quest";
     private static final String SILENT = "settings/journey_quiet";
     private static final List<String> TOPICS =
             List.of(
                     "1장", "2장", "3장", "4장", "남은", "주민", "실습", "전직", "제작", "도감", "선박", "통발", "난파선",
-                    "불꽃", "항구", "생활", "교류", "기록", "빙해", "알림");
+                    "불꽃", "항구", "생활", "교류", "기록", "빙해", "알림", "안내");
 
     public Journey(QuestEngine engine) {
         this.engine = engine;
@@ -61,7 +63,7 @@ public final class Journey implements Listener {
                         .requires(
                                 s ->
                                         s.getSender() instanceof Player
-                                                && s.getSender().hasPermission("harbor.quest")
+                                                && s.getSender().hasPermission(PERMISSION)
                                                 && engine.api.messages().has("journey.title"))
                         .executes(c -> show((Player) c.getSource().getSender(), ""))
                         .then(
@@ -85,40 +87,71 @@ public final class Journey implements Listener {
     }
 
     private int show(Player p, String raw) {
-        if (!ready(p)) return 0;
+        if (!canOpen(p)) return 0;
         long now = System.currentTimeMillis();
         if (now - opened.getOrDefault(p.getUniqueId(), 0L) < 350) return 0;
         opened.put(p.getUniqueId(), now);
-        String[] args = raw.strip().split("\\s+", 3);
+        open(p, new JourneyPage.Route(raw.strip()));
+        return 1;
+    }
+
+    boolean canOpen(Player p) {
+        return ready(p)
+                && p.hasPermission(PERMISSION)
+                && !engine.api.players().frozen(p.getUniqueId());
+    }
+
+    boolean quiet(Player p) {
+        return has(p, SILENT);
+    }
+
+    /** A dialog response is already once-only. Do not throttle a fast next/back click. */
+    void open(Player p, JourneyPage.Route route) {
+        if (!canOpen(p)) return;
+        String[] args = route.path().split("\\s+", 3);
         String arg = args.length > 1 ? args[1] : "";
+        var page = new JourneyPage(this, p, route);
         switch (args[0]) {
             case "알림" -> {
-                boolean quiet = has(p, SILENT);
-                var _ =
-                        quiet
+                boolean silent = quiet(p);
+                var save =
+                        silent
                                 ? engine.api.flags().unsetPlayer(p.getUniqueId(), SILENT)
                                 : engine.api
                                         .flags()
                                         .setPlayer(p.getUniqueId(), FlagService.Scope.PERM, SILENT);
-                send(p, quiet ? "on" : "off");
+                if (route.trail().isEmpty()) {
+                    var _ =
+                            save.whenCompleteAsync(
+                                    (value, error) -> {
+                                        if (!canOpen(p)) return;
+                                        if (error == null) send(p, silent ? "on" : "off");
+                                        else p.sendMessage(page.ui("unavailable"));
+                                    },
+                                    engine.tasks.main());
+                } else {
+                    page.load(save, ignored -> page.text(silent ? "on" : "off"));
+                }
             }
-            case "길" -> book.guide(p, arg);
-            case "1장", "2장", "3장", "4장", "남은", "주민", "실습" -> book.list(p, args[0], arg);
-            case "전직" -> details.career(p);
+            case "길" -> book.guide(page, arg);
+            case "1장", "2장", "3장", "4장", "남은", "주민", "실습" -> book.list(page, args[0], arg);
+            case "안내" -> book.more(page);
+            case "추천" -> book.suggestions(page, arg);
+            case "전직" -> details.career(page);
             case "제작" -> {
-                send(p, "carbon");
-                send(p, "heatproof");
-                send(p, "workbench");
+                page.text("carbon");
+                page.text("heatproof");
+                page.text("workbench");
                 if (has(p, "visited/coral_isles")) record(engine, p, "carbon");
+                page.show();
             }
-            case "도감" -> details.collection(p, arg, args.length > 2 ? args[2] : "");
-            case "선박" -> details.ships(p);
-            case "통발" -> details.traps(p, false);
-            case "난파선", "불꽃" -> details.boss(p, args[0].equals("불꽃"));
-            case "생활", "교류", "기록", "항구", "빙해" -> details.topic(p, args[0]);
-            default -> book.home(p);
+            case "도감" -> details.collection(page, arg, args.length > 2 ? args[2] : "");
+            case "선박" -> details.ships(page);
+            case "통발" -> details.traps(page);
+            case "난파선", "불꽃" -> details.boss(page, args[0].equals("불꽃"));
+            case "생활", "교류", "기록", "항구", "빙해" -> details.topic(page, args[0]);
+            default -> book.home(new JourneyPage(this, p, new JourneyPage.Route("")));
         }
-        return 1;
     }
 
     boolean ready(Player p) {
@@ -144,11 +177,15 @@ public final class Journey implements Listener {
         }
     }
 
-    Component line(String key, Object... values) {
-        var args = new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[values.length];
+    static TagResolver[] values(Object... values) {
+        var args = new TagResolver[values.length];
         for (int i = 0; i < values.length; i++)
             args[i] = Placeholder.unparsed("v" + i, String.valueOf(values[i]));
-        return engine.api.messages().get("journey." + key, args);
+        return args;
+    }
+
+    Component line(String key, Object... values) {
+        return engine.api.messages().get("journey." + key, values(values));
     }
 
     void send(Player p, String key, Object... values) {
@@ -200,7 +237,7 @@ public final class Journey implements Listener {
                             if (!done(p, "main/ch1_first_cast")) return;
                             if (!has(p, SILENT)
                                     && (has(p, "journey/placed") || done(p, "main/ch2_the_thing")))
-                                details.traps(p, true);
+                                details.notifyTraps(p, true);
                             if (!has(p, "journey/welcome") && !has(p, SILENT)) {
                                 link(p, "hint.start", "");
                                 record(engine, p, "welcome");
@@ -400,7 +437,8 @@ public final class Journey implements Listener {
         String key = e.quest().id().name();
         if (key.equals("second_advance")) hint(id, 6, "fee", "전직");
         if (key.startsWith("journey_")) history(p);
-        if (key.equals("journey_trap") || key.equals("lesson_2_09_reeds")) details.traps(p, false);
+        if (key.equals("journey_trap") || key.equals("lesson_2_09_reeds"))
+            details.notifyTraps(p, false);
         if (key.equals("ch4_powder_depot")) hint(id, 5, "powder", "도감 용암");
         if (key.equals("ch4_into_the_nether")) hint(id, 4, "lava", "도감 용암");
         if (key.equals("ch3_coral_invite")) hint(id, 3, "coral", "도감 산호");

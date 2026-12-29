@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -140,22 +141,19 @@ final class PlotActions {
                 });
     }
 
-    /**
-     * Adds or removes a co-builder of a loaded plot: DB row, then (main thread) the cross-server
-     * plot-changed notice and the cache. The future completes on the main thread.
-     */
+    /** Serialize visitor edits with transfers and other owner settings. */
     CompletableFuture<Void> applyMember(PlotState s, UUID target, boolean add) {
         long plotId = s.info.plotId();
-        return kit.api()
-                .database()
-                .asyncVoid(c -> HousingRepository.member(c, plotId, target, add))
-                .thenRunAsync(() -> memberChanged(s, target, add), kit.tasks().main());
+        return store.change(
+                s,
+                c -> {
+                    HousingRepository.member(c, plotId, target, add);
+                    return target;
+                },
+                saved -> memberChanged(s, saved, add));
     }
 
-    /** After the member row committed: sync other servers' caches and this one. */
     private void memberChanged(PlotState s, UUID target, boolean add) {
-        // After commit: sync other servers' caches too (so access changes take effect remotely)
-        store.publishChanged(s.info.plotId(), false);
         Set<UUID> members = new HashSet<>(s.info.members());
         if (add) {
             members.add(target);
@@ -183,12 +181,17 @@ final class PlotActions {
                         o.spawnY(),
                         o.spawnZ(),
                         o.spawnYaw(),
-                        members);
+                        members,
+                        o.builders());
         presence.refresh(s);
     }
 
     /** /부두 방문자 추가·제거 &lt;name&gt; (add/remove visitor). */
     void member(Player player, String name, boolean add) {
+        member(player, name, add, ignored -> {});
+    }
+
+    void member(Player player, String name, boolean add, Consumer<Boolean> finished) {
         PlotState s = store.ofOwner(player.getUniqueId());
         if (s == null) {
             kit.send(player, "world.housing.no_plot");
@@ -196,32 +199,37 @@ final class PlotActions {
         }
         long plotId = s.info.plotId();
         var _ =
-                kit.api()
-                        .database()
-                        .async(
+                store.change(
+                                s,
                                 c -> {
-                                    Optional<UUID> target = HousingRepository.uuidByName(c, name);
-                                    if (target.isPresent()) {
+                                    var target = HousingRepository.uuidByName(c, name);
+                                    if (target.isPresent())
                                         HousingRepository.member(c, plotId, target.get(), add);
-                                    }
                                     return target;
-                                })
-                        .thenAcceptAsync(
+                                },
                                 target -> {
+                                    target.ifPresent(id -> memberChanged(s, id, add));
+                                    if (!player.isOnline()) return;
                                     if (target.isEmpty()) {
                                         kit.send(
                                                 player,
                                                 "world.housing.not_found",
                                                 Placeholder.unparsed("name", name));
+                                        finished.accept(false);
                                         return;
                                     }
-                                    memberChanged(s, target.get(), add);
                                     kit.send(
                                             player,
                                             add
                                                     ? "world.housing.member_added"
                                                     : "world.housing.member_removed",
                                             Placeholder.unparsed("name", name));
+                                    finished.accept(true);
+                                })
+                        .exceptionallyAsync(
+                                error -> {
+                                    failed(player, error);
+                                    return null;
                                 },
                                 kit.tasks().main());
     }

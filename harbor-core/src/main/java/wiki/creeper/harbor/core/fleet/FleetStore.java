@@ -33,7 +33,8 @@ final class FleetStore {
             String buff,
             long until,
             long festival,
-            long closing) {}
+            long closing,
+            long since) {}
 
     record Action(
             UUID who,
@@ -105,7 +106,7 @@ final class FleetStore {
         try (var ps =
                         prepare(
                                 c,
-                                "SELECT f.id,f.name,m.grade,f.xp,m.coins,m.credit,m.cargo,f.stock,f.supplies,f.badge,f.notice,f.intro,f.admission,f.visitors,f.buff,f.buff_end,f.festival_end,f.dissolve_at FROM social_fleet f JOIN social_crew m ON m.fleet=f.id WHERE f.id=? AND m.uuid=? AND NOT f.closed"
+                                "SELECT f.id,f.name,m.grade,f.xp,m.coins,m.credit,m.cargo,f.stock,f.supplies,f.badge,f.notice,f.intro,f.admission,f.visitors,f.buff,f.buff_end,f.festival_end,f.dissolve_at,m.joined_at FROM social_fleet f JOIN social_crew m ON m.fleet=f.id WHERE f.id=? AND m.uuid=? AND NOT f.closed"
                                         + (lock ? " FOR UPDATE" : ""),
                                 id,
                                 uuid);
@@ -129,7 +130,8 @@ final class FleetStore {
                     r.getString(15),
                     r.getLong(16),
                     r.getLong(17),
-                    r.getLong(18));
+                    r.getLong(18),
+                    r.getTimestamp(19).getTime());
         }
     }
 

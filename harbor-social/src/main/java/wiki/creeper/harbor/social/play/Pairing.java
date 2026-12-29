@@ -9,16 +9,50 @@ import wiki.creeper.harbor.social.Pair;
 final class Pairing {
     record Request(UUID sender, UUID ticket, long expires) {}
 
+    enum Kind {
+        IDLE,
+        RECEIVED,
+        SENT,
+        SEARCHING,
+        PAIRED
+    }
+
+    // The identity of a displayed action must survive neither a replacement invitation nor a
+    // rematch.
+    record Session(Kind kind, @Nullable UUID peer, UUID ticket, long expires) {
+        long seconds(long now) {
+            return Math.max(0, (expires - now + 999) / 1000);
+        }
+    }
+
     private final Map<UUID, Request> invites = new HashMap<>();
-    private final Map<UUID, Long> queue = new LinkedHashMap<>();
-    private final Map<UUID, UUID> partners = new HashMap<>();
+    private final Map<UUID, Session> queue = new LinkedHashMap<>();
+    private final Map<UUID, Session> partners = new HashMap<>();
     private final Map<UUID, Long> caught = new HashMap<>();
     private final Map<UUID, String> pending = new HashMap<>();
     private final Map<UUID, Long> greetings = new HashMap<>();
     private final Map<Pair, Long> greeted = new HashMap<>();
 
     @Nullable UUID partner(UUID player) {
-        return partners.get(player);
+        Session paired = partners.get(player);
+        return paired == null ? null : paired.peer();
+    }
+
+    Session session(UUID player, long now) {
+        expire(now);
+        Session paired = partners.get(player);
+        if (paired != null) return paired;
+        Session searching = queue.get(player);
+        if (searching != null) return searching;
+        var incoming = invites.get(player);
+        if (incoming != null)
+            return new Session(Kind.RECEIVED, incoming.sender, incoming.ticket, incoming.expires);
+        for (var entry : invites.entrySet()) {
+            var r = entry.getValue();
+            if (r.sender.equals(player))
+                return new Session(Kind.SENT, entry.getKey(), r.ticket, r.expires);
+        }
+        return new Session(Kind.IDLE, null, player, 0);
     }
 
     Set<UUID> waiting() {
@@ -54,7 +88,8 @@ final class Pairing {
     }
 
     void enqueue(UUID player, long now) {
-        if (!busy(player)) queue.put(player, now + 120000);
+        if (!busy(player))
+            queue.put(player, new Session(Kind.SEARCHING, null, UUID.randomUUID(), now + 120000));
     }
 
     @Nullable UUID match(UUID id, long now, BiPredicate<UUID, UUID> allowed) {
@@ -71,15 +106,17 @@ final class Pairing {
     }
 
     private void link(UUID a, UUID b) {
-        partners.put(a, b);
-        partners.put(b, a);
+        UUID ticket = UUID.randomUUID();
+        partners.put(a, new Session(Kind.PAIRED, b, ticket, 0));
+        partners.put(b, new Session(Kind.PAIRED, a, ticket, 0));
     }
 
     @Nullable UUID clear(UUID id) {
         queue.remove(id);
         invites.remove(id);
         invites.values().removeIf(i -> i.sender.equals(id));
-        UUID mate = partners.remove(id);
+        UUID mate = partner(id);
+        partners.remove(id);
         if (mate != null) {
             partners.remove(mate);
             greetings.remove(mate);
@@ -94,7 +131,7 @@ final class Pairing {
 
     void expire(long now) {
         invites.values().removeIf(i -> i.expires <= now);
-        queue.values().removeIf(expiry -> expiry <= now);
+        queue.values().removeIf(session -> session.expires <= now);
         greeted.values().removeIf(expiry -> expiry <= now);
     }
 

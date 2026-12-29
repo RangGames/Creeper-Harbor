@@ -188,6 +188,7 @@ final class AuctionLister {
             ItemStack snapshot,
             Candidate cand,
             int amount,
+            AuctionMath.Bounds bounds,
             long price,
             long fee,
             AuctionMath.Settlement settle,
@@ -199,39 +200,48 @@ final class AuctionLister {
 
     /** Listing checks; a refusal sends its notice to the player. */
     private Check prepare(Player player, long price) {
+        return prepare(player, OptionalLong.of(price), null);
+    }
+
+    /** An empty price is a preview only. No inventory or currency changes occur here. */
+    private Check prepare(Player player, OptionalLong requested, @Nullable Runnable back) {
         UUID uuid = player.getUniqueId();
         ItemStack held = player.getInventory().getItemInMainHand();
         if (held.isEmpty()) {
-            api.messages().send(player, "economy.auction.hold_item");
+            AuctionDialogs.declined(
+                    api,
+                    player,
+                    back,
+                    back == null ? "economy.auction.hold_item" : "auction_ui.hold");
             return new Check(null, TradeResult.Status.NOTHING);
         }
         if (wiki.creeper.harbor.fishing.api.SocketedRod.attached(
                 held, api.players().get(player).season().value())) {
-            api.messages().send(player, "forge.blocked");
+            AuctionDialogs.declined(api, player, back, "forge.blocked");
             return new Check(null, TradeResult.Status.NOT_TRADEABLE);
         }
         if (ItemLock.locked(held)) {
-            api.messages().send(player, "economy.auction.locked");
+            AuctionDialogs.declined(api, player, back, "economy.auction.locked");
             return new Check(null, TradeResult.Status.NOT_TRADEABLE);
         }
         if (!house.nearBoard(player)) {
-            api.messages().send(player, "economy.auction.board_only");
+            AuctionDialogs.declined(api, player, back, "economy.auction.board_only");
             return new Check(null, TradeResult.Status.NOT_NEAR);
         }
         EconomyBalance b = balance();
         HarborPlayer hp = api.players().get(player);
         if (AuctionMath.newAccountBlocked(hp.playtime(), b.auctionNewAccountHours())) {
-            api.messages()
-                    .send(
-                            player,
-                            "economy.auction.new_account",
-                            Placeholder.unparsed(
-                                    "hours", String.valueOf(b.auctionNewAccountHours())));
+            AuctionDialogs.declined(
+                    api,
+                    player,
+                    back,
+                    "economy.auction.new_account",
+                    Placeholder.unparsed("hours", String.valueOf(b.auctionNewAccountHours())));
             return new Check(null, TradeResult.Status.NEW_ACCOUNT);
         }
         Optional<Candidate> found = candidate(held);
         if (found.isEmpty() || (found.get().uid() != null && held.getAmount() != 1)) {
-            api.messages().send(player, "economy.auction.not_tradeable");
+            AuctionDialogs.declined(api, player, back, "economy.auction.not_tradeable");
             return new Check(null, TradeResult.Status.NOT_TRADEABLE);
         }
         Candidate cand = found.get();
@@ -239,13 +249,15 @@ final class AuctionLister {
         long ref = cand.unitRef() * amount;
         AuctionMath.Bounds bounds =
                 AuctionMath.bounds(ref, b.auctionMinRatio(), b.auctionMaxRatio());
+        long price = requested.orElse(bounds.min());
         if (!bounds.contains(price)) {
-            api.messages()
-                    .send(
-                            player,
-                            "economy.auction.price_range",
-                            Placeholder.unparsed("min", String.valueOf(bounds.min())),
-                            Placeholder.unparsed("max", String.valueOf(bounds.max())));
+            AuctionDialogs.declined(
+                    api,
+                    player,
+                    back,
+                    "economy.auction.price_range",
+                    Placeholder.unparsed("min", String.valueOf(bounds.min())),
+                    Placeholder.unparsed("max", String.valueOf(bounds.max())));
             return new Check(null, TradeResult.Status.PRICE_RANGE);
         }
         int slots = slots(uuid);
@@ -261,6 +273,7 @@ final class AuctionLister {
                         held.clone(),
                         cand,
                         amount,
+                        bounds,
                         price,
                         fee,
                         settle,
@@ -269,12 +282,41 @@ final class AuctionLister {
                 TradeResult.Status.OK);
     }
 
+    void askPrice(Player player, Runnable back) {
+        if (!AuctionDialogs.available(api, player) || house.refuse(player)) return;
+        var preview = prepare(player, OptionalLong.empty(), back).prepared();
+        if (preview == null) return;
+        AuctionDialogs.price(
+                api,
+                player,
+                preview.cand().name(),
+                preview.amount(),
+                preview.bounds(),
+                null,
+                price -> {
+                    var inventory = player.getInventory();
+                    if (inventory.getHeldItemSlot() != preview.slot()
+                            || !inventory.getItemInMainHand().equals(preview.snapshot())) {
+                        AuctionDialogs.declined(api, player, back, "economy.auction.changed");
+                        return;
+                    }
+                    startListing(player, price, back);
+                },
+                back);
+    }
+
     /** /경매 등록 <price>: lists the held item as a whole stack (confirmation screen). */
     void startListing(Player player, long price) {
-        Prepared p = prepare(player, price).prepared();
+        startListing(player, price, null);
+    }
+
+    private void startListing(Player player, long price, @Nullable Runnable back) {
+        if (!AuctionDialogs.available(api, player) || house.refuse(player)) return;
+        Prepared p = prepare(player, OptionalLong.of(price), back).prepared();
         if (p == null) {
             return;
         }
+        var current = AuctionDialogs.reserve(api, player);
         // Read reference prices before listing (lowest unit price, recent sale average), then show
         // the confirmation screen
         var _ =
@@ -290,12 +332,19 @@ final class AuctionLister {
                                                 java.util.OptionalLong.empty(),
                                                 0,
                                                 0))
-                        .thenAccept(
+                        .thenAcceptAsync(
                                 info -> {
-                                    if (player.isOnline()) {
-                                        confirmListing(player, p, info);
+                                    if (!current.getAsBoolean()) return;
+                                    var inv = player.getInventory();
+                                    if (inv.getHeldItemSlot() != p.slot()
+                                            || !inv.getItemInMainHand().equals(p.snapshot())) {
+                                        AuctionDialogs.declined(
+                                                api, player, back, "economy.auction.changed");
+                                        return;
                                     }
-                                });
+                                    confirmListing(player, p, info, back);
+                                },
+                                tasks.main());
     }
 
     /**
@@ -311,7 +360,8 @@ final class AuctionLister {
         return list(player, p);
     }
 
-    private void confirmListing(Player player, Prepared p, AuctionListings.PriceInfo info) {
+    private void confirmListing(
+            Player player, Prepared p, AuctionListings.PriceInfo info, @Nullable Runnable back) {
         Candidate cand = p.cand();
         int amount = p.amount();
         long price = p.price();
@@ -361,6 +411,7 @@ final class AuctionLister {
                                         "economy.auction.price_ref.no_sales",
                                         Placeholder.unparsed("days", String.valueOf(info.days()))));
         api.dialogs()
+                .afterRegistration()
                 .confirm(
                         player,
                         api.messages().get("economy.auction.list_title"),
@@ -368,27 +419,29 @@ final class AuctionLister {
                         api.messages().get("economy.auction.yes"),
                         api.messages().get("economy.auction.no"),
                         ok -> {
-                            if (!ok
-                                    || !player.isOnline()
-                                    || player.isDead()
-                                    || house.refuse(player)) {
+                            if (!AuctionDialogs.available(api, player) || house.refuse(player))
+                                return;
+                            if (!ok) {
+                                if (back != null) back.run();
                                 return;
                             }
                             // Price lookup and the dialog may outlive the board visit or a fee
                             // change.
-                            Prepared current = prepare(player, p.price()).prepared();
+                            Prepared current =
+                                    prepare(player, OptionalLong.of(p.price()), back).prepared();
                             if (current == null) {
                                 return;
                             }
                             if (current.slot() != p.slot()
                                     || !current.snapshot().equals(p.snapshot())) {
-                                api.messages().send(player, "economy.auction.changed");
+                                AuctionDialogs.declined(
+                                        api, player, back, "economy.auction.changed");
                                 return;
                             }
                             if (current.fee() != fee
                                     || !current.settle().equals(settle)
                                     || !current.cand().equals(cand)) {
-                                startListing(player, p.price());
+                                startListing(player, p.price(), back);
                                 return;
                             }
                             var _ = list(player, current);

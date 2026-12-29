@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.social.Pair;
@@ -23,6 +25,9 @@ public final class FriendStore {
 
     /** A friend of someone. */
     public record Friend(UUID uuid, String name, Instant since, int points) {}
+
+    /** A menu action refers to the specific relationship the player saw. */
+    public record Entry(PlayerRef player, Instant createdAt) {}
 
     /** What a friend request turned into. */
     public enum RequestResult {
@@ -176,7 +181,7 @@ public final class FriendStore {
                     if (friendCount(c, sender) >= max) {
                         return RequestResult.SELF_FULL;
                     }
-                    if (hasRequest(c, /* sender= */ target, /* target= */ sender)) {
+                    if (hasRequest(c, /* sender= */ target, /* target= */ sender, null)) {
                         if (friendCount(c, target) >= max) {
                             return RequestResult.TARGET_FULL;
                         }
@@ -196,14 +201,17 @@ public final class FriendStore {
                 });
     }
 
-    private static boolean hasRequest(Connection c, UUID sender, UUID target) throws SQLException {
+    private static boolean hasRequest(
+            Connection c, UUID sender, UUID target, @Nullable Instant expected)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT 1 FROM social_friend_request WHERE sender = ? AND target = ?")) {
+                        "SELECT created_at FROM social_friend_request WHERE sender = ? AND target = ?")) {
             ps.setObject(1, sender);
             ps.setObject(2, target);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
+                return rs.next()
+                        && (expected == null || expected.equals(rs.getTimestamp(1).toInstant()));
             }
         }
     }
@@ -236,10 +244,15 @@ public final class FriendStore {
     }
 
     public CompletableFuture<AcceptResult> accept(UUID self, UUID sender, int max) {
+        return accept(self, sender, max, null);
+    }
+
+    CompletableFuture<AcceptResult> accept(
+            UUID self, UUID sender, int max, @Nullable Instant expected) {
         return db.async(
                 c -> {
                     lockPlayers(c, Pair.of(self, sender));
-                    if (!hasRequest(c, sender, self) || blockedEither(c, self, sender)) {
+                    if (!hasRequest(c, sender, self, expected) || blockedEither(c, self, sender)) {
                         return AcceptResult.NO_REQUEST;
                     }
                     if (friendCount(c, self) >= max) {
@@ -281,36 +294,45 @@ public final class FriendStore {
     }
 
     public CompletableFuture<Boolean> deny(UUID self, UUID sender) {
+        return deny(self, sender, null);
+    }
+
+    CompletableFuture<Boolean> deny(UUID self, UUID sender, @Nullable Instant expected) {
         return db.async(
                 c -> {
                     lockPlayers(c, Pair.of(self, sender));
                     try (PreparedStatement ps =
                             c.prepareStatement(
                                     "DELETE FROM social_friend_request WHERE sender = ? AND"
-                                            + " target = ?")) {
+                                            + " target = ?"
+                                            + (expected == null ? "" : " AND created_at = ?"))) {
                         ps.setObject(1, sender);
                         ps.setObject(2, self);
+                        if (expected != null) ps.setTimestamp(3, Timestamp.from(expected));
                         return ps.executeUpdate() > 0;
                     }
                 });
     }
 
     /** Requests waiting for {@code self}, oldest first. */
-    public CompletableFuture<List<PlayerRef>> incoming(UUID self) {
+    public CompletableFuture<List<Entry>> incoming(UUID self) {
         return db.async(
                 c -> {
-                    List<PlayerRef> out = new ArrayList<>();
+                    List<Entry> out = new ArrayList<>();
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "SELECT r.sender, p.name FROM social_friend_request r JOIN"
+                                    "SELECT r.sender, p.name, r.created_at FROM social_friend_request r JOIN"
                                             + " players p ON p.uuid = r.sender WHERE r.target = ?"
-                                            + " ORDER BY r.created_at")) {
+                                            + " ORDER BY r.created_at, p.name")) {
                         ps.setObject(1, self);
                         try (ResultSet rs = ps.executeQuery()) {
                             while (rs.next()) {
                                 out.add(
-                                        new PlayerRef(
-                                                UUID.fromString(rs.getString(1)), rs.getString(2)));
+                                        new Entry(
+                                                new PlayerRef(
+                                                        UUID.fromString(rs.getString(1)),
+                                                        rs.getString(2)),
+                                                rs.getTimestamp(3).toInstant()));
                             }
                         }
                     }
@@ -319,18 +341,26 @@ public final class FriendStore {
     }
 
     public CompletableFuture<Boolean> remove(UUID self, UUID other) {
+        return remove(self, other, null);
+    }
+
+    CompletableFuture<Boolean> remove(UUID self, UUID other, @Nullable Instant expected) {
         return db.async(
                 c -> {
                     lockPlayers(c, Pair.of(self, other));
                     Pair pair = Pair.of(self, other);
                     try (PreparedStatement ps =
-                            c.prepareStatement("DELETE FROM social_friend WHERE a = ? AND b = ?")) {
+                            c.prepareStatement(
+                                    "DELETE FROM social_friend WHERE a = ? AND b = ?"
+                                            + (expected == null ? "" : " AND since = ?"))) {
                         ps.setObject(1, pair.a());
                         ps.setObject(2, pair.b());
+                        if (expected != null) ps.setTimestamp(3, Timestamp.from(expected));
                         boolean removed = ps.executeUpdate() > 0;
+                        if (!removed) return false;
                         clearBestFriend(c, self, other);
                         clearBestFriend(c, other, self);
-                        return removed;
+                        return true;
                     }
                 });
     }
@@ -379,34 +409,43 @@ public final class FriendStore {
     }
 
     public CompletableFuture<Boolean> unblock(UUID self, UUID target) {
+        return unblock(self, target, null);
+    }
+
+    CompletableFuture<Boolean> unblock(UUID self, UUID target, @Nullable Instant expected) {
         return db.async(
                 c -> {
                     lockPlayers(c, Pair.of(self, target));
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "DELETE FROM social_block WHERE owner = ? AND target = ?")) {
+                                    "DELETE FROM social_block WHERE owner = ? AND target = ?"
+                                            + (expected == null ? "" : " AND created_at = ?"))) {
                         ps.setObject(1, self);
                         ps.setObject(2, target);
+                        if (expected != null) ps.setTimestamp(3, Timestamp.from(expected));
                         return ps.executeUpdate() > 0;
                     }
                 });
     }
 
-    public CompletableFuture<List<PlayerRef>> blocked(UUID self) {
+    public CompletableFuture<List<Entry>> blocked(UUID self) {
         return db.async(
                 c -> {
-                    List<PlayerRef> out = new ArrayList<>();
+                    List<Entry> out = new ArrayList<>();
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "SELECT b.target, p.name FROM social_block b JOIN players p"
+                                    "SELECT b.target, p.name, b.created_at FROM social_block b JOIN players p"
                                             + " ON p.uuid = b.target WHERE b.owner = ? ORDER BY"
                                             + " p.name")) {
                         ps.setObject(1, self);
                         try (ResultSet rs = ps.executeQuery()) {
                             while (rs.next()) {
                                 out.add(
-                                        new PlayerRef(
-                                                UUID.fromString(rs.getString(1)), rs.getString(2)));
+                                        new Entry(
+                                                new PlayerRef(
+                                                        UUID.fromString(rs.getString(1)),
+                                                        rs.getString(2)),
+                                                rs.getTimestamp(3).toInstant()));
                             }
                         }
                     }

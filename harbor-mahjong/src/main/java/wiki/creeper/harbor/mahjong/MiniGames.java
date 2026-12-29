@@ -6,10 +6,11 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.DialogMenu;
+import wiki.creeper.harbor.core.api.Harbor;
 
-/** Group the existing player commands without dispatching raw command strings. */
+/** Group the existing player commands using their registered literals and requirements. */
 final class MiniGames {
     private MiniGames() {}
 
@@ -31,17 +32,25 @@ final class MiniGames {
                                                         .anyMatch(game -> game.canUse(source)))
                         .executes(
                                 ctx -> {
+                                    if (!(ctx.getSource().getExecutor() instanceof Player player))
+                                        return 0;
+                                    var api = Harbor.api();
+                                    var menu = new DialogMenu(api, player);
                                     for (var game : games) {
                                         if (!game.canUse(ctx.getSource())) continue;
-                                        String command = "/미니게임 " + game.getLiteral();
-                                        ctx.getSource()
-                                                .getSender()
-                                                .sendMessage(
-                                                        Component.text(command)
-                                                                .clickEvent(
-                                                                        ClickEvent.runCommand(
-                                                                                command)));
+                                        // Only registered literals are dispatched, as the viewer
+                                        // with live permissions.
+                                        String name = game.getLiteral();
+                                        menu.add(
+                                                Component.text(name),
+                                                () -> player.performCommand("미니게임 " + name));
                                     }
+                                    var text = api.messages();
+                                    menu.add(text.get("dialog_menu.close"), () -> {})
+                                            .show(
+                                                    text.get("minigame_menu.title"),
+                                                    List.of(text.get("minigame_menu.hint")),
+                                                    2);
                                     return 1;
                                 });
         for (var game : games) root.then(game);

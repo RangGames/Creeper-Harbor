@@ -7,6 +7,22 @@ import org.junit.jupiter.api.Test;
 
 class ShorePlanTest {
     @Test
+    void reviewIsBoundToItsWorldAndExpiresAtTheDeadline() {
+        UUID world = UUID.randomUUID();
+        var preview =
+                new Reclamation.Preview(
+                        1, world, 7, 0, 0, 64, List.of(new ShorePlan(8, 0)), 255, 41_000);
+        assertTrue(preview.active(world, 11_000));
+        assertFalse(preview.active(UUID.randomUUID(), 11_000));
+        assertEquals(30, preview.remaining(11_000));
+        assertEquals(1, preview.remaining(40_999));
+        assertTrue(preview.active(world, 40_999));
+        assertFalse(preview.active(world, 41_000));
+        assertEquals(0, preview.remaining(41_000));
+        assertEquals(0, preview.remaining(45_000));
+    }
+
+    @Test
     void stages() {
         int[] sizes = {32, 48, 64, 80, 100, 128};
         assertArrayEquals(

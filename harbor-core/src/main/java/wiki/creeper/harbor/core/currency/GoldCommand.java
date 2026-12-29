@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -24,8 +25,10 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.BalanceRank;
-import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.CurrencyService;
+import wiki.creeper.harbor.core.api.DialogMenu;
+import wiki.creeper.harbor.core.api.DialogPage;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerService;
 
@@ -195,45 +198,67 @@ public final class GoldCommand {
 
     private int top(CommandContext<CommandSourceStack> ctx, int page) {
         CommandSender sender = ctx.getSource().getSender();
-        var _ =
-                currency.top(Currency.GOLD, (page - 1) * PAGE_SIZE, PAGE_SIZE)
-                        .thenAccept(
-                                rows -> {
-                                    if (rows.isEmpty()) {
-                                        messages.send(sender, "gold.top.empty");
-                                        return;
-                                    }
-                                    messages.send(
-                                            sender,
-                                            "gold.top.header",
-                                            Placeholder.unparsed("page", String.valueOf(page)));
-                                    for (BalanceRank r : rows) {
+        if (sender instanceof Player player) {
+            rankings(player, page - 1);
+        } else {
+            var _ =
+                    currency.top(Currency.GOLD, (page - 1) * PAGE_SIZE, PAGE_SIZE)
+                            .thenAccept(
+                                    rows -> {
+                                        if (rows.isEmpty()) {
+                                            messages.send(sender, "gold.top.empty");
+                                            return;
+                                        }
                                         messages.send(
                                                 sender,
-                                                r.rank() <= 3
-                                                        ? "gold.top.line_top"
-                                                        : "gold.top.line",
-                                                Placeholder.unparsed(
-                                                        "rank", String.valueOf(r.rank())),
-                                                Placeholder.unparsed("player", r.player().name()),
-                                                Placeholder.unparsed(
-                                                        "balance",
-                                                        wiki.creeper.harbor.common.ledger.Gold
-                                                                .format(r.balance(), r.cents())));
-                                    }
-                                    if (page < MAX_PAGE && rows.size() == PAGE_SIZE) {
-                                        sender.sendMessage(
-                                                messages.get(
-                                                                "gold.top.next",
-                                                                Placeholder.unparsed(
-                                                                        "page",
-                                                                        String.valueOf(page + 1)))
-                                                        .clickEvent(
-                                                                CommandClicks.run(
-                                                                        "/골드 순위 " + (page + 1))));
-                                    }
-                                });
+                                                "gold.top.header",
+                                                Placeholder.unparsed("page", String.valueOf(page)));
+                                        for (BalanceRank row : rows)
+                                            sender.sendMessage(rankLine(row));
+                                    });
+        }
         return Command.SINGLE_SUCCESS;
+    }
+
+    private Component rankLine(BalanceRank row) {
+        return messages.get(
+                row.rank() <= 3 ? "gold.top.line_top" : "gold.top.line",
+                Placeholder.unparsed("rank", String.valueOf(row.rank())),
+                Placeholder.unparsed("player", row.player().name()),
+                Placeholder.unparsed(
+                        "balance",
+                        wiki.creeper.harbor.common.ledger.Gold.format(row.balance(), row.cents())));
+    }
+
+    private void rankings(Player player, int index) {
+        if (!player.hasPermission(PERM)) return;
+        var api = Harbor.api();
+        var pending = api.dialogs().reserve(player);
+        // Use the same cached top 100 as the command, so no empty last page is offered.
+        var _ =
+                currency.top(Currency.GOLD, 0, CurrencyService.TOP_CACHED)
+                        .thenAccept(
+                                rows -> {
+                                    if (!pending.getAsBoolean()) return;
+                                    var page = DialogPage.of(rows, index, PAGE_SIZE);
+                                    var menu = new DialogMenu(api, player, PERM);
+                                    page.navigation(menu, messages, next -> rankings(player, next));
+                                    menu.add(
+                                                    messages.get("dialog_menu.refresh"),
+                                                    () -> rankings(player, page.index()))
+                                            .add(messages.get("dialog_menu.close"), () -> {})
+                                            .show(
+                                                    page.title(
+                                                            messages,
+                                                            messages.get("gold.top.title")),
+                                                    rows.isEmpty()
+                                                            ? List.of(
+                                                                    messages.get("gold.top.empty"))
+                                                            : page.items().stream()
+                                                                    .map(this::rankLine)
+                                                                    .toList(),
+                                                    2);
+                                });
     }
 
     private int change(CommandContext<CommandSourceStack> ctx, Op op) {

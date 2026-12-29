@@ -75,20 +75,27 @@ public final class JobCommands {
         var msg = api.messages();
         var data = jobs.data(hp);
         var def = jobs.lineDef(hp.jobLine().orElse(null)).orElse(null);
-        new TechniqueGuide(api, jobs).show(player);
-        msg.send(
-                player,
-                "jobs.info.investment",
-                Placeholder.unparsed("balance", String.valueOf(jobs.skillPoints(hp.uuid()))),
-                Placeholder.unparsed("paid", String.valueOf(jobs.pointsIn(data, n -> true))),
-                Placeholder.unparsed("stored", String.valueOf(data.overflowExp())));
-        if (def == null) {
-            msg.send(player, "jobs.info.no_line");
-            return;
+        var screen = new JobDialog(api, player);
+        var body = new java.util.ArrayList<Component>();
+        body.add(
+                msg.get(
+                        "jobs.info.investment",
+                        JobDialog.value("balance", jobs.skillPoints(hp.uuid())),
+                        JobDialog.value("paid", jobs.pointsIn(data, n -> true)),
+                        JobDialog.value("stored", data.overflowExp())));
+        if (def == null) body.add(msg.get("jobs.info.no_line"));
+        else {
+            JobPlayerCommands.passives(api, body, def, hp.jobTier().level());
+            if (hp.jobTier() == JobTier.THIRD) body.add(capstones.summary(player));
+            body.add(msg.get("jobs.info.manage"));
         }
-        JobPlayerCommands.passives(api, player, def, hp.jobTier().level());
-        msg.send(player, "jobs.info.manage");
-        if (hp.jobTier() == JobTier.THIRD) capstones.describe(player);
+        screen.command("techniques", "기술");
+        screen.command("lines", "직업 목록");
+        screen.command("tree", "스킬");
+        screen.command("learned", "스킬 보유");
+        screen.command("management", "직업 관리");
+        screen.home();
+        screen.show("effects", body);
     }
 
     private void info(Player player) {
@@ -209,7 +216,7 @@ public final class JobCommands {
                                                                 "%,d",
                                                                 jobs.balance()
                                                                         .advanceCost(next))))));
-        String command = last ? "궁극기 확인" : "전직";
+        String command = last ? "궁극기 확인" : "직업 전직";
         sheet.command(player, 36, 9, 1, advance, command);
         sheet.command(
                 player,

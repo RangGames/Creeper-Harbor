@@ -60,6 +60,26 @@ class QuickMenuTest {
     }
 
     @Test
+    void partiesFleetsAndSearchAreReachableFromTheFirstRowOnEveryBackend() throws Exception {
+        var regular = QuickMenu.load(Path.of("../content/quick_menu.yml"), null).orElseThrow();
+        var island =
+                QuickMenu.load(Path.of("../island-content/quick_menu.yml"), null).orElseThrow();
+        for (var menu :
+                List.of(
+                        regular.forRole("main"),
+                        regular.forRole("instance"),
+                        regular.forRole("lobby"),
+                        island.forRole("main"))) {
+            assertEquals(
+                    List.of("파티", "선단", "도움말"),
+                    menu.buttons().stream()
+                            .limit(menu.columns())
+                            .map(QuickMenu.Button::command)
+                            .toList());
+        }
+    }
+
+    @Test
     void buttonsForOtherRolesAreLeftOut() throws Exception {
         QuickMenu menu =
                 load(
@@ -80,11 +100,11 @@ class QuickMenuTest {
     }
 
     @Test
-    void skinNeedsTheStandardWidth() throws Exception {
+    void skinNeedsOneOfTheTwoSupportedWidths() throws Exception {
         String bad =
                 """
                 buttons:
-                  - {label: "a", command: "a", skin: green, width: 100}
+                  - {label: "a", command: "a", skin: green, width: 99}
                 """;
         assertTrue(
                 QuickMenu.load(
@@ -97,8 +117,30 @@ class QuickMenuTest {
                         buttons:
                           - {label: "a", command: "a", skin: blue, icon: squid}
                         """);
+        assertEquals(150, ok.buttons().getFirst().width());
         assertEquals("blue", ok.buttons().getFirst().skin());
         assertEquals("squid", ok.buttons().getFirst().icon());
+    }
+
+    @Test
+    void compactRowsFitNarrowScreensWithTheirGaps() throws Exception {
+        for (String dir : List.of("content", "island-content")) {
+            var menu = QuickMenu.load(Path.of("..", dir, "quick_menu.yml"), null).orElseThrow();
+            for (var b : menu.buttons()) {
+                assertEquals(QuickMenu.COMPACT_WIDTH, b.width(), b.command());
+                assertTrue(menu.columns() * b.width() + 4 * (menu.columns() - 1) <= 320);
+            }
+        }
+        var custom =
+                load(
+                        """
+                        button_width: 100
+                        buttons:
+                          - {label: "a", command: "a", skin: blue}
+                          - {label: "b", command: "b", skin: green, width: 150}
+                        """);
+        assertEquals(
+                List.of(100, 150), custom.buttons().stream().map(QuickMenu.Button::width).toList());
     }
 
     @Test

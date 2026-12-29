@@ -13,6 +13,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -83,12 +84,21 @@ public final class SkillMenu {
     }
 
     void confirmByName(Player player, SkillNode node) {
+        confirmByName(player, node, null);
+    }
+
+    void confirmByName(Player player, SkillNode node, @Nullable Runnable cancelled) {
+        if (!node.equals(jobs.nodes().get(node.id()))) {
+            api.messages().send(player, "jobs.invest.changed");
+            if (cancelled != null) cancelled.run();
+            return;
+        }
         List<Branch> branches = branches(api.players().get(player));
         for (int i = 0; i < branches.size(); i++) {
             Branch branch = branches.get(i);
             int index = branch.levels().getOrDefault(node.tier(), List.of()).indexOf(node);
             if (index >= branch.offset() && index < branch.offset() + 2) {
-                confirm(player, node, i);
+                confirm(player, node, i, cancelled);
                 return;
             }
         }
@@ -183,7 +193,7 @@ public final class SkillMenu {
                         4,
                         1,
                         MenuIcons.of(Material.COMPASS, msg.get("jobs.panel.locked"), List.of()),
-                        "전직");
+                        "직업 전직");
                 continue;
             }
             var label = i == 0 ? leftLabel : rightLabel;
@@ -213,7 +223,7 @@ public final class SkillMenu {
                         4,
                         1,
                         icon(hp, skill),
-                        e -> menu.afterClick(player, () -> confirm(player, skill, current)));
+                        e -> menu.afterClick(player, () -> confirm(player, skill, current, null)));
             }
         }
         menu.command(
@@ -261,7 +271,7 @@ public final class SkillMenu {
                     3,
                     1,
                     MenuIcons.of(Material.COMPASS, msg.get("jobs.panel.next"), List.of()),
-                    "전직");
+                    "직업 전직");
         } else {
             menu.area(
                     51,
@@ -406,7 +416,13 @@ public final class SkillMenu {
         return stack;
     }
 
-    private void confirm(Player player, SkillNode node, int page) {
+    private void confirm(Player player, SkillNode node, int page, @Nullable Runnable cancelled) {
+        if (!player.isOnline() || api.players().frozen(player.getUniqueId())) return;
+        if (!node.equals(jobs.nodes().get(node.id()))) {
+            api.messages().send(player, "jobs.invest.changed");
+            open(player, page);
+            return;
+        }
         InvestResult check = jobs.checkInvest(api.players().get(player), node.id());
         if (check != InvestResult.OK) {
             if (node.kind() == SkillNode.Kind.CAPSTONE
@@ -435,34 +451,54 @@ public final class SkillMenu {
             return;
         }
         MessageService msg = api.messages();
+        int rank = jobs.data(api.players().get(player)).rank(node.id());
         player.closeInventory();
         api.dialogs()
+                .afterRegistration()
                 .confirm(
                         player,
                         Component.text(node.name()),
                         List.of(
+                                msg.get(
+                                        "jobs.commands.skill",
+                                        JobDialog.value("name", node.name()),
+                                        JobDialog.value("tree", branchName(node)),
+                                        JobDialog.value("rank", rank),
+                                        JobDialog.value("max", node.maxRank()),
+                                        JobDialog.value("cost", node.cost())),
                                 msg.get(
                                         "jobs.skill.confirm",
                                         Placeholder.unparsed("cost", String.valueOf(node.cost())))),
                         msg.get("jobs.skill.yes"),
                         msg.get("jobs.skill.no"),
                         ok -> {
+                            if (!player.isOnline() || api.players().frozen(player.getUniqueId()))
+                                return;
                             if (!ok) {
-                                open(player, page);
+                                if (cancelled != null) cancelled.run();
+                                else open(player, page);
                                 return;
                             }
-                            if (!player.isOnline()) return;
-                            if (!node.equals(jobs.nodes().get(node.id()))) {
+                            if (!node.equals(jobs.nodes().get(node.id()))
+                                    || rank
+                                            != jobs.data(api.players().get(player))
+                                                    .rank(node.id())) {
                                 msg.send(player, "jobs.invest.changed");
                                 open(player, page);
                                 return;
                             }
+                            var pending = api.dialogs().reserve(player);
                             var _ =
                                     jobs.invest(player, node.id())
                                             .thenAccept(
                                                     result -> {
+                                                        if (!player.isOnline()) return;
                                                         msg.send(player, result.messageKey());
-                                                        if (player.isOnline()) {
+                                                        if (pending.getAsBoolean()
+                                                                && !api.players()
+                                                                        .frozen(
+                                                                                player
+                                                                                        .getUniqueId())) {
                                                             open(player, page);
                                                         }
                                                     });

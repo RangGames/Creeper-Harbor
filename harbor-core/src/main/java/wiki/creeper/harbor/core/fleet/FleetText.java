@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.core.fleet;
 
+import static wiki.creeper.harbor.core.fleet.FleetDecision.*;
+
 import java.util.List;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
@@ -22,7 +24,7 @@ final class FleetText {
             case "신청" -> "empty_4";
             case "내신청" -> "empty_my";
             case "보낸초대" -> "empty_sent";
-            case "대화" -> "empty_5";
+            case "대화" -> "ui_channel_empty";
             case "기록" -> "empty_6";
             case "원정대" -> "empty_7";
             case "수족관" -> "empty_8";
@@ -114,7 +116,7 @@ final class FleetText {
                                     new Entry("저장", "help_6_8"))));
     static final List<String> COMMANDS =
             java.util.stream.Stream.concat(
-                            java.util.stream.Stream.of("도움말", "정보", "혜택", "기여도", "증표", "퀘스트"),
+                            java.util.stream.Stream.of("도움말", "정보", "혜택", "기여도", "증표", "퀘스트", "운영"),
                             TOPICS.stream()
                                     .flatMap(t -> t.entries().stream())
                                     .map(e -> e.syntax().split(" ", 2)[0]))
@@ -167,37 +169,62 @@ final class FleetText {
         return choices(input).stream().filter(v -> v.startsWith(last)).toList();
     }
 
+    /** Guide buttons open views and forms, never a destructive command or a paid action. */
+    static String guideAction(String syntax) {
+        String cmd = syntax.split(" ", 2)[0];
+        return switch (cmd) {
+            case "채널" -> "대화";
+            case "수락", "초대거절" -> "초대장";
+            case "신청취소" -> "내신청";
+            case "가입", "응원", "방문" -> "목록";
+            case "승인", "거절" -> "신청";
+            case "초대취소" -> "보낸초대";
+            case "창고" -> "보급고";
+            case "직책", "추방", "위임" -> "명단";
+            case "원정" -> syntax.startsWith("원정 모집 ") ? "원정 모집" : "원정대";
+            case "축제" -> "축제 확인";
+            case "칸", "색", "추출", "지우개", "되돌리기", "초기화", "저장" -> "문양";
+            default -> cmd;
+        };
+    }
+
     static void help(Player p, String key) {
-
-        Component nav = Component.empty();
-        for (Topic topic : TOPICS)
-            nav =
-                    nav.append(
-                            FleetBadge.link(
-                                    "[" + topic.name() + "] ", "도움말 " + topic.name(), false));
-
-        Topic topic =
-                TOPICS.stream()
-                        .filter(t -> t.name().equals(key))
-                        .findFirst()
-                        .orElse(TOPICS.getFirst());
-        p.sendMessage(line("help_title", topic.name()));
-        p.sendMessage(nav);
-        p.sendMessage(
-                line(
-                        topic.name().equals("운영") || topic.name().equals("직책")
-                                ? "admin_tip"
-                                : "help_tip"));
-        for (Entry e : topic.entries()) {
-
-            String cmd = suggestion(e.syntax());
-            p.sendMessage(
-                    FleetBadge.link(
-                                    "/선단 " + e.syntax() + "  ",
-                                    cmd,
-                                    cmd.endsWith(" ") || !FleetViews.READ.contains(cmd))
-                            .append(line(e.key())));
+        var menu = menu(p);
+        var selected = TOPICS.stream().filter(t -> t.name().equals(key)).findFirst();
+        if (selected.isEmpty()) {
+            for (Topic topic : TOPICS)
+                menu.add(line("ui_name", topic.name()), () -> help(p, topic.name()));
+            home(menu, p);
+            menu.show(line("ui_title", "도움말"), List.of(line("ui_help_topics")), 2);
+            return;
         }
+        var topic = selected.get();
+        for (Entry e : topic.entries()) {
+            String target = guideAction(e.syntax());
+            menu.add(
+                    line("ui_name", e.syntax()),
+                    line(e.key()),
+                    () -> {
+                        if (target.equals("부두")) {
+                            Harbor.api()
+                                    .dialogs()
+                                    .afterRegistration()
+                                    .confirm(
+                                            p,
+                                            line("ui_title", "부두"),
+                                            List.of(line(e.key())),
+                                            line("ui_move"),
+                                            line("dialog_cancel"),
+                                            ok -> {
+                                                if (ok) open(p, target);
+                                                else help(p, key);
+                                            });
+                        } else open(p, target);
+                    });
+        }
+        menu.add(line("ui_topics"), () -> help(p, ""));
+        home(menu, p);
+        menu.show(line("ui_help", topic.name()), List.of(line("ui_help_hint")), 2);
     }
 
     static String suggestion(String syntax) {
@@ -213,10 +240,17 @@ final class FleetText {
         for (Topic topic : TOPICS)
             for (Entry e : topic.entries())
                 if (e.syntax().split(" ", 2)[0].equals(command)) {
-                    p.sendMessage(line("missing", e.syntax()));
-                    p.sendMessage(FleetBadge.link("[" + text("insert") + "]", command + " ", true));
+                    Harbor.api()
+                            .dialogs()
+                            .afterRegistration()
+                            .notice(
+                                    p,
+                                    line("ui_title", command),
+                                    List.of(line("missing", e.syntax()), line(e.key())),
+                                    line("ui_topics"),
+                                    () -> help(p, topic.name()));
                     return;
                 }
-        p.sendMessage(line("unknown"));
+        help(p, "");
     }
 }

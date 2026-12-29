@@ -102,10 +102,16 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
                     "social",
                     "exit",
                     "scale",
-                    "mail");
+                    "mail",
+                    "party",
+                    "fleet",
+                    "commands");
 
     /** Width of the button pictures. */
     public static final int SKIN_WIDTH = 150;
+
+    /** Use the two outside thirds of the same button for three columns at 320 pixels. */
+    public static final int COMPACT_WIDTH = 100;
 
     /** Server roles a button may name (harbor-infra.yml server.role). */
     private static final Set<String> ROLES = Set.of("main", "lobby", "instance");
@@ -117,7 +123,8 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
     }
 
     static QuickMenu parse(YamlNode node, ParseContext ctx) {
-        node.allowOnly(Set.of("title", "columns", "buttons"));
+        node.allowOnly(Set.of("title", "columns", "button_width", "buttons"));
+        int defaultWidth = node.integer("button_width", SKIN_WIDTH, 1, 1024);
         List<Button> buttons = new ArrayList<>();
         for (YamlNode b : node.list("buttons")) {
             b.allowOnly(Set.of("label", "tooltip", "command", "width", "roles", "skin", "icon"));
@@ -131,7 +138,7 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
                     b.error("roles는 main·lobby·instance 중에서 씁니다: " + role);
                 }
             }
-            int width = b.integer("width", 150, 1, 1024);
+            int width = b.integer("width", defaultWidth, 1, 1024);
             String skin = b.string("skin", "");
             String icon = b.string("icon", "");
             if (!skin.isEmpty() && !SKINS.contains(skin)) {
@@ -140,8 +147,10 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
             if (!icon.isEmpty() && !ICONS.contains(icon)) {
                 b.error("icon은 " + ICONS + " 중에서 씁니다: " + icon);
             }
-            if ((!skin.isEmpty() || !icon.isEmpty()) && width != SKIN_WIDTH) {
-                b.error("skin·icon은 width " + SKIN_WIDTH + "인 버튼에만 씁니다");
+            if ((!skin.isEmpty() || !icon.isEmpty())
+                    && width != SKIN_WIDTH
+                    && width != COMPACT_WIDTH) {
+                b.error("skin·icon은 width " + COMPACT_WIDTH + " 또는 " + SKIN_WIDTH + "인 버튼에만 씁니다");
             }
             buttons.add(
                     new Button(

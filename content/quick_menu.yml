@@ -5,21 +5,26 @@
 #
 #   title    메뉴 제목 (MiniMessage, 글꼴 그림도 됨)
 #   columns  한 줄의 버튼 수
+#   button_width  기본 버튼 너비. 세 칸 배치는 작은 화면에 맞게 100을 쓴다.
 #   buttons  [{label, tooltip, command, width, roles}] — command는 앞의 / 없이 쓴다. 누르면 서버가 그 플레이어로
 #            실행한다 (클라이언트의 '명령어 실행 확인' 창이 뜨지 않음). 프록시 명령 로비·출항은 프록시에 대신 요청한다.
 #            그 서버에 없는 명령(꺼진 모듈)이면 실행 때 알 수 없는 명령으로 안내된다
 #            roles: 이 버튼을 보여 줄 서버 역할 (main·lobby·instance, harbor-infra.yml server.role). 없으면 모든 서버.
 #            빠진 버튼 자리는 뒤의 버튼이 당겨 채운다
-#            skin: 버튼 그림 (green·blue·slate·beige, 팩 글꼴 harbor:quick_menu). 없으면 기본 버튼. width 150 버튼만
+#            skin: 버튼 그림 (green·blue·slate·beige, 팩 글꼴 harbor:quick_menu). 없으면 기본 버튼. width 100·150 버튼만
 #            icon: QuickMenu.ICONS에 등록된 16×16 그림. 한 화면에서 중복하지 않는다.
 #            항구 이동은 blue, 로비 이동은 green, 설정은 slate, 일반 기능은 beige.
 #            그림이 있는 버튼은 글씨를 아이콘 칸 바로 오른쪽에서 시작하고(왼쪽 정렬), 마우스를 올려도 밝아지지 않는다
 
 # 제목은 탭 목록과 같은 로고 (팩 글꼴 harbor:tab의 \uE000). 앞의 harbor:waypoint 공백 30칸(16+8+4+2)은
 # 제목 오른쪽에 붙는 바닐라 경고 버튼(20칸 + 간격 10칸, 팩에서 투명)만큼 밀어 로고를 화면 가운데에 둔다
-title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:tab>\uE000</font>"
+title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:quick_menu>\uE350</font>"
 columns: 3
+button_width: 100
 buttons:
+  - {label: "파티", tooltip: "<gray>받은 초대 · 파티원 관리 · 역할 선택<newline><gray>다른 서버의 친구도 초대할 수 있어요.", command: "파티", skin: beige, icon: party}
+  - {label: "선단", tooltip: "<gray>초대장 · 가입 신청 · 선단 관리", command: "선단", skin: beige, icon: fleet}
+  - {label: "명령어 안내", tooltip: "<gray>이름이나 설명으로 기능을 찾아서 실행해요.", command: "도움말", skin: beige, icon: commands}
   # 로비
   - {label: "오늘의 수첩", tooltip: "<gray>이야기 · 출항 준비 · 미수령 보상", command: "오늘", roles: [lobby], skin: beige, icon: daily}
   - {label: "퀘스트", tooltip: "<gray>로비 퀘스트를 진행하고 항구 퀘스트의 목표와 보상을 살펴봐요.", command: "퀘스트", roles: [lobby], skin: beige, icon: quill}

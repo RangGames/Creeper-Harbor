@@ -6,6 +6,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,19 +15,16 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import wiki.creeper.harbor.common.content.type.FishDef;
-import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
-import wiki.creeper.harbor.economy.content.AuctionRefs;
 
 /** Anonymous daily requests only. All purchases and item custody stay in the auction house. */
 final class WantedBoard {
@@ -41,21 +40,28 @@ final class WantedBoard {
         this.auction = auction;
     }
 
+    record View(boolean lobby, int page, AuctionMenu.View market) {
+        View at(int next) {
+            return new View(lobby, next, market);
+        }
+    }
+
     private static Player owner(CommandContext<CommandSourceStack> c) {
         return (Player) c.getSource().getSender();
     }
 
     LiteralArgumentBuilder<CommandSourceStack> command(boolean lobby) {
+        var view = new View(lobby, 0, AuctionMenu.ALL);
         var sub =
                 Commands.literal("주문")
                         .requires(
                                 s ->
                                         s.getSender() instanceof Player
                                                 && s.getSender()
-                                                        .hasPermission("harbor.economy.auction"))
+                                                        .hasPermission(AuctionDialogs.PERMISSION))
                         .executes(
                                 c -> {
-                                    open(owner(c), lobby, 0);
+                                    open(owner(c), view);
                                     return 1;
                                 });
         if (!lobby) {
@@ -63,13 +69,27 @@ final class WantedBoard {
                     Commands.literal("취소")
                             .executes(
                                     c -> {
-                                        cancel(owner(c));
+                                        cancel(owner(c), view, api.time().gameDay(), null);
                                         return 1;
                                     }));
             sub.then(
                     Commands.literal("등록")
+                            .executes(
+                                    c -> {
+                                        new WantedEditor(api, this, owner(c), view).start(1);
+                                        return 1;
+                                    })
                             .then(
                                     Commands.argument("수량", IntegerArgumentType.integer(1, 64))
+                                            .executes(
+                                                    c -> {
+                                                        new WantedEditor(api, this, owner(c), view)
+                                                                .start(
+                                                                        IntegerArgumentType
+                                                                                .getInteger(
+                                                                                        c, "수량"));
+                                                        return 1;
+                                                    })
                                             .then(
                                                     Commands.argument(
                                                                     "품목",
@@ -79,6 +99,7 @@ final class WantedBoard {
                                                                     c -> {
                                                                         publish(
                                                                                 owner(c),
+                                                                                view,
                                                                                 IntegerArgumentType
                                                                                         .getInteger(
                                                                                                 c,
@@ -94,42 +115,34 @@ final class WantedBoard {
         return sub;
     }
 
-    private boolean supported(String name) {
-        if (name.isEmpty() || name.length() > 128) return false;
-        var snapshot = api.content().snapshot();
-        for (FishDef f : snapshot.all(FishDef.TYPE).values())
-            if (!f.releaseOnly() && f.name().equals(name)) return true;
-        for (ItemDef i : snapshot.all(ItemDef.TYPE).values()) {
-            if (i.name().equals(name)
-                    && i.tradeable()
-                    && i.type() == ItemDef.Type.MATERIAL
-                    && AuctionMath.itemRef(
-                                    i.sellPrice(),
-                                    i.buyPrice(),
-                                    snapshot.single(AuctionRefs.TYPE).of(i.id()))
-                            .isPresent()) return true;
-        }
-        return false;
+    boolean editable(Player player, View view) {
+        return !view.lobby() && AuctionDialogs.available(api, player) && !auction.refuse(player);
     }
 
     private <T> void result(Player p, CompletableFuture<T> future, Consumer<T> done) {
+        var current = AuctionDialogs.reserve(api, p);
         var _ =
                 future.thenAcceptAsync(
                                 value -> {
-                                    if (p.isOnline()) done.accept(value);
+                                    if (current.getAsBoolean()) done.accept(value);
                                 },
                                 tasks.main())
                         .exceptionallyAsync(
                                 err -> {
                                     log.warn("재료 수배 처리 실패", err);
-                                    if (p.isOnline()) api.messages().send(p, "harbor_trade.error");
+                                    if (current.getAsBoolean())
+                                        api.messages().send(p, "harbor_trade.error");
                                     return null;
                                 },
                                 tasks.main());
     }
 
-    private void publish(Player p, int amount, String name) {
-        if (!supported(name)) {
+    void publish(Player p, View view, int amount, String name) {
+        if (!editable(p, view)) return;
+        if (amount < 1
+                || amount > 64
+                || name.length() > 128
+                || !WantedEditor.choices(api.content().snapshot(), "").contains(name)) {
             api.messages().send(p, "harbor_trade.invalid_item");
             return;
         }
@@ -137,45 +150,85 @@ final class WantedBoard {
         LocalDate day = api.time().gameDay();
         result(
                 p,
-                api.database()
-                        .asyncVoid(
-                                c -> {
-                                    try (var ps =
-                                            c.prepareStatement(
-                                                    "INSERT INTO economy_wanted(uuid,item_name,quantity,game_day) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE item_name=VALUES(item_name),quantity=VALUES(quantity),game_day=VALUES(game_day)")) {
-                                        ps.setString(1, id.toString());
-                                        ps.setString(2, name);
-                                        ps.setInt(3, amount);
-                                        ps.setObject(4, day);
-                                        ps.executeUpdate();
-                                    }
-                                }),
+                api.database().asyncVoid(c -> save(c, id, day, name, amount)),
                 _ -> {
                     api.messages().send(p, "harbor_trade.published");
-                    open(p, false, 0);
+                    open(p, view.at(0));
                 });
     }
 
-    private void cancel(Player p) {
+    static void save(Connection c, UUID id, LocalDate day, String name, int amount)
+            throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "INSERT INTO economy_wanted(uuid,item_name,quantity,game_day) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE item_name=VALUES(item_name),quantity=VALUES(quantity),game_day=VALUES(game_day)")) {
+            ps.setString(1, id.toString());
+            ps.setString(2, name);
+            ps.setInt(3, amount);
+            ps.setObject(4, day);
+            ps.executeUpdate();
+        }
+    }
+
+    record Notice(String item, long amount, int mine) {}
+
+    static boolean remove(Connection c, UUID id, LocalDate day, @Nullable Notice shown)
+            throws SQLException {
+        String sql = "DELETE FROM economy_wanted WHERE uuid=?";
+        if (shown != null) sql += " AND game_day=? AND BINARY item_name=? AND quantity=?";
+        try (var ps = c.prepareStatement(sql)) {
+            ps.setString(1, id.toString());
+            if (shown != null) {
+                ps.setObject(2, day);
+                ps.setString(3, shown.item());
+                ps.setInt(4, shown.mine());
+            }
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    private void cancel(Player p, View view, LocalDate day, @Nullable Notice shown) {
+        if (!editable(p, view)) return;
+        if (shown != null && !day.equals(api.time().gameDay())) {
+            api.messages().send(p, "auction_ui.changed");
+            open(p, view.at(0));
+            return;
+        }
         UUID id = p.getUniqueId();
         result(
                 p,
-                api.database()
-                        .asyncVoid(
-                                c -> {
-                                    try (var ps =
-                                            c.prepareStatement(
-                                                    "DELETE FROM economy_wanted WHERE uuid=?")) {
-                                        ps.setString(1, id.toString());
-                                        ps.executeUpdate();
-                                    }
-                                }),
-                _ -> open(p, false, 0));
+                api.database().async(c -> remove(c, id, day, shown)),
+                removed -> {
+                    if (!removed && shown != null) api.messages().send(p, "auction_ui.changed");
+                    open(p, view.at(0));
+                });
     }
 
-    private record Notice(String item, long amount, int mine) {}
+    private void confirmCancel(Player p, View view, LocalDate day, Notice own) {
+        if (!editable(p, view)) return;
+        api.dialogs()
+                .afterRegistration()
+                .confirm(
+                        p,
+                        text("cancel"),
+                        List.of(
+                                api.messages()
+                                        .get(
+                                                "auction_ui.summary",
+                                                Placeholder.unparsed("name", own.item()),
+                                                Placeholder.unparsed(
+                                                        "amount", Integer.toString(own.mine())))),
+                        text("cancel"),
+                        api.messages().get("economy.auction.no"),
+                        answer -> {
+                            if (answer) cancel(p, view, day, own);
+                            else open(p, view);
+                        });
+    }
 
-    void open(Player p, boolean lobby, int page) {
+    void open(Player p, View view) {
+        if (!AuctionDialogs.available(api, p)) return;
+        int page = view.page();
         LocalDate day = api.time().gameDay();
         UUID id = p.getUniqueId();
         result(
@@ -202,14 +255,19 @@ final class WantedBoard {
                                     }
                                     return rows;
                                 }),
-                rows -> show(p, lobby, page, rows));
+                rows -> {
+                    if (!day.equals(api.time().gameDay()) || (rows.isEmpty() && page > 0))
+                        open(p, view.at(0));
+                    else show(p, view, day, rows);
+                });
     }
 
     private Component text(String key) {
         return api.messages().get("harbor_trade." + key);
     }
 
-    private void show(Player p, boolean lobby, int page, List<Notice> rows) {
+    private void show(Player p, View view, LocalDate day, List<Notice> rows) {
+        int page = view.page();
         var menu = new Menu(text("wanted"), 6);
         menu.band(0).band(5);
         menu.button(
@@ -240,47 +298,55 @@ final class WantedBoard {
             menu.button(
                     MenuGrid.slot(i, rows.size(), 1, 4, 7),
                     MenuIcons.of(Material.MAP, label, lines),
-                    e -> auction.open(p, "all", row.item(), false, 0));
+                    e -> menu.afterClick(p, () -> auction.open(p, "all", row.item(), false, 0)));
         }
         if (page > 0)
             menu.button(
                     45,
                     MenuIcons.of(
                             Material.ARROW, api.messages().get("economy.mail.previous"), List.of()),
-                    e -> open(p, lobby, page - 1));
+                    e -> open(p, view.at(page - 1)));
         if (rows.size() > 28)
             menu.button(
                     53,
                     MenuIcons.of(
                             Material.ARROW, api.messages().get("economy.mail.next"), List.of()),
-                    e -> open(p, lobby, page + 1));
+                    e -> open(p, view.at(page + 1)));
         menu.button(
                 49,
                 MenuIcons.of(Material.CHEST, text("auction"), List.of()),
-                e -> auction.open(p, "all", null, false, 0));
-        if (!lobby) {
+                e -> menu.afterClick(p, () -> auction.open(p, view.market())));
+        if (!view.lobby()) {
             menu.button(
                     47,
                     MenuIcons.of(
                             Material.WRITABLE_BOOK,
                             text("publish"),
-                            List.of(text("usage"), text("notice"))),
+                            List.of(api.messages().get("auction_ui.choose"), text("notice"))),
                     e ->
                             menu.afterClick(
                                     p,
                                     () -> {
+                                        if (!editable(p, view)) return;
                                         p.closeInventory();
-                                        p.sendMessage(
-                                                text("usage")
-                                                        .clickEvent(
-                                                                ClickEvent.suggestCommand(
-                                                                        "/경매 주문 등록 1 ")));
+                                        new WantedEditor(api, this, p, view).start(1);
                                     }));
-            if (rows.stream().anyMatch(n -> n.mine() > 0))
-                menu.button(
-                        51,
-                        MenuIcons.of(Material.BARRIER, text("cancel"), List.of()),
-                        e -> cancel(p));
+            rows.stream()
+                    .filter(row -> row.mine() > 0)
+                    .findFirst()
+                    .ifPresent(
+                            own ->
+                                    menu.button(
+                                            51,
+                                            MenuIcons.of(
+                                                    Material.BARRIER, text("cancel"), List.of()),
+                                            e ->
+                                                    menu.afterClick(
+                                                            p,
+                                                            () -> {
+                                                                p.closeInventory();
+                                                                confirmCancel(p, view, day, own);
+                                                            })));
         }
         menu.open(p);
         if (menu.equals(p.getOpenInventory().getTopInventory().getHolder())) {

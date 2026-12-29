@@ -183,7 +183,7 @@ final class FleetPlay {
                 require(
                         s.equals("미끼") || s.equals("깃발") || s.equals("액자"),
                         FleetText.text("shop_item"));
-                int price = s.equals("미끼") ? 5 : s.equals("깃발") ? 30 : 20;
+                int price = FleetRewards.coins(s);
                 require(m.coins() >= price, FleetText.text("short_coins", price, m.coins()));
                 if (s.equals("미끼")) {
                     require(mail != null, FleetText.text("mail_wait"));

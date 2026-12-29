@@ -85,7 +85,10 @@ final class QuickMenuClicks implements Listener {
                 .runTask(
                         plugin,
                         () -> {
-                            if (!player.isOnline()) {
+                            if (!player.isOnline()
+                                    || wiki.creeper.harbor.core.api.Harbor.api()
+                                            .players()
+                                            .frozen(player.getUniqueId())) {
                                 return;
                             }
                             if (!flags.hasPlayer(player.getUniqueId(), USED_FLAG)) {

@@ -45,4 +45,49 @@ class PairingTest {
         pairs.expire(151000);
         assertFalse(pairs.busy(b));
     }
+
+    @Test
+    void reopenedInboxUsesTheOriginalTicketAndExpiry() {
+        var request = Objects.requireNonNull(pairs.invite(a, b, 5000));
+        var sent = pairs.session(a, 5100);
+        var received = pairs.session(b, 5100);
+        assertEquals(Pairing.Kind.SENT, sent.kind());
+        assertEquals(Pairing.Kind.RECEIVED, received.kind());
+        assertEquals(b, sent.peer());
+        assertEquals(a, received.peer());
+        assertEquals(request.ticket(), sent.ticket());
+        assertEquals(request.ticket(), received.ticket());
+        assertEquals(30, received.seconds(5100));
+        assertEquals(received, pairs.session(b, 34999));
+        assertEquals(1, received.seconds(34999));
+        assertEquals(0, received.seconds(35000));
+        assertEquals(Pairing.Kind.IDLE, pairs.session(b, 35000).kind());
+        assertEquals(Pairing.Kind.IDLE, pairs.session(a, 35000).kind());
+        assertFalse(pairs.answer(b, received.ticket().toString(), true, 35000));
+    }
+
+    @Test
+    void oldControlsCannotCancelAReplacementOrSeparateARematchedPair() {
+        pairs.invite(a, b, 0);
+        var original = pairs.session(a, 1);
+        pairs.clear(a);
+        pairs.invite(a, b, 2);
+        var replacement = pairs.session(a, 3);
+        assertNotEquals(original, replacement);
+        assertFalse(pairs.answer(b, original.ticket().toString(), true, 4));
+        assertTrue(pairs.answer(b, replacement.ticket().toString(), true, 5));
+        var matched = pairs.session(a, 6);
+        assertEquals(Pairing.Kind.PAIRED, matched.kind());
+        assertEquals(matched.ticket(), pairs.session(b, 6).ticket());
+        assertEquals(b, matched.peer());
+        pairs.clear(a);
+        pairs.enqueue(a, 8);
+        var searching = pairs.session(a, 8);
+        assertEquals(Pairing.Kind.SEARCHING, searching.kind());
+        assertEquals(120, searching.seconds(8));
+        pairs.enqueue(b, 9);
+        assertEquals(b, pairs.match(a, 10, (x, y) -> true));
+        assertNotEquals(searching, pairs.session(a, 10));
+        assertNotEquals(matched, pairs.session(a, 10));
+    }
 }

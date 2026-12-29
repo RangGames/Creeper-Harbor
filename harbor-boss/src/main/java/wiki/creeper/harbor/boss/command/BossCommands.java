@@ -11,26 +11,19 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import wiki.creeper.harbor.boss.api.BossRecord;
 import wiki.creeper.harbor.boss.api.BossRecordService;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.api.BossService;
 import wiki.creeper.harbor.boss.api.EncounterInfo;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.api.WorldBossService;
-import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.data.PendingReward;
 import wiki.creeper.harbor.boss.encounter.CameraToggle;
@@ -38,9 +31,6 @@ import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
 import wiki.creeper.harbor.core.api.HarborApi;
-import wiki.creeper.harbor.season.api.SeasonNames;
-import wiki.creeper.harbor.season.api.SeasonServices;
-import wiki.creeper.harbor.season.api.WeeklyLimitService;
 
 /**
  * /boss (/보스) info · records · claim · enter · role, /harbor boss start · end · world · pending ·
@@ -48,13 +38,11 @@ import wiki.creeper.harbor.season.api.WeeklyLimitService;
  */
 public final class BossCommands {
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MM-dd HH:mm");
-
     private final HarborApi api;
     private final EncounterManager encounters;
     private final BossArguments arguments;
     private final BossLabels labels;
-    private final BossRecordService records;
+    private final BossBrowser browser;
     private final WorldBossManager world;
     private final InstanceManager instances;
 
@@ -68,7 +56,7 @@ public final class BossCommands {
         this.encounters = encounters;
         this.arguments = new BossArguments(encounters);
         this.labels = new BossLabels(api, encounters);
-        this.records = records;
+        browser = new BossBrowser(api, encounters, records);
         this.world = world;
         this.instances = instances;
     }
@@ -80,14 +68,20 @@ public final class BossCommands {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("보스")
                         .requires(src -> src.getSender().hasPermission("harbor.boss"))
-                        .executes(this::usage)
+                        .executes(ctx -> browser.open(ctx.getSource().getSender(), ""))
                         .then(
                                 Commands.literal("정보")
-                                        .executes(this::usage)
+                                        .executes(
+                                                ctx ->
+                                                        browser.open(
+                                                                ctx.getSource().getSender(), "정보"))
                                         .then(arguments.playerBoss(false).executes(this::info)))
                         .then(
                                 Commands.literal("기록")
-                                        .executes(this::usage)
+                                        .executes(
+                                                ctx ->
+                                                        browser.open(
+                                                                ctx.getSource().getSender(), "기록"))
                                         .then(arguments.playerBoss(true).executes(this::records)))
                         .then(
                                 Commands.literal("보상")
@@ -101,6 +95,10 @@ public final class BossCommands {
                         .then(
                                 Commands.literal("역할")
                                         .requires(BossCommands::isPlayer)
+                                        .executes(
+                                                ctx ->
+                                                        browser.open(
+                                                                ctx.getSource().getSender(), "역할"))
                                         .then(PartyCommands.roleArg().executes(this::role)))
                         .then(
                                 Commands.literal("카메라")
@@ -117,135 +115,19 @@ public final class BossCommands {
         return src.getExecutor() instanceof Player;
     }
 
-    private int usage(CommandContext<CommandSourceStack> ctx) {
-        api.messages().send(ctx.getSource().getSender(), "boss.cmd.usage");
-        return Command.SINGLE_SUCCESS;
-    }
-
     private int info(CommandContext<CommandSourceStack> ctx) {
-        CommandSender sender = ctx.getSource().getSender();
-        Optional<BossDef> def = arguments.byName(StringArgumentType.getString(ctx, "보스명"));
-        if (def.isEmpty()) {
-            api.messages().send(sender, "boss.cmd.unknown_boss");
-            return 0;
-        }
-        BossDef d = def.get();
-        BossBalance bb = encounters.balance();
-        Component name = MiniMessage.miniMessage().deserialize(d.name());
-        int limit = bb.weeklyLimit(d.type());
-        int timeLimit =
-                d.timeLimitSeconds() > 0 ? d.timeLimitSeconds() : bb.timeLimitSeconds(d.type());
-        api.messages()
-                .send(
-                        sender,
-                        "boss.cmd.info",
-                        Placeholder.component("boss", name),
-                        Placeholder.component(
-                                "type", api.messages().get("boss.type." + d.type().key())),
-                        Placeholder.unparsed("min", String.valueOf(d.party().min())),
-                        Placeholder.unparsed("max", String.valueOf(d.party().max())),
-                        Placeholder.unparsed(
-                                "time",
-                                (timeLimit / 60) + ":" + String.format("%02d", timeLimit % 60)),
-                        Placeholder.unparsed("limit", String.valueOf(limit)));
-        if (sender instanceof Player p && !d.story()) {
-            var _ =
-                    SeasonServices.limits()
-                            .remaining(
-                                    p.getUniqueId(),
-                                    WeeklyLimitService.bossKey(d.id().id().name()),
-                                    limit)
-                            .thenAccept(
-                                    r ->
-                                            api.messages()
-                                                    .send(
-                                                            p,
-                                                            "boss.cmd.weekly",
-                                                            Placeholder.unparsed(
-                                                                    "left",
-                                                                    String.valueOf(r.remaining())),
-                                                            Placeholder.unparsed(
-                                                                    "limit",
-                                                                    String.valueOf(limit))));
-        }
-        int season = SeasonServices.clock().current().value();
-        var _ =
-                records.top(d.id(), season, 1)
-                        .thenAccept(
-                                list -> {
-                                    if (list.isEmpty()) {
-                                        api.messages().send(sender, "boss.cmd.no_record");
-                                    } else {
-                                        sendRecord(sender, 1, list.getFirst());
-                                    }
-                                });
-        return Command.SINGLE_SUCCESS;
+        return browser.show(
+                ctx.getSource().getSender(),
+                StringArgumentType.getString(ctx, "보스명"),
+                false,
+                false,
+                0);
     }
 
     private int records(CommandContext<CommandSourceStack> ctx) {
-        CommandSender sender = ctx.getSource().getSender();
         String input = StringArgumentType.getString(ctx, "보스명").strip();
         String query = EntryNames.recordName(input);
-        boolean all = !query.equals(input);
-        Optional<BossDef> def = arguments.byName(query);
-        if (def.isEmpty()) {
-            api.messages().send(sender, "boss.cmd.unknown_boss");
-            return 0;
-        }
-        int season = SeasonServices.clock().current().value();
-        var future =
-                all ? records.allTime(def.get().id(), 10) : records.top(def.get().id(), season, 10);
-        var _ =
-                future.thenAccept(
-                        list -> {
-                            api.messages()
-                                    .send(
-                                            sender,
-                                            all ? "boss.cmd.records_all" : "boss.cmd.records",
-                                            Placeholder.component(
-                                                    "boss",
-                                                    MiniMessage.miniMessage()
-                                                            .deserialize(def.get().name())),
-                                            Placeholder.unparsed(
-                                                    "season", SeasonNames.shortName(api, season)));
-                            if (list.isEmpty()) {
-                                api.messages().send(sender, "boss.cmd.no_record");
-                            }
-                            for (int i = 0; i < list.size(); i++) {
-                                sendRecord(sender, i + 1, list.get(i));
-                            }
-                        });
-        return Command.SINGLE_SUCCESS;
-    }
-
-    private void sendRecord(CommandSender sender, int rank, BossRecord r) {
-        List<UUID> members = r.members();
-        Component leader =
-                (members.isEmpty() ? Optional.<String>empty() : name(members.getFirst()))
-                        .<Component>map(Component::text)
-                        .orElseGet(() -> api.messages().get("boss.cmd.unknown_leader"));
-        api.messages()
-                .send(
-                        sender,
-                        "boss.cmd.record_line",
-                        Placeholder.unparsed("rank", String.valueOf(rank)),
-                        Placeholder.unparsed("time", formatMs(r.durationMs())),
-                        Placeholder.component("leader", leader),
-                        Placeholder.unparsed("count", String.valueOf(members.size())),
-                        Placeholder.unparsed("season", SeasonNames.shortName(api, r.season())),
-                        Placeholder.unparsed(
-                                "date", DATE.format(r.clearedAt().atZone(api.time().zone()))));
-    }
-
-    private static String formatMs(long ms) {
-        long s = ms / 1000;
-        return String.format("%d:%02d.%d", s / 60, s % 60, (ms % 1000) / 100);
-    }
-
-    private static Optional<String> name(UUID u) {
-        OfflinePlayer op = Bukkit.getOfflinePlayer(u);
-        String n = op.getName();
-        return Optional.ofNullable(n);
+        return browser.show(ctx.getSource().getSender(), query, true, !input.equals(query), 0);
     }
 
     private int claim(CommandContext<CommandSourceStack> ctx) {

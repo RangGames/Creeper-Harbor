@@ -2,6 +2,8 @@ package wiki.creeper.harbor.social.play;
 
 import static wiki.creeper.harbor.social.Social.text;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,7 @@ import wiki.creeper.harbor.social.Social;
 public final class SharedTable implements Listener {
     private final Social social;
     private final Companions hub;
+    private final TableMenus menus;
     private final Map<UUID, Offer> tables = new HashMap<>();
     private final Map<UUID, Long> nextInvite = new HashMap<>();
 
@@ -46,8 +49,7 @@ public final class SharedTable implements Listener {
             ItemDef def,
             int untouched,
             int radius,
-            TableSeats seats,
-            String ticket) {
+            TableSeats seats) {
         boolean matches(Player player) {
             var inv = player.getInventory();
             var held = inv.getItemInMainHand();
@@ -60,6 +62,7 @@ public final class SharedTable implements Listener {
     public SharedTable(Social social, Companions hub) {
         this.social = social;
         this.hub = hub;
+        menus = new TableMenus(social, hub, this);
     }
 
     public void register(ModuleContext ctx) {
@@ -144,44 +147,76 @@ public final class SharedTable implements Listener {
             tell(event.getPlayer(), "closed");
     }
 
+    boolean available(Player p) {
+        return hub.access(p)
+                && ready(p)
+                && social.api().infra().role() == ServerRole.MAIN
+                && Bukkit.getPluginManager().isPluginEnabled("Harbor-Fishing");
+    }
+
+    /** The UI needs no access to the live inventory, world or mutable seat reservation. */
+    record Seat(String name, String dish, int remaining, long seconds, String ticket) {
+        private static Seat of(Player owner, Offer offer, long now) {
+            return new Seat(
+                    owner.getName(),
+                    offer.def.name(),
+                    offer.seats.remaining(),
+                    offer.seats.seconds(now),
+                    offer.seats.ticket());
+        }
+    }
+
+    @Nullable Seat current(Player owner, long now) {
+        var offer = tables.get(owner.getUniqueId());
+        return offer != null && valid(owner, offer, now) ? Seat.of(owner, offer, now) : null;
+    }
+
+    List<Seat> visible(Player p, long now) {
+        var nearby = new ArrayList<Seat>();
+        for (Offer offer : tables.values()) {
+            Player host = Bukkit.getPlayer(offer.host());
+            if (host != null && valid(host, offer, now) && canJoin(host, p, offer, now))
+                nearby.add(Seat.of(host, offer, now));
+        }
+        nearby.sort(Comparator.comparing(Seat::name, String.CASE_INSENSITIVE_ORDER));
+        return nearby;
+    }
+
     public void command(Player p, String[] args) {
-        if (!ready(p)
-                || social.api().infra().role() != ServerRole.MAIN
-                || !Bukkit.getPluginManager().isPluginEnabled("Harbor-Fishing")) {
-            tell(p, "busy");
+        if (!available(p)) {
+            menus.notice(p, message("busy"));
             return;
         }
         long now = System.currentTimeMillis();
         if (args.length == 0 || (args.length == 1 && args[0].equals("목록"))) {
-            tell(p, "help");
-            tell(p, "usage");
-            if (food(p) != null && !tables.containsKey(p.getUniqueId()))
-                p.sendMessage(action("ready", "열기"));
-            boolean found = false;
-            for (Offer offer : tables.values()) {
-                Player host = Bukkit.getPlayer(offer.host());
-                if (host != null && valid(host, offer, now) && canJoin(host, p, offer, now)) {
-                    invite(host, p, offer);
-                    found = true;
-                }
-            }
-            if (!found) tell(p, "none");
+            menus.open(p, 0);
+        } else if (args[0].equals("초대") && args.length == 2) {
+            menus.offerTo(p, args[1]);
         } else if (args[0].equals("열기") && args.length <= 2) {
             open(p, args.length == 2 ? args[1] : null, now);
-        } else if (args[0].equals("닫기") && args.length == 1) {
-            tell(p, tables.remove(p.getUniqueId()) == null ? "inactive" : "closed");
-        } else if (args[0].equals("먹기") && (args.length == 2 || args.length == 3)) {
+        } else if (args[0].equals("닫기") && args.length <= 2) {
+            var offer = tables.get(p.getUniqueId());
+            if (offer == null) menus.notice(p, message("inactive"));
+            else if (args.length == 2 && !offer.seats.matches(args[1]))
+                menus.notice(p, message("missing"));
+            else {
+                tables.remove(p.getUniqueId(), offer);
+                menus.notice(p, message("closed"));
+            }
+        } else if ((args[0].equals("먹기") && (args.length == 2 || args.length == 3))
+                || (args[0].equals("확인") && args.length == 3)) {
             Player host = Bukkit.getPlayerExact(args[1]);
             Offer offer = host == null ? null : tables.get(host.getUniqueId());
             if (host == null
                     || offer == null
                     || !valid(host, offer, now)
                     || !canJoin(host, p, offer, now)
-                    || (args.length == 3 && !offer.ticket.equals(args[2]))) {
-                tell(p, "missing");
+                    || (args.length == 3 && !offer.seats.matches(args[2]))) {
+                menus.notice(p, message("missing"));
                 return;
             }
-            if (args.length == 2) invite(host, p, offer);
+            if (args.length == 2 || args[0].equals("확인"))
+                menus.confirmMeal(p, Seat.of(host, offer, now), 0);
             else serve(host, p, offer, now);
         } else tell(p, "usage");
     }
@@ -199,39 +234,52 @@ public final class SharedTable implements Listener {
                 .orElse(null);
     }
 
-    private void open(Player host, @Nullable String target, long now) {
-        UUID id = host.getUniqueId();
-        if (tables.containsKey(id)) {
-            tell(host, "full");
-            return;
-        }
-        long delay = nextInvite.getOrDefault(id, 0L) - now;
-        if (delay > 0) {
-            tell(host, "delay", text("seconds", 1 + (delay - 1) / 1000));
-            return;
-        }
-        ItemDef def = food(host);
-        if (def == null || host.hasActiveItem()) {
-            tell(host, "invalid");
-            return;
-        }
+    record Dish(int slot, ItemStack stack, ItemDef def, int portions, int radius, int seconds) {}
+
+    @Nullable Dish preview(Player host) {
+        var def = food(host);
+        if (def == null || host.hasActiveItem()) return null;
         var cfg = social.api().content().snapshot().single(Balance.TYPE);
         int radius = Math.clamp(cfg.integer("shared_table.radius", 6), 1, 16);
         int seconds = Math.clamp(cfg.integer("shared_table.duration_seconds", 90), 10, 300);
-        int cooldown = Math.clamp(cfg.integer("shared_table.invite_cooldown_seconds", 20), 5, 120);
         var inv = host.getInventory();
-        var stack = inv.getItemInMainHand();
+        var stack = inv.getItemInMainHand().clone();
         int portions =
                 Math.min(
                         stack.getAmount(),
                         Math.clamp(cfg.integer("shared_table.guests", 5), 1, 16));
+        return new Dish(inv.getHeldItemSlot(), stack, def, portions, radius, seconds);
+    }
+
+    boolean mayInvite(Player host, Player other, int radius) {
+        return ready(other) && hub.allowed(host, other, radius);
+    }
+
+    private void open(Player host, @Nullable String target, long now) {
+        UUID id = host.getUniqueId();
+        if (tables.containsKey(id)) {
+            menus.notice(host, message("full"));
+            return;
+        }
+        long delay = nextInvite.getOrDefault(id, 0L) - now;
+        if (delay > 0) {
+            menus.notice(host, message("delay", text("seconds", 1 + (delay - 1) / 1000)));
+            return;
+        }
+        var dish = preview(host);
+        if (dish == null) {
+            menus.notice(host, message("invalid"));
+            return;
+        }
+        var cfg = social.api().content().snapshot().single(Balance.TYPE);
+        int cooldown = Math.clamp(cfg.integer("shared_table.invite_cooldown_seconds", 20), 5, 120);
+        int seconds = dish.seconds;
+        int radius = dish.radius;
+        ItemStack stack = dish.stack;
+        ItemDef def = dish.def;
         Player invited = target == null ? null : Bukkit.getPlayerExact(target);
-        if (target != null
-                && (invited == null
-                        || invited.equals(host)
-                        || !ready(invited)
-                        || !hub.allowed(host, invited, radius))) {
-            tell(host, "unavailable", text("radius", radius));
+        if (target != null && (invited == null || !mayInvite(host, invited, radius))) {
+            menus.notice(host, message("unavailable", text("radius", radius)));
             return;
         }
         var seats =
@@ -239,18 +287,17 @@ public final class SharedTable implements Listener {
                         id,
                         invited == null ? null : invited.getUniqueId(),
                         now + seconds * 1000L,
-                        portions);
+                        dish.portions);
         var offer =
                 new Offer(
                         id,
                         Objects.requireNonNull(host.getLocation()),
-                        inv.getHeldItemSlot(),
+                        dish.slot,
                         stack.asOne(),
                         def,
                         stack.getAmount() - seats.remaining(),
                         radius,
-                        seats,
-                        UUID.randomUUID().toString());
+                        seats);
         tables.put(id, offer);
         nextInvite.put(id, now + cooldown * 1000L);
         tell(
@@ -260,7 +307,7 @@ public final class SharedTable implements Listener {
                 text("count", seats.remaining()),
                 text("seconds", seconds),
                 text("radius", radius));
-        host.sendMessage(message("keep").append(action("close", "닫기")));
+        menus.open(host, 0);
         for (Player guest : Bukkit.getOnlinePlayers()) {
             if (canJoin(host, guest, offer, now)) invite(host, guest, offer);
         }
@@ -273,13 +320,16 @@ public final class SharedTable implements Listener {
                                 text("name", host.getName()),
                                 text("dish", offer.def.name()),
                                 text("count", offer.seats.remaining()))
-                        .append(action("eat", "먹기 " + host.getName() + " " + offer.ticket)));
+                        .append(
+                                action(
+                                        "eat",
+                                        "확인 " + host.getName() + " " + offer.seats.ticket())));
     }
 
     private void serve(Player host, Player guest, Offer offer, long now) {
         UUID id = guest.getUniqueId();
         if (host.hasActiveItem() || guest.hasActiveItem() || !offer.seats.begin(id, now)) {
-            tell(guest, "cancelled");
+            menus.notice(guest, message("cancelled"));
             return;
         }
         boolean consumed = false;
@@ -295,7 +345,7 @@ public final class SharedTable implements Listener {
             reserved = true;
             var event = new PlayerItemConsumeEvent(guest, offer.dish.clone(), EquipmentSlot.HAND);
             if (!event.callEvent()) {
-                tell(guest, "cancelled");
+                menus.notice(guest, message("cancelled"));
                 return;
             }
             consumed = true;
@@ -312,8 +362,10 @@ public final class SharedTable implements Listener {
             social.api().players().saveSoon(host.getUniqueId());
             social.api().players().saveSoon(id);
             tell(host, "served", text("name", guest.getName()), text("dish", offer.def.name()));
-            tell(guest, "eaten", text("name", host.getName()), text("dish", offer.def.name()));
             hub.credit(host, guest, "식사", offer.def.name());
+            menus.notice(
+                    guest,
+                    message("eaten", text("name", host.getName()), text("dish", offer.def.name())));
         } finally {
             offer.seats.finish(id, consumed);
             if (reserved && !consumed) returnPortion(host, offer, offer.dish.clone());

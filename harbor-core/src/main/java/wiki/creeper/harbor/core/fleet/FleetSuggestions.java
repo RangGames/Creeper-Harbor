@@ -115,7 +115,7 @@ final class FleetSuggestions {
                 .filter(
                         action ->
                                 switch (action) {
-                                    case "도움말", "목록", "순위", "정보", "방문", "응원", "조회" -> true;
+                                    case "도움말", "목록", "순위", "정보", "방문", "응원", "조회", "대화" -> true;
                                     case "가입", "생성", "초대장", "내신청", "수락", "초대거절", "신청취소" ->
                                             grade < 0;
                                     case "탈퇴" -> grade >= 0 && grade < 4;
@@ -125,6 +125,7 @@ final class FleetSuggestions {
                                     case "버프" -> grade >= 2;
                                     case "거절" -> grade < 0 || grade >= 3;
                                     case "직책",
+                                            "운영",
                                             "초대",
                                             "보낸초대",
                                             "초대취소",

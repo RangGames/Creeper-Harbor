@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.core.api;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -13,6 +14,13 @@ public interface Dialogs {
     /** For fast command dialogs, show the screen after Paper activates its button callbacks. */
     default Dialogs afterRegistration() {
         return this;
+    }
+
+    /**
+     * Reserve a pending screen before an asynchronous read. Check the result on the main thread.
+     */
+    default BooleanSupplier reserve(Player player) {
+        return player::isOnline;
     }
 
     /** Notice screen (a single confirm button). */
@@ -99,4 +107,20 @@ public interface Dialogs {
             Component confirm,
             Component cancel,
             Consumer<String> result);
+
+    /** Return to the originating screen on explicit cancellation. ESC still closes the dialog. */
+    default void input(
+            Player player,
+            Component title,
+            List<Component> body,
+            Component label,
+            String initial,
+            int maxLength,
+            boolean multiline,
+            Component confirm,
+            Component cancel,
+            Consumer<String> result,
+            Runnable cancelled) {
+        input(player, title, body, label, initial, maxLength, multiline, confirm, cancel, result);
+    }
 }

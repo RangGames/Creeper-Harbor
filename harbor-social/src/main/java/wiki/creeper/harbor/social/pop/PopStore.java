@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.Database;
 
 /** Hearts, praise cards and fans (tables social_give, social_praise, social_fan). */
@@ -122,26 +123,41 @@ public final class PopStore {
      * @return true if now a fan
      */
     public CompletableFuture<Boolean> toggleFan(UUID fan, UUID star) {
+        return changeFan(fan, star, null).thenApply(FanChange::active);
+    }
+
+    /** Applies only the state the player confirmed. Returns false if it already applied. */
+    public CompletableFuture<Boolean> setFan(UUID fan, UUID star, boolean desired) {
+        return changeFan(fan, star, desired).thenApply(FanChange::changed);
+    }
+
+    private record FanChange(boolean active, boolean changed) {}
+
+    private CompletableFuture<FanChange> changeFan(UUID fan, UUID star, @Nullable Boolean desired) {
         return db.async(
                 c -> {
-                    boolean removed;
-                    try (PreparedStatement ps =
-                            c.prepareStatement(
-                                    "DELETE FROM social_fan WHERE fan = ? AND star = ?")) {
-                        ps.setObject(1, fan);
-                        ps.setObject(2, star);
-                        removed = ps.executeUpdate() > 0;
-                    }
-                    if (!removed) {
-                        try (PreparedStatement ps =
+                    boolean removed = false;
+                    if (!Boolean.TRUE.equals(desired)) {
+                        try (var ps =
                                 c.prepareStatement(
-                                        "INSERT INTO social_fan (fan, star) VALUES (?, ?)")) {
+                                        "DELETE FROM social_fan WHERE fan = ? AND star = ?")) {
                             ps.setObject(1, fan);
                             ps.setObject(2, star);
-                            ps.executeUpdate();
+                            removed = ps.executeUpdate() > 0;
+                        }
+                        if (!removed && Boolean.FALSE.equals(desired))
+                            return new FanChange(false, false);
+                    }
+                    if (!removed) {
+                        try (var ps =
+                                c.prepareStatement(
+                                        "INSERT IGNORE INTO social_fan (fan, star) VALUES (?, ?)")) {
+                            ps.setObject(1, fan);
+                            ps.setObject(2, star);
+                            if (ps.executeUpdate() == 0) return new FanChange(true, false);
                         }
                     }
-                    try (PreparedStatement ps =
+                    try (var ps =
                             c.prepareStatement(
                                     "INSERT INTO social_profile (uuid, fans) VALUES (?, ?) ON"
                                             + " DUPLICATE KEY UPDATE fans = GREATEST(0, fans + ?)")) {
@@ -150,7 +166,7 @@ public final class PopStore {
                         ps.setInt(3, removed ? -1 : 1);
                         ps.executeUpdate();
                     }
-                    return !removed;
+                    return new FanChange(!removed, true);
                 });
     }
 

@@ -3,7 +3,9 @@ package wiki.creeper.harbor.core.fleet;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.group.*;
@@ -91,56 +93,90 @@ final class FleetCommands {
             p.sendMessage(FleetText.line("invalid_page", cmd));
             return 0;
         }
-        if (arg.isBlank() && FleetViews.prompt(p, cmd)) return 1;
-        if (cmd.equals("원정")
-                && arg.equals("모집")
-                && detail.isBlank()
-                && FleetViews.prompt(p, "원정 모집")) return 1;
-        if (cmd.equals("채팅") && arg.isBlank()) {
-            api.dialogs()
-                    .afterRegistration()
-                    .input(
-                            p,
-                            FleetText.line("write"),
-                            List.of(FleetText.line("hint_6")),
-                            api.messages().get("group.message"),
-                            "",
-                            100,
-                            false,
-                            api.messages().get("group.send"),
-                            api.messages().get("group.cancel"),
-                            value -> {
-                                if (!p.isOnline() || !p.hasPermission("harbor.social")) return;
-                                if (value.isEmpty() || value.length() > 100) {
-                                    p.sendMessage(FleetText.line("chat_length"));
-                                    return;
-                                }
-                                fleet.channel.message(p, value);
-                            });
-            return 1;
-        }
         if (arg.isBlank()
-                && ((PLAYER.contains(cmd) && !cmd.equals("거절"))
-                        || Set.of("생성", "가입", "방문", "응원", "채팅", "소개", "공지", "모집", "공개", "신청취소")
-                                .contains(cmd))) {
-            FleetText.usage(p, cmd);
-            return 0;
+                && FleetViews.prompt(
+                        p,
+                        cmd,
+                        value -> {
+                            if (cmd.equals("조회")) {
+                                FleetDecision.open(p, cmd + " " + value);
+                                return;
+                            }
+                            String action = cmd.equals("가입") ? "가입 검토" : cmd;
+                            submit(p, action, value, "", null, new FleetDecision(cmd));
+                        })) return 1;
+        if (arg.isBlank()) {
+            String destination =
+                    switch (cmd) {
+                        case "승인" -> "신청";
+                        case "신청취소" -> "내신청";
+                        case "초대취소" -> "보낸초대";
+                        case "위임", "추방", "직책" -> "명단";
+                        default -> "";
+                    };
+            if (!destination.isEmpty()) return run(p, destination);
         }
         if (!valid(cmd, arg, detail) && !FleetManagement.interactive(cmd, detail)) {
             FleetText.usage(p, cmd);
             return 0;
         }
+        enqueue(p, () -> dispatch(p, cmd, arg, detail), null);
+        return 1;
+    }
+
+    private void enqueue(
+            Player p, Supplier<CompletableFuture<?>> action, @Nullable FleetDecision decision) {
         queue.run(
                 p,
-                () ->
-                        dispatch(p, cmd, arg, detail)
-                                .handleAsync(
-                                        (v, error) -> {
-                                            if (error != null) fleet.error(p, error);
-                                            return null;
-                                        },
-                                        tasks.main()));
-        return 1;
+                () -> {
+                    if (!FleetDecision.available(p)
+                            || (decision != null && !decision.current().getAsBoolean()))
+                        return CompletableFuture.completedFuture(null);
+                    return action.get()
+                            .handleAsync(
+                                    (v, error) -> {
+                                        if (error != null) fleet.error(p, error, decision);
+                                        return null;
+                                    },
+                                    tasks.main());
+                });
+    }
+
+    void submit(
+            Player p,
+            String cmd,
+            String arg,
+            String detail,
+            @Nullable UUID target,
+            FleetDecision decision) {
+        if (!FleetDecision.available(p)) return;
+        var pending = decision.reserve(p);
+        enqueue(p, () -> fleet.execute(p, cmd, arg, detail, target, pending), pending);
+    }
+
+    void found(Player p, String name, int shownPrice) {
+        var decision = new FleetDecision("").reserve(p);
+        enqueue(
+                p,
+                () -> {
+                    // Reopen the quote instead of billing a price that changed while the dialog was
+                    // open.
+                    String confirmed = fleet.setting("found_gold", 20000) == shownPrice ? "확인" : "";
+                    return fleet.execute(p, "생성", name, confirmed, null, decision);
+                },
+                decision);
+    }
+
+    void manage(Player p, String cmd, String name, FleetManagement selection, String back) {
+        if (!FleetDecision.available(p)) return;
+        var decision = new FleetDecision(back, selection::verify);
+        selection.open(
+                api.dialogs().afterRegistration(),
+                p,
+                cmd,
+                name,
+                value -> submit(p, cmd, name, value, selection.member(), decision),
+                () -> FleetDecision.open(p, back));
     }
 
     static boolean valid(String cmd, String arg, String detail) {
@@ -159,7 +195,8 @@ final class FleetCommands {
                     || detail.isEmpty()
                     || (Set.of("참가", "종료").contains(arg)
                             && detail.matches("[a-fA-F0-9-]{36}_[0-9]{1,19}"));
-        if (cmd.equals("축제") || cmd.equals("부두")) return arg.isEmpty();
+        if (cmd.equals("축제")) return detail.isEmpty() && (arg.isEmpty() || arg.equals("확인"));
+        if (cmd.equals("부두") || cmd.equals("운영")) return arg.isEmpty();
         return true;
     }
 
@@ -167,6 +204,14 @@ final class FleetCommands {
         UUID u = p.getUniqueId();
         if (cmd.equals("도움말")) {
             FleetText.help(p, arg);
+        } else if (arg.isEmpty() && FleetViews.FORMS.contains(cmd)) {
+            return fleet.execute(p, cmd, "", "", null);
+        } else if (cmd.equals("축제") && arg.equals("확인")) {
+            return fleet.execute(p, "축제 확인", "", "", null);
+        } else if (cmd.equals("원정") && arg.equals("모집") && d.isEmpty()) {
+            return fleet.execute(p, "원정 모집", "", "", null);
+        } else if (cmd.equals("창고") && d.isEmpty() && Set.of("입고", "출고").contains(arg)) {
+            return fleet.execute(p, "보급고", "", "", null);
         } else if (EDIT.contains(cmd)) {
             FleetBadge badge = fleet.drafts.get(u);
             if (badge == null) p.sendMessage(FleetText.line("open_badge"));
@@ -179,10 +224,7 @@ final class FleetCommands {
                     .thenComposeAsync(
                             guest -> {
                                 if (guest) return fleet.execute(p, "초대거절", arg, "", null);
-                                if (arg.isBlank()) {
-                                    FleetText.usage(p, cmd);
-                                    return CompletableFuture.completedFuture(null);
-                                }
+                                if (arg.isBlank()) return fleet.execute(p, "신청", "", "", null);
                                 return resolve(p, cmd, arg, d);
                             },
                             tasks.main());
@@ -190,86 +232,71 @@ final class FleetCommands {
             return resolve(p, cmd, arg, d);
         } else if (cmd.equals("상점") && arg.isEmpty()) {
             return fleet.execute(p, "증표", "", "", null);
-        } else if (cmd.equals("버프") && arg.isEmpty()) {
-            var rules = fleet.rules();
-            p.sendMessage(FleetText.line("boost", rules.cost(), rules.duration()));
-            option(p, "순풍", "버프", "xp");
-            option(p, "만선", "버프", "coins");
-            option(p, "보급", "버프", "supplies");
         } else if (cmd.equals("창고") && arg.isEmpty()) return fleet.execute(p, "보급고", "", "", null);
         else if (cmd.equals("원정") && arg.isEmpty()) return fleet.execute(p, "원정대", "", "", null);
         else return fleet.execute(p, cmd, arg, d, null);
         return CompletableFuture.completedFuture(null);
     }
 
+    private CompletableFuture<Optional<PlayerRef>> lookup(String name) {
+        return roster.byName(name)
+                .map(match -> CompletableFuture.completedFuture(Optional.of(match)))
+                .orElseGet(() -> api.players().find(name));
+    }
+
+    void findInvite(Player p, FleetStore.Crew crew, String name) {
+        var decision = new FleetDecision("초대").reserve(p);
+        enqueue(
+                p,
+                () ->
+                        lookup(name)
+                                .thenAcceptAsync(
+                                        found -> {
+                                            if (!decision.current().getAsBoolean()
+                                                    || !FleetDecision.available(p)) return;
+                                            if (found.isEmpty()) {
+                                                decision.result(
+                                                        p,
+                                                        FleetText.line("unknown_player", name),
+                                                        false);
+                                                return;
+                                            }
+                                            new FleetForms(api, p, fleet)
+                                                    .invite(
+                                                            crew,
+                                                            found.get(),
+                                                            () -> FleetDecision.open(p, "초대"));
+                                        },
+                                        tasks.main()),
+                decision);
+    }
+
     private CompletableFuture<Void> resolve(Player p, String cmd, String name, String detail) {
-        var match = roster.byName(name);
-        CompletableFuture<Optional<PlayerRef>> ref =
-                match.isPresent()
-                        ? CompletableFuture.completedFuture(match)
-                        : api.players().find(name);
+        boolean interactive = FleetManagement.interactive(cmd, detail);
+        var pending = interactive || cmd.equals("조회") ? api.dialogs().reserve(p) : null;
+        var ref = lookup(name);
         return ref.thenComposeAsync(
                 found -> {
-                    if (!p.isOnline()) return CompletableFuture.completedFuture(null);
+                    if (!FleetDecision.available(p) || (pending != null && !pending.getAsBoolean()))
+                        return CompletableFuture.completedFuture(null);
                     if (found.isEmpty()) {
                         p.sendMessage(FleetText.line("unknown_player", name));
                         return CompletableFuture.completedFuture(null);
                     }
                     var player = found.get();
-                    if (FleetManagement.interactive(cmd, detail)) {
+                    if (interactive && pending != null) {
                         UUID actor = p.getUniqueId();
                         return api.database()
                                 .async(c -> FleetManagement.load(c, actor, player.uuid(), false))
                                 .thenAcceptAsync(
                                         selection -> {
-                                            if (!p.isOnline() || api.players().frozen(actor))
-                                                return;
-                                            selection.open(
-                                                    api.dialogs().afterRegistration(),
-                                                    p,
-                                                    cmd,
-                                                    player.name(),
-                                                    value -> {
-                                                        if (!p.isOnline()
-                                                                || !p.hasPermission(
-                                                                        "harbor.social")) return;
-                                                        queue.run(
-                                                                p,
-                                                                () ->
-                                                                        fleet.execute(
-                                                                                        p,
-                                                                                        cmd,
-                                                                                        player
-                                                                                                .name(),
-                                                                                        value,
-                                                                                        player
-                                                                                                .uuid(),
-                                                                                        selection)
-                                                                                .handleAsync(
-                                                                                        (v,
-                                                                                                error) -> {
-                                                                                            if (error
-                                                                                                    != null)
-                                                                                                fleet
-                                                                                                        .error(
-                                                                                                                p,
-                                                                                                                error);
-                                                                                            return null;
-                                                                                        },
-                                                                                        tasks
-                                                                                                .main()));
-                                                    });
+                                            if (!pending.getAsBoolean()) return;
+                                            manage(p, cmd, player.name(), selection, "명단");
                                         },
                                         tasks.main());
                     }
                     return fleet.execute(p, cmd, player.name(), detail, player.uuid());
                 },
                 tasks.main());
-    }
-
-    private static void option(Player p, String item, String category, String description) {
-        p.sendMessage(
-                FleetBadge.link("[" + item + "]  ", category + " " + item, true)
-                        .append(FleetText.line(description)));
     }
 }

@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
+import wiki.creeper.harbor.social.pop.PopMenus;
 import wiki.creeper.harbor.social.pop.PopService;
 import wiki.creeper.harbor.social.profile.ProfileMenu;
 import wiki.creeper.harbor.social.talk.BottleService;
@@ -30,6 +31,7 @@ final class SocialCommands {
     private final FriendService friends;
     private final FriendMenu friendMenu;
     private final PopService pop;
+    private final PopMenus popularity;
     private final ProfileMenu profiles;
     private final TalkService talk;
     private final TalkListMenu talkList;
@@ -48,6 +50,7 @@ final class SocialCommands {
         this.friends = friends;
         this.friendMenu = friendMenu;
         this.pop = pop;
+        popularity = new PopMenus(social, pop);
         this.profiles = profiles;
         this.talk = talk;
         this.talkList = talkList;
@@ -84,7 +87,9 @@ final class SocialCommands {
     /** {@code <literal> <name>} that resolves the name and runs the action. */
     private ArgumentBuilder<CommandSourceStack, ?> named(
             String literal, BiConsumer<Player, PlayerRef> action) {
-        return Commands.literal(literal).then(withName(action));
+        return Commands.literal(literal)
+                .executes(ctx -> run(ctx, p -> friendMenu.action(p, literal)))
+                .then(withName(action));
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> withName(
@@ -113,6 +118,10 @@ final class SocialCommands {
                                                         (p, ref) ->
                                                                 p.performCommand(
                                                                         "동행 친밀도 " + ref.name()))))
+                        .then(
+                                Commands.literal("받은신청")
+                                        .executes(
+                                                ctx -> run(ctx, p -> friendMenu.action(p, "받은신청"))))
                         .then(named("추가", friends::request))
                         .then(named("수락", friends::accept))
                         .then(named("거절", friends::deny))
@@ -121,7 +130,7 @@ final class SocialCommands {
                         .then(named("차단해제", friends::unblock))
                         .then(
                                 Commands.literal("코드")
-                                        .executes(ctx -> run(ctx, friends::showCode))
+                                        .executes(ctx -> run(ctx, p -> friendMenu.action(p, "코드")))
                                         .then(
                                                 Commands.argument("code", StringArgumentType.word())
                                                         .executes(
@@ -142,15 +151,8 @@ final class SocialCommands {
         commands.register(
                 Commands.literal("인기")
                         .requires(SocialCommands::player)
-                        .executes(
-                                ctx ->
-                                        run(
-                                                ctx,
-                                                p -> {
-                                                    social.send(p, "social.heart.usage");
-                                                    pop.showTop(p);
-                                                }))
-                        .then(Commands.literal("순위").executes(ctx -> run(ctx, pop::showTop)))
+                        .executes(ctx -> run(ctx, popularity::top))
+                        .then(Commands.literal("순위").executes(ctx -> run(ctx, popularity::top)))
                         .then(withName((p, ref) -> pop.heart(p, ref, () -> {})))
                         .build(),
                 "하루 한 번 ♥ 주기, 이번 주 인기 순위",
@@ -159,12 +161,7 @@ final class SocialCommands {
                 Commands.literal("칭찬")
                         .requires(SocialCommands::player)
                         .executes(
-                                ctx ->
-                                        run(
-                                                ctx,
-                                                p -> {
-                                                    social.send(p, "social.praise.usage");
-                                                }))
+                                ctx -> run(ctx, p -> popularity.choose(p, PopMenus.Action.PRAISE)))
                         .then(withName((p, ref) -> pop.praise(p, ref, () -> {})))
                         .build(),
                 "하루 한 번 칭찬 카드 주기",
@@ -172,13 +169,7 @@ final class SocialCommands {
         commands.register(
                 Commands.literal("팬")
                         .requires(SocialCommands::player)
-                        .executes(
-                                ctx ->
-                                        run(
-                                                ctx,
-                                                p -> {
-                                                    social.send(p, "social.fan.usage");
-                                                }))
+                        .executes(ctx -> run(ctx, p -> popularity.choose(p, PopMenus.Action.FAN)))
                         .then(withName((p, ref) -> pop.toggleFan(p, ref, () -> {})))
                         .build(),
                 "팬 되기·그만하기",

@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +56,45 @@ final class PostOffice {
 
     boolean friendMailEnabled() {
         return FriendPost.dailyLimit(api.content().snapshot().single(Balance.TYPE)) > 0;
+    }
+
+    boolean canWrite(Player p) {
+        return p.isOnline()
+                && p.hasPermission("harbor.economy.mail")
+                && !api.players().frozen(p.getUniqueId())
+                && friendMailEnabled();
+    }
+
+    void write(Player p, @Nullable String target, boolean archive, int page) {
+        if (canWrite(p)) new FriendLetterDialog(this, api, p, archive, page).open(target);
+    }
+
+    void contacts(Player p, Consumer<FriendPost.Contacts> show) {
+        if (!canWrite(p)) return;
+        var current = api.dialogs().reserve(p);
+        UUID owner = p.getUniqueId();
+        var day = api.time().gameDay();
+        finish(
+                p,
+                api.database().async(db -> FriendPost.contacts(db, owner, day)),
+                contacts -> {
+                    if (current.getAsBoolean() && canWrite(p)) show.accept(contacts);
+                });
+    }
+
+    void receive(Player p, boolean enabled, Consumer<Component> result) {
+        if (!canWrite(p)) return;
+        UUID owner = p.getUniqueId();
+        finish(
+                p,
+                api.database().asyncVoid(db -> FriendPost.accept(db, owner, enabled)),
+                _ ->
+                        result.accept(
+                                api.messages()
+                                        .get(
+                                                enabled
+                                                        ? "harbor_trade.allow"
+                                                        : "harbor_trade.deny")));
     }
 
     void register(Commands commands) {
@@ -104,29 +145,35 @@ final class PostOffice {
                                                                                             "id"));
                                                                     return 1;
                                                                 })));
+        var recipient =
+                Commands.argument("친구", StringArgumentType.word())
+                        .executes(
+                                c -> {
+                                    write(user(c), StringArgumentType.getString(c, "친구"), false, 0);
+                                    return 1;
+                                })
+                        .then(
+                                Commands.argument("편지", StringArgumentType.greedyString())
+                                        .executes(
+                                                c -> {
+                                                    Player p = user(c);
+                                                    greet(
+                                                            p,
+                                                            StringArgumentType.getString(c, "친구"),
+                                                            StringArgumentType.getString(c, "편지"),
+                                                            null,
+                                                            (_, message) -> p.sendMessage(message));
+                                                    return 1;
+                                                }));
         root.then(
                 Commands.literal("안부")
                         .requires(s -> friendMailEnabled())
-                        .then(
-                                Commands.argument("친구", StringArgumentType.word())
-                                        .then(
-                                                Commands.argument(
-                                                                "편지",
-                                                                StringArgumentType.greedyString())
-                                                        .executes(
-                                                                c -> {
-                                                                    greet(
-                                                                            user(c),
-                                                                            StringArgumentType
-                                                                                    .getString(
-                                                                                            c,
-                                                                                            "친구"),
-                                                                            StringArgumentType
-                                                                                    .getString(
-                                                                                            c,
-                                                                                            "편지"));
-                                                                    return 1;
-                                                                }))));
+                        .executes(
+                                c -> {
+                                    write(user(c), null, false, 0);
+                                    return 1;
+                                })
+                        .then(recipient));
         for (boolean enabled : List.of(true, false)) {
             root.then(
                     Commands.literal(enabled ? "안부허용" : "안부거절")
@@ -134,22 +181,7 @@ final class PostOffice {
                             .executes(
                                     c -> {
                                         Player p = user(c);
-                                        UUID owner = p.getUniqueId();
-                                        finish(
-                                                p,
-                                                api.database()
-                                                        .asyncVoid(
-                                                                db ->
-                                                                        FriendPost.accept(
-                                                                                db, owner,
-                                                                                enabled)),
-                                                _ ->
-                                                        api.messages()
-                                                                .send(
-                                                                        p,
-                                                                        enabled
-                                                                                ? "harbor_trade.allow"
-                                                                                : "harbor_trade.deny"));
+                                        receive(p, enabled, p::sendMessage);
                                         return 1;
                                     }));
         }
@@ -228,20 +260,24 @@ final class PostOffice {
                                 tasks.main());
     }
 
-    private void greet(Player p, String target, String input) {
+    void greet(
+            Player p,
+            String target,
+            String input,
+            @Nullable UUID expected,
+            BiConsumer<Boolean, Component> result) {
+        if (!canWrite(p)) return;
         String body = LetterText.normalize(input);
         var balance = api.content().snapshot().single(Balance.TYPE);
         int limit = FriendPost.dailyLimit(balance);
-        if (limit == 0) return;
-        int length = balance.integer("social.bottle.max_length", 200);
-        if (!LetterText.valid(body)
-                || body.codePointCount(0, body.length()) > length
-                || body.indexOf('§') >= 0) {
-            api.messages()
-                    .send(
-                            p,
-                            "harbor_trade.invalid",
-                            Placeholder.unparsed("n", Integer.toString(length)));
+        int length = FriendPost.maxLength(balance);
+        if (!FriendPost.valid(body, length)) {
+            result.accept(
+                    false,
+                    api.messages()
+                            .get(
+                                    "harbor_trade.invalid",
+                                    Placeholder.unparsed("n", Integer.toString(length))));
             return;
         }
         UUID sender = p.getUniqueId();
@@ -254,20 +290,22 @@ final class PostOffice {
                         .async(
                                 db ->
                                         FriendPost.deliver(
-                                                db, sender, name, target, body, season, date,
-                                                limit))
+                                                db, sender, name, target, body, season, date, limit,
+                                                expected))
                         .thenApply(
-                                result -> {
-                                    result.ifPresent(mail::notifyArrived);
-                                    return result.isPresent();
+                                found -> {
+                                    found.ifPresent(mail::notifyArrived);
+                                    return found.isPresent();
                                 }),
                 ok ->
-                        api.messages()
-                                .send(
-                                        p,
-                                        ok ? "economy.mail.sent" : "harbor_trade.denied",
-                                        Placeholder.unparsed("name", target),
-                                        Placeholder.unparsed("n", Integer.toString(limit))));
+                        result.accept(
+                                ok,
+                                api.messages()
+                                        .get(
+                                                ok ? "economy.mail.sent" : "harbor_trade.denied",
+                                                Placeholder.unparsed("name", target),
+                                                Placeholder.unparsed(
+                                                        "n", Integer.toString(limit)))));
     }
 
     private void send(Player p, String target, String action, int days, long gold, String input) {
@@ -381,11 +419,14 @@ final class PostOffice {
     }
 
     void open(Player p) {
+        var current = api.dialogs().reserve(p);
         UUID owner = p.getUniqueId();
         finish(
                 p,
                 load(owner).thenCombine(unread(owner), Bundle::new),
-                b -> gifts.show(p, b.gifts(), b.unread(), 0));
+                b -> {
+                    if (current.getAsBoolean()) gifts.show(p, b.gifts(), b.unread(), 0);
+                });
     }
 
     record Bundle(List<MailManager.Mail> gifts, long unread) {}
@@ -421,6 +462,7 @@ final class PostOffice {
             @Nullable Instant expires) {}
 
     void letters(Player p, boolean archive, int page) {
+        var current = api.dialogs().reserve(p);
         UUID owner = p.getUniqueId();
         finish(
                 p,
@@ -454,10 +496,13 @@ final class PostOffice {
                                     }
                                     return rows;
                                 }),
-                rows -> inbox.show(p, rows, archive, page));
+                rows -> {
+                    if (current.getAsBoolean()) inbox.show(p, rows, archive, page);
+                });
     }
 
     void mark(Player p, long id) {
+        var current = api.dialogs().reserve(p);
         UUID owner = p.getUniqueId();
         finish(
                 p,
@@ -468,7 +513,7 @@ final class PostOffice {
                                     p,
                                     "economy.mail.marked",
                                     Placeholder.unparsed("count", count.toString()));
-                    letters(p, false, 0);
+                    if (current.getAsBoolean()) letters(p, false, 0);
                 });
     }
 }

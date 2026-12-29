@@ -30,18 +30,20 @@ final class PartyNotices {
                 .clickEvent(GroupButtons.run("/파티 " + command));
     }
 
-    void invitation(Player p, Invite invite, boolean repeat) {
+    void invitation(Player p, Invite invite) {
         long seconds = (invite.expiresAt() - System.currentTimeMillis() + 999) / 1000;
         if (seconds <= 0 || !p.isOnline() || api.players().frozen(p.getUniqueId())) return;
-        if (invite.token().equals(shown.put(p.getUniqueId(), invite.token())) && !repeat) return;
+        if (invite.token().equals(shown.put(p.getUniqueId(), invite.token()))) return;
         p.sendMessage(
                 api.messages()
                         .get(
                                 "boss.party.invited",
                                 Placeholder.unparsed("player", service.name(invite.from())),
                                 Placeholder.unparsed("seconds", Long.toString(seconds)))
-                        .append(button("accept_button", "수락 " + invite.token()))
-                        .append(button("decline_button", "거절 " + invite.token())));
+                        .append(
+                                api.messages()
+                                        .get("party_menu.reopen")
+                                        .clickEvent(GroupButtons.run("파티"))));
     }
 
     private void other(UUID id, String key, String player) {
@@ -80,7 +82,7 @@ final class PartyNotices {
                 if (guest != null)
                     service.invitation(op.target())
                             .filter(i -> i.from().equals(actor))
-                            .ifPresent(i -> invitation(guest, i, false));
+                            .ifPresent(i -> invitation(guest, i));
             }
             case DECLINE -> other(op.target(), "declined_other", op.name());
             case CANCEL -> other(op.target(), "cancelled_other", op.name());
@@ -119,27 +121,20 @@ final class PartyNotices {
         }
     }
 
-    void feedback(Player player, PartyChange op, PartyStore.Outcome outcome) {
-        if (!player.isOnline()) return;
+    Component summary(PartyChange op, PartyStore.Outcome outcome) {
         var result = outcome.result();
         String problem = outcome.problem();
-        if (problem != null) {
-            api.messages()
-                    .send(
-                            player,
-                            "boss.party." + problem,
-                            Placeholder.unparsed("player", op.targetName()));
-            return;
-        }
-        if (result != PartyService.Result.OK) {
-            api.messages()
-                    .send(player, "boss.party.error." + result.name().toLowerCase(Locale.ROOT));
-            return;
-        }
-        if (op.kind() == PartyChange.Kind.ROLE) {
-            changed(op.actor(), op);
-            return;
-        }
+        if (problem != null)
+            return api.messages()
+                    .get("boss.party." + problem, Placeholder.unparsed("player", op.targetName()));
+        if (result != PartyService.Result.OK)
+            return api.messages().get("boss.party.error." + result.name().toLowerCase(Locale.ROOT));
+        if (op.kind() == PartyChange.Kind.ROLE)
+            return api.messages()
+                    .get(
+                            "boss.party.role_set",
+                            Placeholder.unparsed("player", op.targetName()),
+                            Placeholder.component("role", role(op)));
         String key =
                 switch (op.kind()) {
                     case CREATE -> "created";
@@ -153,9 +148,17 @@ final class PartyNotices {
                     case PROMOTE -> "promoted";
                     case ROLE -> "role_set";
                 };
-        Component line =
-                api.messages()
-                        .get("boss.party." + key, Placeholder.unparsed("player", op.targetName()));
+        return api.messages()
+                .get("boss.party." + key, Placeholder.unparsed("player", op.targetName()));
+    }
+
+    void feedback(Player player, PartyChange op, PartyStore.Outcome outcome) {
+        if (!player.isOnline()) return;
+        Component line = summary(op, outcome);
+        if (outcome.result() != PartyService.Result.OK) {
+            player.sendMessage(line);
+            return;
+        }
         if (op.kind() == PartyChange.Kind.INVITE) {
             var invite = service.invitation(op.target());
             if (invite.isPresent())

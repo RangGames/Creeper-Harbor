@@ -66,4 +66,20 @@ final class TeamHaulTest {
         assertFalse(haul.start(host, 30000));
         assertFalse(haul.join(UUID.randomUUID(), 30000));
     }
+
+    @Test
+    void oldLobbyAndRoundControlsCannotCancelTheNextStage() {
+        String ticket = haul.token;
+        assertTrue(haul.current(ticket, 0, 0));
+        assertFalse(haul.current("previous", 0, 0));
+        assertTrue(haul.join(helper, 3));
+        assertTrue(haul.start(host, 4));
+        assertFalse(haul.current(ticket, 0, 5));
+        assertTrue(haul.current(ticket, 1, 5));
+        assertEquals(READY, haul.move(helper, ticket, 1, haul.target(helper), 6));
+        assertEquals(NEXT, haul.move(host, ticket, 1, haul.target(host), 7));
+        assertFalse(haul.current(ticket, 1, 8));
+        assertTrue(haul.current(ticket, 2, 15006));
+        assertFalse(haul.current(ticket, 2, 15007));
+    }
 }

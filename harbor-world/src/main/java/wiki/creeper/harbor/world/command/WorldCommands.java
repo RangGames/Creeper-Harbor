@@ -229,7 +229,7 @@ public final class WorldCommands {
                         .build(),
                 "지역 해도 완성도",
                 List.of());
-        HousingArgs.register(commands, kit, housing, decor);
+        HousingArgs.register(commands, housing, decor);
         commands.register(
                 Commands.literal("선박")
                         .requires(src -> src.getSender().hasPermission("harbor.world.ship"))
