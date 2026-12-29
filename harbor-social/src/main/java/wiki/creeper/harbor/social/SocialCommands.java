@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.social.friend.FriendMenu;
@@ -213,6 +214,36 @@ final class SocialCommands {
                         .build(),
                 "소라톡 대화방 목록·방 바꾸기, 끄기·켜기, 방 나가기, 오픈 채팅 설정, 1:1 대화, 소라톡 조개 받기",
                 List.of("소라톡", "talk"));
+        commands.register(
+                Commands.literal("bottletest")
+                        .requires(src -> src.getSender() instanceof ConsoleCommandSender)
+                        .then(
+                                name().executes(
+                                                ctx -> {
+                                                    String target =
+                                                            StringArgumentType.getString(
+                                                                    ctx, "name");
+                                                    Player player = Bukkit.getPlayerExact(target);
+                                                    if (player == null
+                                                            || !player.isOnline()
+                                                            || player.isDead()) {
+                                                        ctx.getSource()
+                                                                .getSender()
+                                                                .sendMessage(
+                                                                        "테스트 병편지 대상이 접속해 있지 않거나 사망 상태입니다.");
+                                                        return 0;
+                                                    }
+                                                    bottles.testDelivery(player);
+                                                    ctx.getSource()
+                                                            .getSender()
+                                                            .sendMessage(
+                                                                    "테스트 병편지 배달 대상 "
+                                                                            + player.getName());
+                                                    return 1;
+                                                }))
+                        .build(),
+                "테스트 병편지 수령 연출",
+                List.of());
         commands.register(
                 Commands.literal("병편지")
                         .requires(SocialCommands::player)

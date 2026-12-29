@@ -2,7 +2,9 @@ package wiki.creeper.harbor.social.talk;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
@@ -30,6 +32,13 @@ public final class BottleService {
     private final BottleStore store;
     private final TalkService talk;
     private final BottleCourier courier;
+    private final Set<UUID> testLetters = new HashSet<>();
+
+    /** Console-only demo. No sender, reply room, persistence or daily allowance. */
+    public void testDelivery(Player player) {
+        testLetters.add(player.getUniqueId());
+        arrived(player);
+    }
 
     public BottleService(
             Social social, BottleStore store, TalkService talk, BottleCourier courier) {
@@ -98,6 +107,19 @@ public final class BottleService {
 
     /** Always recheck on click: the menu may span a reset or a delivery. */
     public void open(Player player) {
+        if (testLetters.remove(player.getUniqueId())) {
+            social.api()
+                    .dialogs()
+                    .notice(
+                            player,
+                            social.api().messages().get("social.bottle.read_title"),
+                            List.of(
+                                    Component.text("갈매기 배달 테스트"),
+                                    Component.text(
+                                            player.getName()
+                                                    + "님, 항구에서 보낸 병편지가 도착했어요! 오늘도 즐거운 항해 되세요.")));
+            return;
+        }
         social.then(
                 player,
                 status(player.getUniqueId()),
