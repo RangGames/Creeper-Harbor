@@ -43,9 +43,9 @@ class LobbySuperJumpTest {
     @Test
     void restoresLiftAtEyeLevelAndGainsHeightWhenLookingUp() {
         for (int pitch : new int[] {0, 15, 30}) {
-            assertEquals(15, peak(LobbySuperJump.velocity(DEFAULTS, aim(0, pitch))), .1);
+            assertEquals(15, peak(LobbySuperJump.waterVelocity(DEFAULTS, aim(0, pitch))), .1);
         }
-        var up = LobbySuperJump.velocity(DEFAULTS, aim(0, -90));
+        var up = LobbySuperJump.waterVelocity(DEFAULTS, aim(0, -90));
         assertEquals(20, peak(up), .1);
         assertEquals(0, up.getZ(), 1e-9);
     }
@@ -56,7 +56,7 @@ class LobbySuperJumpTest {
             double previous = Double.POSITIVE_INFINITY;
             for (int pitch = -90; pitch <= 90; pitch++) {
                 var direction = aim(yaw, pitch);
-                var v = LobbySuperJump.velocity(DEFAULTS, direction);
+                var v = LobbySuperJump.waterVelocity(DEFAULTS, direction);
                 assertEquals(1.31 * direction.getX(), v.getX(), 1e-9);
                 assertEquals(1.31 * direction.getZ(), v.getZ(), 1e-9);
                 assertTrue(v.getY() <= previous + 1e-9);
@@ -68,8 +68,8 @@ class LobbySuperJumpTest {
 
     @Test
     void transitionsGraduallyFromLiftToDive() {
-        var shallow = LobbySuperJump.velocity(DEFAULTS, aim(0, 35));
-        var steep = LobbySuperJump.velocity(DEFAULTS, aim(0, 42));
+        var shallow = LobbySuperJump.waterVelocity(DEFAULTS, aim(0, 35));
+        var steep = LobbySuperJump.waterVelocity(DEFAULTS, aim(0, 42));
         assertTrue(shallow.getY() > 0 && shallow.getY() < 1.665);
         assertTrue(steep.getY() < 0 && steep.getY() > -1.31 / Math.sqrt(2));
     }
@@ -82,9 +82,9 @@ class LobbySuperJumpTest {
                                 "lobby.super_jump.vertical", "1.1",
                                 "lobby.super_jump.level_lift", "0.7",
                                 "lobby.super_jump.forward", "0.5"));
-        assertEquals(.7, LobbySuperJump.velocity(custom, aim(0, 0)).getY(), 1e-9);
-        assertEquals(1.1, LobbySuperJump.velocity(custom, aim(0, -90)).getY(), 1e-9);
-        var v = LobbySuperJump.velocity(custom, aim(-90, -30));
+        assertEquals(.7, LobbySuperJump.waterVelocity(custom, aim(0, 0)).getY(), 1e-9);
+        assertEquals(1.1, LobbySuperJump.waterVelocity(custom, aim(0, -90)).getY(), 1e-9);
+        var v = LobbySuperJump.waterVelocity(custom, aim(-90, -30));
         assertEquals(.5 * Math.cos(Math.toRadians(30)), v.getX(), 1e-9);
         assertEquals(.9, v.getY(), 1e-9);
         assertEquals(0, v.getZ(), 1e-9);
@@ -103,8 +103,8 @@ class LobbySuperJumpTest {
                                     "lobby.super_jump.forward",
                                     invalid));
             assertEquals(
-                    LobbySuperJump.velocity(DEFAULTS, aim(40, -30)),
-                    LobbySuperJump.velocity(data, aim(40, -30)));
+                    LobbySuperJump.waterVelocity(DEFAULTS, aim(40, -30)),
+                    LobbySuperJump.waterVelocity(data, aim(40, -30)));
         }
     }
 
@@ -123,7 +123,7 @@ class LobbySuperJumpTest {
         assertTrue(impulses.isEmpty());
 
         jump(handler, plaza, true, true, impulses);
-        assertEquals(List.of(new Vector(-1.31, 1.665, 0)), impulses);
+        assertEquals(List.of(new Vector(-1.8, 0, 0)), impulses);
     }
 
     @Test
@@ -135,39 +135,39 @@ class LobbySuperJumpTest {
         person.yaw = -45;
         person.ground(new LobbySuperJump(person.world, id -> false, () -> DEFAULTS));
         var v = person.impulses.getFirst();
-        assertEquals(1.31 / 2, v.getX(), 1e-9);
-        assertEquals(-1.31 / Math.sqrt(2), v.getY(), 1e-9);
-        assertEquals(1.31 / 2, v.getZ(), 1e-9);
+        assertEquals(1.8 / 2, v.getX(), 1e-9);
+        assertEquals(-1.8 / Math.sqrt(2), v.getY(), 1e-9);
+        assertEquals(1.8 / 2, v.getZ(), 1e-9);
     }
 
     @Test
-    void launchWaitsForVanillaJumpAndKeepsTheTakeoffAim() {
-        var person = new Swimmer();
-        person.wet = false;
-        person.input = keys(true, true);
-        var handler = new LobbySuperJump(person.world, id -> false, () -> DEFAULTS);
-        person.pitch = 90;
-        person.takeOff(handler);
-        assertTrue(person.impulses.isEmpty());
-        person.pitch = -90;
-        person.endTick(handler);
-        person.tick += 20;
-        person.endTick(handler);
-        assertEquals(List.of(new Vector(0, -1.31, 0)), person.impulses);
+    void groundDashAddsLookImpulseOnceWithoutReplacingMomentum() {
+        for (int pitch : new int[] {-90, -30, 0, 30, 90}) {
+            var person = new Swimmer();
+            person.wet = false;
+            person.input = keys(true, true);
+            person.pitch = pitch;
+            person.motion = new Vector(.11, .07, -.2);
+            var handler = new LobbySuperJump(person.world, id -> false, () -> DEFAULTS);
+            person.takeOff(handler);
+            assertEquals(
+                    List.of(new Vector(.11, .07, -.2).add(aim(person.yaw, pitch).multiply(1.8))),
+                    person.impulses);
+            person.endTick(handler);
+            assertEquals(1, person.impulses.size());
+        }
     }
 
     @Test
     void discardsPendingLaunchesOnWorldChangeOrQuit() {
         var person = new Swimmer();
-        person.wet = false;
-        person.input = keys(true, true);
         UUID plaza = person.world;
         var handler = new LobbySuperJump(plaza, id -> false, () -> DEFAULTS);
-        person.takeOff(handler);
+        handler.onInput(new PlayerInputEvent(person.player, keys(true, true)));
         person.world = UUID.randomUUID();
         person.endTick(handler);
         person.world = plaza;
-        person.takeOff(handler);
+        handler.onInput(new PlayerInputEvent(person.player, keys(true, true)));
         person.quit(handler);
         person.endTick(handler);
         assertTrue(person.impulses.isEmpty());
@@ -182,7 +182,7 @@ class LobbySuperJumpTest {
             swim.yaw = 135;
             swim.press(new LobbySuperJump(swim.world, id -> false, () -> DEFAULTS), true, true);
             var v = swim.impulses.getFirst();
-            var dry = LobbySuperJump.velocity(DEFAULTS, aim(swim.yaw, pitch));
+            var dry = LobbySuperJump.waterVelocity(DEFAULTS, aim(swim.yaw, pitch));
             assertEquals(dry.getX(), v.getX(), 1e-9);
             assertEquals(dry.getZ(), v.getZ(), 1e-9);
             if (dry.getY() > 0) assertTrue(v.getY() > dry.getY() && v.getY() <= 3.89);
@@ -285,6 +285,7 @@ class LobbySuperJumpTest {
         Input input = keys(false, false);
         int tick = 100;
         boolean wet = true;
+        Vector motion = new Vector();
         double feet = 99.6;
         float yaw = 90;
         float pitch;
@@ -307,6 +308,7 @@ class LobbySuperJumpTest {
                         Player.class,
                         (o, method, args) ->
                                 switch (method.getName()) {
+                                    case "getVelocity" -> motion.clone();
                                     case "getCurrentInput" -> input;
                                     case "getWorld" -> level;
                                     case "isSneaking" -> input.isSneak();
