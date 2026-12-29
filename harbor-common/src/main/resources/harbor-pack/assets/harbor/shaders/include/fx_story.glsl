@@ -74,7 +74,11 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float D = dot(s.rd, w0);
     float E = dot(b, w0);
     float den = max(1.0 - B * B, 1e-4);
-    float t = clamp((B * E - D) / den, 0.0, s.tScene);
+    // A nearly parallel sightline has no stable closest point on the axis.
+    // Bias it toward the interior of the finite beam instead of its round end cap.
+    float weight = BEAM_SPREAD * BEAM_SPREAD * smoothstep(0.90, 1.0, B);
+    float interior = L.reach * 0.50 - E;
+    float t = clamp((B * E - D + weight * B * interior) / (den + weight * B * B), 0.0, s.tScene);
     vec3 q = s.ro + s.rd * t;
     float u = clamp(dot(q - L.lamp, b), 0.0, L.reach);
     float dist = length(q - (L.lamp + b * u));
@@ -86,6 +90,7 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float path = inversesqrt(0.32 + den);
     // The fan spreads the same light over a wider cone: dimmer the further it reaches
     float along = smoothstep(0.0, 3.0, u) * exp(-u / L.reach * 1.4) / (1.0 + u * 0.004);
+    along *= 1.0 - smoothstep(0.45, 1.0, u / L.reach);
     // Rays fanning out from the lamp: shafts read by the direction seen from the lamp, so each
     // streak runs straight out along a radius of the cone, drifting slowly
     vec3 off = q - (L.lamp + b * u);
@@ -96,7 +101,7 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float ray = noiseTex(dir * 0.45 + vec2(k * 0.37 + s.now * 0.0007, 0.21)).r;
     float rays = 0.35 + 1.3 * smoothstep(0.35, 0.8, ray);
     float dust = noiseTex(vec2(u * 0.012 - s.now * 0.0015, dist / r * 0.35 + k * 0.5)).r;
-    float shafts = 0.8 + 0.2 * rays * dust;
+    float shafts = mix(0.8 + 0.2 * rays * dust, 0.90, smoothstep(0.87, 0.995, B));
     vec3 hot = mix(L.col, vec3(1.0), 0.6);
     return (L.col * dens * shafts * 0.84 + hot * core * 0.30) * path * along;
 }
