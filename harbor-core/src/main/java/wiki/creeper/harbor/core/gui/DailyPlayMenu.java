@@ -13,7 +13,7 @@ import wiki.creeper.harbor.core.api.mail.DailyPlayStore.Tier;
 /** The title carries both the chest and the approved six-row overlay. */
 public final class DailyPlayMenu extends Menu implements BareScreen {
     private Component last;
-    private boolean fallback;
+    private boolean refreshFailed;
 
     public DailyPlayMenu(Component title, Player player, Runnable mail) {
         super(title, 6);
@@ -98,38 +98,35 @@ public final class DailyPlayMenu extends Menu implements BareScreen {
     public void refresh(Player player, Component title) {
         if (last.equals(title) || !showing(player)) return;
         last = title;
-        if (!fallback) {
-            try {
-                var view = player.getOpenInventory();
-                var menu = view.getClass().getMethod("getHandle").invoke(view);
-                var base = Class.forName("net.minecraft.world.inventory.AbstractContainerMenu");
-                var packet =
-                        Class.forName(
-                                        "net.minecraft.network.protocol.game.ClientboundOpenScreenPacket")
-                                .getConstructor(
-                                        int.class,
-                                        Class.forName("net.minecraft.world.inventory.MenuType"),
-                                        Class.forName("net.minecraft.network.chat.Component"))
-                                .newInstance(
-                                        base.getField("containerId").getInt(menu),
-                                        base.getMethod("getType").invoke(menu),
-                                        Class.forName("io.papermc.paper.adventure.PaperAdventure")
-                                                .getMethod("asVanilla", Component.class)
-                                                .invoke(null, title));
-                var handle = player.getClass().getMethod("getHandle").invoke(player);
-                var connection = handle.getClass().getField("connection").get(handle);
-                connection
-                        .getClass()
-                        .getMethod("send", Class.forName("net.minecraft.network.protocol.Packet"))
-                        .invoke(connection, packet);
-                player.updateInventory();
-                return;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                org.slf4j.LoggerFactory.getLogger(DailyPlayMenu.class)
-                        .warn("Daily reward title refresh unavailable", e);
-                fallback = true;
-            }
+        if (refreshFailed) return;
+        try {
+            // Custom CraftContainer views do not expose getHandle().
+            var handle = player.getClass().getMethod("getHandle").invoke(player);
+            var menu = handle.getClass().getField("containerMenu").get(handle);
+            var base = Class.forName("net.minecraft.world.inventory.AbstractContainerMenu");
+            var packet =
+                    Class.forName("net.minecraft.network.protocol.game.ClientboundOpenScreenPacket")
+                            .getConstructor(
+                                    int.class,
+                                    Class.forName("net.minecraft.world.inventory.MenuType"),
+                                    Class.forName("net.minecraft.network.chat.Component"))
+                            .newInstance(
+                                    base.getField("containerId").getInt(menu),
+                                    base.getMethod("getType").invoke(menu),
+                                    Class.forName("io.papermc.paper.adventure.PaperAdventure")
+                                            .getMethod("asVanilla", Component.class)
+                                            .invoke(null, title));
+
+            var connection = handle.getClass().getField("connection").get(handle);
+            connection
+                    .getClass()
+                    .getMethod("send", Class.forName("net.minecraft.network.protocol.Packet"))
+                    .invoke(connection, packet);
+            player.updateInventory();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DailyPlayMenu.class)
+                    .warn("Daily reward title refresh unavailable", e);
+            refreshFailed = true;
         }
-        player.sendActionBar(Component.text(PanelCanvas.plain(title)));
     }
 }
