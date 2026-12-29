@@ -100,11 +100,15 @@ final class JobProgression {
         }
         hp.setJob(hp.jobLine().orElse(null), hp.jobTier(), next.level(), next.exp());
         for (int reached = before + 1; reached <= next.level(); reached++) {
-            onLevelUp(hp, reached, questReward);
+            onLevelUp(hp, reached, !next.celebrate(reached, questReward));
         }
     }
 
-    record Progress(int level, long exp, long overflow) {}
+    record Progress(int level, long exp, long overflow) {
+        boolean celebrate(int reached, boolean questReward) {
+            return !questReward && reached == level;
+        }
+    }
 
     static Progress advance(
             LevelCurve curve, int level, long exp, long overflow, long amount, int cap) {
@@ -118,7 +122,7 @@ final class JobProgression {
                 level, 0, Math.min(limit, Math.min(limit, overflow) + Math.min(limit, remaining)));
     }
 
-    private void onLevelUp(HarborPlayer hp, int level, boolean questReward) {
+    private void onLevelUp(HarborPlayer hp, int level, boolean chatOnly) {
         Bukkit.getPluginManager().callEvent(new JobLevelUpEvent(hp.uuid(), level));
         // The reference ID is unique, so even if the level is rewound the same level reward is not
         // granted again
@@ -132,8 +136,8 @@ final class JobProgression {
                                     "jobs.level_up.title",
                                     Placeholder.unparsed("level", String.valueOf(level)));
             var subtitle = api.messages().get("jobs.level_up.subtitle");
-            if (questReward) {
-                // Keep each reward visible in chat without stacking pillars over the quest notice.
+            if (chatOnly) {
+                // Keep all rewards visible, with at most one title, sound and ring per grant.
                 player.sendMessage(title.appendSpace().append(subtitle));
             } else {
                 api.ui()

@@ -45,8 +45,8 @@ final class JobAdvancement {
     /** Advancement burst color. */
     private static final int GOLD = 0xFFE6A8;
 
-    /** Level-up burst color: the advancement burst in blue (proposed value). */
-    private static final int BLUE = 0x6FB8FF;
+    /** Low intensity blue for the ground ring, including in first person. */
+    private static final int LEVEL_RING = 0x307890;
 
     private static final Duration DIALOG_TIMEOUT = Duration.ofMinutes(5);
 
@@ -319,9 +319,18 @@ final class JobAdvancement {
         }
     }
 
-    /** Level up: the advancement burst in blue, from the player's feet. */
+    /** Keep the camera outside any volumetric effect on ordinary level gains. */
     void levelUpBurst(Player player) {
-        burst(Objects.requireNonNull(player.getLocation()), BLUE);
+        m.api()
+                .fx()
+                .effect(
+                        levelRing(Objects.requireNonNull(player.getLocation())),
+                        BURST_VIEW,
+                        FxOption.STORY);
+    }
+
+    static FxService.Effect levelRing(Location feet) {
+        return new FxService.Effect(FxShared.K_SHOCK, 3, feet, 3, 0, 0, 24, LEVEL_RING);
     }
 
     /**

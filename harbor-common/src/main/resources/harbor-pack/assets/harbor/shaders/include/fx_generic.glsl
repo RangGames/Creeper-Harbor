@@ -159,6 +159,26 @@ vec3 drawGlow(ShFx f, Scene s) {
 vec3 drawShock(ShFx f, Scene s) {
     if (s.sky || abs(s.wp.y - f.p.y) > 2.0) return vec3(0.0);
     vec2 q = s.wp.xz - f.p.xz;
+    // Job level-up: a low ring with gold glints, no volumetric beam.
+    if (f.style == 3) {
+        float age = f.prog;
+        float fade = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.22, 1.0, age));
+        float radius = f.size * (1.0 - 0.88 * hbSquare(1.0 - age));
+        float dist = length(q) - radius;
+        float line = exp(-hbSquare(dist / (0.062 + s.px)));
+        float glow = exp(-hbSquare(dist / 0.26));
+        vec3 wave = f.col * (0.58 * line + 0.44 * glow);
+        if (abs(dist) < 0.75 && dot(q,q) > 0.001) {
+            float phase = atan(q.y,q.x) * (24.0 / TAU);
+            float seed = hash12(vec2(floor(phase),3.2));
+            vec2 p = vec2((fract(phase)-0.5) * radius * (TAU/24.0), dist + seed * 0.48 - 0.12);
+            vec2 v = abs(p) / (0.085 + s.px);
+            float star = max(0.0, 1.0 - sqrt(v.x*0.6) - sqrt(v.y*0.24));
+            float pulse = hbSquare(sin(PI * (age * 1.6 + seed)));
+            wave += vec3(0.94,0.86,0.55) * (1.4 * star + 0.35 * exp(-dot(v,v))) * pulse;
+        }
+        return wave * fade;
+    }
     float d = length(q);
     float e = 1.0 - (1.0 - f.prog) * (1.0 - f.prog);
     float R = mix(0.2, 1.0, e) * f.size;
