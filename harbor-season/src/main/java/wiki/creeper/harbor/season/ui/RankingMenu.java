@@ -34,7 +34,7 @@ public final class RankingMenu {
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
 
-    /** League tabs in the top row by number of leagues (1-3), centred. */
+    /** League tabs in the top row by number of leagues (1-4), centred. */
     private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}, {2, 3, 5, 6}};
 
     private final HarborRankMenu harbor;
@@ -157,6 +157,21 @@ public final class RankingMenu {
                     ev -> open(viewer, def.id(), shown, p + 1));
         }
         Optional<RankEntry> mine = rankings.rankOf(viewer.getUniqueId(), def.id(), shown);
+        Component missing =
+                msg.get(
+                        "season.ranking.mine_none",
+                        Placeholder.unparsed("size", String.valueOf(def.size())));
+        if ("season_league".equals(def.source())) {
+            var me = rankings.standing(viewer.getUniqueId());
+            if (shown != League.ALL && shown != me.division()) {
+                missing =
+                        Component.text("내 리그 · " + me.division().label + " (" + me.points() + "점)");
+            } else if (me.rank() == 0) {
+                missing = Component.text("공식 대회 첫 득점 후 순위가 표시됩니다");
+            } else if (shown == League.ALL) {
+                missing = Component.text("내 순위 " + me.rank() + "위 (" + me.points() + "점)");
+            }
+        }
         menu.button(
                 nav + 3,
                 Icons.head(
@@ -171,11 +186,7 @@ public final class RankingMenu {
                                                                 "value",
                                                                 Formats.rankValue(
                                                                         def.source(), e))))
-                                .orElse(
-                                        msg.get(
-                                                "season.ranking.mine_none",
-                                                Placeholder.unparsed(
-                                                        "size", String.valueOf(def.size())))),
+                                .orElse(missing),
                         List.of()),
                 null);
         menu.button(

@@ -233,7 +233,7 @@ final class SeasonPlayerCommands {
                             + (clock.weeks() - week)
                             + "주");
         line(sender, "리그 " + phase() + " · 정규 기간 종료 시 점수 마감 · 시즌 전환 때 최종 순위 보관");
-        line(sender, "전환 시 초기화 · 레벨, 직업, 골드, 물비늘, 시즌 도감과 리그 점수");
+        line(sender, "전환 시 초기화 · 레벨, 직업, 골드, 물비늘, 시즌 아이템·도감·리그 점수");
         line(sender, "이월 · 메인 퀘스트, 누적 도감, 영구 칭호, 치장품");
         var next =
                 content.defs().seasons().stream()
@@ -279,18 +279,21 @@ final class SeasonPlayerCommands {
                         .append(Component.text(hint, NamedTextColor.WHITE)));
     }
 
+    private static Component shortcut(String cmd, String text) {
+        return Component.text("[" + text + "] ", NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.runCommand(cmd));
+    }
+
     private int league(CommandContext<CommandSourceStack> ctx) {
         var sender = ctx.getSource().getSender();
         sender.sendMessage(
                 Component.text(clock.displayName() + " · 낚시 리그 " + phase(), NamedTextColor.GOLD));
-        line(
-                sender,
-                date(clock.weekStart(1))
-                        + " ~ "
-                        + date(clock.endsAt())
-                        + " ("
-                        + api.infra().zone()
-                        + ")");
+        line(sender, "토요일 20~21시 주간 낚시 대회 · 물고기를 낚으면 자동 참가");
+        line(sender, "1위 100점 · 2~3위 75점 · 4~10위 50점 · 11위 이하 25점");
+        line(sender, "공식 대회 정산 후 주차별 최고 성적만 누적 · 동점은 먼저 달성한 순");
+        line(sender, "브론즈 0점 · 실버 150점 · 골드 350점 · 시즌 중 강등 없음");
+        line(sender, "영구 칭호 · 첫 득점 항구의 도전자 · 실버 물결의 승부사 · 골드 황금 물결의 주인");
+        line(sender, "최대어는 포획 당시 등급과 전체에 기록 · 전직 무관");
         if (ctx.getSource().getExecutor() instanceof Player p) {
             var me = rankings.standing(p.getUniqueId());
             var current = me.division();
@@ -321,15 +324,11 @@ final class SeasonPlayerCommands {
                                 + me.latestPoints()
                                 + "점");
         }
-        line(sender, "토요일 20~21시 주간 낚시 대회 · 물고기를 낚으면 자동 참가");
-        line(sender, "1위 100점 · 2~3위 75점 · 4~10위 50점 · 11위 이하 25점");
-        line(sender, "공식 대회 정산 후 주차별 최고 성적만 누적 · 동점은 먼저 달성한 순");
-        line(sender, "브론즈 0점 · 실버 150점 · 골드 350점 · 시즌 중 강등 없음");
-        line(sender, "영구 칭호 · 첫 득점 항구의 도전자 · 실버 물결의 승부사 · 골드 황금 물결의 주인");
-        line(sender, "최대어는 포획 당시 등급과 전체에 기록 · 전직 무관");
-        link(sender, "/랭킹 league", "시즌 순위 및 등급별 순위");
-        link(sender, "/랭킹 tournament", "주간 대회 성적");
-        link(sender, "/칭호", "받은 칭호 장착");
+        sender.sendMessage(
+                shortcut("/랭킹 league", "시즌 순위")
+                        .append(shortcut("/랭킹 tournament", "최근 대회"))
+                        .append(shortcut("/칭호", "칭호"))
+                        .append(shortcut("/시즌", "시즌 일정")));
         return Command.SINGLE_SUCCESS;
     }
 
