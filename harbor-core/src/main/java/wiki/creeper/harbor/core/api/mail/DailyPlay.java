@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryView;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
@@ -21,6 +22,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.mail.DailyPlayStore.Receipt;
 import wiki.creeper.harbor.core.api.mail.DailyPlayStore.Tier;
 import wiki.creeper.harbor.core.currency.CurrencyManager;
+import wiki.creeper.harbor.core.gui.DailyPlayMenu;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /** Online time includes the lobby and idle players. No activity or movement requirement. */
@@ -36,6 +38,74 @@ final class DailyPlay {
     private List<Tier> tiers = List.of();
     private boolean closing;
 
+    private record Screen(DailyPlayMenu menu, Receipt receipt, List<Tier> schedule, long at) {}
+
+    private final Map<UUID, Screen> screens = new HashMap<>();
+    private final Map<UUID, InventoryView> requests = new HashMap<>();
+
+    private void request(Player player) {
+        UUID id = player.getUniqueId();
+        if (!since.containsKey(id) || closing) return;
+        requests.put(id, player.getOpenInventory());
+        if (!pending.containsKey(id)) flush(id, System.currentTimeMillis());
+    }
+
+    private void tick() {
+        long now = System.currentTimeMillis();
+        for (UUID id : List.copyOf(screens.keySet())) {
+            var screen = screens.get(id);
+            Player p = Bukkit.getPlayer(id);
+            if (screen == null || p == null || !screen.menu().showing(p)) {
+                screens.remove(id);
+                continue;
+            }
+            Receipt row = screen.receipt();
+            long elapsed = row.elapsed() + Math.max(0, now - screen.at());
+            int next = DailyPlayMenu.next(row.claimed());
+            boolean reset = !row.day().equals(api.time().gameDay());
+            if ((reset || (next < 4 && elapsed >= screen.schedule().get(next).minute() * 60000L))
+                    && !pending.containsKey(id)) flush(id, now);
+            if (!reset)
+                screen.menu()
+                        .refresh(
+                                p,
+                                DailyPlayMenu.draw(
+                                        api.messages()::plainText,
+                                        screen.schedule(),
+                                        elapsed,
+                                        row.claimed()));
+        }
+    }
+
+    private void display(UUID id, Receipt row, List<Tier> schedule, long at) {
+        var request = requests.remove(id);
+        Player p = Bukkit.getPlayer(id);
+        if (p == null || !since.containsKey(id)) return;
+        var current = screens.get(id);
+        if (current != null && current.menu().showing(p)) {
+            screens.put(id, new Screen(current.menu(), row, schedule, at));
+            current.menu()
+                    .refresh(
+                            p,
+                            DailyPlayMenu.draw(
+                                    api.messages()::plainText,
+                                    schedule,
+                                    row.elapsed(),
+                                    row.claimed()));
+        } else if (request != null
+                && request.getPlayer().equals(p)
+                && request.getTopInventory().equals(p.getOpenInventory().getTopInventory())) {
+            var title =
+                    DailyPlayMenu.draw(
+                            api.messages()::plainText, schedule, row.elapsed(), row.claimed());
+            var menu = new DailyPlayMenu(title, p, () -> p.performCommand("우편함"));
+            menu.onBack(() -> request(p));
+            menu.onClose(_ -> screens.remove(id));
+            menu.open(p);
+            if (menu.showing(p)) screens.put(id, new Screen(menu, row, schedule, at));
+        }
+    }
+
     DailyPlay(HarborApi api, Tasks tasks, MailManager mail, Logger log) {
         this.api = api;
         this.tasks = tasks;
@@ -45,6 +115,7 @@ final class DailyPlay {
     }
 
     void start() {
+        var _ = tasks.timer(20, 20, this::tick);
         var _ =
                 tasks.timer(
                         200,
@@ -52,7 +123,7 @@ final class DailyPlay {
                         () -> {
                             long now = System.currentTimeMillis();
                             for (UUID id : List.copyOf(since.keySet()))
-                                if (!pending.containsKey(id)) flush(id, now, false);
+                                if (!pending.containsKey(id)) flush(id, now);
                         });
     }
 
@@ -62,14 +133,16 @@ final class DailyPlay {
 
     void quit(Player p) {
         UUID id = p.getUniqueId();
-        flush(id, System.currentTimeMillis(), false);
+        flush(id, System.currentTimeMillis());
         since.remove(id);
+        requests.remove(id);
+        screens.remove(id);
     }
 
     void shutdown() {
         closing = true;
         long now = System.currentTimeMillis();
-        for (UUID id : List.copyOf(since.keySet())) flush(id, now, false);
+        for (UUID id : List.copyOf(since.keySet())) flush(id, now);
         try {
             CompletableFuture.allOf(pending.values().toArray(CompletableFuture<?>[]::new))
                     .get(10, TimeUnit.SECONDS);
@@ -87,10 +160,7 @@ final class DailyPlay {
                         .executes(
                                 ctx -> {
                                     if (ctx.getSource().getSender() instanceof Player p) {
-                                        UUID id = p.getUniqueId();
-                                        if (pending.containsKey(id))
-                                            api.messages().send(p, "daily_play.busy");
-                                        else flush(id, System.currentTimeMillis(), true);
+                                        request(p);
                                     }
                                     return 1;
                                 })
@@ -133,14 +203,14 @@ final class DailyPlay {
         loaded = snap;
     }
 
-    private void flush(UUID id, long end, boolean show) {
+    private void flush(UUID id, long end) {
         Long start = since.get(id);
         if (start == null || end < start) return;
         try {
             refresh();
         } catch (RuntimeException ex) {
             log.error("Invalid daily_play configuration", ex);
-            if (show) notifyFailure(id);
+            if (requests.remove(id) != null) notifyFailure(id);
             return;
         }
         var schedule = tiers;
@@ -184,7 +254,7 @@ final class DailyPlay {
                             pending.remove(id, done);
                             if (error != null) {
                                 log.error("Daily play transaction failed for {}", id, error);
-                                if (show) notifyFailure(id);
+                                if (requests.remove(id) != null) notifyFailure(id);
                                 return;
                             }
                             since.replace(id, start, end);
@@ -196,27 +266,7 @@ final class DailyPlay {
                                     var p = Bukkit.getPlayer(id);
                                     if (p != null) line(p, "daily_play.earned", grant.tier());
                                 }
-                            var p = Bukkit.getPlayer(id);
-                            if (show && p != null) {
-                                var row = rows.getLast();
-                                api.messages()
-                                        .send(
-                                                p,
-                                                "daily_play.status",
-                                                Placeholder.unparsed(
-                                                        "minutes",
-                                                        Long.toString(row.elapsed() / 60000)),
-                                                Placeholder.unparsed(
-                                                        "seconds",
-                                                        Long.toString(row.elapsed() / 1000 % 60)));
-                                for (int i = 0; i < schedule.size(); i++)
-                                    line(
-                                            p,
-                                            (row.claimed() & (1 << i)) != 0
-                                                    ? "daily_play.paid"
-                                                    : "daily_play.waiting",
-                                            schedule.get(i));
-                            }
+                            display(id, rows.getLast(), schedule, end);
                         },
                         tasks.main());
     }

@@ -8175,3 +8175,17 @@ daily_play:
   earned: "<aqua>접속 <minutes>분 달성! <gold>+<gold_amount>G <white>· <item> <amount>개를 우편함에 보냈어요. <gray>/우편함"
   busy: "<gray>접속 시간을 정산 중이에요. 잠시 후 다시 확인해 주세요."
   error: "<red>오늘의 접속 보상을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
+
+daily_play_gui:
+  title: "일일 접속 보상"
+  today: "오늘  %d분 %02d초"
+  left: "다음까지  %d분 %02d초"
+  done: "오늘 보상 모두 지급"
+  settling: "보상 지급 중"
+  paid: "지급 완료"
+  next: "다음"
+  waiting: "대기"
+  minutes: "%d분"
+  amount: "%s %d개"
+  totals: "오늘 지급  %d/4  ·  %dG"
+  mail: "우편함 열기"
