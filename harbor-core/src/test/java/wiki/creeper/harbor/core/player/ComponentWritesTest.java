@@ -46,6 +46,7 @@ class ComponentWritesTest {
                             0,
                             0,
                             0,
+                            0,
                             0),
                     Map.of("inventory", "old", "fishing_forge", new Materials(12), "progress", 0));
     private String broken = "";

@@ -13,7 +13,10 @@ import java.util.Locale;
  * @param amount items involved (fish sold, items bought or crafted, listed stack size)
  * @param id auction listing ID for listings and auction purchases, otherwise 0
  */
-public record TradeResult(Status status, long gold, int amount, long id) {
+public record TradeResult(Status status, long gold, int amount, long id, int cents) {
+    public TradeResult(Status status, long gold, int amount, long id) {
+        this(status, gold, amount, id, 0);
+    }
 
     /** Outcome. */
     public enum Status {

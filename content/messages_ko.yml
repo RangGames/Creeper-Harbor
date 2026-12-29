@@ -1478,7 +1478,7 @@ economy:
       fish: "<name> <gray>No.<no>"
       coef: "<gray>현재 시세 <yellow><coef>%"
       base: "<gray>기본 가격 <white><price>G"
-      unit: "<dark_gray>──── <gray>한 마리 판매가 <dark_gray>────"
+      unit: "<dark_gray>──── <gray>중간 길이 기준가 <dark_gray>────"
       quality: "<gold><stars>  <white><price>G"
       unsellable: "<red>판매 불가"
       trend_up: "<green>▲ <change>%p</green> <gray>(24시간 전보다)"

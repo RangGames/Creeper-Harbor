@@ -299,7 +299,17 @@ final class MarketBoard {
                             .get(
                                     "economy.market.board.quality",
                                     Placeholder.unparsed("stars", Quality.of(i + 1).display()),
-                                    Placeholder.unparsed("price", Long.toString(prices.get(i)))));
+                                    Placeholder.unparsed(
+                                            "price",
+                                            wiki.creeper.harbor.common.ledger.Gold.price(
+                                                    MarketMath.unitCents(
+                                                                    f,
+                                                                    Quality.of(i + 1),
+                                                                    (f.sizeMin() + f.sizeMax()) / 2,
+                                                                    coef,
+                                                                    multiplier,
+                                                                    market.balance())
+                                                            .orElseThrow()))));
         }
         return lines;
     }

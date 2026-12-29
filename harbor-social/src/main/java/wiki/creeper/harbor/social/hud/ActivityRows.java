@@ -38,6 +38,9 @@ final class ActivityRows {
                         || (incoming.gold() > 0 && old.gold() > Long.MAX_VALUE - incoming.gold())
                         || (incoming.gold() < 0 && old.gold() < Long.MIN_VALUE - incoming.gold()))
                     return false;
+                int fractions = old.cents() + incoming.cents();
+                if (fractions >= 100 && old.gold() + incoming.gold() == Long.MAX_VALUE)
+                    return false;
                 next =
                         new Entry(
                                 old.category(),
@@ -45,8 +48,9 @@ final class ActivityRows {
                                 old.count() + incoming.count(),
                                 Math.max(old.size(), incoming.size()),
                                 Math.max(old.stars(), incoming.stars()),
-                                old.gold() + incoming.gold(),
-                                0);
+                                old.gold() + incoming.gold() + fractions / 100,
+                                0,
+                                fractions % 100);
             }
             match = i;
             break;
@@ -63,7 +67,9 @@ final class ActivityRows {
     private static Component value(Entry e) {
         String text;
         int color = 0xffda75;
-        if (e.gold() != 0) text = String.format(Locale.ROOT, "%+,dG", e.gold());
+        if (e.cents() > 0)
+            text = "+" + wiki.creeper.harbor.common.ledger.Gold.format(e.gold(), e.cents()) + "G";
+        else if (e.gold() != 0) text = String.format(Locale.ROOT, "%+,dG", e.gold());
         else if (e.target() > 0) text = e.count() + "/" + e.target();
         else if (e.size() > 0) text = "★".repeat(Math.clamp(e.stars(), 0, 5));
         else if (points(e) && e.count() > 0) text = "+" + e.count();

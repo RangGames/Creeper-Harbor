@@ -2,7 +2,6 @@ package wiki.creeper.harbor.core.currency;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -49,7 +48,7 @@ public final class GoldCommand {
     private static final int PAGE_SIZE = 10;
     private static final int MAX_PAGE = CurrencyService.TOP_CACHED / PAGE_SIZE;
 
-    private final CurrencyService currency;
+    private final CurrencyManager currency;
     private final PlayerService players;
     private final MessageService messages;
     private final AdminLog adminLog;
@@ -59,7 +58,7 @@ public final class GoldCommand {
             PlayerService players,
             MessageService messages,
             AdminLog adminLog) {
-        this.currency = currency;
+        this.currency = (CurrencyManager) currency;
         this.players = players;
         this.messages = messages;
         this.adminLog = adminLog;
@@ -116,10 +115,7 @@ public final class GoldCommand {
                 .then(
                         playerArg()
                                 .then(
-                                        Commands.argument(
-                                                        "amount",
-                                                        LongArgumentType.longArg(
-                                                                op == Op.SET ? 0 : 1))
+                                        Commands.argument("amount", StringArgumentType.word())
                                                 .executes(ctx -> change(ctx, op))));
     }
 
@@ -171,7 +167,7 @@ public final class GoldCommand {
     private void showBalance(CommandSender sender, PlayerRef who, boolean mine) {
         UUID id = who.uuid();
         var _ =
-                currency.balance(id, Currency.GOLD)
+                currency.exactGold(id)
                         .thenCompose(
                                 gold ->
                                         currency.rank(id, Currency.GOLD)
@@ -220,7 +216,10 @@ public final class GoldCommand {
                                                 Placeholder.unparsed(
                                                         "rank", String.valueOf(r.rank())),
                                                 Placeholder.unparsed("player", r.player().name()),
-                                                Placeholder.unparsed("balance", fmt(r.balance())));
+                                                Placeholder.unparsed(
+                                                        "balance",
+                                                        wiki.creeper.harbor.common.ledger.Gold
+                                                                .format(r.balance(), r.cents())));
                                     }
                                     if (page < MAX_PAGE && rows.size() == PAGE_SIZE) {
                                         sender.sendMessage(
@@ -240,7 +239,17 @@ public final class GoldCommand {
     private int change(CommandContext<CommandSourceStack> ctx, Op op) {
         CommandSender sender = ctx.getSource().getSender();
         String name = StringArgumentType.getString(ctx, "player");
-        long amount = LongArgumentType.getLong(ctx, "amount");
+        String raw = StringArgumentType.getString(ctx, "amount");
+        java.math.BigDecimal amount;
+        try {
+            if (!raw.matches("[0-9]{1,19}([.][0-9]{1,2})?")) throw new NumberFormatException();
+            amount = new java.math.BigDecimal(raw);
+            amount.toBigInteger().longValueExact();
+            if (op != Op.SET && amount.signum() == 0) throw new NumberFormatException();
+        } catch (ArithmeticException | NumberFormatException ex) {
+            sender.sendMessage("골드 금액은 소수 둘째 자리까지 입력하세요. 지급과 회수는 0보다 커야 합니다.");
+            return 0;
+        }
         var _ =
                 players.find(name)
                         .thenAccept(
@@ -257,7 +266,7 @@ public final class GoldCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private void apply(CommandSender sender, PlayerRef target, Op op, long amount) {
+    private void apply(CommandSender sender, PlayerRef target, Op op, java.math.BigDecimal amount) {
         UUID id = target.uuid();
         adminLog.record(
                 sender,
@@ -268,38 +277,77 @@ public final class GoldCommand {
                 },
                 id.toString(),
                 String.valueOf(amount));
-        CompletableFuture<Result<Long, LedgerError>> result =
-                switch (op) {
-                    case GIVE ->
-                            currency.give(
-                                    id, Currency.GOLD, amount, LedgerReason.ADMIN_GRANT, null);
-                    case TAKE ->
-                            currency.take(id, Currency.GOLD, amount, LedgerReason.ADMIN_TAKE, null);
-                    case SET -> currency.set(id, Currency.GOLD, amount, null);
-                };
+        long units = amount.longValue();
+        int cents = amount.remainder(java.math.BigDecimal.ONE).movePointRight(2).intValueExact();
+        CompletableFuture<Result<Long, LedgerError>> result;
+        if (op == Op.SET) result = currency.setExact(id, Currency.GOLD, units, null, cents);
+        else {
+            boolean give = op == Op.GIVE;
+            var entry =
+                    new wiki.creeper.harbor.common.ledger.LedgerEntry(
+                            id,
+                            Currency.GOLD,
+                            give ? units : -units,
+                            give ? LedgerReason.ADMIN_GRANT : LedgerReason.ADMIN_TAKE,
+                            null,
+                            give ? cents : -cents);
+            result =
+                    currency.atomic(java.util.List.of(entry), null)
+                            .thenApply(
+                                    r ->
+                                            switch (r) {
+                                                case Result.Ok<java.util.List<Long>, LedgerError>(
+                                                                var balances) ->
+                                                        Result.ok(balances.getFirst());
+                                                case Result.Err<java.util.List<Long>, LedgerError>(
+                                                                var error) ->
+                                                        Result.err(error);
+                                            });
+        }
         var _ =
                 result.thenAccept(
                         r -> {
                             switch (r) {
-                                case Result.Ok<Long, LedgerError>(Long balance) -> {
-                                    messages.send(
-                                            sender,
-                                            switch (op) {
-                                                case GIVE -> "gold.admin.given";
-                                                case TAKE -> "gold.admin.taken";
-                                                case SET -> "gold.admin.set";
-                                            },
-                                            Placeholder.unparsed("player", target.name()),
-                                            Placeholder.unparsed("amount", fmt(amount)),
-                                            Placeholder.unparsed("balance", fmt(balance)));
-                                    Player online = Bukkit.getPlayer(id);
-                                    if (online != null && op == Op.GIVE && !online.equals(sender)) {
-                                        messages.send(
-                                                online,
-                                                "gold.received",
-                                                Placeholder.unparsed("amount", fmt(amount)),
-                                                Placeholder.unparsed("balance", fmt(balance)));
-                                    }
+                                case Result.Ok<Long, LedgerError>(Long ignored) -> {
+                                    var _ =
+                                            currency.exactGold(id)
+                                                    .thenAccept(
+                                                            balance -> {
+                                                                messages.send(
+                                                                        sender,
+                                                                        switch (op) {
+                                                                            case GIVE ->
+                                                                                    "gold.admin.given";
+                                                                            case TAKE ->
+                                                                                    "gold.admin.taken";
+                                                                            case SET ->
+                                                                                    "gold.admin.set";
+                                                                        },
+                                                                        Placeholder.unparsed(
+                                                                                "player",
+                                                                                target.name()),
+                                                                        Placeholder.unparsed(
+                                                                                "amount",
+                                                                                fmt(amount)),
+                                                                        Placeholder.unparsed(
+                                                                                "balance",
+                                                                                fmt(balance)));
+                                                                Player online =
+                                                                        Bukkit.getPlayer(id);
+                                                                if (online != null
+                                                                        && op == Op.GIVE
+                                                                        && !online.equals(sender)) {
+                                                                    messages.send(
+                                                                            online,
+                                                                            "gold.received",
+                                                                            Placeholder.unparsed(
+                                                                                    "amount",
+                                                                                    fmt(amount)),
+                                                                            Placeholder.unparsed(
+                                                                                    "balance",
+                                                                                    fmt(balance)));
+                                                                }
+                                                            });
                                 }
                                 case Result.Err<Long, LedgerError>(LedgerError error) ->
                                         messages.send(
@@ -311,6 +359,12 @@ public final class GoldCommand {
                                                 Placeholder.unparsed("error", error.name()));
                             }
                         });
+    }
+
+    static String fmt(java.math.BigDecimal gold) {
+        return wiki.creeper.harbor.common.ledger.Gold.format(
+                gold.longValue(),
+                gold.remainder(java.math.BigDecimal.ONE).movePointRight(2).intValue());
     }
 
     static String fmt(long gold) {

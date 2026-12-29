@@ -51,7 +51,7 @@ public final class CurrencyManager implements CurrencyService {
      * Balance after the ledger commit (for the cache of players mid-transfer or connected to
      * another server).
      */
-    record BalanceNotice(String player, String currency, long balance) {}
+    record BalanceNotice(String player, String currency, long balance, int cents) {}
 
     private static final Duration TOP_TTL = Duration.ofSeconds(30);
 
@@ -99,6 +99,9 @@ public final class CurrencyManager implements CurrencyService {
                                                     UUID.fromString(n.player()),
                                                     Currency.valueOf(n.currency()),
                                                     n.balance());
+                                            if (n.cents() > 0 && n.cents() <= 100)
+                                                players.updateGoldCents(
+                                                        UUID.fromString(n.player()), n.cents() - 1);
                                         } catch (IllegalArgumentException e) {
                                             // Malformed notices are dropped
                                         }
@@ -142,14 +145,29 @@ public final class CurrencyManager implements CurrencyService {
             requireGameCurrency(entry.currency());
         }
         List<LedgerEntry> copy = List.copyOf(entries);
-        return tasks.supplyAsync(() -> writer.postAll(db, copy, extra))
+        Map<UUID, Integer> fractions = new java.util.HashMap<>();
+        SqlConsumer settle =
+                connection -> {
+                    if (extra != null) extra.accept(connection);
+                    for (LedgerEntry change : copy) {
+                        if (change.cents() != 0)
+                            fractions.put(
+                                    change.player(),
+                                    new SeasonBalanceStore(season)
+                                            .cents(connection, change.player()));
+                    }
+                };
+        return tasks.supplyAsync(() -> writer.postAll(db, copy, settle))
                 .thenApplyAsync(
                         result -> {
                             if (result
                                     instanceof
                                     Result.Ok<List<Long>, LedgerError>(List<Long> balances)) {
                                 for (int i = 0; i < copy.size(); i++) {
-                                    committed(copy.get(i), balances.get(i));
+                                    committed(
+                                            copy.get(i),
+                                            balances.get(i),
+                                            fractions.getOrDefault(copy.get(i).player(), -1));
                                 }
                             }
                             return result;
@@ -196,7 +214,7 @@ public final class CurrencyManager implements CurrencyService {
                             List<LedgerRecord> rows = new ArrayList<>();
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT id, delta, balance_after, reason, ref_id, created_at FROM ledger"
+                                            "SELECT id, delta, balance_after, reason, ref_id, created_at,cent_delta,balance_cents FROM ledger"
                                                     + " WHERE uuid = ? AND currency = ? ORDER BY id DESC LIMIT ?")) {
                                 ps.setString(1, player.toString());
                                 ps.setString(2, currency.name());
@@ -211,7 +229,9 @@ public final class CurrencyManager implements CurrencyService {
                                                         rs.getLong(3),
                                                         rs.getString(4),
                                                         rs.getString(5),
-                                                        rs.getTimestamp(6).toInstant()));
+                                                        rs.getTimestamp(6).toInstant(),
+                                                        rs.getInt(7),
+                                                        rs.getInt(8)));
                                     }
                                 }
                             }
@@ -253,11 +273,15 @@ public final class CurrencyManager implements CurrencyService {
     @Override
     public CompletableFuture<Optional<Integer>> rank(UUID player, Currency currency) {
         requireGameCurrency(currency);
-        String col = column(currency);
+        String col = currency == Currency.GOLD ? "gold + gold_cents / 100.00" : column(currency);
         return db.async(
                         c -> {
-                            long mine = dbBalance(c, player, currency);
-                            if (mine <= 0) {
+                            var mine =
+                                    currency == Currency.GOLD
+                                            ? readGold(c, player)
+                                            : java.math.BigDecimal.valueOf(
+                                                    dbBalance(c, player, currency));
+                            if (mine.signum() <= 0) {
                                 return Optional.<Integer>empty();
                             }
                             try (PreparedStatement ps =
@@ -266,7 +290,7 @@ public final class CurrencyManager implements CurrencyService {
                                                     + col
                                                     + " > ?")) {
                                 ps.setInt(1, season.value());
-                                ps.setLong(2, mine);
+                                ps.setBigDecimal(2, mine);
                                 try (ResultSet rs = ps.executeQuery()) {
                                     return Optional.of(rs.next() ? rs.getInt(1) + 1 : 1);
                                 }
@@ -279,6 +303,11 @@ public final class CurrencyManager implements CurrencyService {
     public CompletableFuture<Result<Long, LedgerError>> set(
             UUID player, Currency currency, long amount, @Nullable String refId) {
         requireGameCurrency(currency);
+        return setExact(player, currency, amount, refId, 0);
+    }
+
+    CompletableFuture<Result<Long, LedgerError>> setExact(
+            UUID player, Currency currency, long amount, @Nullable String refId, int cents) {
         if (amount < 0) {
             throw new IllegalArgumentException("잔액은 0 이상이어야 합니다: " + amount);
         }
@@ -293,7 +322,8 @@ public final class CurrencyManager implements CurrencyService {
                                         amount,
                                         LedgerReason.ADMIN_GRANT,
                                         LedgerReason.ADMIN_TAKE,
-                                        refId))
+                                        refId,
+                                        cents))
                 .thenApplyAsync(
                         result ->
                                 switch (result) {
@@ -301,7 +331,7 @@ public final class CurrencyManager implements CurrencyService {
                                                     LedgerWriter.SetOutcome outcome) -> {
                                         LedgerEntry entry = outcome.entry();
                                         if (entry != null) {
-                                            committed(entry, outcome.balance());
+                                            committed(entry, outcome.balance(), cents);
                                         }
                                         yield Result.<Long, LedgerError>ok(outcome.balance());
                                     }
@@ -310,6 +340,25 @@ public final class CurrencyManager implements CurrencyService {
                                             Result.<Long, LedgerError>err(error);
                                 },
                         tasks.main());
+    }
+
+    CompletableFuture<java.math.BigDecimal> exactGold(UUID player) {
+        return db.async(c -> readGold(c, player)).thenApplyAsync(b -> b, tasks.main());
+    }
+
+    private java.math.BigDecimal readGold(Connection c, UUID player) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT gold,gold_cents FROM player_season WHERE uuid=? AND season=?")) {
+            ps.setString(1, player.toString());
+            ps.setInt(2, season.value());
+            try (var rs = ps.executeQuery()) {
+                return rs.next()
+                        ? wiki.creeper.harbor.common.ledger.Gold.decimal(
+                                rs.getLong(1), rs.getInt(2))
+                        : java.math.BigDecimal.ZERO;
+            }
+        }
     }
 
     private long dbBalance(Connection c, UUID player, Currency currency) throws SQLException {
@@ -328,7 +377,10 @@ public final class CurrencyManager implements CurrencyService {
 
     private List<BalanceRank> queryTop(Connection c, Currency currency, int offset, int limit)
             throws SQLException {
-        String col = "s." + column(currency).replace("mulbineul_spent", "s.mulbineul_spent");
+        String col =
+                currency == Currency.GOLD
+                        ? "s.gold + s.gold_cents / 100.00"
+                        : "s." + column(currency).replace("mulbineul_spent", "s.mulbineul_spent");
         List<BalanceRank> rows = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
@@ -349,7 +401,11 @@ public final class CurrencyManager implements CurrencyService {
                                     ++rank,
                                     new PlayerRef(
                                             UUID.fromString(rs.getString(1)), rs.getString(2)),
-                                    rs.getLong(3)));
+                                    rs.getBigDecimal(3).longValue(),
+                                    rs.getBigDecimal(3)
+                                            .remainder(java.math.BigDecimal.ONE)
+                                            .movePointRight(2)
+                                            .intValue()));
                 }
             }
         }
@@ -367,7 +423,7 @@ public final class CurrencyManager implements CurrencyService {
                 .thenApplyAsync(
                         result -> {
                             if (result instanceof Result.Ok<Long, LedgerError>(Long balance)) {
-                                committed(entry, balance);
+                                committed(entry, balance, -1);
                             }
                             return result;
                         },
@@ -375,14 +431,21 @@ public final class CurrencyManager implements CurrencyService {
     }
 
     /** Main thread: applies the committed change to the cache and fires the event. */
-    private void committed(LedgerEntry entry, long balance) {
+    private void committed(LedgerEntry entry, long balance, int cents) {
+        topCache.remove(entry.currency());
+        if (cents >= 0 && entry.currency() == Currency.GOLD)
+            players.updateGoldCents(entry.player(), cents);
         players.updateCachedBalance(entry.player(), entry.currency(), balance);
         MessageBus b = bus;
         if (b != null && players.get(entry.player()).isEmpty()) {
             // The player may be on another server: sync that server's cache too
             b.publish(
                     BALANCE,
-                    new BalanceNotice(entry.player().toString(), entry.currency().name(), balance));
+                    new BalanceNotice(
+                            entry.player().toString(),
+                            entry.currency().name(),
+                            balance,
+                            cents + 1));
         }
         Bukkit.getPluginManager()
                 .callEvent(

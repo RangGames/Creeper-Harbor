@@ -14,6 +14,14 @@ import wiki.creeper.harbor.common.model.Currency;
  * balances, as in a season reset, is recorded in the ledger as {@link LedgerReason#SEASON_RESET}.
  */
 public interface BalanceStore {
+    /** Read/write only while the corresponding season row is locked. */
+    interface Fractional extends BalanceStore {
+        Map<UUID, Integer> allCents(Connection c) throws SQLException;
+
+        int cents(Connection c, UUID player) throws SQLException;
+
+        void cents(Connection c, UUID player, int value) throws SQLException;
+    }
 
     /**
      * Locks the balance row (SELECT … FOR UPDATE) and returns the current balance. Creates the row

@@ -10,7 +10,7 @@ import wiki.creeper.harbor.core.api.HarborItem;
 /**
  * Fish sell price (docs 20 7.4): base price × quality multiplier × market factor M × (1 + sum of
  * sell_price modifiers) × region factor. Legendary is capped per fish; mythic and release_only
- * cannot be sold. Fractions are truncated.
+ * cannot be sold. Whole-gold reference methods truncate fractions. Use quoteCents for settlement.
  */
 public interface PriceService {
 
@@ -18,6 +18,13 @@ public interface PriceService {
      * Empty if not sellable. If player is given, that player's sell_price modifiers are applied.
      */
     OptionalLong quote(UUID player, HarborItem.Fish fish);
+
+    default OptionalLong quoteCents(UUID player, HarborItem.Fish fish) {
+        var whole = quote(player, fish);
+        return whole.isPresent()
+                ? OptionalLong.of(Math.multiplyExact(100, whole.getAsLong()))
+                : OptionalLong.empty();
+    }
 
     /** Reference price without personal bonuses (auction reference price). */
     OptionalLong basePrice(HarborItem.Fish fish);

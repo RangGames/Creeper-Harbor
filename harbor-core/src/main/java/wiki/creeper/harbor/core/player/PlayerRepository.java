@@ -28,7 +28,8 @@ final class PlayerRepository {
             long exp,
             long gold,
             long mulbineul,
-            int reputation) {}
+            int reputation,
+            int goldCents) {}
 
     private PlayerRepository() {}
 
@@ -56,7 +57,7 @@ final class PlayerRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT p.first_join, p.playtime, s.job_line, s.job_tier, s.level, s.exp, s.gold,"
-                                + " s.mulbineul_earned - s.mulbineul_spent, s.reputation"
+                                + " s.mulbineul_earned - s.mulbineul_spent, s.reputation, s.gold_cents"
                                 + " FROM players p JOIN player_season s ON s.uuid = p.uuid AND s.season = ?"
                                 + " WHERE p.uuid = ?")) {
             ps.setInt(1, season.value());
@@ -78,7 +79,8 @@ final class PlayerRepository {
                         rs.getLong(6),
                         rs.getLong(7),
                         rs.getLong(8),
-                        rs.getInt(9));
+                        rs.getInt(9),
+                        rs.getInt(10));
             }
         }
     }

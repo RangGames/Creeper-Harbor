@@ -87,8 +87,10 @@ public final class LedgerAuditJob {
                                         "원장 불일치: {} {} 원장 합계 {} / 잔액 {}",
                                         m.player(),
                                         m.currency(),
-                                        m.ledgerSum(),
-                                        m.balance()));
+                                        wiki.creeper.harbor.common.ledger.Gold.decimal(
+                                                m.ledgerSum(), Math.toIntExact(m.ledgerCents())),
+                                        wiki.creeper.harbor.common.ledger.Gold.decimal(
+                                                m.balance(), m.balanceCents())));
             }
         } catch (SQLException e) {
             log.error("원장 검사 실패", e);

@@ -188,16 +188,25 @@ public final class MarketEngine implements PriceService {
 
     @Override
     public OptionalLong basePrice(HarborItem.Fish fish) {
-        return price(fish, 1.0, coefficient(fish.species()));
+        return whole(price(fish, 1.0, coefficient(fish.species())));
     }
 
     @Override
     public OptionalLong quote(UUID player, HarborItem.Fish fish) {
+        return whole(quoteCents(player, fish));
+    }
+
+    private static OptionalLong whole(OptionalLong cents) {
+        return cents.isEmpty() ? OptionalLong.empty() : OptionalLong.of(cents.getAsLong() / 100);
+    }
+
+    @Override
+    public OptionalLong quoteCents(UUID player, HarborItem.Fish fish) {
         return price(fish, sellMultiplier(player), coefficient(fish.species()));
     }
 
     /** Computes with a set market factor (bulk-sale slippage, bulk-buyer trade M = 1.0). */
-    OptionalLong quoteWith(UUID player, HarborItem.Fish fish, double coef) {
+    OptionalLong quoteWithCents(UUID player, HarborItem.Fish fish, double coef) {
         return price(fish, sellMultiplier(player), coef);
     }
 
@@ -205,7 +214,8 @@ public final class MarketEngine implements PriceService {
         Optional<FishDef> def = api.content().snapshot().get(FishDef.TYPE, item.species().id());
         return def.isEmpty()
                 ? OptionalLong.empty()
-                : MarketMath.unitPrice(def.get(), item.quality(), coef, sellMult, balance());
+                : MarketMath.unitCents(
+                        def.get(), item.quality(), item.sizeCm(), coef, sellMult, balance());
     }
 
     List<Long> prices(FishDef fish, double multiplier) {

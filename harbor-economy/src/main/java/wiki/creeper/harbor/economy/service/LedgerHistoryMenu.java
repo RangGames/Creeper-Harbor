@@ -161,17 +161,20 @@ final class LedgerHistoryMenu {
                         ? api.messages().get(reasonKey)
                         : api.messages().get("economy.history.reason.other");
         TagResolver[] tags = {
-            Placeholder.unparsed("amount", String.valueOf(Math.abs(r.delta()))),
-            Placeholder.unparsed("balance", String.valueOf(r.balanceAfter())),
+            Placeholder.unparsed(
+                    "amount", r.exactDelta().abs().stripTrailingZeros().toPlainString()),
+            Placeholder.unparsed("balance", r.balanceText()),
             Placeholder.unparsed("time", AuctionHouse.formatTime(api, r.createdAt())),
             Placeholder.component("reason", reason),
             Placeholder.component("unit", api.messages().get("economy.history.unit." + cur))
         };
         return named(
-                r.delta() >= 0 ? Material.LIME_DYE : Material.RED_DYE,
+                r.exactDelta().signum() >= 0 ? Material.LIME_DYE : Material.RED_DYE,
                 api.messages()
                         .get(
-                                r.delta() >= 0 ? "economy.history.gain" : "economy.history.spend",
+                                r.exactDelta().signum() >= 0
+                                        ? "economy.history.gain"
+                                        : "economy.history.spend",
                                 tags),
                 List.of(
                         api.messages().get("economy.history.balance", tags),

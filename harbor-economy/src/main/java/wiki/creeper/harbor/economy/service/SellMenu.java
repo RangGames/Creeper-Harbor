@@ -128,7 +128,7 @@ public final class SellMenu implements Listener {
 
     private void render(Player player, Box box) {
         List<SellService.Line> lines = sell.boxLines(player, box.inventory.getContents(), DEPOSIT);
-        long total = lines.stream().mapToLong(SellService.Line::price).sum();
+        long total = lines.stream().mapToLong(SellService.Line::cents).sum();
         int fish = SellService.count(lines);
         long guarded = lines.stream().filter(l -> l.protection().protects()).count();
         box.shownTotal = total;
@@ -161,7 +161,9 @@ public final class SellMenu implements Listener {
                         .get(
                                 "economy.sell_menu.sell_lore",
                                 Placeholder.unparsed("count", String.valueOf(fish)),
-                                Placeholder.unparsed("total", String.valueOf(total))));
+                                Placeholder.unparsed(
+                                        "total",
+                                        wiki.creeper.harbor.common.ledger.Gold.price(total))));
         if (!needed.isEmpty()) {
             int n = needed.values().stream().mapToInt(Integer::intValue).sum();
             Component hint =
@@ -198,7 +200,10 @@ public final class SellMenu implements Listener {
                         api.messages()
                                 .get(
                                         "economy.sell_menu.sell",
-                                        Placeholder.unparsed("total", String.valueOf(total))),
+                                        Placeholder.unparsed(
+                                                "total",
+                                                wiki.creeper.harbor.common.ledger.Gold.price(
+                                                        total))),
                         sellLore));
         if (guarded > 0) {
             inv.setItem(
@@ -480,7 +485,7 @@ public final class SellMenu implements Listener {
 
     private void sell(Player player, Box box) {
         List<SellService.Line> lines = sell.boxLines(player, box.inventory.getContents(), DEPOSIT);
-        long total = lines.stream().mapToLong(SellService.Line::price).sum();
+        long total = lines.stream().mapToLong(SellService.Line::cents).sum();
         if (lines.isEmpty() || total <= 0) {
             api.messages().send(player, "economy.sell.nothing");
             return;

@@ -419,7 +419,7 @@ public final class HarborCommand {
                                 + hp.jobTier().level()
                                 + "차"),
                 Placeholder.unparsed("level", String.valueOf(hp.level())),
-                Placeholder.unparsed("gold", String.valueOf(hp.balance(Currency.GOLD))),
+                Placeholder.unparsed("gold", hp.goldText()),
                 Placeholder.unparsed("mulbineul", String.valueOf(hp.balance(Currency.MULBINEUL))),
                 Placeholder.unparsed("reputation", String.valueOf(hp.reputation())),
                 Placeholder.unparsed("playtime", hp.playtime().toHours() + "h"));

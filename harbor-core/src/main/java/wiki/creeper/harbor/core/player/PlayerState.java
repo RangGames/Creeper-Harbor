@@ -72,6 +72,7 @@ final class PlayerState implements HarborPlayer {
         this.exp = row.exp();
         this.reputation = row.reputation();
         this.balances.put(Currency.GOLD, row.gold());
+        goldCents = row.goldCents();
         this.balances.put(Currency.MULBINEUL, row.mulbineul());
         this.components.putAll(loadedComponents);
     }
@@ -150,6 +151,17 @@ final class PlayerState implements HarborPlayer {
 
     void markLeft() {
         left = true;
+    }
+
+    private int goldCents;
+
+    @Override
+    public int goldCents() {
+        return goldCents;
+    }
+
+    void setGoldCents(int cents) {
+        goldCents = cents;
     }
 
     void setCachedBalance(Currency currency, long balance) {

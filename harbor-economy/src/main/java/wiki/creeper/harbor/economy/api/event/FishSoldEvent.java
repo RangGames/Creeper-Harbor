@@ -11,7 +11,11 @@ import wiki.creeper.harbor.common.model.Quality;
 public final class FishSoldEvent extends Event {
 
     /** One sale line. */
-    public record Line(FishId fish, Quality quality, double sizeCm, long price) {}
+    public record Line(FishId fish, Quality quality, double sizeCm, long price, int cents) {
+        public Line(FishId fish, Quality quality, double sizeCm, long price) {
+            this(fish, quality, sizeCm, price, 0);
+        }
+    }
 
     private static final HandlerList HANDLERS = new HandlerList();
 
@@ -19,7 +23,18 @@ public final class FishSoldEvent extends Event {
     private final List<Line> lines;
     private final long total;
 
+    private final int cents;
+
+    public int cents() {
+        return cents;
+    }
+
     public FishSoldEvent(UUID player, List<Line> lines, long total) {
+        this(player, lines, total, 0);
+    }
+
+    public FishSoldEvent(UUID player, List<Line> lines, long total, int cents) {
+        this.cents = cents;
         this.player = player;
         this.lines = List.copyOf(lines);
         this.total = total;

@@ -21,7 +21,17 @@ import wiki.creeper.harbor.common.model.Currency;
 public final class LedgerAuditor {
 
     /** A player whose ledger sum differs from the balance. */
-    public record Mismatch(UUID player, Currency currency, long ledgerSum, long balance) {}
+    public record Mismatch(
+            UUID player,
+            Currency currency,
+            long ledgerSum,
+            long balance,
+            long ledgerCents,
+            int balanceCents) {
+        public Mismatch(UUID player, Currency currency, long sum, long balance) {
+            this(player, currency, sum, balance, 0, 0);
+        }
+    }
 
     private LedgerAuditor() {}
 
@@ -31,14 +41,30 @@ public final class LedgerAuditor {
                 connection -> {
                     Map<UUID, Long> sums = ledgerSums(connection, currency);
                     Map<UUID, Long> balances = store.allBalances(connection, currency);
+                    Map<UUID, Long> remainders = new HashMap<>();
+                    Map<UUID, Integer> fractions = Map.of();
+                    if (currency == Currency.GOLD
+                            && store instanceof BalanceStore.Fractional fractional) {
+                        fractions = fractional.allCents(connection);
+                        try (var ps =
+                                        connection.prepareStatement(
+                                                "SELECT uuid,SUM(cent_delta) FROM ledger WHERE currency='GOLD' GROUP BY uuid HAVING SUM(cent_delta)<>0");
+                                var rs = ps.executeQuery()) {
+                            while (rs.next())
+                                remainders.put(UUID.fromString(rs.getString(1)), rs.getLong(2));
+                        }
+                    }
                     Set<UUID> players = new HashSet<>(sums.keySet());
                     players.addAll(balances.keySet());
                     List<Mismatch> mismatches = new ArrayList<>();
                     for (UUID player : players) {
                         long sum = sums.getOrDefault(player, 0L);
                         long balance = balances.getOrDefault(player, 0L);
-                        if (sum != balance) {
-                            mismatches.add(new Mismatch(player, currency, sum, balance));
+                        long delta = remainders.getOrDefault(player, 0L);
+                        int cents = fractions.getOrDefault(player, 0);
+                        if (sum != balance || delta != cents) {
+                            mismatches.add(
+                                    new Mismatch(player, currency, sum, balance, delta, cents));
                         }
                     }
                     return mismatches;

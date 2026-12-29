@@ -67,7 +67,7 @@ public final class SellService {
             int slot,
             ItemStack stack,
             HarborItem.Fish fish,
-            long price,
+            long cents,
             SellProtection.Reason protection) {}
 
     private static final StatKey BULK_SLIP = StatKey.of("bulk_sell_slip");
@@ -110,14 +110,16 @@ public final class SellService {
             api.messages().send(player, "economy.sell.nothing");
             return;
         }
-        long total = lines.stream().mapToLong(Line::price).sum();
+        long total = lines.stream().mapToLong(Line::cents).sum();
         List<net.kyori.adventure.text.Component> body = new ArrayList<>();
         body.add(
                 api.messages()
                         .get(
                                 "economy.sell.body",
                                 Placeholder.unparsed("count", String.valueOf(count(lines))),
-                                Placeholder.unparsed("total", String.valueOf(total))));
+                                Placeholder.unparsed(
+                                        "total",
+                                        wiki.creeper.harbor.common.ledger.Gold.price(total))));
         if (lines.stream().anyMatch(l -> l.protection().protects())) {
             body.add(api.messages().get("economy.sell.protected_warning"));
         }
@@ -206,7 +208,7 @@ public final class SellService {
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
-            line(slot, stack, f -> market.quote(uuid, f).orElse(0)).ifPresent(lines::add);
+            line(slot, stack, f -> market.quoteCents(uuid, f).orElse(0)).ifPresent(lines::add);
         }
         return slip(uuid, lines);
     }
@@ -241,7 +243,7 @@ public final class SellService {
      * progress), in which case the caller returns the items.
      */
     @Nullable CompletableFuture<TradeResult> sellTakenResult(Player player, List<Line> lines) {
-        long total = lines.stream().mapToLong(Line::price).sum();
+        long total = lines.stream().mapToLong(Line::cents).sum();
         if (lines.isEmpty() || total <= 0) {
             return null;
         }
@@ -263,7 +265,7 @@ public final class SellService {
     CompletableFuture<TradeResult> sellNow(
             Player player, boolean heldOnly, @Nullable FishId species) {
         List<Line> lines = collect(player, heldOnly, species);
-        long total = lines.stream().mapToLong(Line::price).sum();
+        long total = lines.stream().mapToLong(Line::cents).sum();
         if (lines.isEmpty() || total <= 0) {
             api.messages().send(player, "economy.sell.nothing");
             return CompletableFuture.completedFuture(TradeResult.of(TradeResult.Status.NOTHING));
@@ -291,7 +293,7 @@ public final class SellService {
         int from = heldOnly ? inv.getHeldItemSlot() : 0;
         int to = heldOnly ? inv.getHeldItemSlot() + 1 : 36;
         UUID uuid = player.getUniqueId();
-        List<Line> lines = scan(player, from, to, f -> market.quote(uuid, f).orElse(0));
+        List<Line> lines = scan(player, from, to, f -> market.quoteCents(uuid, f).orElse(0));
         if (!heldOnly) {
             // Sell-all skips valuable fish (they are sold only when placed in the sell screen and
             // confirmed)
@@ -335,7 +337,7 @@ public final class SellService {
                 result.add(line);
                 continue;
             }
-            OptionalLong unit = market.quoteWith(uuid, line.fish(), coef);
+            OptionalLong unit = market.quoteWithCents(uuid, line.fish(), coef);
             if (unit.isPresent() && unit.getAsLong() > 0) {
                 result.add(
                         new Line(
@@ -351,7 +353,7 @@ public final class SellService {
 
     private void sell(Player player, boolean heldOnly, long quoted) {
         List<Line> lines = collect(player, heldOnly);
-        long total = lines.stream().mapToLong(Line::price).sum();
+        long total = lines.stream().mapToLong(Line::cents).sum();
         if (lines.isEmpty()) {
             return;
         }
@@ -423,7 +425,8 @@ public final class SellService {
                     }
                     MarketEngine.recordSales(c, MarketEngine.currentHour(), volume);
                 };
-        LedgerEntry payment = new LedgerEntry(uuid, Currency.GOLD, total, reason, ref);
+        LedgerEntry payment =
+                new LedgerEntry(uuid, Currency.GOLD, total / 100, reason, ref, (int) (total % 100));
         CompletableFuture<Result<List<Long>, LedgerError>> sale;
         if (bigDealWeek == null) {
             sale = api.currency().atomic(List.of(payment), ledger);
@@ -463,17 +466,20 @@ public final class SellService {
                                                 line.fish().species(),
                                                 line.fish().quality(),
                                                 line.fish().sizeCm(),
-                                                line.price()));
+                                                line.cents() / 100,
+                                                (int) (line.cents() % 100)));
                             }
                             log.info(
                                     "{} {} {}마리 {}G ({})",
                                     bigDeal ? "큰손 거래" : "판매",
                                     player.getName(),
                                     count(lines),
-                                    total,
+                                    wiki.creeper.harbor.common.ledger.Gold.price(total),
                                     ref);
                             Bukkit.getPluginManager()
-                                    .callEvent(new FishSoldEvent(uuid, sold, total));
+                                    .callEvent(
+                                            new FishSoldEvent(
+                                                    uuid, sold, total / 100, (int) (total % 100)));
                             api.service(JobsService.class)
                                     .ifPresent(
                                             jobs ->
@@ -493,9 +499,16 @@ public final class SellService {
                                                 Placeholder.unparsed(
                                                         "count", String.valueOf(count(lines))),
                                                 Placeholder.unparsed(
-                                                        "total", String.valueOf(total)));
+                                                        "total",
+                                                        wiki.creeper.harbor.common.ledger.Gold
+                                                                .price(total)));
                             }
-                            return TradeResult.ok(total, count(lines));
+                            return new TradeResult(
+                                    TradeResult.Status.OK,
+                                    total / 100,
+                                    count(lines),
+                                    0,
+                                    (int) (total % 100));
                         });
     }
 
@@ -512,7 +525,9 @@ public final class SellService {
                                 .orElse("물고기")
                         : "물고기";
         return ActivityFeed.offer(
-                player, new ActivityFeed.Entry("판매", label, count(lines), 0, 0, total, 0));
+                player,
+                new ActivityFeed.Entry(
+                        "판매", label, count(lines), 0, 0, total / 100, 0, (int) (total % 100)));
     }
 
     // ------------------------------------------------------------------ Bulk-buyer trade
@@ -543,7 +558,7 @@ public final class SellService {
             api.messages().send(player, "economy.sell.nothing");
             return;
         }
-        long total = lines.stream().mapToLong(Line::price).sum();
+        long total = lines.stream().mapToLong(Line::cents).sum();
         api.dialogs()
                 .confirm(
                         player,
@@ -555,7 +570,9 @@ public final class SellService {
                                                 Placeholder.unparsed(
                                                         "count", String.valueOf(count(lines))),
                                                 Placeholder.unparsed(
-                                                        "total", String.valueOf(total)))),
+                                                        "total",
+                                                        wiki.creeper.harbor.common.ledger.Gold
+                                                                .price(total)))),
                         api.messages().get("economy.sell.yes"),
                         api.messages().get("economy.sell.no"),
                         ok -> {
@@ -563,7 +580,7 @@ public final class SellService {
                                 return;
                             }
                             List<Line> again = bigDealLines(player, heldFish.species());
-                            long recheck = again.stream().mapToLong(Line::price).sum();
+                            long recheck = again.stream().mapToLong(Line::cents).sum();
                             if (again.isEmpty() || recheck != total) {
                                 api.messages().send(player, "economy.sell.requote");
                                 return;
@@ -598,7 +615,7 @@ public final class SellService {
                         36,
                         f ->
                                 f.species().equals(species)
-                                        ? market.quoteWith(uuid, f, b.bigDealCoef()).orElse(0)
+                                        ? market.quoteWithCents(uuid, f, b.bigDealCoef()).orElse(0)
                                         : 0);
         return pickBulk(all, b.bigDealMax());
     }

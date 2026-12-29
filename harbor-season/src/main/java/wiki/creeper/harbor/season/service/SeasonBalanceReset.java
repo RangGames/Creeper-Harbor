@@ -24,7 +24,7 @@ final class SeasonBalanceReset {
 
     static long run(HarborApi api, Logger log, int season, Set<Currency> currencies)
             throws Exception {
-        record Balance(UUID player, Currency currency, long amount) {}
+        record Balance(UUID player, Currency currency, long amount, int cents) {}
         List<Balance> balances =
                 api.database()
                         .tx(
@@ -32,13 +32,19 @@ final class SeasonBalanceReset {
                                     List<Balance> out = new ArrayList<>();
                                     for (Currency currency : currencies) {
                                         String column = ReadOnlySeasonBalances.column(currency);
+                                        String fraction =
+                                                currency == Currency.GOLD ? "gold_cents" : "0";
                                         try (PreparedStatement ps =
                                                 c.prepareStatement(
                                                         "SELECT uuid, "
                                                                 + column
+                                                                + ", "
+                                                                + fraction
                                                                 + " FROM player_season WHERE season = ? AND ("
                                                                 + column
-                                                                + ") <> 0")) {
+                                                                + " <> 0 OR "
+                                                                + fraction
+                                                                + " <> 0)")) {
                                             ps.setInt(1, season);
                                             try (ResultSet rs = ps.executeQuery()) {
                                                 while (rs.next()) {
@@ -47,7 +53,8 @@ final class SeasonBalanceReset {
                                                                     UUID.fromString(
                                                                             rs.getString(1)),
                                                                     currency,
-                                                                    rs.getLong(2)));
+                                                                    rs.getLong(2),
+                                                                    rs.getInt(3)));
                                                 }
                                             }
                                         }
@@ -73,7 +80,8 @@ final class SeasonBalanceReset {
                                 b.currency(),
                                 -b.amount(),
                                 LedgerReason.SEASON_RESET,
-                                ref(season, b.player())));
+                                ref(season, b.player()),
+                                -b.cents()));
             }
             if (entries.isEmpty()) {
                 continue;
@@ -85,16 +93,8 @@ final class SeasonBalanceReset {
             }
             // If a batch fails (some already processed by a resume etc.), process one at a time
             for (LedgerEntry e : entries) {
-                Result<Long, LedgerError> one =
-                        api.currency()
-                                .take(
-                                        e.player(),
-                                        e.currency(),
-                                        -e.delta(),
-                                        LedgerReason.SEASON_RESET,
-                                        e.refId())
-                                .join();
-                if (one instanceof Result.Err<Long, LedgerError>(LedgerError error)
+                var one = api.currency().atomic(List.of(e), null).join();
+                if (one instanceof Result.Err<List<Long>, LedgerError>(LedgerError error)
                         && error != LedgerError.DUPLICATE) {
                     throw new IllegalStateException(
                             "SEASON_RESET 실패: " + e.player() + " " + e.currency() + " " + error);

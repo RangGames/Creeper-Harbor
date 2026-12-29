@@ -21,7 +21,27 @@ public record LedgerRecord(
         long balanceAfter,
         String reason,
         @Nullable String refId,
-        Instant createdAt) {
+        Instant createdAt,
+        int centDelta,
+        int balanceCents) {
+    public LedgerRecord(
+            long id,
+            Currency currency,
+            long delta,
+            long balanceAfter,
+            String reason,
+            @Nullable String refId,
+            Instant createdAt) {
+        this(id, currency, delta, balanceAfter, reason, refId, createdAt, 0, 0);
+    }
+
+    public java.math.BigDecimal exactDelta() {
+        return wiki.creeper.harbor.common.ledger.Gold.decimal(delta, centDelta);
+    }
+
+    public String balanceText() {
+        return wiki.creeper.harbor.common.ledger.Gold.format(balanceAfter, balanceCents);
+    }
 
     /** Reason enum (empty if the name is unknown). */
     public Optional<LedgerReason> reasonType() {

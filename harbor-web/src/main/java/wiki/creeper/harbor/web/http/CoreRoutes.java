@@ -181,7 +181,7 @@ public final class CoreRoutes {
                             }
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT job_line, job_tier, level, exp, gold, mulbineul_earned - mulbineul_spent, reputation"
+                                            "SELECT job_line, job_tier, level, exp, gold, mulbineul_earned - mulbineul_spent, reputation,gold_cents"
                                                     + " FROM player_season WHERE uuid = ? AND season = ?")) {
                                 ps.setString(1, uuid.toString());
                                 ps.setInt(2, season);
@@ -193,7 +193,14 @@ public final class CoreRoutes {
                                         s.put("job_tier", rs.getInt(2));
                                         s.put("level", rs.getInt(3));
                                         s.put("exp", rs.getLong(4));
-                                        s.put("gold", rs.getLong(5));
+                                        s.put(
+                                                "gold",
+                                                rs.getInt(8) == 0
+                                                        ? rs.getLong(5)
+                                                        : wiki.creeper.harbor.common.ledger.Gold
+                                                                .decimal(
+                                                                        rs.getLong(5),
+                                                                        rs.getInt(8)));
                                         s.put("mulbineul", rs.getLong(6));
                                         s.put("reputation", rs.getInt(7));
                                         out.put("season", s);
@@ -271,8 +278,13 @@ public final class CoreRoutes {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.id());
         m.put("currency", r.currency().key());
-        m.put("delta", r.delta());
-        m.put("balance_after", r.balanceAfter());
+        m.put("delta", r.centDelta() == 0 ? r.delta() : r.exactDelta());
+        m.put(
+                "balance_after",
+                r.balanceCents() == 0
+                        ? r.balanceAfter()
+                        : wiki.creeper.harbor.common.ledger.Gold.decimal(
+                                r.balanceAfter(), r.balanceCents()));
         m.put("reason", r.reason().toLowerCase(Locale.ROOT));
         String ref = r.refId();
         if (ref != null) {

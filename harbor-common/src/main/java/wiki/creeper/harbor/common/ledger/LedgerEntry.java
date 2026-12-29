@@ -12,12 +12,28 @@ import wiki.creeper.harbor.common.model.Currency;
  *     (player, currency, reason, reference ID) is recorded only once.
  */
 public record LedgerEntry(
-        UUID player, Currency currency, long delta, LedgerReason reason, @Nullable String refId) {
+        UUID player,
+        Currency currency,
+        long delta,
+        LedgerReason reason,
+        @Nullable String refId,
+        int cents) {
+    public LedgerEntry(
+            UUID player,
+            Currency currency,
+            long delta,
+            LedgerReason reason,
+            @Nullable String refId) {
+        this(player, currency, delta, reason, refId, 0);
+    }
 
     public static final int MAX_REF_LENGTH = 64;
 
     public LedgerEntry {
-        if (delta == 0) {
+        if (cents < -99 || cents > 99 || (cents != 0 && currency != Currency.GOLD)) {
+            throw new IllegalArgumentException("Invalid fractional gold");
+        }
+        if (delta == 0 && cents == 0) {
             throw new IllegalArgumentException("변화량이 0입니다");
         }
         if (refId != null && (refId.isEmpty() || refId.length() > MAX_REF_LENGTH)) {

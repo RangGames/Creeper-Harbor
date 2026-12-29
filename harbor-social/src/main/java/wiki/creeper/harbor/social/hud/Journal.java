@@ -23,9 +23,18 @@ final class Journal {
     private Journal() {}
 
     static Component amount(long balance, Component unit) {
-        String value = String.format(Locale.ROOT, "%,d", balance);
+        return amount(balance, 0, unit);
+    }
+
+    static Component amount(long balance, int cents, Component unit) {
+        String value = wiki.creeper.harbor.common.ledger.Gold.format(balance, cents);
         Component label = Component.text(value + " ", NamedTextColor.WHITE).append(unit);
         if (GlyphText.width(label) > 52) label = label.font(GlyphText.SMALL_FONT);
+        if (GlyphText.width(label) > 52 && cents > 0)
+            label =
+                    Component.text(value.replace(",", "") + " ", NamedTextColor.WHITE)
+                            .append(unit)
+                            .font(GlyphText.SMALL_FONT);
         if (GlyphText.width(label) > 52) {
             value = String.format(Locale.ROOT, "%.3g", (double) balance);
             label =

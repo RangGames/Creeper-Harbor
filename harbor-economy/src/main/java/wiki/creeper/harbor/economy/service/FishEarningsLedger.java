@@ -29,7 +29,7 @@ public final class FishEarningsLedger implements FishEarnings {
                 c -> {
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "SELECT COALESCE(SUM(delta), 0) FROM ledger WHERE uuid = ?"
+                                    "SELECT FLOOR(COALESCE(SUM(delta + cent_delta/100.00), 0)) FROM ledger WHERE uuid = ?"
                                             + " AND currency = ? AND reason IN (?, ?)"
                                             + " AND created_at >= ?")) {
                         ps.setString(1, player.toString());

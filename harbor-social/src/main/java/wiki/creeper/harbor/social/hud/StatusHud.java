@@ -229,7 +229,11 @@ public final class StatusHud implements Listener {
         var hp = social.api().players().get(id);
         if (hp.isEmpty()) return;
         var messages = social.api().messages();
-        hud.gold = Journal.amount(hp.get().balance(Currency.GOLD), messages.get("social.hud.gold"));
+        hud.gold =
+                Journal.amount(
+                        hp.get().balance(Currency.GOLD),
+                        hp.get().goldCents(),
+                        messages.get("social.hud.gold"));
         hud.pearl = Journal.amount(pearls.applyAsLong(id), messages.get("social.hud.pearl"));
         hud.cards = quests.apply(player);
     }

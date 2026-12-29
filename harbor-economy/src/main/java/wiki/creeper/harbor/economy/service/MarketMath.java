@@ -20,20 +20,55 @@ public final class MarketMath {
     /** Shared by sale settlement, the in-game board and public reference prices. */
     public static OptionalLong unitPrice(
             FishDef fish, Quality quality, double coef, double multiplier, EconomyBalance b) {
-        if (!fish.sellable() || fish.releaseOnly()) {
+        var cents =
+                unitCents(
+                        fish, quality, (fish.sizeMin() + fish.sizeMax()) / 2, coef, multiplier, b);
+        return cents.isEmpty() ? OptionalLong.empty() : OptionalLong.of(cents.getAsLong() / 100);
+    }
+
+    /** Relative length keeps the midpoint at the existing reference price. */
+    public static OptionalLong unitCents(
+            FishDef fish,
+            Quality quality,
+            double size,
+            double coef,
+            double multiplier,
+            EconomyBalance b) {
+        if (!fish.sellable() || fish.releaseOnly() || !Double.isFinite(size))
             return OptionalLong.empty();
+        double span = fish.sizeMax() - fish.sizeMin();
+        double spread = Math.clamp(b.balance().number("economy.size_spread", 0.25), 0, 1);
+        double factor = 1;
+        if (span > 0) {
+            double position = Math.clamp((size - fish.sizeMin()) / span, 0, 1);
+            factor += spread * (2 * position - 1);
+            if (size > fish.sizeMax() && fish.sizeMax() > 0)
+                factor +=
+                        spread * Math.clamp((size - fish.sizeMax()) / (fish.sizeMax() * 0.2), 0, 1);
         }
-        double price =
-                fish.basePrice()
-                        * b.qualityMult(quality)
-                        * coef
-                        * multiplier
-                        * b.regionFactor(fish.region().id().name());
-        long result = (long) Math.floor(price);
-        if (fish.grade() == Grade.LEGENDARY) {
-            result = Math.min(result, b.legendCap());
-        }
-        return OptionalLong.of(Math.max(0, result));
+        double region = b.regionFactor(fish.region().id().name());
+        if (!Double.isFinite(coef)
+                || !Double.isFinite(multiplier)
+                || !Double.isFinite(factor)
+                || !Double.isFinite(region)) return OptionalLong.empty();
+        java.math.BigDecimal price =
+                java.math.BigDecimal.valueOf(fish.basePrice())
+                        .multiply(java.math.BigDecimal.valueOf(b.qualityMult(quality)))
+                        .multiply(java.math.BigDecimal.valueOf(coef))
+                        .multiply(java.math.BigDecimal.valueOf(multiplier))
+                        .multiply(java.math.BigDecimal.valueOf(region))
+                        .multiply(
+                                java.math.BigDecimal.valueOf(factor)
+                                        .setScale(12, java.math.RoundingMode.HALF_UP));
+        if (fish.grade() == Grade.LEGENDARY)
+            price = price.min(java.math.BigDecimal.valueOf(b.legendCap()));
+        if (price.signum() <= 0
+                || price.compareTo(java.math.BigDecimal.valueOf(Long.MAX_VALUE / 100 / 4096)) > 0)
+            return OptionalLong.empty();
+        return OptionalLong.of(
+                price.movePointRight(2)
+                        .setScale(0, java.math.RoundingMode.HALF_UP)
+                        .longValueExact());
     }
 
     public static List<Long> prices(

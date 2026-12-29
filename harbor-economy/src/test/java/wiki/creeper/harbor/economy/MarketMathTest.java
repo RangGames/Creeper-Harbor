@@ -85,6 +85,29 @@ class MarketMathTest {
                 MarketMath.prices(fish("a", Grade.LEGENDARY, 100), 1, 1, b));
     }
 
+    @Test
+    void lengthAndCents() {
+        var f = fish("a", Grade.COMMON, 100);
+        var q = wiki.creeper.harbor.common.model.Quality.of(1);
+        assertEquals(375, MarketMath.unitCents(f, q, 10, 1, 1, BALANCE).orElseThrow());
+        assertEquals(500, MarketMath.unitCents(f, q, 15, 1, 1, BALANCE).orElseThrow());
+        assertEquals(503, MarketMath.unitCents(f, q, 15.1, 1, 1, BALANCE).orElseThrow());
+        assertEquals(625, MarketMath.unitCents(f, q, 20, 1, 1, BALANCE).orElseThrow());
+        assertEquals(750, MarketMath.unitCents(f, q, 24, 1, 1, BALANCE).orElseThrow());
+        assertEquals(750, MarketMath.unitCents(f, q, 500, 1, 1, BALANCE).orElseThrow());
+        assertEquals(600, MarketMath.unitCents(f, q, 15, 1.2, 1, BALANCE).orElseThrow());
+        assertEquals(
+                700,
+                MarketMath.unitCents(
+                                fish("b", Grade.LEGENDARY, 100),
+                                q,
+                                24,
+                                1,
+                                1,
+                                new EconomyBalance(Balance.of(Map.of("economy.legend_cap", "7"))))
+                        .orElseThrow());
+    }
+
     private static FishDef fish(String id, Grade grade, int weight) {
         return new FishDef(
                 FishId.parse("fish/" + id),

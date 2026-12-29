@@ -145,6 +145,7 @@ economy:
       display_lines: 10    # 어시장 시세 게시판(Text Display)에 보여 줄 어종 수 (시세 계수가 1.0에서 가장 먼 순, 제안값)
   quality_mult: {1: 1.0, 2: 1.2, 3: 1.5, 4: 2.5, 5: 5.0}   # D2 확정값 (docs 20 0.6, 7.4)
   region_factor: {void_sea: 0.65}
+  size_spread: 0.25  # Proposed price spread around species midpoint
   legend_cap: 3000
   repair: {rate: 0.03, broken_rate: 0.10}
   bulk: {threshold: 32}                 # 일괄 판매 미끄러짐 기준 마릿수 (제안값, docs 20 7.4)

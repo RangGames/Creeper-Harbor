@@ -15,7 +15,46 @@ import wiki.creeper.harbor.common.model.SeasonId;
  * Gold and mulbineul balances = player_season (current season row). The mulbineul balance is
  * computed as mulbineul_earned - mulbineul_spent.
  */
-public final class SeasonBalanceStore implements BalanceStore {
+public final class SeasonBalanceStore implements BalanceStore.Fractional {
+    @Override
+    public Map<UUID, Integer> allCents(Connection c) throws SQLException {
+        Map<UUID, Integer> values = new HashMap<>();
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT uuid,gold_cents FROM player_season WHERE season=? AND gold_cents<>0")) {
+            ps.setInt(1, season.value());
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) values.put(UUID.fromString(rs.getString(1)), rs.getInt(2));
+            }
+        }
+        return values;
+    }
+
+    @Override
+    public int cents(Connection c, UUID player) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT gold_cents FROM player_season WHERE uuid=? AND season=?")) {
+            ps.setString(1, player.toString());
+            ps.setInt(2, season.value());
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Missing season row");
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    @Override
+    public void cents(Connection c, UUID player, int value) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "UPDATE player_season SET gold_cents=? WHERE uuid=? AND season=?")) {
+            ps.setInt(1, value);
+            ps.setString(2, player.toString());
+            ps.setInt(3, season.value());
+            if (ps.executeUpdate() != 1) throw new SQLException("Missing season row");
+        }
+    }
 
     private final SeasonId season;
 

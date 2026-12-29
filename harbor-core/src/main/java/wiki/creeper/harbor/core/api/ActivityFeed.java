@@ -20,7 +20,19 @@ public final class ActivityFeed {
             double size,
             int stars,
             long gold,
-            int target) {
+            int target,
+            int cents) {
+        public Entry(
+                String category,
+                String text,
+                long count,
+                double size,
+                int stars,
+                long gold,
+                int target) {
+            this(category, text, count, size, stars, gold, target, 0);
+        }
+
         public Entry(String category, String text, int count, double size, int stars) {
             this(category, text, count, size, stars, 0, 0);
         }

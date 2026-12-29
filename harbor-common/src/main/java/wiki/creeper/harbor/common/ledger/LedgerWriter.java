@@ -54,21 +54,37 @@ public final class LedgerWriter {
                     LedgerError.UNSUPPORTED_CURRENCY, "잔액 저장소 없음: " + entry.currency());
         }
         long balance = store.lockBalance(connection, entry.player(), entry.currency());
-        long newBalance = Math.addExact(balance, entry.delta());
+        BalanceStore.Fractional gold =
+                entry.currency() == Currency.GOLD
+                                && store instanceof BalanceStore.Fractional fractional
+                        ? fractional
+                        : null;
+        if (gold == null && entry.cents() != 0)
+            throw new LedgerException(
+                    LedgerError.UNSUPPORTED_CURRENCY, "Fractional gold unavailable");
+        Gold.Change change =
+                Gold.change(
+                        entry.delta(),
+                        entry.cents(),
+                        gold == null ? 0 : gold.cents(connection, entry.player()));
+        long newBalance = Math.addExact(balance, change.delta());
         if (newBalance < 0) {
             throw new LedgerException(
                     LedgerError.INSUFFICIENT_FUNDS,
                     "잔액 부족: " + balance + " + (" + entry.delta() + ")");
         }
         try {
-            insertLedger(connection, entry, newBalance);
+            insertLedger(connection, entry, newBalance, change, gold != null);
         } catch (SQLException e) {
             if (isDuplicate(e)) {
                 throw new LedgerException(LedgerError.DUPLICATE, "이미 처리된 참조 ID: " + entry.refId());
             }
             throw e;
         }
-        store.writeBalance(connection, entry.player(), entry.currency(), newBalance, entry.delta());
+        store.writeBalance(
+                connection, entry.player(), entry.currency(), newBalance, change.delta());
+        if (gold != null && change.adjustment() != 0)
+            gold.cents(connection, entry.player(), change.after());
         return newBalance;
     }
 
@@ -105,7 +121,19 @@ public final class LedgerWriter {
             LedgerReason up,
             LedgerReason down,
             @Nullable String refId) {
-        if (target < 0) {
+        return postSet(database, player, currency, target, up, down, refId, 0);
+    }
+
+    public Result<SetOutcome, LedgerError> postSet(
+            Database database,
+            UUID player,
+            Currency currency,
+            long target,
+            LedgerReason up,
+            LedgerReason down,
+            @Nullable String refId,
+            int cents) {
+        if (target < 0 || cents < 0 || cents >= 100) {
             throw new IllegalArgumentException("잔액은 0 이상이어야 합니다: " + target);
         }
         try {
@@ -119,8 +147,28 @@ public final class LedgerWriter {
                                             "잔액 저장소 없음: " + currency);
                                 }
                                 long now = store.lockBalance(connection, player, currency);
+                                int diff =
+                                        cents
+                                                - (currency == Currency.GOLD
+                                                                && store
+                                                                        instanceof
+                                                                        BalanceStore.Fractional gold
+                                                        ? gold.cents(connection, player)
+                                                        : 0);
                                 LedgerEntry entry =
-                                        setEntry(player, currency, now, target, up, down, refId);
+                                        diff == 0
+                                                ? setEntry(
+                                                        player, currency, now, target, up, down,
+                                                        refId)
+                                                : new LedgerEntry(
+                                                        player,
+                                                        currency,
+                                                        Math.subtractExact(target, now),
+                                                        target > now || (target == now && diff > 0)
+                                                                ? up
+                                                                : down,
+                                                        refId,
+                                                        diff);
                                 if (entry == null) {
                                     return new SetOutcome(null, now);
                                 }
@@ -205,7 +253,12 @@ public final class LedgerWriter {
         return result;
     }
 
-    private static void insertLedger(Connection connection, LedgerEntry entry, long balanceAfter)
+    private static void insertLedger(
+            Connection connection,
+            LedgerEntry entry,
+            long balanceAfter,
+            Gold.Change change,
+            boolean fractional)
             throws SQLException {
         if (entry.currency() == Currency.PEARL) {
             try (PreparedStatement ps =
@@ -221,11 +274,17 @@ public final class LedgerWriter {
         }
         try (PreparedStatement ps =
                 connection.prepareStatement(
-                        "INSERT INTO ledger (uuid, currency, delta, balance_after, reason, ref_id)"
-                                + " VALUES (?, ?, ?, ?, ?, ?)")) {
+                        fractional
+                                ? "INSERT INTO ledger (uuid,currency,delta,balance_after,reason,ref_id,cent_delta,balance_cents) VALUES (?,?,?,?,?,?,?,?)"
+                                : "INSERT INTO ledger (uuid, currency, delta, balance_after, reason, ref_id)"
+                                        + " VALUES (?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, entry.player().toString());
             ps.setString(2, entry.currency().name());
-            ps.setLong(3, entry.delta());
+            ps.setLong(3, change.delta());
+            if (fractional) {
+                ps.setInt(7, change.adjustment());
+                ps.setInt(8, change.after());
+            }
             ps.setLong(4, balanceAfter);
             ps.setString(5, entry.reason().name());
             setRef(ps, 6, entry.refId());

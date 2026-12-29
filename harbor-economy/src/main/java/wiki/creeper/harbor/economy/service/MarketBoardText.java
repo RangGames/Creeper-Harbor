@@ -51,9 +51,10 @@ final class MarketBoardText {
             FishDef f = fish.get(i);
             double coef = market.coefficient(f.id());
             long price =
-                    MarketMath.unitPrice(
+                    MarketMath.unitCents(
                                     f,
                                     wiki.creeper.harbor.common.model.Quality.of(1),
+                                    (f.sizeMin() + f.sizeMax()) / 2,
                                     coef,
                                     1.0,
                                     eb)
@@ -67,7 +68,9 @@ final class MarketBoardText {
                                                     "economy.market.board.display.line",
                                                     Placeholder.component("name", species(api, f)),
                                                     Placeholder.unparsed(
-                                                            "price", String.valueOf(price)),
+                                                            "price",
+                                                            wiki.creeper.harbor.common.ledger.Gold
+                                                                    .price(price)),
                                                     Placeholder.unparsed(
                                                             "coef",
                                                             String.format(

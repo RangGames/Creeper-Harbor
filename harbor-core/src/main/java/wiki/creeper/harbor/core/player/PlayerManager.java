@@ -269,6 +269,11 @@ public final class PlayerManager implements PlayerService, Listener {
     }
 
     /** Updates the cached balance after the currency service commits (main thread). */
+    public void updateGoldCents(UUID player, int cents) {
+        PlayerState state = online.get(player);
+        if (state != null) state.setGoldCents(cents);
+    }
+
     public void updateCachedBalance(UUID player, Currency currency, long balance) {
         PlayerState state = online.get(player);
         if (state != null) {

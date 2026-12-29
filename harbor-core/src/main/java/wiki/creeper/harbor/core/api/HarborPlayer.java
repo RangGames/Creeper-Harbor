@@ -36,6 +36,14 @@ public interface HarborPlayer {
      */
     long balance(Currency currency);
 
+    default int goldCents() {
+        return 0;
+    }
+
+    default String goldText() {
+        return wiki.creeper.harbor.common.ledger.Gold.format(balance(Currency.GOLD), goldCents());
+    }
+
     int reputation();
 
     void setReputation(int reputation);
