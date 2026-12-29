@@ -10,8 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -53,7 +51,6 @@ import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.content.Skin;
 import wiki.creeper.harbor.npc.data.NpcRepository;
-import wiki.creeper.harbor.npc.data.RestoreInfo;
 import wiki.creeper.harbor.npc.entity.MannequinBody;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 import wiki.creeper.harbor.npc.logic.CameraPlan;
@@ -113,7 +110,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     @Override
     public CompletableFuture<CutsceneResult> playRequired(
             Player player, HarborId cutscene, CompletableFuture<Void> progressSaved) {
-        return start(List.of(player), cutscene, progressSaved)
+        return start(List.of(player), cutscene, progressSaved, PlaybackMode.STORY)
                 .getOrDefault(
                         player.getUniqueId(),
                         CompletableFuture.completedFuture(CutsceneResult.CANCELLED));
@@ -122,13 +119,24 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     @Override
     public Map<UUID, CompletableFuture<CutsceneResult>> playGroup(
             Collection<? extends Player> players, HarborId cutscene) {
-        return start(players, cutscene, null);
+        return start(players, cutscene, null, PlaybackMode.STORY);
+    }
+
+    CompletableFuture<CutsceneResult> replay(Player player, HarborId id) {
+        if (!hasSeen(player, id))
+            return CompletableFuture.completedFuture(CutsceneResult.CANCELLED);
+        // Require a durable return point even though there is no quest progress to save.
+        return start(List.of(player), id, null, PlaybackMode.REPLAY)
+                .getOrDefault(
+                        player.getUniqueId(),
+                        CompletableFuture.completedFuture(CutsceneResult.CANCELLED));
     }
 
     private Map<UUID, CompletableFuture<CutsceneResult>> start(
             Collection<? extends Player> players,
             HarborId cutscene,
-            @Nullable CompletableFuture<Void> progressSaved) {
+            @Nullable CompletableFuture<Void> progressSaved,
+            PlaybackMode mode) {
         Map<UUID, CompletableFuture<CutsceneResult>> futures = new LinkedHashMap<>();
         Optional<CutsceneDef> def = api.content().snapshot().get(CutsceneDef.TYPE, cutscene);
         if (def.isEmpty()) {
@@ -151,21 +159,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                         p.getUniqueId(), CompletableFuture.completedFuture(CutsceneResult.BUSY));
                 continue;
             }
-            Location at = Worlds.loc(p);
-            RestoreInfo restore =
-                    new RestoreInfo(
-                            api.infra().serverId(),
-                            cutscene.toString(),
-                            at.getWorld().getName(),
-                            at.getX(),
-                            at.getY(),
-                            at.getZ(),
-                            at.getYaw(),
-                            at.getPitch(),
-                            p.getGameMode().name(),
-                            p.getAllowFlight(),
-                            p.isFlying());
-            Playback pb = new Playback(p, def.get(), restore);
+            Playback pb = new Playback(p, def.get(), restore.capture(p, cutscene), mode);
             playing.put(p.getUniqueId(), pb);
             futures.put(p.getUniqueId(), pb.future);
             started.add(pb);
@@ -173,63 +167,13 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         if (started.isEmpty()) {
             return futures;
         }
-        // Save return locations before any player is moved.
-        List<CompletableFuture<Void>> writes = new ArrayList<>();
-        for (Playback pb : started) {
-            UUID uuid = pb.player.getUniqueId();
-            writes.add(restore.write(uuid, c -> NpcRepository.saveRestore(c, uuid, pb.restore)));
-        }
-        if (progressSaved != null) {
-            // Time out the combined wait, never the ordered restore write itself. Even a late
-            // insert must finish before the deletion queued by finish() can run.
-            writes.add(progressSaved);
-            var _ =
-                    CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
-                            .orTimeout(15, TimeUnit.SECONDS)
-                            .whenCompleteAsync(
-                                    (v, ex) -> {
-                                        if (ex == null) {
-                                            prepare(started);
-                                        } else {
-                                            log.warn("필수 컷씬 저장 대기 실패, 재시도합니다 ({})", cutscene, ex);
-                                            started.forEach(pb -> finish(pb, CutsceneResult.BUSY));
-                                        }
-                                    },
-                                    tasks.main());
-            return futures;
-        }
-        // Optional scenes and group shows keep their original in-memory fallback.
-        AtomicBoolean launched = new AtomicBoolean();
-        Runnable launch =
-                () -> {
-                    if (launched.compareAndSet(false, true)) {
-                        prepare(started);
-                    }
-                };
-        var _ =
-                CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
-                        .whenCompleteAsync(
-                                (v, ex) -> {
-                                    if (ex != null) {
-                                        log.warn(
-                                                "컷씬 복구 정보 저장 실패, 메모리 정보로 진행합니다 ({})", cutscene, ex);
-                                    }
-                                    launch.run();
-                                },
-                                tasks.main());
-        long timeoutTicks = Math.max(1, balance().cutsceneRestoreTimeoutMillis() / 50);
-        var _ =
-                tasks.later(
-                        timeoutTicks,
-                        () -> {
-                            if (!launched.get()) {
-                                log.warn(
-                                        "컷씬 복구 정보 저장이 {}ms를 넘어 메모리 정보로 진행합니다 ({})",
-                                        timeoutTicks * 50,
-                                        cutscene);
-                                launch.run();
-                            }
-                        });
+        restore.beforeStart(
+                started,
+                progressSaved,
+                tasks,
+                balance(),
+                () -> prepare(started),
+                () -> started.forEach(pb -> finish(pb, CutsceneResult.BUSY)));
         return futures;
     }
 
@@ -329,6 +273,13 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
             return;
         }
         CutsceneDef def = pb.def;
+        if (pb.mode == PlaybackMode.REPLAY
+                && (!ReplayCommand.safe(player)
+                        || !player.getWorld().getName().equals(pb.restore.world())
+                        || !hasSeen(player, def.id()))) {
+            finish(pb, CutsceneResult.CANCELLED);
+            return;
+        }
         Optional<World> world = worlds.world(def.world());
         if (world.isEmpty()) {
             log.warn("컷씬 {}의 월드 {}가 이 서버에 없습니다", def.id(), def.world());
@@ -468,7 +419,8 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         try {
             if (pb.begun) {
                 pb.changingTarget = true;
-                restore.restorePlayer(player, pb.restore, result.completed() ? pb.def.end() : null);
+                restore.restorePlayer(
+                        player, pb.restore, pb.mode.advances(result) ? pb.def.end() : null);
                 restored = true;
             }
         } catch (RuntimeException e) {
@@ -492,8 +444,11 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
             if (restored) {
                 var _ = restore.write(uuid, c -> NpcRepository.deleteRestore(c, uuid));
             }
-            if (outcome.completed() && !api.flags().hasPlayer(uuid, seenFlag(pb.def.id()))) {
+            if (pb.mode.advances(outcome) && !api.flags().hasPlayer(uuid, seenFlag(pb.def.id()))) {
                 var _ = api.flags().setPlayer(uuid, FlagService.Scope.PERM, seenFlag(pb.def.id()));
+                if (player.isOnline() && ReplayCommand.SCENES.contains(pb.def.id().name())) {
+                    api.messages().send(player, "npc.cutscene.replay.unlocked");
+                }
             }
         } catch (RuntimeException e) {
             log.error("컷씬 종료 정리 실패 ({})", player.getName(), e);
@@ -526,7 +481,9 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     }
 
     private void complete(Playback pb, CutsceneResult result) {
-        Bukkit.getPluginManager().callEvent(new CutsceneEndEvent(pb.player, pb.def.id(), result));
+        Bukkit.getPluginManager()
+                .callEvent(
+                        new CutsceneEndEvent(pb.player, pb.def.id(), pb.mode.storyResult(result)));
         pb.future.complete(result);
     }
 

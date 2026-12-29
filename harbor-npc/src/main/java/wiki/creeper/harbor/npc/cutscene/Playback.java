@@ -25,6 +25,7 @@ final class Playback {
     final Player player;
     final CutsceneDef def;
     final RestoreInfo restore;
+    final PlaybackMode mode;
     final CompletableFuture<CutsceneResult> future = new CompletableFuture<>();
     final List<Entity> entities = new ArrayList<>();
     final Map<String, MannequinBody> actors = new LinkedHashMap<>();
@@ -60,7 +61,8 @@ final class Playback {
     @Nullable Component subtitle;
     int subtitleUntil;
 
-    Playback(Player player, CutsceneDef def, RestoreInfo restore) {
+    Playback(Player player, CutsceneDef def, RestoreInfo restore, PlaybackMode mode) {
+        this.mode = mode;
         this.player = player;
         this.def = def;
         this.restore = restore;

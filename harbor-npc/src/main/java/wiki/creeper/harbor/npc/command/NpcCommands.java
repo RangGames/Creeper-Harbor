@@ -35,6 +35,7 @@ public final class NpcCommands {
     private final AffinityManager affinity;
     private final ReputationManager reputation;
     private final NpcAdminCommands admin;
+    private final wiki.creeper.harbor.npc.cutscene.ReplayCommand replay;
 
     public NpcCommands(
             HarborApi api,
@@ -48,6 +49,7 @@ public final class NpcCommands {
             NpcStore store,
             NpcSelection selection) {
         this.api = api;
+        this.replay = new wiki.creeper.harbor.npc.cutscene.ReplayCommand(api, cutscenes, worlds);
         this.affinity = affinity;
         this.reputation = reputation;
         this.admin =
@@ -67,6 +69,7 @@ public final class NpcCommands {
     // ------------------------------------------------------------------ player commands
 
     public void registerPlayerCommands(Commands commands) {
+        replay.register(commands);
         commands.register(
                 Commands.literal("평판")
                         .requires(src -> src.getExecutor() instanceof Player)

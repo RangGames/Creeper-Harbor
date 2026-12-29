@@ -1,9 +1,13 @@
 package wiki.creeper.harbor.npc.cutscene;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -13,8 +17,11 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.db.SqlConsumer;
+import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.Worlds;
+import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.Spot;
 import wiki.creeper.harbor.npc.data.NpcRepository;
 import wiki.creeper.harbor.npc.data.RestoreInfo;
@@ -160,5 +167,88 @@ final class CutsceneRestore {
                 info.cutscene(),
                 samePlace);
         return true;
+    }
+
+    RestoreInfo capture(Player p, HarborId cutscene) {
+        Location at = Worlds.loc(p);
+        return new RestoreInfo(
+                api.infra().serverId(),
+                cutscene.toString(),
+                at.getWorld().getName(),
+                at.getX(),
+                at.getY(),
+                at.getZ(),
+                at.getYaw(),
+                at.getPitch(),
+                p.getGameMode().name(),
+                p.getAllowFlight(),
+                p.isFlying());
+    }
+
+    void beforeStart(
+            List<Playback> started,
+            @Nullable CompletableFuture<Void> progressSaved,
+            Tasks tasks,
+            NpcBalance balance,
+            Runnable ready,
+            Runnable failed) {
+        HarborId cutscene = started.getFirst().def.id();
+        // Save return locations before any player is moved.
+        List<CompletableFuture<Void>> writes = new ArrayList<>();
+        for (Playback pb : started) {
+            UUID uuid = pb.player.getUniqueId();
+            writes.add(write(uuid, c -> NpcRepository.saveRestore(c, uuid, pb.restore)));
+        }
+        if (progressSaved != null || started.getFirst().mode == PlaybackMode.REPLAY) {
+            // Time out the combined wait, never the ordered restore write itself. Even a late
+            // insert must finish before the deletion queued by finish() can run.
+            if (progressSaved != null) writes.add(progressSaved);
+            var _ =
+                    CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
+                            .orTimeout(15, TimeUnit.SECONDS)
+                            .whenCompleteAsync(
+                                    (v, ex) -> {
+                                        if (ex == null) {
+                                            ready.run();
+                                        } else {
+                                            log.warn("필수 컷씬 저장 대기 실패, 재시도합니다 ({})", cutscene, ex);
+                                            failed.run();
+                                        }
+                                    },
+                                    tasks.main());
+            return;
+        }
+        // Optional scenes and group shows keep their original in-memory fallback.
+        AtomicBoolean launched = new AtomicBoolean();
+        Runnable launch =
+                () -> {
+                    if (launched.compareAndSet(false, true)) {
+                        ready.run();
+                    }
+                };
+        var _ =
+                CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
+                        .whenCompleteAsync(
+                                (v, ex) -> {
+                                    if (ex != null) {
+                                        log.warn(
+                                                "컷씬 복구 정보 저장 실패, 메모리 정보로 진행합니다 ({})", cutscene, ex);
+                                    }
+                                    launch.run();
+                                },
+                                tasks.main());
+        long timeoutTicks = Math.max(1, balance.cutsceneRestoreTimeoutMillis() / 50);
+        var _ =
+                tasks.later(
+                        timeoutTicks,
+                        () -> {
+                            if (!launched.get()) {
+                                log.warn(
+                                        "컷씬 복구 정보 저장이 {}ms를 넘어 메모리 정보로 진행합니다 ({})",
+                                        timeoutTicks * 50,
+                                        cutscene);
+                                launch.run();
+                            }
+                        });
     }
 }
