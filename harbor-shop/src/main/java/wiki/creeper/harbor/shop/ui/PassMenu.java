@@ -628,8 +628,11 @@ final class PassMenu {
         Optional<CosmeticDef> skin = cosmetic == null ? Optional.empty() : rt.cosmetic(cosmetic);
         ItemStack item;
         if (skin.isPresent()) {
-            item = ui.cosmeticIcon(skin.get(), lore, List.of());
+            var hints = new ArrayList<Component>();
+            ui.equipHint(skin.get(), hints);
+            item = ui.cosmeticIcon(skin.get(), lore, hints);
         } else if (first.pearls() > 0) {
+            lore.add(ui.msg().get("tooltip.quick_use.pearls"));
             item =
                     MenuSupport.icon(
                             "minecraft:ender_pearl",
@@ -637,6 +640,7 @@ final class PassMenu {
                             ui.msg().get("shop.pass.pearl_item", number("amount", first.pearls())),
                             lore);
         } else {
+            if (first.title() != null) lore.add(ui.msg().get("tooltip.quick_use.title"));
             item =
                     MenuSupport.icon(
                             "minecraft:name_tag", null, Component.text(rewardName(first)), lore);

@@ -157,6 +157,20 @@ final class MenuSupport {
         };
     }
 
+    void equipHint(CosmeticDef def, List<Component> hints) {
+        hints.add(
+                msg().get(
+                                "tooltip.quick_use.wardrobe",
+                                Placeholder.unparsed(
+                                        "group", plain("shop.category." + def.category().key()))));
+        String action =
+                def.id().path().equals("cosmetic/pass_s1_float_bubble")
+                        ? "bubble"
+                        : def.category() == CosmeticDef.Category.EMOTE ? "emote" : "equip";
+        hints.add(
+                msg().get("tooltip.quick_use." + action, Placeholder.unparsed("name", def.name())));
+    }
+
     ItemStack cosmeticIcon(
             CosmeticDef def,
             @Nullable Component line1,

@@ -302,6 +302,7 @@ public final class ShopMenus {
             hints.add(msg().get("shop.menu.buy_hint"));
         }
         ui.addPreviewHint(hints, def);
+        ui.equipHint(def, hints);
         ItemStack icon = ui.cosmeticIcon(def, info, hints);
         return new PagedMenu.Entry(
                 icon,

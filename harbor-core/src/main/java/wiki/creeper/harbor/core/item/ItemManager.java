@@ -341,7 +341,7 @@ public final class ItemManager implements ItemService {
         var current = stack.getData(DataComponentTypes.LORE);
         if (current == null) return false;
         var legacy = lore(def.lore());
-        if (def.type() == ItemDef.Type.BAIT) baitStats(def, legacy);
+        if (def.type() == ItemDef.Type.BAIT) baitStats(def, legacy, true);
         int cut = matchingPrefix(current.lines(), legacy);
         if (cut == 0 && def.type() == ItemDef.Type.BAIT) {
             var plain =
@@ -363,6 +363,10 @@ public final class ItemManager implements ItemService {
                                                                             "왼손에 들거나 /미끼로 골라서 사용")))
                             .toList();
             cut = matchingPrefix(current.lines(), oldBait);
+        }
+        if (cut == 0 && ItemHints.key(def.id().id().path(), def.type().key()) != null) {
+            // Match the pre-guide layout, including generated stats, before replacing any text.
+            cut = matchingPrefix(current.lines(), itemLines(def, lore(def.lore()), 0, false));
         }
         if (cut == 0) return false;
         var updated = new ArrayList<>(itemLines(def, lore(def.lore())));
@@ -429,6 +433,7 @@ public final class ItemManager implements ItemService {
                         "tooltip.hours",
                         Placeholder.unparsed("hours", FishHours.display(def.time()))));
         lore.add(Component.empty());
+        lore.add(messages.get("tooltip.quick_use.fish"));
         lore.addAll(lore(def.lore()));
         return MenuLore.tidy(lore);
     }
@@ -527,6 +532,11 @@ public final class ItemManager implements ItemService {
     }
 
     private List<Component> itemLines(ItemDef def, List<Component> lore, int level) {
+        return itemLines(def, lore, level, true);
+    }
+
+    private List<Component> itemLines(
+            ItemDef def, List<Component> lore, int level, boolean guides) {
         var weapon = RpgWeapon.from(def, content.get().single(Balance.TYPE));
         boolean rake = def.id().equals(GatheringDrops.RAKE);
         if (rake || weapon.isPresent()) {
@@ -542,6 +552,23 @@ public final class ItemManager implements ItemService {
                                                     "grade",
                                                     messages.get(
                                                             "item.grade." + def.grade().key()))))));
+            if (rake && guides && ItemHints.add(messages, def, lines)) {
+                // Keep the description and purchase location, replacing only the two old
+                // directions.
+                lore =
+                        lore.stream()
+                                .filter(
+                                        part -> {
+                                            String plain =
+                                                    net.kyori.adventure.text.serializer.plain
+                                                            .PlainTextComponentSerializer
+                                                            .plainText()
+                                                            .serialize(part);
+                                            return !plain.startsWith("주 손에 들고 반짝임")
+                                                    && !plain.startsWith("우클릭한 뒤 게이지");
+                                        })
+                                .toList();
+            }
             if (weapon.isEmpty()) {
                 if (!lore.isEmpty()) lines.add(Component.empty());
                 lines.addAll(lore);
@@ -568,6 +595,17 @@ public final class ItemManager implements ItemService {
                                             stats.seconds(),
                                             ItemService.statColor(
                                                     stats.hitTicks(), base.hitTicks())))));
+            if (guides && ItemHints.add(messages, def, lines)) {
+                lore =
+                        lore.stream()
+                                .filter(
+                                        part ->
+                                                !net.kyori.adventure.text.serializer.plain
+                                                        .PlainTextComponentSerializer.plainText()
+                                                        .serialize(part)
+                                                        .equals("주 손에 들고 몬스터를 좌클릭하세요."))
+                                .toList();
+            }
             if (!lore.isEmpty()) lines.add(Component.empty());
             lines.addAll(lore);
             return MenuLore.tidy(lines);
@@ -602,9 +640,13 @@ public final class ItemManager implements ItemService {
                 org.bukkit.Bukkit.getServicesManager().getRegistrations(ItemGuide.class)) {
             info.addAll(service.getProvider().describe(def));
         }
-        if (def.type() == ItemDef.Type.BAIT) baitStats(def, info);
+        if (def.type() == ItemDef.Type.BAIT) baitStats(def, info, false);
         String help = "tooltip.action." + def.type().key();
-        if (messages.has(help)) info.add(messages.get(help));
+        if (!guides || !ItemHints.add(messages, def, info)) {
+            if (def.type() == ItemDef.Type.BAIT)
+                info.add(line("item.bait.hint", TagResolver.empty()));
+            if (messages.has(help)) info.add(messages.get(help));
+        }
         if (def.type() == ItemDef.Type.FOOD && def.tradeable() && def.buyPrice().isEmpty())
             info.add(messages.get("tooltip.sale"));
         info.add(Component.empty());
@@ -612,7 +654,7 @@ public final class ItemManager implements ItemService {
         return MenuLore.tidy(info);
     }
 
-    private void baitStats(ItemDef def, List<Component> lore) {
+    private void baitStats(ItemDef def, List<Component> lore, boolean legacy) {
         for (var e : new java.util.TreeMap<>(def.stats()).entrySet()) {
             String key = "item.stat." + e.getKey();
             if (!messages.has(key)) {
@@ -631,7 +673,7 @@ public final class ItemManager implements ItemService {
                                     Placeholder.unparsed("percent", percent),
                                     Placeholder.unparsed("value", value))));
         }
-        lore.add(line("item.bait.hint", TagResolver.empty()));
+        if (legacy) lore.add(line("item.bait.hint", TagResolver.empty()));
     }
 
     /** Lore text (designers may use MiniMessage formatting). Turns off the default italics. */

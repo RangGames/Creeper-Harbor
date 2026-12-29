@@ -109,8 +109,10 @@ final class ChestMenu {
                                                     "shop.chest.exchange",
                                                     Placeholder.unparsed(
                                                             "shards", String.valueOf(exchange))));
+            var guide = new java.util.ArrayList<>(hints);
+            def.ifPresent(d -> ui.equipHint(d, guide));
             ItemStack icon =
-                    def.map(d -> ui.cosmeticIcon(d, info, hints))
+                    def.map(d -> ui.cosmeticIcon(d, info, guide))
                             .orElseGet(
                                     () ->
                                             named(
