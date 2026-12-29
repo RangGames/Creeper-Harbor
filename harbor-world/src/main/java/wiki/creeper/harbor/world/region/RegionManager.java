@@ -92,6 +92,7 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
         Instant dialogAt = Instant.EPOCH;
     }
 
+    private final HarborCollisions collisions = new HarborCollisions();
     private final WorldKit kit;
     private final ServerRouter router;
     private final Map<UUID, Track> tracks = new HashMap<>();
@@ -118,7 +119,15 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
         this.hooks = value;
     }
 
+    @EventHandler
+    public void onDisable(org.bukkit.event.server.PluginDisableEvent event) {
+        if (event.getPlugin().equals(kit.plugin())) collisions.restore();
+    }
+
     public void start() {
+        if (kit.api().infra().serverId().equals("play")) {
+            var _ = kit.tasks().timer(1, 2, () -> collisions.refresh(this));
+        }
         var _ = kit.tasks().timer(20, 20, this::saveSafePositions);
         long publish = 20L * kit.balance().occupancyPublishSeconds();
         var _ = kit.tasks().timer(publish, publish, occupancyBoard::publish);
