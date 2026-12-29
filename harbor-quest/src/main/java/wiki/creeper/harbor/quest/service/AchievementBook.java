@@ -5,16 +5,23 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.gui.InventoryPage;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.quest.content.AchievementDef.Achievement;
 
 /** Searchable companion to the native advancement trees. Reading never mutates a player's state. */
 public record AchievementBook(QuestEngine engine, AchievementManager manager) {
-    private static final int SIZE = 7;
+    private static final int SIZE = 5;
     private static final String KEY = "quest.achievement.";
 
     public void register(Commands commands) {
@@ -33,6 +40,7 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
                                                     for (String filter :
                                                             List.of(
                                                                     "",
+                                                                    AchievementSearch.ALL,
                                                                     AchievementSearch.MISSING,
                                                                     AchievementSearch.OWNED)) {
                                                         if (!filter.isEmpty()
@@ -72,84 +80,178 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
         int size = query.overview() ? index.def.tabs().size() : hits.size();
         int pages = Math.max(1, (size + SIZE - 1) / SIZE);
         int page = Math.min(query.page(), pages);
-        if (query.overview()) {
-            player.sendMessage(
-                    line(
-                            "overview",
-                            number("earned", earned(index.def.achievements(), done)),
-                            number("total", index.byId.size())));
-            player.sendMessage(line("help"));
-        } else {
-            player.sendMessage(
-                    line(
-                            "results",
-                            Placeholder.unparsed("query", query.query()),
-                            number("size", size)));
-            if (size == 0) player.sendMessage(line("empty"));
+        String scope =
+                query.overview()
+                        ? earned(index.def.achievements(), done) + "/" + index.byId.size()
+                        : query.query();
+        if (scope.codePointCount(0, scope.length()) > 10)
+            scope = scope.substring(0, scope.offsetByCodePoints(0, 9)) + "…";
+        var menu =
+                new Menu(
+                                line(
+                                        "title",
+                                        Placeholder.unparsed("scope", scope),
+                                        number("page", page),
+                                        number("pages", pages)),
+                                6)
+                        .design(InventoryPage.QUESTS);
+        if (size == 0) {
+            menu.button(18, MenuIcons.of(Material.PAPER, line("empty"), List.of()), null);
+            menu.caption(19, plain("none"));
         }
         for (int i = (page - 1) * SIZE; i < Math.min(size, page * SIZE); i++) {
+            int slot = i % SIZE * 9;
             if (query.overview()) {
                 var tab = index.def.tabs().get(i);
-                String label =
-                        index.tabs.getOrDefault(
-                                tab.id(),
-                                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
-                                        .stripTags(tab.title()));
+                String label = index.tabs.getOrDefault(tab.id(), tab.title());
                 var entries = index.byTab.getOrDefault(tab.id(), List.of());
-                player.sendMessage(
-                        line(
-                                        "category",
-                                        Placeholder.unparsed("name", label),
-                                        number("earned", earned(entries, done)),
-                                        number("total", entries.size()))
-                                .clickEvent(ClickEvent.runCommand("/업적 " + label)));
-            } else player.sendMessage(row(hp, index, hits.get(i)));
+                String progress = earned(entries, done) + "/" + entries.size();
+                menu.caption(slot + 1, label);
+                menu.caption(slot + 2, progress);
+                menu.button(
+                        slot,
+                        icon(
+                                tab.icon(),
+                                tab.model(),
+                                Component.text(label),
+                                List.of(Component.text(progress), line("browse"))),
+                        e -> menu.afterClick(player, () -> show(player, label)));
+            } else row(menu, slot, hp, index, hits.get(i));
         }
-        Component footer = Component.empty();
-        if (page > 1) footer = footer.append(link("before", query.command(page - 1)));
-        footer = footer.append(line("pages", number("page", page), number("pages", pages)));
-        if (page < pages) footer = footer.append(link("after", query.command(page + 1)));
-        if (!query.overview()) footer = footer.append(link("home", "/업적"));
-        String suffix = query.query().substring(query.filter().length()).strip();
-        if (!suffix.isEmpty()) suffix = " " + suffix;
-        if (!query.filter().equals(AchievementSearch.MISSING))
-            footer = footer.append(link("missing", "/업적 미달성" + suffix));
-        if (!query.filter().equals(AchievementSearch.OWNED))
-            footer = footer.append(link("owned", "/업적 달성" + suffix));
-        player.sendMessage(footer);
+        if (page > 1)
+            button(
+                    menu,
+                    player,
+                    45,
+                    Material.ARROW,
+                    "before",
+                    () -> show(player, query.query() + " " + (page - 1) + "쪽"));
+        if (page < pages)
+            button(
+                    menu,
+                    player,
+                    53,
+                    Material.ARROW,
+                    "after",
+                    () -> show(player, query.query() + " " + (page + 1) + "쪽"));
+        button(menu, player, 47, Material.BOOK, "home", () -> show(player, ""));
+        button(
+                menu,
+                player,
+                48,
+                Material.PAPER,
+                "all",
+                () -> show(player, query.filtered(AchievementSearch.ALL).query()));
+        button(
+                menu,
+                player,
+                49,
+                Material.EMERALD,
+                "owned",
+                () -> show(player, query.filtered(AchievementSearch.OWNED).query()));
+        button(
+                menu,
+                player,
+                50,
+                Material.GUNPOWDER,
+                "missing",
+                () -> show(player, query.filtered(AchievementSearch.MISSING).query()));
+        button(
+                menu,
+                player,
+                51,
+                Material.SPYGLASS,
+                "search",
+                () -> {
+                    player.closeInventory();
+                    engine.api
+                            .dialogs()
+                            .input(
+                                    player,
+                                    line("search"),
+                                    List.of(line("help_search")),
+                                    line("keyword"),
+                                    "",
+                                    48,
+                                    false,
+                                    line("search"),
+                                    line("cancel"),
+                                    v -> {
+                                        if (v == null || v.isBlank()) show(player, text);
+                                        else show(player, query.filter() + " " + v);
+                                    });
+                });
+        menu.open(player);
         return 1;
     }
 
-    private Component row(HarborPlayer hp, AchievementIndex index, Achievement a) {
+    private void button(
+            Menu menu, Player player, int slot, Material type, String key, Runnable action) {
+        menu.button(
+                slot,
+                MenuIcons.of(type, line(key), List.of()),
+                e -> menu.afterClick(player, action));
+    }
+
+    private static ItemStack icon(
+            String id, @Nullable String model, Component title, List<Component> lore) {
+        Material material = Material.matchMaterial(id);
+        var item =
+                MenuIcons.of(
+                        material != null && material.isItem() && !material.isAir()
+                                ? material
+                                : Material.PAPER,
+                        title,
+                        lore);
+        if (model != null) ItemModels.apply(item, model);
+        return item;
+    }
+
+    private String plain(String key) {
+        return PlainTextComponentSerializer.plainText().serialize(line(key));
+    }
+
+    private void row(Menu menu, int slot, HarborPlayer hp, AchievementIndex index, Achievement a) {
         var data = hp.get(AchievementManager.COMPONENT);
         boolean done = data.isDone(a.id());
-        if (!done && a.hidden()) return line("secret");
-        var name =
-                Placeholder.unparsed(
-                        "name",
-                        index.names.getOrDefault(
-                                a.id(),
-                                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
-                                        .stripTags(a.title())));
+        if (!done && a.hidden()) {
+            menu.caption(slot + 1, plain("hidden"));
+            menu.caption(slot + 2, "?");
+            menu.button(slot, MenuIcons.of(Material.PAPER, line("secret"), List.of()), null);
+            return;
+        }
+        String label = index.names.getOrDefault(a.id(), a.title());
+        menu.caption(slot + 1, label);
+        var name = Placeholder.unparsed("name", label);
         var hint =
                 line(
                         "hint",
                         Placeholder.unparsed("section", index.tabs.getOrDefault(a.tab(), "-")),
                         Placeholder.unparsed(
                                 "condition", index.descriptions.getOrDefault(a.id(), "")));
-        if (done) return line("finished", name).hoverEvent(hint);
-        int target = a.objective().count();
-        int value =
-                switch (a.objective().type()) {
-                    case "set" -> index.distinct(a.id(), data.done());
-                    default -> Math.max(data.count(a.id()), manager.gaugeValue(hp, a.objective()));
-                };
-        return line(
-                        "pending",
-                        name,
-                        number("current", Math.min(value, target)),
-                        number("total", target))
-                .hoverEvent(hint);
+        Component title;
+        if (done) {
+            menu.caption(slot + 2, plain("complete"));
+            title = line("finished", name);
+        } else {
+            int target = a.objective().count();
+            int value =
+                    switch (a.objective().type()) {
+                        case "set" -> index.distinct(a.id(), data.done());
+                        default ->
+                                Math.max(data.count(a.id()), manager.gaugeValue(hp, a.objective()));
+                    };
+
+            int current = Math.min(value, target);
+            String progress = current + "/" + target;
+            menu.caption(
+                    slot + 2,
+                    progress.length() <= 6
+                            ? progress
+                            : (100L * current / Math.max(1, target)) + "%");
+            title = line("pending", name, number("current", current), number("total", target));
+        }
+        menu.button(slot, icon(a.icon(), a.model(), title, List.of(hint)), null);
     }
 
     private static long earned(List<Achievement> entries, Set<String> done) {
@@ -162,9 +264,5 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
 
     private Component line(String key, TagResolver... args) {
         return engine.api.messages().get(KEY + key, args);
-    }
-
-    private Component link(String key, String command) {
-        return line(key).clickEvent(ClickEvent.runCommand(command));
     }
 }

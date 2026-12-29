@@ -9,6 +9,7 @@ import wiki.creeper.harbor.quest.content.AchievementDef.Achievement;
 
 /** A page uses a suffix so a fish number or an episode number can be searched on its own. */
 record AchievementSearch(String query, String filter, String term, int page) {
+    static final String ALL = "전체";
     static final String MISSING = "미달성";
     static final String OWNED = "달성";
     private static final Pattern PAGE = Pattern.compile("(?:^| )([1-9][0-9]{0,5})쪽$");
@@ -26,7 +27,8 @@ record AchievementSearch(String query, String filter, String term, int page) {
             query = query.substring(0, suffix.start());
         }
         String first = query.split(" ", 2)[0];
-        String filter = first.equals(MISSING) || first.equals(OWNED) ? first : "";
+        String filter =
+                first.equals(ALL) || first.equals(MISSING) || first.equals(OWNED) ? first : "";
         String term = normalize(query.substring(filter.length()));
         return new AchievementSearch(query, filter, term, page);
     }
@@ -38,6 +40,14 @@ record AchievementSearch(String query, String filter, String term, int page) {
 
     boolean overview() {
         return query.isEmpty();
+    }
+
+    String keyword() {
+        return query.substring(filter.length()).strip();
+    }
+
+    AchievementSearch filtered(String next) {
+        return parse(next + " " + keyword());
     }
 
     String command(int target) {

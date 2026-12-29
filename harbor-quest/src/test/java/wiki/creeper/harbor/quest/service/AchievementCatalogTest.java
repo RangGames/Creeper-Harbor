@@ -314,6 +314,16 @@ class AchievementCatalogTest {
                 AchievementSearch.parse("달성 " + secret)
                         .find(index, Set.of("release_first"))
                         .size());
+        var all = AchievementSearch.parse("달성 2쪽").filtered(AchievementSearch.ALL);
+        assertEquals(1, all.page());
+        assertFalse(all.overview());
+        assertEquals(index.def.achievements(), all.find(index, Set.of()));
+        assertEquals("신발 한 짝 1", search.filtered(AchievementSearch.OWNED).keyword());
+        assertTrue(
+                AchievementSearch.parse(secret)
+                        .filtered(AchievementSearch.ALL)
+                        .find(index, Set.of())
+                        .isEmpty());
         assertTrue(AchievementSearch.parse("2쪽").overview());
         assertTrue(AchievementSearch.parse("미달성").find(index, index.byId.keySet()).isEmpty());
     }

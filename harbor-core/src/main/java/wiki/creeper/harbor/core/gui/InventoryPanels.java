@@ -140,7 +140,8 @@ final class InventoryPanels {
                             if (owner != null) owner.extendRow(first);
                         }
                         c.arrows();
-                        yield c.label("quests") + "  ·  " + c.value(0, "");
+                        String tab = c.value(0, "");
+                        yield tab.isEmpty() ? c.title : c.label("quests") + "  ·  " + tab;
                     }
                     case CHRONICLE -> {
                         if (c.count(9, 17) == 0) c.note(49, c.label("story_hint"));
