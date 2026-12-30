@@ -300,9 +300,10 @@ public final class CatchPresenter {
                                         fish, sizeCm, quality, firstCatch, at, intensity));
         // Reel-in (at location) + grade catch sound (2D, self). The grade sound plays even if a
         // cosmetic changes the presentation ("4. Fishing presentation" principle 1)
-        step(at, "reel_in");
-        HarborSounds.play(player, stage.sound(), options(stage));
-        if (stage.has("flop") && presets.shows(intensity, "flop")) {
+        boolean rare = fish.model().contains("/yoonseul/");
+        if (!rare) step(at, "reel_in");
+        if (!rare || intensity > 0) HarborSounds.play(player, stage.sound(), options(stage));
+        if (!rare && stage.has("flop") && presets.shows(intensity, "flop")) {
             step(at, "flop");
         }
         moments.caught(player, spot, fish, preset, stage, intensity, !replaced);
@@ -327,6 +328,7 @@ public final class CatchPresenter {
                 !replaced
                         && stage.has("flop")
                         && presets.shows(intensity, "flop")
+                        && !fish.model().contains("/yoonseul/")
                         && flop(player, fish, spot);
         if (!flying
                 && visual != null

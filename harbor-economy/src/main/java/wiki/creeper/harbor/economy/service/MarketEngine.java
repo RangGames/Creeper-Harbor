@@ -202,12 +202,15 @@ public final class MarketEngine implements PriceService {
 
     @Override
     public OptionalLong quoteCents(UUID player, HarborItem.Fish fish) {
-        return price(fish, sellMultiplier(player), coefficient(fish.species()));
+        return price(
+                fish,
+                sellMultiplier(player) * (fish.yoonseul() ? 3 : 1),
+                coefficient(fish.species()));
     }
 
     /** Computes with a set market factor (bulk-sale slippage, bulk-buyer trade M = 1.0). */
     OptionalLong quoteWithCents(UUID player, HarborItem.Fish fish, double coef) {
-        return price(fish, sellMultiplier(player), coef);
+        return price(fish, sellMultiplier(player) * (fish.yoonseul() ? 3 : 1), coef);
     }
 
     private OptionalLong price(HarborItem.Fish item, double sellMult, double coef) {

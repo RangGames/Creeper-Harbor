@@ -361,4 +361,101 @@ class AquariumIT {
                     CollectionRepository.aquarium(c, season));
         }
     }
+
+    @Test
+    void rareFirst() throws Exception {
+        var start = new CountDownLatch(1);
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID());
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var attempts =
+                    new java.util.ArrayList<Future<wiki.creeper.harbor.core.api.Yoonseul.Found>>();
+            for (var owner : ids)
+                attempts.add(
+                        executor.submit(
+                                () -> {
+                                    var item =
+                                            new wiki.creeper.harbor.core.api.HarborItem.Fish(
+                                                    B,
+                                                    26.2,
+                                                    Quality.of(2),
+                                                    new wiki.creeper.harbor.common.model.PlayerRef(
+                                                            owner, "angler"),
+                                                    new SeasonId(1),
+                                                    Instant.now(),
+                                                    UUID.randomUUID(),
+                                                    1,
+                                                    true);
+                                    try (var c = ds.getConnection()) {
+                                        c.setAutoCommit(false);
+                                        assertTrue(start.await(10, TimeUnit.SECONDS));
+                                        var found =
+                                                wiki.creeper.harbor.core.api.Yoonseul.discover(
+                                                        c, item);
+                                        c.commit();
+                                        var repeat =
+                                                wiki.creeper.harbor.core.api.Yoonseul.discover(
+                                                        c, item);
+                                        assertFalse(repeat.personal());
+                                        assertFalse(repeat.server());
+                                        assertTrue(
+                                                wiki.creeper.harbor.core.api.Yoonseul.history(
+                                                                c, owner)
+                                                        .get(B.toString())
+                                                        .personal());
+                                        c.rollback();
+                                        return found;
+                                    }
+                                }));
+            start.countDown();
+            var a = attempts.getFirst().get(30, TimeUnit.SECONDS);
+            var b = attempts.getLast().get(30, TimeUnit.SECONDS);
+            assertNotEquals(a.server(), b.server());
+            assertTrue(a.personal() && b.personal());
+        }
+        try (var c = ds.getConnection()) {
+            assertFalse(
+                    wiki.creeper.harbor.core.api.Yoonseul.history(c, UUID.randomUUID())
+                            .get(B.toString())
+                            .personal());
+        }
+    }
+
+    @Test
+    void rareDisplayReturnsExactBytesOnce() throws SQLException {
+        var owner = UUID.randomUUID();
+        var uid = UUID.randomUUID();
+        var uid2 = UUID.randomUUID();
+        var slot =
+                new DisplaySlot(3, A, 22.2, 5, Instant.parse("2026-12-01T00:00:00Z"), null, true);
+        byte[] data = {3, 4, 5};
+        try (var c = ds.getConnection();
+                var q = c.createStatement()) {
+            q.execute(
+                    "CREATE TEMPORARY TABLE mailbox(uuid UUID,season INT,kind VARCHAR(8),item_data MEDIUMBLOB,gold BIGINT,source VARCHAR(32),ref_id VARCHAR(64),state VARCHAR(12),hold_until TIMESTAMP(3) NULL)");
+            c.setAutoCommit(false);
+            ledger(c, new SeasonId(1), owner, uid);
+            ledger(c, new SeasonId(1), owner, uid2);
+            DisplayRepository.deposit(c, 211, owner, slot, uid, data, 1);
+            c.commit();
+            assertThrows(
+                    SQLException.class,
+                    () -> DisplayRepository.deposit(c, 211, owner, slot, uid, data, 1));
+            c.rollback();
+            DisplayRepository.deposit(c, 211, owner, slot, uid2, new byte[] {9}, 1);
+            c.rollback();
+            assertEquals(List.of(slot), DisplayRepository.load(c, 211));
+            assertTrue(DisplayRepository.delete(c, 211, 3));
+            assertFalse(DisplayRepository.delete(c, 211, 3));
+            try (var rs = q.executeQuery("SELECT item_data FROM mailbox")) {
+                assertTrue(rs.next());
+                assertArrayEquals(data, rs.getBytes(1));
+                assertFalse(rs.next());
+            }
+            assertEquals(
+                    wiki.creeper.harbor.core.item.FishLedger.State.ACTIVE,
+                    wiki.creeper.harbor.core.item.FishLedger.state(c, uid).orElseThrow());
+            c.commit();
+            q.execute("DROP TEMPORARY TABLE mailbox");
+        }
+    }
 }

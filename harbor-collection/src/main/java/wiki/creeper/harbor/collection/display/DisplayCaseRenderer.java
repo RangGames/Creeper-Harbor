@@ -211,7 +211,7 @@ final class DisplayCaseRenderer {
             boolean hasSimple,
             double room,
             List<Player> viewers) {
-        int mode = plan.getOrDefault(a.slot(), 2);
+        int mode = row.yoonseul() ? 0 : plan.getOrDefault(a.slot(), 2);
         Optional<RigId> rig =
                 mode == 0
                         ? rigFor(row.fish())
@@ -240,6 +240,10 @@ final class DisplayCaseRenderer {
                                             .withAnimation("swim")
                                             .withPhase(-1)
                                             .withScale(scale));
+            if (row.yoonseul()) {
+                sv.rig.useYoonseul();
+                sv.yoonseul = true;
+            }
         } catch (IllegalArgumentException e) {
             log.warn("어항 리그를 띄우지 못했습니다: {} {}", rig.get(), String.valueOf(e.getMessage()));
         }
@@ -416,6 +420,13 @@ final class DisplayCaseRenderer {
 
     static void particles(PlotView view, List<Player> viewers) {
         for (SlotView sv : view.views.values()) {
+            if (sv.yoonseul
+                    && sv.rig != null
+                    && sv.rig.isValid()
+                    && ThreadLocalRandom.current().nextInt(14) == 0) {
+                for (Player player : viewers)
+                    player.spawnParticle(Particle.END_ROD, sv.rig.location(), 2, .1, .1, .1, .005);
+            }
             Particle p = sv.particle;
             if (p == null) {
                 continue;

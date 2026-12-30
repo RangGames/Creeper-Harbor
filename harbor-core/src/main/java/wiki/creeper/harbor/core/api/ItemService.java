@@ -31,6 +31,12 @@ public interface ItemService {
     ItemStack createFish(
             FishDef def, double sizeCm, Quality quality, PlayerRef catcher, Instant caughtAt);
 
+    /** The caller commits the ledger row and delivery together. */
+    default ItemStack createYoonseul(
+            FishDef def, double sizeCm, Quality quality, PlayerRef catcher, Instant caughtAt) {
+        throw new UnsupportedOperationException();
+    }
+
     /** Empty Optional if not a Harbor item. Old format versions are read as the new format. */
     Optional<HarborItem> read(ItemStack stack);
 

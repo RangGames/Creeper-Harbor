@@ -148,6 +148,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         List<Interaction> boxes = List.of();
 
         @Nullable RigInstance rig;
+        boolean yoonseul;
 
         /** Floor and tank model displays of this slot, removed with it. */
         final List<Display> props = new ArrayList<>();
@@ -625,7 +626,12 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         return edits.clear(editor, plotId, slot);
     }
 
+    void deposit(Player player, long plot, int slot, org.bukkit.inventory.ItemStack item) {
+        var _ = edits.deposit(player, plot, slot, item);
+    }
+
     static DisplaySlot withTheme(DisplaySlot r, @Nullable HarborId theme) {
-        return new DisplaySlot(r.slot(), r.fish(), r.size(), r.quality(), r.firstCaught(), theme);
+        return new DisplaySlot(
+                r.slot(), r.fish(), r.size(), r.quality(), r.firstCaught(), theme, r.yoonseul());
     }
 }

@@ -88,7 +88,7 @@ public final class CollectionManager
     private static final StatKey HINT_STAT = StatKey.of("feature_condition_hint");
 
     private final HarborApi api;
-    private final Tasks tasks;
+    final Tasks tasks;
     private final Logger log;
     private final SeasonLink seasonLink;
     private final RecordBoard records;
@@ -221,7 +221,10 @@ public final class CollectionManager
             log.warn("크기가 범위를 벗어난 포획은 기록하지 않습니다: {} {} {}cm", player.getName(), fish.id(), size);
             return;
         }
-        record(hp, fish, size, quality, event.item().caughtAt(), !event.released());
+        boolean rare = event.item().yoonseul();
+        var previous = hp.get(COMPONENT).total().get(fish.id());
+        if (rare && previous != null && size > previous.maxSize()) event.markPersonalRecord();
+        record(hp, fish, size, quality, event.item().caughtAt(), !event.released(), rare);
     }
 
     /**
@@ -236,6 +239,17 @@ public final class CollectionManager
             int quality,
             Instant at,
             boolean countsForRecord) {
+        record(hp, fish, size, quality, at, countsForRecord, false);
+    }
+
+    private void record(
+            HarborPlayer hp,
+            FishDef fish,
+            double size,
+            int quality,
+            Instant at,
+            boolean countsForRecord,
+            boolean rare) {
         UUID uuid = hp.uuid();
         SeasonId season = hp.season();
         CollectionData data = hp.get(COMPONENT);
@@ -272,10 +286,10 @@ public final class CollectionManager
                                     uuid, fish.id(), CollectionScope.TOTAL, fish.grade()));
         }
         if (oldSeason == null) {
-            onFirstSeasonCatch(hp, player, fish);
+            onFirstSeasonCatch(hp, rare ? null : player, fish);
         }
         if (oldTotal != null && size > oldTotal.maxSize() && fish.grade().isAtLeast(Grade.RARE)) {
-            if (player != null) {
+            if (!rare && player != null) {
                 api.ui()
                         .title(
                                 player,

@@ -516,6 +516,22 @@ final class CoreRig implements RigInstance {
     }
 
     @Override
+    public void useYoonseul() {
+        RigManager.requireMain();
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i] instanceof ItemDisplay d) {
+                var item = d.getItemStack();
+                String original = baked.parts().get(i).part().model();
+                if (original != null
+                        && original.startsWith("harbor:fish/")
+                        && wiki.creeper.harbor.core.api.ItemModels.apply(
+                                item, original.replace("harbor:fish/", "harbor:fish/yoonseul/")))
+                    d.setItemStack(item);
+            }
+        }
+    }
+
+    @Override
     public void setPartGlow(String bone, boolean glow) {
         RigManager.requireMain();
         for (int i = 0; i < parts.length; i++) {

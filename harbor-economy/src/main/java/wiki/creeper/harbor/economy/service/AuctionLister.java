@@ -118,7 +118,7 @@ final class AuctionLister {
                         : Optional.of(
                                 new Candidate(
                                         fish.species().toString(),
-                                        def.get().name(),
+                                        (fish.yoonseul() ? "✦ " : "") + def.get().name(),
                                         "fish",
                                         def.get().grade(),
                                         ref.getAsLong(),

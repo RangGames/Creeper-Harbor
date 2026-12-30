@@ -138,7 +138,9 @@ public final class ReleaseManager implements ReleaseService, Listener {
                                 api.messages()
                                         .get(
                                                 "collection.release.confirm_body",
-                                                Placeholder.unparsed("name", def.name()),
+                                                Placeholder.unparsed(
+                                                        "name",
+                                                        (held.yoonseul() ? "✦ " : "") + def.name()),
                                                 Placeholder.unparsed(
                                                         "size",
                                                         String.format(

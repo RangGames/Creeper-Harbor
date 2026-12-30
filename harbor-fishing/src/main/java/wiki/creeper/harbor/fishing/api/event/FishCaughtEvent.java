@@ -23,6 +23,16 @@ public final class FishCaughtEvent extends PlayerEvent {
     private final boolean released;
     private final boolean firstCatch;
     private final boolean capped;
+    private boolean personalRecord;
+
+    public void markPersonalRecord() {
+        personalRecord = true;
+    }
+
+    public boolean personalRecord() {
+        return personalRecord;
+    }
+
     private final CatchSource source;
 
     public FishCaughtEvent(

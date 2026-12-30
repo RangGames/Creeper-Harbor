@@ -24,6 +24,7 @@ public final class FishLedger {
     /** Ledger status. */
     public enum State {
         ACTIVE,
+        DISPLAYED,
         LISTED,
         RELEASED,
         /** Donated to the aquarium (Collection). */

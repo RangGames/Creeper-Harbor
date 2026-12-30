@@ -226,11 +226,12 @@ final class DisplayCaseMenus {
     }
 
     private String fishName(DisplaySlot row) {
-        return api.content()
-                .snapshot()
-                .get(FishDef.TYPE, row.fish().id())
-                .map(FishDef::name)
-                .orElseGet(() -> ContentNames.plain(row.fish().id()));
+        return (row.yoonseul() ? "✦ " : "")
+                + api.content()
+                        .snapshot()
+                        .get(FishDef.TYPE, row.fish().id())
+                        .map(FishDef::name)
+                        .orElseGet(() -> ContentNames.plain(row.fish().id()));
     }
 
     /** Info lines: name and owner, size and stars, first catch date, server rank. */
@@ -322,6 +323,40 @@ final class DisplayCaseMenus {
                                 fish == null
                                         ? msg.get("collection.display.empty_slot")
                                         : Component.text(fishName(fish))));
+        var held = player.getInventory().getItemInMainHand().clone();
+        if (view.plot.owner().equals(player.getUniqueId())
+                && api.items().read(held).orElse(null)
+                        instanceof wiki.creeper.harbor.core.api.HarborItem.Fish rare
+                && rare.yoonseul()) {
+            menu.button(
+                    13,
+                    held,
+                    edit(
+                            player,
+                            view,
+                            slot,
+                            () -> {
+                                player.closeInventory();
+                                api.dialogs()
+                                        .confirm(
+                                                player,
+                                                Component.text("윤슬 개체 전시"),
+                                                List.of(
+                                                        held.effectiveName(),
+                                                        Component.text(
+                                                                "이 칸에 맡길까요? 회수할 때 원래 개체가 우편으로 돌아와요.")),
+                                                Component.text("전시하기"),
+                                                Component.text("취소"),
+                                                ok -> {
+                                                    if (ok && player.isOnline())
+                                                        manager.deposit(
+                                                                player,
+                                                                view.plot.plotId(),
+                                                                slot,
+                                                                held);
+                                                });
+                            }));
+        }
         menu.button(
                 11,
                 named(Material.TROPICAL_FISH, msg.get("collection.display.menu_fish")),

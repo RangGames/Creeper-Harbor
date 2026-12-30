@@ -119,6 +119,14 @@ final class DisplayCaseEdits {
                                                         "count", String.valueOf(view.slotCount)));
                                 return CompletableFuture.completedFuture(false);
                             }
+                            var old = view.rows.get(slot);
+                            if (old != null
+                                    && old.yoonseul()
+                                    && (!target.owner().equals(editor.getUniqueId())
+                                            || editor.getInventory().firstEmpty() < 0)) {
+                                editor.sendMessage("윤슬 개체 교체·회수는 소유자만 할 수 있어요. 가방 한 칸을 비워 주세요.");
+                                return CompletableFuture.completedFuture(false);
+                            }
                             return work.apply(target);
                         })
                 .exceptionallyAsync(
@@ -129,6 +137,100 @@ final class DisplayCaseEdits {
                             return false;
                         },
                         tasks.main());
+    }
+
+    CompletableFuture<Boolean> deposit(
+            Player player, long plot, int slot, org.bukkit.inventory.ItemStack stack) {
+        return submit(
+                player,
+                plot,
+                slot,
+                target -> {
+                    var owner = target.owner();
+                    var inv = player.getInventory();
+                    if (!owner.equals(player.getUniqueId())
+                            || api.players().frozen(owner)
+                            || !stack.equals(inv.getItemInMainHand())
+                            || stack.getAmount() != 1
+                            || !(api.items().read(stack).orElse(null)
+                                    instanceof wiki.creeper.harbor.core.api.HarborItem.Fish fish)
+                            || !fish.yoonseul()
+                            || fish.uid() == null)
+                        return reject(player, "collection.display.no_permission");
+                    var uid = java.util.Objects.requireNonNull(fish.uid());
+                    var data = stack.serializeAsBytes();
+                    var next =
+                            new DisplaySlot(
+                                    slot,
+                                    fish.species(),
+                                    fish.sizeCm(),
+                                    fish.quality().stars(),
+                                    fish.caughtAt(),
+                                    null,
+                                    true);
+                    inv.setItemInMainHand(org.bukkit.inventory.ItemStack.empty());
+                    return api.database()
+                            .asyncVoid(
+                                    c -> {
+                                        PlotDisplays.requireSlot(c, plot, owner, slot);
+                                        DisplayRepository.deposit(
+                                                c,
+                                                plot,
+                                                owner,
+                                                next,
+                                                uid,
+                                                data,
+                                                fish.season().value());
+                                    })
+                            .handleAsync(
+                                    (_, err) -> {
+                                        if (err != null) {
+                                            log.error("Specimen deposit failed {}", uid, err);
+                                            var _ =
+                                                    api.database()
+                                                            .async(
+                                                                    c ->
+                                                                            wiki.creeper.harbor.core
+                                                                                    .item.FishLedger
+                                                                                    .state(c, uid))
+                                                            .thenAcceptAsync(
+                                                                    state -> {
+                                                                        if (state.orElse(null)
+                                                                                == wiki.creeper
+                                                                                        .harbor.core
+                                                                                        .item
+                                                                                        .FishLedger
+                                                                                        .State
+                                                                                        .ACTIVE)
+                                                                            new wiki.creeper.harbor
+                                                                                            .collection
+                                                                                            .service
+                                                                                            .ItemReturns(
+                                                                                            api,
+                                                                                            log)
+                                                                                    .giveBack(
+                                                                                            owner,
+                                                                                            java
+                                                                                                    .util
+                                                                                                    .List
+                                                                                                    .of(
+                                                                                                            stack),
+                                                                                            "tank_refund");
+                                                                    },
+                                                                    tasks.main());
+                                            if (player.isOnline())
+                                                api.messages()
+                                                        .send(
+                                                                player,
+                                                                "collection.display.save_failed");
+                                            return false;
+                                        }
+                                        api.players().saveSoon(owner);
+                                        return update(
+                                                player, target, next, "collection.display.set");
+                                    },
+                                    tasks.main());
+                });
     }
 
     CompletableFuture<Boolean> set(Player editor, long plot, int slot, FishId fish) {
@@ -265,7 +367,11 @@ final class DisplayCaseEdits {
             Player editor, Target target, @Nullable DisplaySlot row, String message) {
         if (!current(target)) return false;
         var view = target.view();
-        view.replace(target.slot(), row);
+        var previous = view.replace(target.slot(), row);
+        if (previous != null && previous.yoonseul()) {
+            api.mail().ifPresent(mail -> mail.notifyArrived(target.owner()));
+            if (editor.isOnline()) editor.sendMessage("전시했던 윤슬 개체를 우편함으로 돌려보냈어요.");
+        }
         manager.render(view);
         if (editor.isOnline()) api.messages().send(editor, message);
         return true;

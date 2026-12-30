@@ -113,8 +113,24 @@ public final class ItemManager implements ItemService {
     @Override
     public ItemStack createFish(
             FishDef def, double sizeCm, Quality quality, PlayerRef catcher, Instant caughtAt) {
+        return fishStack(def, sizeCm, quality, catcher, caughtAt, false);
+    }
+
+    @Override
+    public ItemStack createYoonseul(
+            FishDef def, double sizeCm, Quality quality, PlayerRef catcher, Instant caughtAt) {
+        return fishStack(def, sizeCm, quality, catcher, caughtAt, true);
+    }
+
+    private ItemStack fishStack(
+            FishDef def,
+            double sizeCm,
+            Quality quality,
+            PlayerRef catcher,
+            Instant caughtAt,
+            boolean rare) {
         double size = Math.round(sizeCm * 10) / 10.0;
-        boolean unique = quality.isMax() || def.grade().isAtLeast(Grade.LEGENDARY);
+        boolean unique = rare || quality.isMax() || def.grade().isAtLeast(Grade.LEGENDARY);
         @Nullable UUID uid = unique ? UUID.randomUUID() : null;
         Balance balance = content.get().single(Balance.TYPE);
 
@@ -139,6 +155,10 @@ public final class ItemManager implements ItemService {
                         .addFloat(ratio)
                         .addFloat(quality.stars())
                         .build());
+        if (rare) {
+            stack.unsetData(DataComponentTypes.CONSUMABLE);
+            stack.unsetData(DataComponentTypes.FOOD);
+        }
         if (def.grade().isAtLeast(Grade.LEGENDARY)) {
             stack.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         }
@@ -146,6 +166,7 @@ public final class ItemManager implements ItemService {
                 pdc -> {
                     pdc.set(ItemKeys.ID, PersistentDataType.STRING, def.id().toString());
                     pdc.set(ItemKeys.VERSION, PersistentDataType.INTEGER, CURRENT_VERSION);
+                    if (rare) pdc.set(ItemKeys.YOONSEUL, PersistentDataType.BYTE, (byte) 1);
                     pdc.set(ItemKeys.SPECIES, PersistentDataType.STRING, def.id().toString());
                     pdc.set(ItemKeys.SIZE, PersistentDataType.DOUBLE, size);
                     pdc.set(ItemKeys.QUALITY, PersistentDataType.INTEGER, quality.stars());
@@ -157,7 +178,7 @@ public final class ItemManager implements ItemService {
                         pdc.set(ItemKeys.UID, PersistentDataType.STRING, uid.toString());
                     }
                 });
-        if (uid != null) {
+        if (!rare && uid != null) {
             HarborItem.Fish fish =
                     new HarborItem.Fish(
                             def.id(),
@@ -222,7 +243,8 @@ public final class ItemManager implements ItemService {
                             new SeasonId(fishSeason),
                             Instant.ofEpochMilli(caughtAt),
                             uid == null ? null : UUID.fromString(uid),
-                            version));
+                            version,
+                            pdc.has(ItemKeys.YOONSEUL, PersistentDataType.BYTE)));
         } catch (IllegalArgumentException e) {
             log.warn("잘못된 Harbor 아이템 데이터: {} ({})", rawId, e.getMessage());
             return Optional.empty();
@@ -453,7 +475,10 @@ public final class ItemManager implements ItemService {
         if (found.isEmpty()) {
             return false;
         }
-        FishDef def = found.get();
+        FishDef def =
+                fish.yoonseul()
+                        ? wiki.creeper.harbor.core.api.Yoonseul.skin(found.get())
+                        : found.get();
         Component name =
                 messages.get(
                         "item.name." + def.grade().key(), Placeholder.unparsed("name", def.name()));
@@ -477,7 +502,11 @@ public final class ItemManager implements ItemService {
                     snapshot.get(ItemDef.TYPE, plain.id().id()).map(ItemDef::model).orElse(null);
             case HarborItem.Fish fish ->
                     snapshot.get(FishDef.TYPE, fish.species().id())
-                            .map(FishDef::model)
+                            .map(
+                                    d ->
+                                            fish.yoonseul()
+                                                    ? wiki.creeper.harbor.core.api.Yoonseul.model(d)
+                                                    : d.model())
                             .orElse(null);
         };
     }

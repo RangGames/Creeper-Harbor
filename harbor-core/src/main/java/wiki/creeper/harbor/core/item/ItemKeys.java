@@ -10,6 +10,7 @@ final class ItemKeys {
 
     static final String NAMESPACE = "harbor";
 
+    static final NamespacedKey YOONSEUL = key("yoonseul");
     static final NamespacedKey ID = key("id");
     static final NamespacedKey VERSION = key("v");
     static final NamespacedKey SPECIES = key("species");

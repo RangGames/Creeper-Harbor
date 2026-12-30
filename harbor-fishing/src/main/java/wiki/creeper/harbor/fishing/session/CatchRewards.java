@@ -31,6 +31,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.QualityStars;
+import wiki.creeper.harbor.core.api.Yoonseul;
 import wiki.creeper.harbor.fishing.api.CatchOptions;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.fishing.api.CatchResult;
@@ -212,9 +213,18 @@ final class CatchRewards {
         CollectionProvider provider = ctx.collection();
         boolean firstCatch = provider != null && !provider.hasCaught(uuid, fish.id());
         Instant now = Instant.now();
+        boolean[] record = new boolean[1];
         HarborItem.Fish caught;
         ItemStack visual = null;
         boolean notified = false;
+        boolean rare =
+                !fish.releaseOnly()
+                        && fish.model().startsWith("harbor:fish/")
+                        && api.mail().isPresent()
+                        && wiki.creeper.harbor.core.api.ItemModels.available(
+                                api.content().snapshot(), Yoonseul.model(fish))
+                        && rolls(b.balance().number("fishing.yoonseul_chance", 0.001), random);
+
         if (fish.releaseOnly()) {
             caught =
                     new HarborItem.Fish(
@@ -233,27 +243,52 @@ final class CatchRewards {
                             Placeholder.unparsed("name", fish.name()));
         } else {
             ItemStack stack =
-                    api.items()
-                            .createFish(
-                                    fish,
-                                    qualityEvent.sizeCm(),
-                                    qualityEvent.quality(),
-                                    hp.ref(),
-                                    now);
+                    rare
+                            ? api.items()
+                                    .createYoonseul(
+                                            Yoonseul.skin(fish),
+                                            qualityEvent.sizeCm(),
+                                            qualityEvent.quality(),
+                                            hp.ref(),
+                                            now)
+                            : api.items()
+                                    .createFish(
+                                            fish,
+                                            qualityEvent.sizeCm(),
+                                            qualityEvent.quality(),
+                                            hp.ref(),
+                                            now);
             caught = readFish(stack, fish, qualityEvent, hp, now);
             // Inventory insertion can mutate the stack. Never animate a live inventory item.
             if (s.settings.intensity() > 0) visual = stack.clone();
             notified =
-                    !fish.grade().isAtLeast(Grade.LEGENDARY)
-                            && ActivityFeed.offer(
-                                    player,
-                                    new ActivityFeed.Entry(
-                                            "낚시",
-                                            fish.name(),
-                                            1,
-                                            caught.sizeCm(),
-                                            caught.quality().stars()));
-            gear.give(player, stack, true);
+                    rare
+                            || (!fish.grade().isAtLeast(Grade.LEGENDARY)
+                                    && ActivityFeed.offer(
+                                            player,
+                                            new ActivityFeed.Entry(
+                                                    "낚시",
+                                                    fish.name(),
+                                                    1,
+                                                    caught.sizeCm(),
+                                                    caught.quality().stars())));
+            if (rare) {
+                var ref = java.util.Objects.requireNonNull(caught.uid()).toString();
+                var mail = api.mail().orElseThrow();
+                var send = mail.sendItemInTx(uuid, stack, "yoonseul", ref);
+                deliverRare(player, fish, caught, mail, send, ref, 0, record);
+                if (hookLoc != null
+                        && s.settings.intensity() > 0
+                        && player.getWorld().equals(hookLoc.getWorld()))
+                    player.spawnParticle(
+                            org.bukkit.Particle.END_ROD,
+                            hookLoc.clone().add(0, .15, 0),
+                            9,
+                            .19,
+                            .09,
+                            .19,
+                            .025);
+            } else gear.give(player, stack, true);
             if (fish.grade().compareTo(Grade.LEGENDARY) >= 0) {
                 // The legendary pity reset and mythic server count are written immediately, so save
                 // the caught fish soon too (if the server dies, only the fish is lost)
@@ -304,17 +339,17 @@ final class CatchRewards {
                         (daily == null ? DailyCatch.empty(today) : daily)
                                 .add(today, fish.id(), fish.grade(), qualityEvent.sizeCm())));
 
-        Bukkit.getPluginManager()
-                .callEvent(
-                        new FishCaughtEvent(
-                                player,
-                                fish,
-                                caught,
-                                region,
-                                fish.releaseOnly(),
-                                firstCatch,
-                                rolled.capped()));
-
+        var event =
+                new FishCaughtEvent(
+                        player,
+                        fish,
+                        caught,
+                        region,
+                        fish.releaseOnly(),
+                        firstCatch,
+                        rolled.capped());
+        Bukkit.getPluginManager().callEvent(event);
+        record[0] = event.personalRecord();
         jobs.practice(uuid, Practice.ROD, 1);
         if (fish.grade().isAtLeast(Grade.RARE)) jobs.practice(uuid, Practice.RARE_CATCH, 1);
         // EXP: grade base × region multiplier × first-catch multiplier (first encounter +1 per
@@ -328,7 +363,16 @@ final class CatchRewards {
         if (qualityEvent.quality().stars() >= 4) {
             jobs.claimTierFirstQuality(uuid, qualityEvent.quality());
         }
-        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc, visual, notified);
+        celebrate(
+                player,
+                s,
+                rare ? Yoonseul.skin(fish) : fish,
+                caught,
+                firstCatch,
+                rolled.capped(),
+                hookLoc,
+                visual,
+                notified);
     }
 
     /**
@@ -361,6 +405,102 @@ final class CatchRewards {
                 log.warn("TreasureDropHook 오류: {}", String.valueOf(e));
             }
         }
+    }
+
+    static boolean rolls(double probability, RandomGenerator random) {
+        return probability > 0 && probability <= 1 && random.nextDouble() < probability;
+    }
+
+    private void deliverRare(
+            Player p,
+            FishDef f,
+            HarborItem.Fish info,
+            wiki.creeper.harbor.core.api.MailService mail,
+            wiki.creeper.harbor.common.db.SqlConsumer send,
+            String ref,
+            int attempt,
+            boolean[] record) {
+        var owner = info.catcher().uuid();
+        var _ =
+                api.database()
+                        .async(
+                                c -> {
+                                    try (var ps =
+                                            c.prepareStatement(
+                                                    "SELECT 1 FROM fish_ledger WHERE item_uuid=?")) {
+                                        ps.setString(1, ref);
+                                        try (var rs = ps.executeQuery()) {
+                                            if (rs.next()) return new Yoonseul.Found(false, false);
+                                        }
+                                    }
+                                    wiki.creeper.harbor.core.item.FishLedger.insert(
+                                            c, UUID.fromString(ref), info);
+                                    send.accept(c);
+                                    return Yoonseul.discover(c, info);
+                                })
+                        .whenCompleteAsync(
+                                (found, error) -> {
+                                    if (error != null) {
+                                        log.error("윤슬 지급 실패 {} {}", owner, ref, error);
+                                        if (attempt < 5) {
+                                            var _ =
+                                                    gear.tasks.later(
+                                                            20L << attempt,
+                                                            () ->
+                                                                    deliverRare(
+                                                                            p,
+                                                                            f,
+                                                                            info,
+                                                                            mail,
+                                                                            send,
+                                                                            ref,
+                                                                            attempt + 1,
+                                                                            record));
+                                        } else if (p.isOnline())
+                                            p.sendMessage("윤슬 지급 지연 · 관리자에게 문의해 주세요. " + ref);
+                                        return;
+                                    }
+                                    if (found.server())
+                                        api.bus()
+                                                .publish(
+                                                        Channels.ANNOUNCEMENTS,
+                                                        new Channels.Announcement(
+                                                                "<aqua>✦ "
+                                                                        + info.catcher().name()
+                                                                        + " 님이 서버 최초로 윤슬 "
+                                                                        + f.name()
+                                                                        + "를 발견했습니다!</aqua>"));
+                                    if (!p.isOnline()) {
+                                        mail.notifyArrived(owner);
+                                        return;
+                                    }
+                                    p.sendMessage(
+                                            Component.text(
+                                                    (found.personal() ? "처음 보는 빛이에요! " : "")
+                                                            + "✦ "
+                                                            + f.name()
+                                                            + " · "
+                                                            + info.sizeCm()
+                                                            + "cm"
+                                                            + (record[0] ? " · 개인 신기록!" : ""),
+                                                    net.kyori.adventure.text.format.NamedTextColor
+                                                            .AQUA));
+                                    var _ =
+                                            mail.autoClaimItem(p, "yoonseul", ref)
+                                                    .whenCompleteAsync(
+                                                            (ok, e) -> {
+                                                                if (!Boolean.TRUE.equals(ok)) {
+                                                                    mail.notifyArrived(owner);
+                                                                    if (p.isOnline())
+                                                                        p.sendMessage(
+                                                                                "✦ "
+                                                                                        + f.name()
+                                                                                        + "를 우편함에서 받아 주세요.");
+                                                                }
+                                                            },
+                                                            gear.tasks.main());
+                                },
+                                gear.tasks.main());
     }
 
     private void celebrate(
@@ -396,10 +536,10 @@ final class CatchRewards {
                 capped,
                 s.settings.intensity(),
                 s.settings.dialog(),
-                presentation,
+                caught.yoonseul() ? null : presentation,
                 hookLoc,
                 visual);
-        if (fish.grade().isAtLeast(Grade.LEGENDARY)) {
+        if (!caught.yoonseul() && fish.grade().isAtLeast(Grade.LEGENDARY)) {
             String key =
                     fish.grade() == Grade.MYTHIC
                             ? "fishing.announce.mythic"

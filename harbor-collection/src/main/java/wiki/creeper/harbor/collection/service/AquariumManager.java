@@ -258,8 +258,9 @@ public final class AquariumManager implements AquariumService, AquariumDelivery,
     }
 
     private Optional<FishDef> eligible(ItemStack stack, HarborItem.Fish item) {
-        if (ItemProtection.locked(stack) || (item.uid() != null && stack.getAmount() != 1))
-            return Optional.empty();
+        if (item.yoonseul()
+                || ItemProtection.locked(stack)
+                || (item.uid() != null && stack.getAmount() != 1)) return Optional.empty();
         return api.content()
                 .snapshot()
                 .get(FishDef.TYPE, item.species().id())

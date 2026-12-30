@@ -31,6 +31,19 @@ public sealed interface HarborItem permits HarborItem.Plain, HarborItem.Fish {
             SeasonId season,
             Instant caughtAt,
             @Nullable UUID uid,
-            int version)
-            implements HarborItem {}
+            int version,
+            boolean yoonseul)
+            implements HarborItem {
+        public Fish(
+                FishId species,
+                double sizeCm,
+                Quality quality,
+                PlayerRef catcher,
+                SeasonId season,
+                Instant caughtAt,
+                @Nullable UUID uid,
+                int version) {
+            this(species, sizeCm, quality, catcher, season, caughtAt, uid, version, false);
+        }
+    }
 }

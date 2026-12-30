@@ -52,6 +52,15 @@ final class CollectionMenu {
 
     private final HarborApi api;
     private final CollectionManager collection;
+    private java.util.Map<String, wiki.creeper.harbor.core.api.Yoonseul.Discovery> history =
+            java.util.Map.of();
+    private boolean onlyRare;
+    private boolean ready;
+
+    private boolean discovered(FishDef f) {
+        var d = history.get(f.id().toString());
+        return d != null && d.personal();
+    }
 
     CollectionMenu(HarborApi api, CollectionManager collection) {
         this.api = api;
@@ -67,9 +76,30 @@ final class CollectionMenu {
     }
 
     void open(Player viewer, UUID owner, CollectionView.State state) {
+        if (!ready) {
+            var previous = viewer.getOpenInventory().getTopInventory();
+            var _ =
+                    api.database()
+                            .async(c -> wiki.creeper.harbor.core.api.Yoonseul.history(c, owner))
+                            .whenCompleteAsync(
+                                    (entries, err) -> {
+                                        if (!viewer.isOnline()
+                                                || !viewer.getOpenInventory()
+                                                        .getTopInventory()
+                                                        .equals(previous)) return;
+                                        ready = true;
+                                        if (err == null) history = entries;
+                                        else
+                                            viewer.sendMessage("윤슬 기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.");
+                                        open(viewer, owner, state);
+                                    },
+                                    collection.tasks.main());
+            return;
+        }
         List<FishDef> defs = new ArrayList<>(api.content().snapshot().all(FishDef.TYPE).values());
         List<CollectionView.Item> items = new ArrayList<>();
         for (FishDef f : defs) {
+            if (onlyRare && !discovered(f)) continue;
             Optional<CollectionEntry> entry =
                     collection.entry(owner, f.id(), CollectionScope.TOTAL);
             items.add(
@@ -125,6 +155,23 @@ final class CollectionMenu {
                     22, MenuItems.icon(Material.PAPER, msg().get("collection.menu.empty")), null);
         }
         nav(menu, viewer, owner, s, pages, shown.size());
+        long found =
+                history.values().stream()
+                        .filter(wiki.creeper.harbor.core.api.Yoonseul.Discovery::personal)
+                        .count();
+        if (found > 0) {
+            menu.selected(NAV + 7, onlyRare);
+            menu.button(
+                    NAV + 7,
+                    MenuItems.icon(
+                            Material.NETHER_STAR,
+                            Component.text(onlyRare ? "전체 어종 보기" : "✦ 윤슬 발견 · " + found + "종")),
+                    e -> {
+                        onlyRare = !onlyRare;
+                        open(viewer, owner, s.withPage(0));
+                    });
+        }
+
         menu.guide(GuideTopic.COLLECTION).open(viewer);
     }
 
@@ -312,6 +359,13 @@ final class CollectionMenu {
                                     Placeholder.unparsed("date", date(entry.get()))));
             lore.add(Component.empty());
             lore.add(msg().get("collection.menu.detail_hint"));
+            if (discovered(fish)) {
+                lore.add(
+                        Component.text(
+                                "✦ 윤슬 발견 · 상세에서 비교",
+                                net.kyori.adventure.text.format.NamedTextColor.AQUA));
+                if (onlyRare) fish = wiki.creeper.harbor.core.api.Yoonseul.skin(fish);
+            }
             return MenuItems.fish(
                     api,
                     fish,
@@ -475,7 +529,46 @@ final class CollectionMenu {
             detail.caption(1, plain.serialize(waterType(fish)));
             detail.caption(2, plain.serialize(best(entry.get())));
         } else detail.caption(1, plain.serialize(msg().get("browse.unrecorded")));
-        detail.button(22, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
+        var first = history.get(fish.id().toString());
+        if (first != null
+                && history.values().stream()
+                        .anyMatch(wiki.creeper.harbor.core.api.Yoonseul.Discovery::personal)) {
+            body.add(
+                    Component.text(
+                            "✦ 서버 최초 · "
+                                    + first.name()
+                                    + " · "
+                                    + java.time.Instant.ofEpochMilli(first.time())
+                                            .atZone(java.time.ZoneId.of("Asia/Seoul"))
+                                            .toLocalDate()));
+        }
+        if (discovered(fish)) {
+            var rare = wiki.creeper.harbor.core.api.Yoonseul.skin(fish);
+            var notes = new ArrayList<>(body);
+            if (owner.equals(viewer.getUniqueId())) {
+                boolean held =
+                        java.util.Arrays.stream(viewer.getInventory().getContents())
+                                .filter(java.util.Objects::nonNull)
+                                .anyMatch(
+                                        stack ->
+                                                api.items().read(stack).orElse(null)
+                                                                instanceof
+                                                                wiki.creeper.harbor.core.api
+                                                                                .HarborItem.Fish
+                                                                        item
+                                                        && item.yoonseul()
+                                                        && item.species().equals(fish.id()));
+                notes.add(Component.text(held ? "가방에 보유 중" : "가방에 없음"));
+                notes.add(Component.text("개인 어항에서 손에 들고 전시할 수 있어요."));
+            }
+            detail.button(
+                    23,
+                    MenuItems.fish(api, rare, true, Component.text(rare.name()), notes, false),
+                    null);
+            detail.button(21, MenuItems.fish(api, fish, true, title, body, false), null);
+        } else
+            detail.button(
+                    22, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
         detail.button(
                 29,
                 MenuItems.icon(

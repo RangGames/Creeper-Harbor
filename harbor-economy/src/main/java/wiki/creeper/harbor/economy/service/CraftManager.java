@@ -344,7 +344,7 @@ public final class CraftManager implements CraftService {
             }
             Optional<HarborItem> item = api.items().read(stack);
             if (item.orElse(null) instanceof HarborItem.Fish fish
-                    && !CraftMath.usable(fish, this::fish)) continue;
+                    && (fish.yoonseul() || !CraftMath.usable(fish, this::fish))) continue;
             slots.add(
                     new CraftMath.Slot(
                             i,

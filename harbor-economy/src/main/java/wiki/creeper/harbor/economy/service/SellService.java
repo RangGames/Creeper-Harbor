@@ -121,6 +121,14 @@ public final class SellService {
                                         "total",
                                         wiki.creeper.harbor.common.ledger.Gold.price(total))));
         if (lines.stream().anyMatch(l -> l.protection().protects())) {
+            for (Line l : lines)
+                if (l.fish().yoonseul())
+                    body.add(
+                            l.stack()
+                                    .effectiveName()
+                                    .append(
+                                            net.kyori.adventure.text.Component.text(
+                                                    " · 윤슬 개체를 판매하면 되돌릴 수 없어요.")));
             body.add(api.messages().get("economy.sell.protected_warning"));
         }
         api.dialogs()
@@ -132,6 +140,11 @@ public final class SellService {
                         api.messages().get("economy.sell.no"),
                         ok -> {
                             if (ok) {
+                                var current = collect(player, heldOnly);
+                                if (!lines.equals(current)) {
+                                    api.messages().send(player, "economy.sell.nothing");
+                                    return;
+                                }
                                 sell(player, heldOnly, total);
                             }
                         });
@@ -189,7 +202,7 @@ public final class SellService {
         return SellProtection.of(
                 fish.quality().stars(),
                 wiki.creeper.harbor.common.model.Quality.MAX,
-                fish.uid() != null,
+                fish.uid() != null || fish.yoonseul(),
                 ItemLock.locked(stack));
     }
 

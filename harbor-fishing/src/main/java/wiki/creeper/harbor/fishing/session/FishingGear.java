@@ -21,7 +21,7 @@ import wiki.creeper.harbor.core.task.Tasks;
 final class FishingGear {
 
     private final HarborApi api;
-    private final Tasks tasks;
+    final Tasks tasks;
     private final BaitStacks baits;
 
     FishingGear(HarborApi api, Tasks tasks, BaitStacks baits) {

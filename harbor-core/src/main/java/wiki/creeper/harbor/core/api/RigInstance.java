@@ -176,6 +176,8 @@ public interface RigInstance {
      * Part glow (boss weak points). Color is glow_color from rigs/*.yml. If bone is {@link
      * #ALL_PARTS}, every part.
      */
+    default void useYoonseul() {}
+
     void setPartGlow(String bone, boolean glow);
 
     /**

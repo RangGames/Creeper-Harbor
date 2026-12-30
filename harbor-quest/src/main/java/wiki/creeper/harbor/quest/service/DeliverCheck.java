@@ -60,6 +60,7 @@ public final class DeliverCheck {
             boolean precious;
             switch (item.get()) {
                 case HarborItem.Fish fish -> {
+                    if (fish.yoonseul()) continue;
                     Optional<FishDef> fd = engine.snapshot().get(FishDef.TYPE, fish.species().id());
                     if (fd.isEmpty() || fd.get().releaseOnly()) {
                         continue;
