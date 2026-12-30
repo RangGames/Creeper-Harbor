@@ -274,6 +274,7 @@ final class DockDirectory extends DockMenuBase {
         for (int i = 0; i < sorts.length && i < SORT_SLOTS.length; i++) {
             ProfileRepository.Sort s = sorts[i];
             boolean selected = s == sort;
+            menu.selected(SORT_SLOTS[i], selected);
             Component name = t("sort." + s.key());
             ItemStack tab =
                     Icons.of(

@@ -181,21 +181,8 @@ public final class ShopMenus {
                         o -> entry(player, o),
                         named(Material.ARROW, msg().get("shop.menu.previous")),
                         named(Material.ARROW, msg().get("shop.menu.next")));
-        menu.show(player, shown);
-        returns.button(player, menu);
+
         int nav = menu.size() - 9;
-        if (shown > 0) {
-            menu.button(
-                    nav,
-                    named(Material.ARROW, msg().get("shop.menu.previous")),
-                    e -> openShop(player, tab, shown - 1));
-        }
-        if (shown < pages - 1) {
-            menu.button(
-                    nav + 8,
-                    named(Material.ARROW, msg().get("shop.menu.next")),
-                    e -> openShop(player, tab, shown + 1));
-        }
         int slot = 2;
         for (Tab t : Tab.values()) {
             boolean selected = t == tab;
@@ -212,7 +199,27 @@ public final class ShopMenus {
             if (selected) {
                 icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             }
-            menu.button(nav + slot++, icon, selected ? null : e -> openShop(player, t));
+            if (selected) menu.caption(nav + slot, "active");
+            menu.extra(
+                    slot++,
+                    icon,
+                    e -> {
+                        if (!selected) openShop(player, t);
+                    });
+        }
+        menu.show(player, shown);
+        returns.button(player, menu);
+        if (shown > 0) {
+            menu.button(
+                    nav,
+                    named(Material.ARROW, msg().get("shop.menu.previous")),
+                    e -> openShop(player, tab, shown - 1));
+        }
+        if (shown < pages - 1) {
+            menu.button(
+                    nav + 8,
+                    named(Material.ARROW, msg().get("shop.menu.next")),
+                    e -> openShop(player, tab, shown + 1));
         }
         menu.button(
                 nav + 7,

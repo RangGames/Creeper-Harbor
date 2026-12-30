@@ -120,6 +120,7 @@ final class PassMenu {
                         Material.CHEST,
                         ui.msg().get("shop.pass.rewards_tab"),
                         List.of(ui.msg().get("shop.pass.auto"), ui.msg().get("shop.pass.retro")));
+        menu.selected(rewards ? 4 : 6, rewards);
         if (rewards) chest.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         menu.button(
                 rewards ? 4 : 6, chest, e -> menu.afterClick(player, () -> open(player, focus)));
@@ -485,6 +486,7 @@ final class PassMenu {
                                         number("done", done),
                                         number("total", goals.size())),
                         lore);
+        menu.selected(slot, kind.equals(selected));
         if (kind.equals(selected))
             item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         menu.button(slot, item, e -> menu.afterClick(player, () -> open(player, page, kind)));

@@ -140,6 +140,8 @@ final class InventoryPanels {
                             if (owner != null) owner.extendRow(first);
                         }
                         c.arrows();
+                        for (int slot = c.bottom + 2; slot <= c.bottom + 4; slot++)
+                            if (c.selected(slot)) c.box(slot, "a", 16);
                         String tab = c.value(0, "");
                         yield tab.isEmpty() ? c.title : c.label("quests") + "  ·  " + tab;
                     }

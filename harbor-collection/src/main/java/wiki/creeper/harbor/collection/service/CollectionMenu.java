@@ -130,6 +130,7 @@ final class CollectionMenu {
     // ------------------------------------------------------------------ top row
 
     private void tabs(Menu menu, Player viewer, UUID owner, CollectionView.State s) {
+        menu.selected(0, s.region() == null);
         String total = pct(collection.percent(owner, CollectionScope.TOTAL, null));
         menu.button(
                 0,
@@ -156,6 +157,7 @@ final class CollectionMenu {
             }
             RegionDef region = regions.get(i);
             boolean selected = region.id().equals(s.region());
+            menu.selected(slot, selected);
             double percent = collection.percent(owner, CollectionScope.TOTAL, region.id());
             int width = MenuItems.barWidth(api);
             menu.button(
@@ -204,6 +206,11 @@ final class CollectionMenu {
 
     private void nav(
             Menu menu, Player viewer, UUID owner, CollectionView.State s, int pages, int count) {
+        boolean recent = s.withPage(0).equals(CollectionView.State.RECENT);
+        menu.selected(NAV + 2, !recent && s.filter() != CollectionView.Filter.ALL);
+        menu.selected(NAV + 3, s.grade() != null);
+        menu.selected(NAV + 4, !recent && s.sort() != CollectionView.Sort.NUMBER);
+        menu.selected(NAV + 5, recent);
         if (s.page() > 0) {
             menu.button(
                     NAV,

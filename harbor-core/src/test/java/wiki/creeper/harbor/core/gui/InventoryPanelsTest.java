@@ -24,6 +24,13 @@ class InventoryPanelsTest {
     private static class Sample extends PanelCanvas {
         final BitSet slots = new BitSet();
         final BitSet cells = new BitSet();
+        final BitSet iconHighlights = new BitSet();
+
+        @Override
+        void box(int slot, String style, int width) {
+            if (has(slot) && style.equals("a")) iconHighlights.set(slot);
+            super.box(slot, style, width);
+        }
 
         @Override
         void cell(int slot) {
@@ -152,6 +159,101 @@ class InventoryPanelsTest {
             assertEquals(6, sample.cells.cardinality());
             assertEquals(47, sample.cells.nextSetBit(0));
         }
+    }
+
+    @Test
+    void passTabsFollowTheirActualClickSlots() {
+        for (int active : new int[] {2, 4, 6}) {
+            var c = new Sample(5);
+            for (int slot : new int[] {2, 4, 6}) c.slots.set(slot);
+            c.selections.set(active);
+            c.finish(CatalogPanels.draw(c, "PassMenu#open"));
+            assertEquals(c.selections, c.highlights);
+        }
+        var rewards =
+                new Sample(6) {
+                    @Override
+                    String value(int index, String fallback) {
+                        return index == 0 ? "rewards" : fallback;
+                    }
+
+                    @Override
+                    void tile(String style, int left, int top, int width, int height) {
+                        if (top == 23 && width == 34) {
+                            int slot = (left - 8) / 18;
+                            assertEquals(slot == 4 ? "a" : "card", style);
+                            highlights.set(slot);
+                        }
+                        super.tile(style, left, top, width, height);
+                    }
+                };
+        rewards.selections.set(4);
+        rewards.finish(CatalogPanels.draw(rewards, "PassMenu#open"));
+        assertEquals(3, rewards.highlights.cardinality());
+    }
+
+    @Test
+    void questTrackerDoesNotChangeTheSelectedQuestTab() {
+        for (int active = 47; active <= 49; active++) {
+            var c = new Sample(InventoryPage.QUESTS);
+            c.slots.set(47, 53);
+            c.selections.set(active);
+            c.selections.set(52);
+            InventoryPanels.render(c);
+            assertEquals(1, c.iconHighlights.cardinality());
+            assertTrue(c.iconHighlights.get(active));
+            assertTrue(c.cells.get(52));
+        }
+    }
+
+    @Test
+    void collectionAndShopKeepExactlyOneSelectedIconOnEmptyAndFullPages() {
+        for (boolean shop : new boolean[] {false, true}) {
+            int first = shop ? 47 : 0;
+            int last = shop ? 50 : 7;
+            for (int active = first; active <= last; active++) {
+                int tab = active;
+                for (boolean empty : new boolean[] {true, false}) {
+                    var c =
+                            new Sample(6) {
+                                @Override
+                                String value(int index, String fallback) {
+                                    if (shop && index == tab) return "active";
+                                    if (!shop && empty && index == 3) return "empty";
+                                    return fallback;
+                                }
+                            };
+                    c.slots.set(first, last + 1);
+                    if (!empty) c.slots.set(9, 45);
+                    if (!shop) c.selections.set(active);
+                    c.finish(
+                            CatalogPanels.draw(
+                                    c, shop ? "ShopMenus#openShop" : "CollectionMenu#open"));
+                    assertEquals(1, c.iconHighlights.cardinality());
+                    assertTrue(c.iconHighlights.get(active));
+                }
+            }
+        }
+    }
+
+    @Test
+    void dockDirectoryDistinguishesSortFromSearch() {
+        for (int active : new int[] {0, 1, 2, 3, 4, 6, 7, 8}) {
+            var c = new Sample(6);
+            c.slots.set(0, 9);
+            c.selections.set(active);
+            c.finish(CatalogPanels.draw(c, "DockDirectory$Browser#<init>"));
+            assertEquals(c.selections, c.iconHighlights);
+        }
+    }
+
+    @Test
+    void recentCollectionDoesNotAlsoHighlightSort() {
+        var c = new Sample(6);
+        c.slots.set(47, 52);
+        c.selections.set(50);
+        c.finish(CatalogPanels.draw(c, "CollectionMenu#open"));
+        assertEquals(c.selections, c.highlights);
     }
 
     @Test

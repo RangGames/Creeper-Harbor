@@ -15,6 +15,7 @@ final class CatalogPanels {
                     "DayBook#open",
                     "Notebook#menu",
                     "DockDirectory#showBrowse",
+                    "DockDirectory$Browser#<init>",
                     "DockPeople#visitorsMenu",
                     "DecorShop#openShop",
                     "SailingMap#open",
@@ -121,6 +122,7 @@ final class CatalogPanels {
         switch (key) {
             case "CollectionMenu#open" -> {
                 heading = c.value(1, "물고기 도감");
+                for (int slot = 0; slot <= 7; slot++) if (c.selected(slot)) c.box(slot, "a", 16);
                 c.text(26, 9, 36, c.value(2, ""), PAPER);
                 c.text(149, 9, 34, c.value(0, ""), PAPER);
                 if (c.value(3, "").equals("empty")) line(c, 22, "card", c.name(22));
@@ -128,7 +130,7 @@ final class CatalogPanels {
                 c.arrows();
                 String[] names = {"필터", "등급", "정렬", "최근", "초기"};
                 for (int i = 0; i < names.length; i++)
-                    c.btn(47 + i, 16, i == 2 ? "a" : "b", names[i]);
+                    c.btn(47 + i, 16, c.selected(47 + i) ? "a" : "b", names[i]);
             }
             case "AquariumMenu#open" -> {
                 for (int i = 0; i < 16; i++) c.box(MenuGrid.showcase(i), "card", 34);
@@ -241,9 +243,12 @@ final class CatalogPanels {
                 list(c, 9, b);
                 c.btn(49, 52, "a", "목록");
             }
-            case "DockDirectory#showBrowse", "DockPeople#visitorsMenu" -> {
+            case "DockDirectory#showBrowse",
+                    "DockDirectory$Browser#<init>",
+                    "DockPeople#visitorsMenu" -> {
                 list(c, 9, b);
                 if (key.startsWith("DockDirectory")) {
+                    for (int slot = 0; slot < 9; slot++) if (c.selected(slot)) c.box(slot, "a", 16);
                     c.btn(47, 34, "b", "뒤로");
                     c.btn(49, 34, "a", c.name(49));
                 } else back(c);
@@ -319,7 +324,8 @@ final class CatalogPanels {
                 } else if (c.value(0, "").equals("rewards")) {
                     for (int i = 0; i < 3; i++) {
                         int left = 8 + 36 * i;
-                        c.tile(i == 2 ? "a" : "card", left, 23, 34, 16);
+                        boolean active = c.selected(i * 2);
+                        c.tile(active ? "a" : "card", left, 23, 34, 16);
                         c.text(
                                 left + 17,
                                 31,
@@ -329,7 +335,7 @@ final class CatalogPanels {
                                     case 1 -> "주간";
                                     default -> "보상";
                                 },
-                                i == 2 ? PAPER : INK);
+                                active ? PAPER : INK);
                         c.cover(i * 2, left, 23, 34, 16);
                     }
                     c.btn(7, 52, "card", c.name(7));
@@ -374,9 +380,7 @@ final class CatalogPanels {
                     }
                     c.arrows();
                 } else {
-                    c.btn(2, 34, "card", "일일");
-                    c.btn(4, 34, "card", "주간");
-                    c.btn(6, 34, "a", "보상");
+                    labels(c, new int[] {2, 4, 6}, "일일", "주간", "보상");
                 }
             }
             case "FortuneMenu#pick", "FortuneMenu#finished" -> {
@@ -411,6 +415,10 @@ final class CatalogPanels {
                         c.text(left + width / 2, 31, width - 4, c.name(slot), PAPER);
                         c.cover(slot, left, 23, width, 16);
                     }
+                }
+                if (key.equals("ShopMenus#openShop")) {
+                    for (int slot = b + 2; slot <= b + 5; slot++)
+                        if (c.value(slot, "").equals("active")) c.box(slot, "a", 16);
                 }
                 c.grid(departments ? 9 : 0, b - 1);
                 c.arrows();
