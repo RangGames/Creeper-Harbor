@@ -60,6 +60,9 @@ public final class SiteGrants implements AutoCloseable {
         JsonObject call(String suffix) throws IOException, InterruptedException;
     }
 
+    private java.util.function.IntSupplier season = () -> 1;
+    private Consumer<UUID> mailNotice = player -> {};
+    private boolean connected;
     private final Store db;
     private final Transport api;
     private final Consumer<String> alert;
@@ -127,6 +130,10 @@ public final class SiteGrants implements AutoCloseable {
                                                             "https://www.creeper.wiki/api/grants"
                                                                     + suffix))
                                             .timeout(Duration.ofSeconds(12))
+                                            .header(
+                                                    "User-Agent",
+                                                    "CreeperHarbor/1.0 (Play; grant sync)")
+                                            .header("Accept", "application/json")
                                             .header("Authorization", "Bearer " + token)
                                             .header("Cache-Control", "no-store");
                             if (!suffix.isEmpty())
@@ -141,14 +148,31 @@ public final class SiteGrants implements AutoCloseable {
                             return JsonParser.parseString(response.body()).getAsJsonObject();
                         },
                         msg -> rt.tasks().main().execute(() -> rt.alert("web_grants", msg)));
+        sync.season = rt::season;
+        sync.mailNotice =
+                player ->
+                        rt.tasks()
+                                .main()
+                                .execute(
+                                        () ->
+                                                rt.api()
+                                                        .mail()
+                                                        .ifPresent(
+                                                                mail ->
+                                                                        mail.notifyArrived(
+                                                                                player)));
         var _ =
                 sync.worker.scheduleWithFixedDelay(
                         () -> {
                             try {
                                 sync.poll();
+                                if (!sync.connected) rt.log().info("웹 후원 지급 목록 인증 확인");
+                                sync.connected = true;
                             } catch (InterruptedException interrupted) {
                                 Thread.currentThread().interrupt();
                             } catch (Exception failure) {
+                                sync.connected = false;
+                                rt.paymentWarning();
                                 rt.log()
                                         .warn(
                                                 "웹 진주 대기열 조회 실패 ({})",
@@ -213,29 +237,55 @@ public final class SiteGrants implements AutoCloseable {
         String status = reply.get("status").getAsString();
         boolean canceled = status.equals("canceled");
         if (!canceled && !status.equals("delivered")) throw new IllegalArgumentException();
-        db.commit(
-                tx -> {
-                    if (canceled) {
-                        var receipt = WebPearls.execute(tx, "status", r);
-                        if (!receipt.spent()
-                                && receipt.remaining() == receipt.pearls()
-                                && receipt.state().equals("GRANTED"))
-                            WebPearls.execute(tx, "hold", r);
-                    }
-                    try (var ps =
-                            tx.connection()
-                                    .prepareStatement(
-                                            "UPDATE purchases SET detail=? WHERE tx_id=? AND detail=?")) {
-                        ps.setString(
-                                1,
-                                (canceled ? "RECOVERY_REQUIRED " : "DELIVERED ") + grant.order());
-                        ps.setString(2, r.ref());
-                        ps.setString(3, "ACK_PENDING " + grant.order());
-                        ps.executeUpdate();
-                    }
-                    return List.of();
-                });
+        var delivered =
+                db.commit(
+                        tx -> {
+                            if (canceled) {
+                                var receipt = WebPearls.execute(tx, "status", r);
+                                if (!receipt.spent()
+                                        && receipt.remaining() == receipt.pearls()
+                                        && receipt.state().equals("GRANTED"))
+                                    WebPearls.execute(tx, "hold", r);
+                            }
+                            try (var ps =
+                                    tx.connection()
+                                            .prepareStatement(
+                                                    "UPDATE purchases SET detail=? WHERE tx_id=? AND detail=?")) {
+                                ps.setString(
+                                        1,
+                                        (canceled ? "RECOVERY_REQUIRED " : "DELIVERED ")
+                                                + grant.order());
+                                ps.setString(2, r.ref());
+                                ps.setString(3, "ACK_PENDING " + grant.order());
+                                if (ps.executeUpdate() != 1 || canceled) return List.of();
+                            }
+                            receipt(tx, grant, season.getAsInt());
+                            return List.of(grant);
+                        });
+        if (!delivered.isEmpty()) mailNotice.accept(r.player());
         if (canceled) alert.accept("지급과 취소가 겹쳤습니다. 회수 확인 필요 " + grant.order() + " " + r.payment());
+    }
+
+    static void receipt(PearlTx tx, Grant grant, int currentSeason) throws SQLException {
+        var r = grant.request();
+        String body =
+                String.format(
+                        java.util.Locale.KOREA,
+                        "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s",
+                        r.won(),
+                        r.won() / 10,
+                        grant.order());
+        try (var ps =
+                tx.connection()
+                        .prepareStatement(
+                                "INSERT INTO mailbox(uuid,season,kind,source,state,letter_sender,letter_body,ref_id) VALUES(?,?,'letter','pearl_receipt','LETTER',?,?,?)")) {
+            ps.setString(1, r.player().toString());
+            ps.setInt(2, currentSeason);
+            ps.setString(3, "크리퍼 랜드 · 진주 지급 완료");
+            ps.setString(4, body);
+            ps.setString(5, r.ref());
+            ps.executeUpdate();
+        }
     }
 
     void poll() throws SQLException, IOException, InterruptedException {

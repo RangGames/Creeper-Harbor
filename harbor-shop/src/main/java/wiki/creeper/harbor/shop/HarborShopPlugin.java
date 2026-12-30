@@ -46,6 +46,7 @@ import wiki.creeper.harbor.shop.pearl.PearlManager;
 import wiki.creeper.harbor.shop.ui.ShopMenus;
 import wiki.creeper.harbor.shop.webhook.InboxProcessor;
 import wiki.creeper.harbor.shop.webhook.PaymentProcessor;
+import wiki.creeper.harbor.shop.webhook.PearlDiscord;
 import wiki.creeper.harbor.shop.webhook.PearlEndpoint;
 import wiki.creeper.harbor.shop.webhook.Reconciler;
 import wiki.creeper.harbor.shop.webhook.SignatureVerifier;
@@ -65,6 +66,7 @@ public final class HarborShopPlugin extends HarborModule {
     private @Nullable WebhookServer webhook;
     private @Nullable PearlEndpoint pearlEndpoint;
     private @Nullable SiteGrants siteGrants;
+    private @Nullable PearlDiscord pearlDiscord;
     private @Nullable PetManager pets;
     private @Nullable EmoteManager emotes;
     private @Nullable AccessoryManager accessories;
@@ -171,6 +173,19 @@ public final class HarborShopPlugin extends HarborModule {
         nameTagManager.start();
         audit.schedule();
 
+        if (config.getBoolean("pearl_discord.enabled", false)) {
+            try {
+                String url =
+                        SiteGrants.readToken(
+                                config.getString("pearl_discord.webhook_file", ""), null);
+                var discord = new PearlDiscord(rt, url);
+                pearlDiscord = discord;
+                rt.setPaymentWarning(discord::warn);
+                rt.log().info("진주 디스코드 알림 시작");
+            } catch (IOException | IllegalArgumentException | SecurityException e) {
+                rt.log().error("진주 디스코드 알림 설정을 확인하세요.");
+            }
+        }
         if (config.getBoolean("site_grants.enabled", false)) {
             try {
                 String token =
@@ -295,6 +310,8 @@ public final class HarborShopPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        PearlDiscord discord = pearlDiscord;
+        if (discord != null) discord.close();
         SiteGrants sync = siteGrants;
         if (sync != null) sync.close();
         PearlEndpoint endpoint = pearlEndpoint;

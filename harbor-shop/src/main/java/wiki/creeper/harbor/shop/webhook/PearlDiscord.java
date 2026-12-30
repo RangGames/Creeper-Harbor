@@ -1,0 +1,258 @@
+package wiki.creeper.harbor.shop.webhook;
+
+import com.google.gson.Gson;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.shop.ShopRuntime;
+
+/** Play is the sole consumer of committed events from all shared wallets. */
+public final class PearlDiscord implements AutoCloseable {
+    record Notice(String key, String state, String title, String text, int color) {}
+
+    private static final int GREEN = 0x2BAA8A, BLUE = 0x4689DF, AMBER = 0xED9931;
+    private static final Gson JSON = new Gson();
+    private final java.util.concurrent.ScheduledExecutorService worker =
+            Executors.newSingleThreadScheduledExecutor(
+                    Thread.ofVirtual().name("pearl-discord").factory());
+    private final HttpClient http =
+            HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(5))
+                    .followRedirects(HttpClient.Redirect.NEVER)
+                    .build();
+    private final ShopRuntime rt;
+    private final URI hook;
+    private final AtomicBoolean issue = new AtomicBoolean();
+    private long nextAlert;
+    private long retry;
+    private boolean failed;
+
+    public PearlDiscord(ShopRuntime rt, String url) {
+        this.rt = rt;
+        if (!url.matches("https://discord[.]com/api/webhooks/[0-9]{15,22}/[a-zA-Z0-9_-]{40,200}"))
+            throw new IllegalArgumentException();
+        hook = URI.create(url + "?wait=true");
+        var _ = worker.scheduleWithFixedDelay(this::tick, 2, 5, TimeUnit.SECONDS);
+    }
+
+    public void warn() {
+        issue.set(true);
+    }
+
+    static String reason(String code) {
+        return switch (code) {
+            case "TOPUP" -> "후원 진주 지급";
+            case "SUBSCRIPTION_MONTHLY", "DONOR_MONTHLY" -> "정기 후원 진주 지급";
+            case "SHOP_BUY" -> "상점 구매";
+            case "SHOP_RETURN" -> "상품 철회 · 진주 복원";
+            case "ADMIN_GRANT" -> "관리자 진주 지급";
+            case "ADMIN_TAKE" -> "관리자 진주 회수";
+            case "REFUND_REVERSAL" -> "후원 환불 · 진주 회수";
+            case "CHARGEBACK_REVERSAL" -> "지급 취소 · 미회수분 정산";
+            case "CHARGEBACK_RESTORE" -> "지급 취소 철회 · 진주 복원";
+            case "GIFT" -> "선물 구매";
+            case "PASS_REWARD" -> "패스 보상";
+            case "PASS_PREMIUM" -> "프리미엄 패스 구매";
+            case "PASS_LEVEL_BUY" -> "패스 레벨 구매";
+            case "CHEST_OPEN" -> "보물함 열기";
+            case "NAME_CHANGE" -> "이름 변경";
+            default -> "진주 변동";
+        };
+    }
+
+    static String person(@Nullable String name) {
+        if (name == null || !name.matches("[a-zA-Z0-9_]{3,16}")) return "게임 계정";
+        return name.substring(0, 2) + "•••";
+    }
+
+    static String number(long n) {
+        return String.format(Locale.ROOT, "%,d", n);
+    }
+
+    static List<Notice> read(Connection c) throws SQLException {
+        var out = new ArrayList<Notice>();
+        try (var ps =
+                        c.prepareStatement(
+                                """
+                SELECT p.tx_id,p.state,p.amount_krw,p.pearls,u.name,
+                  CONCAT(p.state,':',IF(p.tx_id LIKE 'web:%',COALESCE(SUBSTRING_INDEX(p.detail,' ',1),''),''),':',COALESCE(m.refund_hold,0)) AS snapshot,
+                  d.observed,p.kind
+                FROM purchases p LEFT JOIN pearl_payment m ON p.uuid=m.uuid AND p.tx_id=m.payment_ref
+                LEFT JOIN players u ON u.uuid=p.uuid
+                LEFT JOIN pearl_discord_delivery d ON d.event_key=CONCAT('p:',p.tx_id)
+                HAVING observed IS NULL OR observed<>snapshot
+                ORDER BY p.updated_at,p.tx_id LIMIT 5
+                """);
+                var rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String snapshot = rs.getString(6);
+                String old = rs.getString(7);
+                String title =
+                        switch (rs.getString(2)) {
+                            case "REFUNDED" -> "후원 환불 완료";
+                            case "CHARGEBACK" -> "후원 지급 거절";
+                            case "CHARGEBACK_WON" -> "후원 이의 제기 해결";
+                            case "HELD" -> "후원 확인 필요";
+                            case "GRANTED" -> {
+                                if (snapshot.contains(":RECOVERY_REQUIRED:"))
+                                    yield "지급과 취소 중복 · 회수 확인 필요";
+                                if (snapshot.endsWith(":1")) yield "환불 검토 · 진주 사용 보류";
+                                if (old != null && old.endsWith(":1")) yield "진주 사용 보류 해제";
+                                if (snapshot.contains(":ACK_PENDING:")) yield "진주 지급 완료 · 웹 보고 대기";
+                                yield "subscription".equals(rs.getString(8)) ? "정기 후원 완료" : "후원 완료";
+                            }
+                            default -> "후원 접수";
+                        };
+                out.add(
+                        new Notice(
+                                "p:" + rs.getString(1),
+                                snapshot,
+                                title,
+                                person(rs.getString(5))
+                                        + " · "
+                                        + number(rs.getLong(3))
+                                        + "원 · 진주 "
+                                        + number(rs.getLong(4))
+                                        + "개",
+                                title.endsWith("완료") ? GREEN : AMBER));
+            }
+        }
+        try (var ps =
+                        c.prepareStatement(
+                                """
+            SELECT l.id,l.reason,l.delta,u.name FROM pearl_ledger l
+            LEFT JOIN players u ON u.uuid=l.uuid
+            LEFT JOIN pearl_discord_delivery d ON d.event_key=CONCAT('l:',l.id)
+            WHERE l.id>(SELECT CAST(observed AS UNSIGNED) FROM pearl_discord_delivery WHERE event_key='ledger-start')
+              AND d.event_key IS NULL ORDER BY l.id LIMIT 5
+            """);
+                var rs = ps.executeQuery()) {
+            while (rs.next()) {
+                long delta = rs.getLong(3);
+                out.add(
+                        new Notice(
+                                "l:" + rs.getLong(1),
+                                "sent",
+                                reason(rs.getString(2)),
+                                person(rs.getString(4))
+                                        + " · 진주 "
+                                        + (delta > 0 ? "+" : "")
+                                        + number(delta)
+                                        + "개 · 원장 #"
+                                        + rs.getLong(1),
+                                delta >= 0 ? GREEN : BLUE));
+            }
+        }
+        return out;
+    }
+
+    static void mark(Connection c, List<Notice> notices) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "INSERT INTO pearl_discord_delivery(event_key,observed) VALUES(?,?) ON DUPLICATE KEY UPDATE observed=VALUES(observed)")) {
+            for (var n : notices) {
+                ps.setString(1, n.key());
+                ps.setString(2, n.state());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    static String payload(List<Notice> notices) {
+        return JSON.toJson(
+                Map.of(
+                        "allowed_mentions",
+                        Map.of("parse", List.of()),
+                        "embeds",
+                        notices.stream()
+                                .map(
+                                        n ->
+                                                Map.of(
+                                                        "title",
+                                                        n.title(),
+                                                        "description",
+                                                        n.text(),
+                                                        "color",
+                                                        n.color()))
+                                .toList()));
+    }
+
+    private void tick() {
+        long now = System.currentTimeMillis();
+        if (now < retry) return;
+        try {
+            List<Notice> batch = rt.api().database().tx(PearlDiscord::read);
+            boolean warn = batch.size() < 10 && now >= nextAlert && issue.getAndSet(false);
+            if (warn)
+                batch.add(
+                        new Notice(
+                                "ops",
+                                "warning",
+                                "웹 후원 연동 확인 필요",
+                                "지급 대기열 조회 또는 완료 보고에 실패했습니다. Play 서버 로그를 확인해 주세요.",
+                                AMBER));
+            if (batch.isEmpty()) return;
+            try {
+                var req =
+                        HttpRequest.newBuilder(hook)
+                                .timeout(Duration.ofSeconds(10))
+                                .header("Content-Type", "application/json")
+                                .header("User-Agent", "DiscordBot (https://www.creeper.wiki, 1.0)")
+                                .POST(
+                                        HttpRequest.BodyPublishers.ofString(
+                                                payload(batch), StandardCharsets.UTF_8))
+                                .build();
+                var res = http.send(req, HttpResponse.BodyHandlers.discarding());
+                if (res.statusCode() / 100 != 2) {
+                    long delay =
+                            res.headers()
+                                    .firstValue("Retry-After")
+                                    .map(v -> v.matches("[0-9]{1,6}") ? Long.parseLong(v) : 30L)
+                                    .orElse(30L);
+                    retry = now + Math.max(delay, 10) * 1000;
+                    throw new IOException();
+                }
+            } catch (Exception failure) {
+                if (warn) issue.set(true);
+                throw failure;
+            }
+            if (warn) nextAlert = now + 600000;
+            rt.api()
+                    .database()
+                    .tx(
+                            c -> {
+                                mark(c, batch);
+                                return 0;
+                            });
+            if (failed) rt.log().info("진주 디스코드 알림 전송 복구");
+            failed = false;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception failure) {
+            retry = Math.max(retry, now + 15000);
+            if (!failed)
+                rt.log().warn("진주 디스코드 알림 전송 실패, 재시도 예정 ({})", failure.getClass().getSimpleName());
+            failed = true;
+        }
+    }
+
+    @Override
+    public void close() {
+        worker.shutdownNow();
+    }
+}

@@ -32,3 +32,8 @@ site_grants:
   enabled: false
   # 환경 변수 대신 사용할 경우에만 토큰 한 줄을 담은 보호된 파일의 절대 경로를 지정한다.
   token_file: ""
+
+# 공용 원장을 조회하는 서버 한 곳에서만 사용한다. 웹훅 URL은 별도 파일에 둔다.
+pearl_discord:
+  enabled: false
+  webhook_file: ""

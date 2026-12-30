@@ -10,6 +10,7 @@ dependencies {
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.mariadb)
     testRuntimeOnly(libs.mariadb)
+    testRuntimeOnly(project(":harbor-economy"))
 
     // Required: catch presentation (Fishing api), commemorative skin conditions and collection cosmetics (Collection api), season clock, transition hooks and titles (Season api)
     compileOnly(project(":harbor-fishing"))

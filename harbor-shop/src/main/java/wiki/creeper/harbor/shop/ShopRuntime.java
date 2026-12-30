@@ -65,6 +65,16 @@ public final class ShopRuntime {
             new Channel<>("harbor:shop", ShopNotice.class);
     public static final Channel<ShopAlert> ALERTS = new Channel<>("harbor:shop", ShopAlert.class);
 
+    private volatile Runnable paymentWarning = () -> {};
+
+    public void setPaymentWarning(Runnable notify) {
+        paymentWarning = notify;
+    }
+
+    public void paymentWarning() {
+        paymentWarning.run();
+    }
+
     private final HarborApi api;
     private final Tasks tasks;
     private final Logger log;
@@ -201,6 +211,7 @@ public final class ShopRuntime {
 
     /** Ops alert (log + online admins, also on other servers). */
     public void alert(String key, String detail) {
+        paymentWarning();
         log.warn("[상점 알림] {} {}", key, detail);
         api.bus().publish(ALERTS, new ShopAlert(key, detail));
     }

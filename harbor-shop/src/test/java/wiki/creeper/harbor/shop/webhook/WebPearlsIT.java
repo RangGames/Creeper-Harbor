@@ -30,7 +30,7 @@ class WebPearlsIT {
         cfg.setUsername(DB.getUsername());
         cfg.setPassword(DB.getPassword());
         ds = new HikariDataSource(cfg);
-        for (String module : List.of("common", "shop"))
+        for (String module : List.of("common", "economy", "shop"))
             Migrations.migrate(ds, module, WebPearlsIT.class.getClassLoader());
     }
 
@@ -182,6 +182,14 @@ class WebPearlsIT {
         }
         assertTrue(commit(SiteGrants::pending).isEmpty());
         assertEquals("HELD", run("status", request).state());
+        try (var c = ds.getConnection();
+                var ps = c.prepareStatement("SELECT count(*) FROM mailbox WHERE uuid=?")) {
+            ps.setString(1, request.player().toString());
+            try (var rs = ps.executeQuery()) {
+                assertTrue(rs.next());
+                assertEquals(0, rs.getInt(1));
+            }
+        }
         assertEquals(501, run("status", request).balance());
         assertTrue(alerts.stream().anyMatch(s -> s.contains("회수")));
     }
@@ -227,6 +235,23 @@ class WebPearlsIT {
                 var bank = SiteGrants.Grant.parse(list.get(1).getAsJsonObject()).request();
                 assertEquals(501, run("status", bank).pearls());
                 assertEquals(1491, run("status", request).balance());
+                try (var c = ds.getConnection();
+                        var ps =
+                                c.prepareStatement(
+                                        "SELECT state,letter_body,gold,item_data FROM mailbox WHERE uuid=? AND source='pearl_receipt' ORDER BY id")) {
+                    ps.setString(1, request.player().toString());
+                    try (var rs = ps.executeQuery()) {
+                        assertTrue(rs.next());
+                        assertEquals("LETTER", rs.getString(1));
+                        assertTrue(rs.getString(2).contains("9,900원"));
+                        assertTrue(rs.getString(2).contains("990개"));
+                        assertEquals(0, rs.getLong(3));
+                        assertNull(rs.getBytes(4));
+                        assertTrue(rs.next());
+                        assertTrue(rs.getString(2).contains("501개"));
+                        assertFalse(rs.next());
+                    }
+                }
                 assertTrue(http.call("").getAsJsonArray("grants").isEmpty());
                 assertTrue(commit(SiteGrants::pending).isEmpty());
             }
@@ -247,5 +272,36 @@ class WebPearlsIT {
         java.nio.file.Files.writeString(file, "bad\n" + value);
         assertThrows(
                 IllegalArgumentException.class, () -> SiteGrants.readToken(file.toString(), value));
+    }
+
+    @Test
+    void discordChecksCommittedChanges() throws Exception {
+        try (var c = ds.getConnection()) {
+            for (int i = 0; i < 10; i++) {
+                var existing = PearlDiscord.read(c);
+                if (existing.isEmpty()) break;
+                PearlDiscord.mark(c, existing);
+            }
+            assertTrue(PearlDiscord.read(c).isEmpty());
+        }
+        var r = new WebPearls.Request(UUID.randomUUID(), UUID.randomUUID(), "payapp:998877", 5000);
+        run("grant", r);
+        try (var c = ds.getConnection()) {
+            var first = PearlDiscord.read(c);
+            assertEquals(2, first.size());
+            assertTrue(first.stream().anyMatch(n -> n.title().equals("후원 완료")));
+            assertTrue(first.stream().anyMatch(n -> n.title().equals("후원 진주 지급")));
+            var json = PearlDiscord.payload(first);
+            assertFalse(json.contains(r.player().toString()));
+            assertFalse(json.contains(r.payment()));
+            assertTrue(json.contains("allowed_mentions"));
+            assertEquals(first, PearlDiscord.read(c));
+            PearlDiscord.mark(c, first);
+            assertTrue(PearlDiscord.read(c).isEmpty());
+            run("hold", r);
+            assertTrue(PearlDiscord.read(c).stream().anyMatch(n -> n.title().contains("보류")));
+            run("refunded", r);
+            assertTrue(PearlDiscord.read(c).stream().anyMatch(n -> n.title().contains("환불 완료")));
+        }
     }
 }
