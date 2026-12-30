@@ -6,15 +6,19 @@ import java.util.List;
 
 /**
  * Pearl lot (pearl_lot) deduction order (docs 20 12.4 'paid vs free', tested without a server).
- * Free lots (pass, events) first, then paid lots from oldest. Proposed so that paid pearls eligible
- * for withdrawal stay longest; the order is shown in the shop terms and UI (legal review item).
+ * Spend free, previously touched or aged payments together in FIFO order before opening an
+ * untouched recent payment. Accounting still follows the paid flag.
  *
  * <p>Invariant: per player, remaining lot sum = pearl_wallet.balance, paid lot sum = paid_balance.
  */
 public final class PearlLots {
 
     /** One lot. order is creation order (lot_id). */
-    public record Lot(long id, boolean paid, long remaining) {}
+    public record Lot(long id, boolean paid, long remaining, boolean protectPayment) {
+        public Lot(long id, boolean paid, long remaining) {
+            this(id, paid, remaining, paid);
+        }
+    }
 
     /** Amount to take from a lot. */
     public record Take(long lotId, boolean paid, long amount) {}
@@ -31,7 +35,7 @@ public final class PearlLots {
             return List.of();
         }
         List<Lot> order = new ArrayList<>(lots);
-        order.sort(Comparator.comparing(Lot::paid).thenComparingLong(Lot::id));
+        order.sort(Comparator.comparing(Lot::protectPayment).thenComparingLong(Lot::id));
         List<Take> takes = new ArrayList<>();
         long left = amount;
         for (Lot lot : order) {

@@ -36,8 +36,9 @@ public final class PearlLedger {
      * @param paid for grants, whether it is a paid lot (payment and monthly subscription pearls =
      *     paid; pass, events, admin = free)
      * @param lotRef source_ref of the granted lot (refId if null)
-     * @param fromLot lot to deduct from (refund and chargeback recovery). If null, free first, then
-     *     oldest paid
+     * @param fromLot lot to deduct from (refund and chargeback recovery). If null, use the normal
+     *     payment order
+     * @param paymentRef original checkout shared by its line items
      */
     public record Change(
             UUID player,
@@ -46,7 +47,30 @@ public final class PearlLedger {
             String refId,
             boolean paid,
             @Nullable String lotRef,
-            @Nullable Long fromLot) {
+            @Nullable Long fromLot,
+            @Nullable String paymentRef) {
+        public Change(
+                UUID player,
+                long delta,
+                LedgerReason reason,
+                String refId,
+                boolean paid,
+                @Nullable String lotRef,
+                @Nullable Long fromLot) {
+            this(
+                    player,
+                    delta,
+                    reason,
+                    refId,
+                    paid,
+                    lotRef,
+                    fromLot,
+                    paid
+                                    && (reason == LedgerReason.TOPUP
+                                            || reason == LedgerReason.SUBSCRIPTION_MONTHLY)
+                            ? refId
+                            : null);
+        }
 
         public static Change credit(
                 UUID player, long amount, LedgerReason reason, String refId, boolean paid) {
@@ -95,7 +119,8 @@ public final class PearlLedger {
                     change.player(),
                     change.lotRef() != null ? change.lotRef() : change.refId(),
                     change.paid(),
-                    change.delta());
+                    change.delta(),
+                    change.paymentRef());
             paidDelta = change.paid() ? change.delta() : 0;
         } else {
             List<PearlLots.Take> takes = plan(c, change);
@@ -113,6 +138,19 @@ public final class PearlLedger {
                 }
             }
             paidDelta = -PearlLots.paidPart(takes);
+            if (paidDelta < 0 && change.fromLot() == null) {
+                try (var ps =
+                        c.prepareStatement(
+                                "UPDATE pearl_payment p JOIN pearl_lot l ON l.uuid=p.uuid AND l.payment_ref=p.payment_ref"
+                                        + " SET p.spent=1 WHERE l.lot_id=? AND p.spent=0")) {
+                    for (var take : takes) {
+                        if (!take.paid()) continue;
+                        ps.setLong(1, take.lotId());
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
         }
         long paidBalance;
         try (PreparedStatement ps =
@@ -156,9 +194,12 @@ public final class PearlLedger {
         long amount = -change.delta();
         List<PearlLots.Lot> lots = new ArrayList<>();
         String sql =
-                change.fromLot() == null
-                        ? "SELECT lot_id, paid, remaining FROM pearl_lot WHERE uuid = ? AND remaining > 0 FOR UPDATE"
-                        : "SELECT lot_id, paid, remaining FROM pearl_lot WHERE uuid = ? AND lot_id = ? FOR UPDATE";
+                "SELECT l.lot_id,l.paid,l.remaining,"
+                        + " (p.spent=0 AND p.prioritize_after>CURRENT_TIMESTAMP(3))"
+                        + " FROM pearl_lot l LEFT JOIN pearl_payment p"
+                        + " ON p.uuid=l.uuid AND p.payment_ref=l.payment_ref WHERE l.uuid=?"
+                        + (change.fromLot() == null ? " AND l.remaining>0" : " AND l.lot_id=?")
+                        + " FOR UPDATE";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, change.player().toString());
             if (change.fromLot() != null) {
@@ -166,7 +207,12 @@ public final class PearlLedger {
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    lots.add(new PearlLots.Lot(rs.getLong(1), rs.getBoolean(2), rs.getLong(3)));
+                    lots.add(
+                            new PearlLots.Lot(
+                                    rs.getLong(1),
+                                    rs.getBoolean(2),
+                                    rs.getLong(3),
+                                    rs.getBoolean(4)));
                 }
             }
         }
@@ -180,16 +226,33 @@ public final class PearlLedger {
     }
 
     private static void insertLot(
-            Connection c, UUID player, String sourceRef, boolean paid, long amount)
+            Connection c,
+            UUID player,
+            String sourceRef,
+            boolean paid,
+            long amount,
+            @Nullable String paymentRef)
             throws SQLException {
+        if (paymentRef != null) {
+            try (var ps =
+                    c.prepareStatement(
+                            "INSERT INTO pearl_payment(uuid,payment_ref,prioritize_after)"
+                                    + " VALUES (?,?,TIMESTAMPADD(DAY,7,CURRENT_TIMESTAMP(3)))"
+                                    + " ON DUPLICATE KEY UPDATE prioritize_after=GREATEST(prioritize_after,VALUES(prioritize_after))")) {
+                ps.setString(1, player.toString());
+                ps.setString(2, paymentRef);
+                ps.executeUpdate();
+            }
+        }
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO pearl_lot (uuid, source_ref, paid, amount, remaining) VALUES (?, ?, ?, ?, ?)")) {
+                        "INSERT INTO pearl_lot (uuid, source_ref, paid, amount, remaining, payment_ref) VALUES (?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, player.toString());
             ps.setString(2, sourceRef);
             ps.setBoolean(3, paid);
             ps.setLong(4, amount);
             ps.setLong(5, amount);
+            ps.setString(6, paymentRef);
             ps.executeUpdate();
         }
     }

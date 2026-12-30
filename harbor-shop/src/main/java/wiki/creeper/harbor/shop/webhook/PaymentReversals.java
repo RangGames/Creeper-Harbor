@@ -125,9 +125,9 @@ final class PaymentReversals {
         String ref = (type == Reversal.REFUND ? "refund:" : "chargeback:") + row.txId();
         long taken = 0;
         if (row.pearls() > 0) {
+            ShopRepository.lockDebt(c, player);
             Long lot = PurchaseSql.lotId(c, player, row.txId());
             long remaining = lot == null ? 0 : PurchaseSql.lotRemaining(c, lot);
-            ShopRepository.lockDebt(c, player);
             if (remaining > 0) {
                 t.apply(new PearlLedger.Change(player, -remaining, reason, ref, false, null, lot));
                 taken = remaining;

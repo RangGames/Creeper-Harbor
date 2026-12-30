@@ -46,6 +46,50 @@ class OrderReturnsIT {
         if (ds != null) ds.close();
     }
 
+    @Test
+    void checkoutStaysSpentAcrossLinesAndDeadlineChanges() throws SQLException {
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            var tx = new PearlTx(c, new PearlLedger());
+            tx.apply(PearlLedger.Change.credit(owner, 100, LedgerReason.TOPUP, "older", true));
+            for (int i = 1; i <= 2; i++) {
+                tx.apply(
+                        new PearlLedger.Change(
+                                owner,
+                                100,
+                                LedgerReason.TOPUP,
+                                "cart#" + i,
+                                true,
+                                null,
+                                null,
+                                "cart"));
+            }
+            try (var s = c.createStatement()) {
+                s.executeUpdate(
+                        "UPDATE pearl_payment SET prioritize_after=CURRENT_TIMESTAMP(3) WHERE payment_ref='cart'");
+                tx.apply(PearlLedger.Change.debit(owner, 100, LedgerReason.SHOP_BUY, "first"));
+                s.executeUpdate(
+                        "UPDATE pearl_payment SET prioritize_after=TIMESTAMPADD(DAY,1,CURRENT_TIMESTAMP(3)) WHERE payment_ref='cart'");
+                tx.apply(PearlLedger.Change.debit(owner, 1, LedgerReason.SHOP_BUY, "second"));
+                try (var r =
+                        s.executeQuery(
+                                "SELECT source_ref,remaining,spent FROM pearl_lot JOIN pearl_payment USING(uuid,payment_ref) WHERE payment_ref IN ('cart','older') ORDER BY lot_id")) {
+                    assertTrue(r.next());
+                    assertEquals("older", r.getString(1));
+                    assertEquals(100, r.getLong(2));
+                    assertFalse(r.getBoolean(3));
+                    assertTrue(r.next());
+                    assertEquals(0, r.getLong(2));
+                    assertTrue(r.getBoolean(3));
+                    assertTrue(r.next());
+                    assertEquals(99, r.getLong(2));
+                    assertTrue(r.getBoolean(3));
+                }
+            }
+            c.rollback();
+        }
+    }
+
     private void buy(boolean bundle) throws SQLException {
         try (var c = ds.getConnection()) {
             c.setAutoCommit(false);
@@ -108,6 +152,15 @@ class OrderReturnsIT {
             assertTrue(OrderReturns.list(c, owner).items().isEmpty());
             assertEquals(800, ShopRepository.wallet(c, owner).total());
             assertEquals(650, ShopRepository.wallet(c, owner).paid());
+            try (var ps =
+                    c.prepareStatement(
+                            "SELECT spent FROM pearl_payment WHERE uuid=? AND payment_ref='paid'")) {
+                ps.setString(1, owner.toString());
+                try (var rs = ps.executeQuery()) {
+                    assertTrue(rs.next());
+                    assertTrue(rs.getBoolean(1));
+                }
+            }
             assertFalse(ShopRepository.ownsRow(c, owner, item));
             try (var p =
                     c.prepareStatement(

@@ -92,7 +92,7 @@ final class PurchaseSql {
 
     static long lotRemaining(Connection c, long lot) throws SQLException {
         try (PreparedStatement ps =
-                c.prepareStatement("SELECT remaining FROM pearl_lot WHERE lot_id = ?")) {
+                c.prepareStatement("SELECT remaining FROM pearl_lot WHERE lot_id = ? FOR UPDATE")) {
             ps.setLong(1, lot);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0;

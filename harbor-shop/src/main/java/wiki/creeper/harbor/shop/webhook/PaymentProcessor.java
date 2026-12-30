@@ -227,10 +227,22 @@ public final class PaymentProcessor {
         ProductDef product = g.product();
         switch (product.kind()) {
             case PEARLS, PEARLS_CUSTOM ->
-                    credit(tx, player, g.pearls(), LedgerReason.TOPUP, g.lineTxId());
+                    credit(
+                            tx,
+                            player,
+                            g.pearls(),
+                            LedgerReason.TOPUP,
+                            g.lineTxId(),
+                            payment.txId());
             case SUBSCRIPTION -> {
                 if (g.pearls() > 0) {
-                    credit(tx, player, g.pearls(), LedgerReason.SUBSCRIPTION_MONTHLY, g.lineTxId());
+                    credit(
+                            tx,
+                            player,
+                            g.pearls(),
+                            LedgerReason.SUBSCRIPTION_MONTHLY,
+                            g.lineTxId(),
+                            payment.txId());
                 }
                 SubscriptionRepository.saveCycle(
                         c,
@@ -282,11 +294,18 @@ public final class PaymentProcessor {
      * Credits as a paid lot, repaying any debt from the new lot first (docs 20 12.4 "no negative
      * balance").
      */
-    private void credit(PearlTx tx, UUID player, long pearls, LedgerReason reason, String txId)
+    private void credit(
+            PearlTx tx,
+            UUID player,
+            long pearls,
+            LedgerReason reason,
+            String txId,
+            String paymentRef)
             throws SQLException {
         Connection c = tx.connection();
         long debt = ShopRepository.lockDebt(c, player);
-        tx.apply(PearlLedger.Change.credit(player, pearls, reason, txId, true));
+        tx.apply(
+                new PearlLedger.Change(player, pearls, reason, txId, true, null, null, paymentRef));
         if (debt <= 0) {
             return;
         }

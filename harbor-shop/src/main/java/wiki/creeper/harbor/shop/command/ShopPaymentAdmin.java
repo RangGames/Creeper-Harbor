@@ -169,11 +169,22 @@ final class ShopPaymentAdmin {
                                     try (PreparedStatement ps =
                                             c.prepareStatement(
                                                     "SELECT p.tx_id, p.uuid, p.product, p.amount_krw, p.pearls, p.state,"
-                                                            + " COALESCE(l.remaining, -1), COALESCE(p.detail, '')"
+                                                            + " COALESCE(l.remaining, -1), COALESCE(p.detail, ''),"
+                                                            + " CASE WHEN m.spent=1 THEN ' (결제 건 사용 이력 있음)'"
+                                                            + " WHEN m.payment_ref IS NULL OR p.state<>'GRANTED' THEN ''"
+                                                            + " WHEN l.remaining<>l.amount THEN ' (잔량 변동 확인 필요)'"
+                                                            + " WHEN m.prioritize_after<=CURRENT_TIMESTAMP(3) THEN ' (미사용 · 지급 후 7일 경과 · 기한 확인 필요)'"
+                                                            + " ELSE ' (미사용 · 철회 요건 확인 필요)' END"
                                                             + " FROM purchases p LEFT JOIN pearl_lot l ON l.uuid = p.uuid AND l.source_ref = p.tx_id"
-                                                            + " WHERE p.tx_id = ? OR p.tx_id LIKE ?")) {
+                                                            + " LEFT JOIN pearl_payment m ON m.uuid=l.uuid AND m.payment_ref=l.payment_ref"
+                                                            + " WHERE p.tx_id = ? OR p.tx_id LIKE ? ESCAPE '!'")) {
                                         ps.setString(1, tx);
-                                        ps.setString(2, tx + "#%");
+                                        ps.setString(
+                                                2,
+                                                tx.replace("!", "!!")
+                                                                .replace("%", "!%")
+                                                                .replace("_", "!_")
+                                                        + "#%");
                                         try (ResultSet rs = ps.executeQuery()) {
                                             while (rs.next()) {
                                                 long pearlsGranted = rs.getLong(5);
@@ -192,10 +203,7 @@ final class ShopPaymentAdmin {
                                                                 + rs.getString(6)
                                                                 + " 남은 묶음 "
                                                                 + remaining
-                                                                + (remaining == pearlsGranted
-                                                                                && pearlsGranted > 0
-                                                                        ? " (미사용: 청약철회 가능)"
-                                                                        : "")
+                                                                + rs.getString(9)
                                                                 + " "
                                                                 + rs.getString(8));
                                             }

@@ -28,6 +28,25 @@ class PearlLotsTest {
     }
 
     @Test
+    void usedAndFreeShareFifoBeforeFreshPayments() {
+        var plan =
+                PearlLots.allocate(
+                        List.of(
+                                new PearlLots.Lot(4, false, 25),
+                                new PearlLots.Lot(1, true, 100),
+                                new PearlLots.Lot(3, true, 40, false),
+                                new PearlLots.Lot(2, true, 100)),
+                        66);
+        assertEquals(
+                List.of(
+                        new PearlLots.Take(3, true, 40),
+                        new PearlLots.Take(4, false, 25),
+                        new PearlLots.Take(1, true, 1)),
+                plan);
+        assertEquals(41, PearlLots.paidPart(plan));
+    }
+
+    @Test
     void insufficientLotsAreRejected() {
         assertThrows(
                 IllegalArgumentException.class,
