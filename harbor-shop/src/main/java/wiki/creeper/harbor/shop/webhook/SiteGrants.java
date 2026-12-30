@@ -73,6 +73,27 @@ public final class SiteGrants implements AutoCloseable {
         this.alert = alert;
     }
 
+    /**
+     * The optional path is local to this server. Never fall back to a different key on file errors.
+     */
+    public static String readToken(
+            String file, @org.jspecify.annotations.Nullable String environment) throws IOException {
+        String token;
+        if (file.isBlank()) {
+            token = environment == null ? "" : environment;
+        } else {
+            var path = java.nio.file.Path.of(file);
+            if (!path.isAbsolute()
+                    || !java.nio.file.Files.isRegularFile(
+                            path, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    || java.nio.file.Files.size(path) > 4096) throw new IllegalArgumentException();
+            token = java.nio.file.Files.readString(path, StandardCharsets.UTF_8).stripTrailing();
+        }
+        if (token.length() < 24 || !token.chars().allMatch(c -> c >= 33 && c <= 126))
+            throw new IllegalArgumentException();
+        return token;
+    }
+
     public static SiteGrants start(ShopRuntime rt, PearlManager pearls, String token) {
         if (token.length() < 24 || token.chars().anyMatch(Character::isWhitespace))
             throw new IllegalArgumentException();

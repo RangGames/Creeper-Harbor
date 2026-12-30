@@ -234,4 +234,18 @@ class WebPearlsIT {
             proc.destroy();
         }
     }
+
+    @Test
+    void scopedSecret(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var file = dir.resolve("token");
+        String value = "test-only-".repeat(4);
+        assertEquals(value, SiteGrants.readToken("", value));
+        assertThrows(
+                IllegalArgumentException.class, () -> SiteGrants.readToken(file.toString(), value));
+        java.nio.file.Files.writeString(file, value + "\r\n");
+        assertEquals(value, SiteGrants.readToken(file.toString(), null));
+        java.nio.file.Files.writeString(file, "bad\n" + value);
+        assertThrows(
+                IllegalArgumentException.class, () -> SiteGrants.readToken(file.toString(), value));
+    }
 }

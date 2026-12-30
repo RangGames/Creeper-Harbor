@@ -172,11 +172,14 @@ public final class HarborShopPlugin extends HarborModule {
         audit.schedule();
 
         if (config.getBoolean("site_grants.enabled", false)) {
-            String token = System.getenv("GRANT_API_TOKEN");
             try {
-                siteGrants = SiteGrants.start(rt, pearls, token == null ? "" : token);
+                String token =
+                        SiteGrants.readToken(
+                                config.getString("site_grants.token_file", ""),
+                                System.getenv("GRANT_API_TOKEN"));
+                siteGrants = SiteGrants.start(rt, pearls, token);
                 rt.log().info("웹 후원 지급 대기열 연동 시작");
-            } catch (IllegalArgumentException e) {
+            } catch (IOException | IllegalArgumentException | SecurityException e) {
                 rt.log().error("웹 후원 지급 연동에 필요한 GRANT_API_TOKEN 설정을 확인하세요.");
             }
         }
