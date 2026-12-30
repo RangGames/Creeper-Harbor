@@ -43,7 +43,22 @@ async function post(url, fields) {
   const bank=store.load().orders.find(row=>row.method==='bank');
   assert.equal((await post('/admin/payments/orders/'+bank.id+'/approve',{})).status,303);
   assert.equal(store.load().grants.length,2);
-  const server = http.createServer((req,res)=>payments.handle(req,res,req.url,{user:null}).catch(()=>{res.writeHead(500);res.end();}));
+  let canceled = false;
+  global.fetch = async (_, opts) => {
+    assert.equal(opts.body.get('cmd'), 'paycancel');
+    assert.equal(opts.body.get('mul_no'), '137');
+    assert.equal(canceled, false);
+    canceled = true;
+    return new Response('state=1');
+  };
+  const server = http.createServer(async (req,res)=>{
+    if(req.url === '/api/grants/fixture-refund') {
+      await post('/admin/payments/orders/'+o.id+'/refund',{});
+      res.end(JSON.stringify({queued:o.pearlRefund?.phase === 'hold'}));
+      return;
+    }
+    payments.handle(req,res,req.url,{user:null}).catch(()=>{res.writeHead(500);res.end();});
+  });
   server.listen(0,'127.0.0.1',()=>console.log(server.address().port));
   function stop(){server.close();fs.rmSync(dir,{recursive:true,force:true});process.exit();}
   process.on('SIGTERM',stop);

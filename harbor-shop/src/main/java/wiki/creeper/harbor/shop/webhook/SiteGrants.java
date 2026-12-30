@@ -116,10 +116,11 @@ public final class SiteGrants implements AutoCloseable {
                                                 () -> {
                                                     pearls.afterCommit(committed);
                                                     var first = committed.changes().getFirst();
-                                                    rt.notifyPlayer(
-                                                            first.player(),
-                                                            "PEARLS",
-                                                            first.delta());
+                                                    if (first.delta() > 0)
+                                                        rt.notifyPlayer(
+                                                                first.player(),
+                                                                "PEARLS",
+                                                                first.delta());
                                                 });
                             return committed.value();
                         },
@@ -129,7 +130,9 @@ public final class SiteGrants implements AutoCloseable {
                                                     URI.create(
                                                             "https://www.creeper.wiki/api/grants"
                                                                     + suffix))
-                                            .timeout(Duration.ofSeconds(12))
+                                            .timeout(
+                                                    Duration.ofSeconds(
+                                                            suffix.contains("/refund/") ? 22 : 12))
                                             .header(
                                                     "User-Agent",
                                                     "CreeperHarbor/1.0 (Play; grant sync)")
@@ -298,7 +301,34 @@ public final class SiteGrants implements AutoCloseable {
                 alert.accept("지급 완료 보고 재시도 " + g.order());
             }
         }
-        for (var entry : api.call("").getAsJsonArray("grants")) {
+        var batch = api.call("");
+        if (batch.has("refunds"))
+            for (var entry : batch.getAsJsonArray("refunds")) {
+                try {
+                    var job = SiteRefund.parse(entry.getAsJsonObject());
+                    var result = new java.util.concurrent.atomic.AtomicReference<String>();
+                    db.commit(
+                            tx -> {
+                                result.set(job.apply(tx));
+                                return List.of();
+                            });
+                    var response =
+                            api.call(
+                                    "/"
+                                            + job.grant().request().payment()
+                                            + "/refund/"
+                                            + job.attempt()
+                                            + "/"
+                                            + job.action()
+                                            + "/"
+                                            + result.get());
+                    if (!response.get("accepted").getAsBoolean())
+                        alert.accept("웹 환불 응답 대조 필요 " + job.grant().order());
+                } catch (RuntimeException | IOException | SQLException ex) {
+                    alert.accept("웹 환불 처리 확인 필요 (" + ex.getClass().getSimpleName() + ")");
+                }
+            }
+        for (var entry : batch.getAsJsonArray("grants")) {
             try {
                 var obj = entry.getAsJsonObject();
                 if (!"pending".equals(obj.get("status").getAsString())) continue;

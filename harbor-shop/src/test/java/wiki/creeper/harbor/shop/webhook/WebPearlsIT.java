@@ -110,6 +110,54 @@ class WebPearlsIT {
     }
 
     @Test
+    void refundAttemptFencesOldResponses() throws Exception {
+        var r = new WebPearls.Request(UUID.randomUUID(), UUID.randomUUID(), "gr_88888888", 1000);
+        var grant = new SiteGrants.Grant("od_88888888", r);
+        commit(tx -> SiteGrants.credit(tx, grant));
+        var hold = new SiteRefund(grant, 1, "hold");
+        assertThrows(IllegalStateException.class, () -> apply(hold));
+        try (var c = ds.getConnection();
+                var ps =
+                        c.prepareStatement(
+                                "UPDATE purchases SET detail='DELIVERED od_88888888' WHERE tx_id=?")) {
+            ps.setString(1, r.ref());
+            ps.executeUpdate();
+        }
+        assertEquals("held", apply(hold));
+        assertEquals("held", apply(hold));
+        var release = new SiteRefund(grant, 1, "release");
+        assertEquals("released", apply(release));
+        assertEquals("released", apply(release));
+        assertThrows(IllegalStateException.class, () -> apply(hold));
+        assertEquals("held", apply(new SiteRefund(grant, 2, "hold")));
+        assertThrows(IllegalStateException.class, () -> apply(release));
+        assertThrows(
+                IllegalStateException.class, () -> apply(new SiteRefund(grant, 1, "refunded")));
+        assertEquals("released", apply(new SiteRefund(grant, 2, "release")));
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            TestPearlTx.open(c)
+                    .apply(
+                            PearlLedger.Change.debit(
+                                    r.player(), 1, LedgerReason.SHOP_BUY, "one-pearl"));
+            c.commit();
+        }
+        var denied = new SiteRefund(grant, 3, "hold");
+        assertEquals("spent", apply(denied));
+        assertEquals("spent", apply(denied));
+        assertEquals(99, run("status", r).remaining());
+    }
+
+    private String apply(SiteRefund job) throws Exception {
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            String result = job.apply(TestPearlTx.open(c));
+            c.commit();
+            return result;
+        }
+    }
+
+    @Test
     void httpAuth() throws Exception {
         String secret = "x".repeat(48);
         try (var ep = new PearlEndpoint(0, secret, (action, id, body) -> "ok");
@@ -253,6 +301,18 @@ class WebPearlsIT {
                     }
                 }
                 assertTrue(http.call("").getAsJsonArray("grants").isEmpty());
+                if (http.call("").has("refunds")) {
+                    assertTrue(http.call("/fixture-refund").get("queued").getAsBoolean());
+                    sync.poll();
+                    assertEquals("HELD", run("status", request).state());
+                    sync.poll();
+                    sync.poll();
+                    assertEquals("REFUNDED", run("status", request).state());
+                    assertEquals(501, run("status", bank).balance());
+                    assertEquals(501, run("status", bank).remaining());
+                    assertTrue(http.call("").getAsJsonArray("refunds").isEmpty());
+                    assertEquals(List.of(), alerts);
+                }
                 assertTrue(commit(SiteGrants::pending).isEmpty());
             }
         } finally {
