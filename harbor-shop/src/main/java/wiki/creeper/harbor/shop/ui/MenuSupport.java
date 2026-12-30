@@ -20,9 +20,9 @@ import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.shop.ShopRuntime;
-import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
+import wiki.creeper.harbor.shop.data.ShopRepository;
 import wiki.creeper.harbor.shop.pearl.PearlManager;
 
 /**
@@ -81,9 +81,43 @@ final class MenuSupport {
         return price > balance ? price - balance : 0;
     }
 
+    void readWallet(Player player, java.util.function.Consumer<ShopRepository.WalletView> render) {
+        var id = player.getUniqueId();
+        var current = rt.api().dialogs().reserve(player);
+        var _ =
+                rt.db(c -> ShopRepository.walletView(c, id))
+                        .whenCompleteAsync(
+                                (view, error) -> {
+                                    if (!current.getAsBoolean()) return;
+                                    if (error != null) {
+                                        rt.log().warn("Could not load pearl wallet", error);
+                                        msg().send(player, "shop.error.failed");
+                                        return;
+                                    }
+                                    render.accept(view);
+                                },
+                                rt.tasks().main());
+    }
+
+    Component availability(ShopRepository.WalletView view) {
+        return msg().get(
+                        "shop.pearl.availability",
+                        Placeholder.unparsed("available", Long.toString(view.available())),
+                        Placeholder.unparsed("held", Long.toString(view.held())));
+    }
+
     private void confirm(Player player, String name, long price, Component notice, Runnable onYes) {
-        PearlService.Balance wallet = rt.profile(player.getUniqueId()).wallet();
-        long missing = shortfall(wallet.total(), price);
+        readWallet(player, view -> showConfirm(player, name, price, notice, onYes, view));
+    }
+
+    private void showConfirm(
+            Player player,
+            String name,
+            long price,
+            Component notice,
+            Runnable onYes,
+            ShopRepository.WalletView view) {
+        long missing = shortfall(view.available(), price);
         if (missing > 0) {
             rt.api()
                     .dialogs()
@@ -96,11 +130,12 @@ final class MenuSupport {
                                                     Placeholder.unparsed("name", name),
                                                     Placeholder.unparsed(
                                                             "price", Long.toString(price))),
+                                    availability(view),
                                     msg().get(
                                                     "shop.confirm.shortfall",
                                                     Placeholder.unparsed(
                                                             "pearls",
-                                                            Long.toString(wallet.total())),
+                                                            Long.toString(view.available())),
                                                     Placeholder.unparsed(
                                                             "price", Long.toString(price)),
                                                     Placeholder.unparsed(
@@ -118,13 +153,14 @@ final class MenuSupport {
                                                 Placeholder.unparsed("name", name),
                                                 Placeholder.unparsed(
                                                         "price", String.valueOf(price))),
+                                availability(view),
                                 msg().get(
                                                 "shop.confirm.balance",
                                                 Placeholder.unparsed(
-                                                        "pearls", String.valueOf(wallet.total())),
+                                                        "pearls", String.valueOf(view.available())),
                                                 Placeholder.unparsed(
                                                         "after",
-                                                        String.valueOf(wallet.total() - price))),
+                                                        String.valueOf(view.available() - price))),
                                 msg().get("shop.confirm.order"),
                                 notice),
                         msg().get("shop.confirm.yes"),

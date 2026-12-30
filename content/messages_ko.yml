@@ -3354,7 +3354,7 @@ shop:
       permanent: "상시 판매"
       season: "시즌 한정"
       bundle: "묶음"
-    wallet: "<aqua>진주 <white><pearls></white> <gray>(유료 <paid>)"
+    wallet: "<aqua>진주 <white><pearls>개</white> <gray>(유료 <paid> · 무료 <free>)"
     price: "<aqua>가격: <white><price> 진주"
     owned: "<green>보유 중"
     requirement: "<red>구매 조건: 해당 어종을 직접 낚아야 함"
@@ -3383,8 +3383,8 @@ shop:
   confirm:
     title: "구매 확인"
     item: "<white><name></white> · <aqua><price> 진주"
-    balance: "<gray>잔액 <white><pearls></white> → <white><after></white> 진주"
-    shortfall: "<yellow>진주가 <missing>개 부족해요. <gray>보유 <pearls>개 · 필요 <price>개"
+    balance: "<gray>구매 후 사용 가능 <white><after>개"
+    shortfall: "<yellow>진주가 <missing>개 부족해요. <gray>필요 <price>개"
     order: "<gray>진주는 무료 진주부터, 그다음 오래된 유료 진주부터 사용됩니다."
     no_refund: "<red>사용한 진주와 받은 코스메틱은 청약철회가 제한됩니다. 진주는 골드·물비늘로 바꿀 수 없습니다."
     "yes": "<green>구매"
@@ -3589,6 +3589,7 @@ shop:
       premium_plus: "프리미엄+"
   pearl:
     balance: "<aqua>진주 <white><total></white> <gray>(유료 <paid> · 무료 <free>)<red> 미납 <debt>"
+    availability: "<green>사용 가능 <available>개 <gray>· <gold>환불 잠금 <held>개"
     order_notice: "<dark_gray>사용 순서: 무료 진주 → 오래된 유료 진주. 미사용 유료 진주는 7일 안에 청약철회할 수 있습니다."
     line: "<gray><date> <white><delta></white> <reason>"
   reason:

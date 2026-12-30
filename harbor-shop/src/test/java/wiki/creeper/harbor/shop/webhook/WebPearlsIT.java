@@ -77,6 +77,7 @@ class WebPearlsIT {
                                 "grant",
                                 new WebPearls.Request(r.player(), r.order(), r.payment(), 1000)));
         assertEquals("HELD", run("hold", r).state());
+        checkWallet(r.player(), r.won() / 10, 0, 0);
         try (var c = ds.getConnection()) {
             c.setAutoCommit(false);
             assertThrows(
@@ -127,6 +128,7 @@ class WebPearlsIT {
         assertEquals("held", apply(hold));
         var release = new SiteRefund(grant, 1, "release");
         assertEquals("released", apply(release));
+        checkWallet(r.player(), 0, 100, 0);
         assertEquals("released", apply(release));
         assertThrows(IllegalStateException.class, () -> apply(hold));
         assertEquals("held", apply(new SiteRefund(grant, 2, "hold")));
@@ -151,9 +153,50 @@ class WebPearlsIT {
     private String apply(SiteRefund job) throws Exception {
         try (var c = ds.getConnection()) {
             c.setAutoCommit(false);
-            String result = job.apply(TestPearlTx.open(c));
+            String result = job.apply(TestPearlTx.open(c)).result();
             c.commit();
             return result;
+        }
+    }
+
+    @Test
+    void paymentMethodCompatibility() {
+        var reply = new com.google.gson.JsonObject();
+        for (String method : List.of("card", "phone", "naverpay", "applepay")) {
+            reply.addProperty("paymentProvider", method);
+            assertEquals(method, SiteGrants.paymentMethod(reply));
+            reply.addProperty("paymentProvider", "payapp");
+            reply.addProperty("paymentMethod", method);
+            assertEquals(method, SiteGrants.paymentMethod(reply));
+        }
+        reply.addProperty("paymentMethod", "unknown");
+        assertEquals("payapp", SiteGrants.paymentMethod(reply));
+        reply.addProperty("paymentProvider", "bank");
+        reply.addProperty("paymentMethod", "phone");
+        assertEquals("bank", SiteGrants.paymentMethod(reply));
+    }
+
+    private void checkWallet(UUID player, long held, long available, int letters) throws Exception {
+        try (var c = ds.getConnection();
+                var ps =
+                        c.prepareStatement(
+                                "SELECT letter_body,source,state,gold,item_data FROM mailbox WHERE uuid=? AND source='pearl_refund'")) {
+            var view = wiki.creeper.harbor.shop.data.ShopRepository.walletView(c, player);
+            assertEquals(held, view.held());
+            assertEquals(available, view.available());
+            ps.setString(1, player.toString());
+            try (var rs = ps.executeQuery()) {
+                if (letters == 1) {
+                    assertTrue(rs.next());
+                    assertTrue(rs.getString(1).contains("9,900원"));
+                    assertTrue(rs.getString(1).contains("990개"));
+                    assertTrue(rs.getString(1).contains("od_"));
+                    assertEquals("LETTER", rs.getString(3));
+                    assertEquals(0, rs.getLong(4));
+                    assertNull(rs.getBytes(5));
+                }
+                assertFalse(rs.next());
+            }
         }
     }
 
@@ -305,7 +348,22 @@ class WebPearlsIT {
                     assertTrue(http.call("/fixture-refund").get("queued").getAsBoolean());
                     sync.poll();
                     assertEquals("HELD", run("status", request).state());
+                    checkWallet(request.player(), 990, 501, 0);
+                    var replay = http.call("");
                     sync.poll();
+                    try (var duplicate =
+                            new SiteGrants(
+                                    this::commit,
+                                    path -> {
+                                        if (path.isEmpty()) return replay;
+                                        var ok = new com.google.gson.JsonObject();
+                                        ok.addProperty("accepted", true);
+                                        return ok;
+                                    },
+                                    alerts::add)) {
+                        duplicate.poll();
+                    }
+                    checkWallet(request.player(), 0, 501, 1);
                     sync.poll();
                     assertEquals("REFUNDED", run("status", request).state());
                     assertEquals(501, run("status", bank).balance());

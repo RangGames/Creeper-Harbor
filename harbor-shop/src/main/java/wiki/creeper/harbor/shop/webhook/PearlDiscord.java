@@ -190,6 +190,10 @@ public final class PearlDiscord implements AutoCloseable {
             String method =
                     switch (rs.getString("provider")) {
                         case "payapp" -> "페이앱";
+                        case "card" -> "신용·체크카드";
+                        case "phone" -> "휴대폰 결제";
+                        case "naverpay" -> "네이버페이";
+                        case "applepay" -> "애플페이";
                         case "bank" -> "계좌이체";
                         case "toss" -> "토스페이먼츠";
                         default -> "미확인";

@@ -14,7 +14,9 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
         return new SiteRefund(SiteGrants.Grant.parse(json), Integer.parseInt(n), action);
     }
 
-    String apply(PearlTx tx) throws SQLException {
+    record Outcome(String result, boolean recoveredNow) {}
+
+    Outcome apply(PearlTx tx) throws SQLException {
         var r = grant.request();
         var current = WebPearls.execute(tx, "status", r);
         var c = tx.connection();
@@ -36,7 +38,7 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
         if ("hold".equals(action)) {
             if (last == attempt
                     && (("held".equals(previous) && "HELD".equals(current.state()))
-                            || "spent".equals(previous))) return previous;
+                            || "spent".equals(previous))) return new Outcome(previous, false);
             if (last + 1 != attempt
                     || !("none".equals(previous) || "released".equals(previous))
                     || !"GRANTED".equals(current.state())) throw new IllegalStateException();
@@ -48,7 +50,7 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
         } else {
             if (last != attempt) throw new IllegalStateException();
             result = "release".equals(action) ? "released" : "recovered";
-            if (result.equals(previous)) return result;
+            if (result.equals(previous)) return new Outcome(result, false);
             if (!"held".equals(previous) || !"HELD".equals(current.state()))
                 throw new IllegalStateException();
             WebPearls.execute(tx, action, r);
@@ -61,6 +63,6 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
             ps.setString(3, r.order().toString());
             if (ps.executeUpdate() != 1) throw new SQLException("Missing refund receipt");
         }
-        return result;
+        return new Outcome(result, "recovered".equals(result));
     }
 }

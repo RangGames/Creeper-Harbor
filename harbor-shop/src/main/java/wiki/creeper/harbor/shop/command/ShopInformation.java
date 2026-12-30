@@ -8,7 +8,6 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.shop.ShopRuntime;
-import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.FestivalDef;
 import wiki.creeper.harbor.shop.data.ShopRepository;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
@@ -22,7 +21,8 @@ final class ShopInformation extends ShopDialog {
         this.festivals = festivals;
     }
 
-    private record PearlInfo(PearlService.Balance wallet, List<ShopRepository.LedgerLine> lines) {}
+    private record PearlInfo(
+            ShopRepository.WalletView view, List<ShopRepository.LedgerLine> lines) {}
 
     void pearls(Player p) {
         if (!available(p)) return;
@@ -32,13 +32,13 @@ final class ShopInformation extends ShopDialog {
                 rt.db(
                         c ->
                                 new PearlInfo(
-                                        ShopRepository.wallet(c, id),
+                                        ShopRepository.walletView(c, id),
                                         ShopRepository.recentLedger(c, id, 10))),
                 info -> ledger(p, info, 0));
     }
 
     private void ledger(Player p, PearlInfo info, int requested) {
-        var wallet = info.wallet();
+        var wallet = info.view().wallet();
         var menu = menu(p);
         var body = new ArrayList<Component>();
         body.add(
@@ -48,6 +48,11 @@ final class ShopInformation extends ShopDialog {
                         value("paid", wallet.paid()),
                         value("free", wallet.free()),
                         value("debt", wallet.debt())));
+        body.add(
+                shop(
+                        "pearl.availability",
+                        value("available", info.view().available()),
+                        value("held", info.view().held())));
         body.add(shop("pearl.order_notice"));
         var page = Page.of(info.lines().size(), requested, 5);
         body.add(msg(info.lines().isEmpty() ? "no_ledger" : "ledger"));

@@ -28,7 +28,6 @@ import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.season.api.TitleService;
 import wiki.creeper.harbor.shop.ShopRuntime;
-import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.content.BundleDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
@@ -38,6 +37,7 @@ import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.data.ShopProfile;
+import wiki.creeper.harbor.shop.data.ShopRepository;
 import wiki.creeper.harbor.shop.order.ShopOrders;
 import wiki.creeper.harbor.shop.pass.PassManager;
 import wiki.creeper.harbor.shop.util.UuidV7;
@@ -137,6 +137,10 @@ public final class ShopMenus {
     }
 
     private void openShop(Player player, Tab tab, int page) {
+        ui.readWallet(player, view -> showShop(player, tab, page, view));
+    }
+
+    private void showShop(Player player, Tab tab, int page, ShopRepository.WalletView view) {
         List<Object> items = new ArrayList<>();
         int season = rt.season();
         if (tab == Tab.BUNDLE) {
@@ -164,7 +168,7 @@ public final class ShopMenus {
                     .sorted(Comparator.comparing(CosmeticDef::category).thenComparing(c -> c.id()))
                     .forEach(items::add);
         }
-        PearlService.Balance wallet = rt.profile(player.getUniqueId()).wallet();
+        var wallet = view.wallet();
         int pages = Math.max(1, (items.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         PagedMenu<Object> menu =
@@ -173,7 +177,7 @@ public final class ShopMenus {
                                         "shop.menu.title",
                                         Placeholder.unparsed("tab", tabName(tab)),
                                         Placeholder.unparsed(
-                                                "pearls", String.valueOf(wallet.total())),
+                                                "pearls", String.valueOf(view.available())),
                                         Placeholder.unparsed("page", String.valueOf(shown + 1)),
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6,
@@ -223,15 +227,18 @@ public final class ShopMenus {
         }
         menu.button(
                 nav + 7,
-                named(
-                        Material.HEART_OF_THE_SEA,
+                MenuSupport.icon(
+                        "minecraft:heart_of_the_sea",
+                        null,
                         msg().get(
                                         "shop.menu.wallet",
                                         Placeholder.unparsed(
                                                 "pearls", String.valueOf(wallet.total())),
+                                        Placeholder.unparsed("paid", String.valueOf(wallet.paid())),
                                         Placeholder.unparsed(
-                                                "paid", String.valueOf(wallet.paid())))),
-                null);
+                                                "free", String.valueOf(wallet.free()))),
+                        List.of(ui.availability(view))),
+                e -> player.performCommand("진주"));
     }
 
     private static String tabIcon(Tab tab) {

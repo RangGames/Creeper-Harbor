@@ -266,19 +266,28 @@ public final class SiteGrants implements AutoCloseable {
                                     tx.connection()
                                             .prepareStatement(
                                                     "UPDATE web_pearl_receipt SET payment_provider=?,player_name=? WHERE order_id=?")) {
-                                ps.setString(
-                                        1,
-                                        displayValue(reply, "paymentProvider", "bank|payapp|toss"));
+                                ps.setString(1, paymentMethod(reply));
                                 ps.setString(
                                         2, displayValue(reply, "player", "[a-zA-Z0-9_]{3,16}"));
                                 ps.setString(3, r.order().toString());
                                 ps.executeUpdate();
                             }
-                            receipt(tx, grant, season.getAsInt());
+                            receipt(tx, grant, season.getAsInt(), false);
                             return List.of(grant);
                         });
         if (!delivered.isEmpty()) mailNotice.accept(r.player());
         if (canceled) alert.accept("지급과 취소가 겹쳤습니다. 회수 확인 필요 " + grant.order() + " " + r.payment());
+    }
+
+    static String paymentMethod(JsonObject reply) {
+        var provider =
+                displayValue(
+                        reply, "paymentProvider", "bank|payapp|toss|card|phone|naverpay|applepay");
+        if ("payapp".equals(provider)) {
+            var method = displayValue(reply, "paymentMethod", "card|phone|naverpay|applepay");
+            if (!method.isEmpty()) return method;
+        }
+        return provider;
     }
 
     private static String displayValue(JsonObject reply, String key, String pattern) {
@@ -288,24 +297,28 @@ public final class SiteGrants implements AutoCloseable {
         return text.matches(pattern) ? text : "";
     }
 
-    static void receipt(PearlTx tx, Grant grant, int currentSeason) throws SQLException {
+    static void receipt(PearlTx tx, Grant grant, int currentSeason, boolean refund)
+            throws SQLException {
         var r = grant.request();
         String body =
                 String.format(
                         java.util.Locale.KOREA,
-                        "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s",
+                        refund
+                                ? "후원 결제 환불이 완료되었습니다.%n환불 금액 %,d원%n해당 결제 건의 진주 %,d개를 회수했습니다.%n주문 번호 %s"
+                                : "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s",
                         r.won(),
                         r.won() / 10,
                         grant.order());
         try (var ps =
                 tx.connection()
                         .prepareStatement(
-                                "INSERT INTO mailbox(uuid,season,kind,source,state,letter_sender,letter_body,ref_id) VALUES(?,?,'letter','pearl_receipt','LETTER',?,?,?)")) {
+                                "INSERT INTO mailbox(uuid,season,kind,source,state,letter_sender,letter_body,ref_id) VALUES(?,?,'letter',?,'LETTER',?,?,?)")) {
             ps.setString(1, r.player().toString());
             ps.setInt(2, currentSeason);
-            ps.setString(3, "크리퍼 랜드 · 진주 지급 완료");
-            ps.setString(4, body);
-            ps.setString(5, r.ref());
+            ps.setString(3, refund ? "pearl_refund" : "pearl_receipt");
+            ps.setString(4, refund ? "크리퍼 랜드 · 환불 완료" : "크리퍼 랜드 · 진주 지급 완료");
+            ps.setString(5, body);
+            ps.setString(6, r.ref());
             ps.executeUpdate();
         }
     }
@@ -326,11 +339,16 @@ public final class SiteGrants implements AutoCloseable {
                 try {
                     var job = SiteRefund.parse(entry.getAsJsonObject());
                     var result = new java.util.concurrent.atomic.AtomicReference<String>();
-                    db.commit(
-                            tx -> {
-                                result.set(job.apply(tx));
-                                return List.of();
-                            });
+                    var mail =
+                            db.commit(
+                                    tx -> {
+                                        var applied = job.apply(tx);
+                                        result.set(applied.result());
+                                        if (!applied.recoveredNow()) return List.of();
+                                        receipt(tx, job.grant(), season.getAsInt(), true);
+                                        return List.of(job.grant());
+                                    });
+                    if (!mail.isEmpty()) mailNotice.accept(job.grant().request().player());
                     var response =
                             api.call(
                                     "/"

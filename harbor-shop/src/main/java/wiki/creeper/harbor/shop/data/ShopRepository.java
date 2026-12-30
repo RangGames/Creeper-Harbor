@@ -112,6 +112,32 @@ public final class ShopRepository {
         }
     }
 
+    public record WalletView(PearlService.Balance wallet, long held) {
+        public long available() {
+            return Math.max(0, wallet.total() - held);
+        }
+    }
+
+    /** A hold changes no ledger balance. Read both values in one snapshot when opening a screen. */
+    public static WalletView walletView(Connection c, UUID player) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        """
+            SELECT w.balance,w.paid_balance,w.debt, COALESCE((
+              SELECT SUM(l.remaining) FROM pearl_payment p JOIN pearl_lot l USING(uuid,payment_ref)
+              WHERE p.uuid=w.uuid AND p.refund_hold=1 AND l.remaining>0
+            ),0) FROM pearl_wallet w WHERE w.uuid=?
+            """)) {
+            ps.setString(1, player.toString());
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) return new WalletView(PearlService.Balance.EMPTY, 0);
+                return new WalletView(
+                        new PearlService.Balance(rs.getLong(1), rs.getLong(2), rs.getLong(3)),
+                        rs.getLong(4));
+            }
+        }
+    }
+
     /** Locks the wallet row and reads debt (inside a refund/payment transaction). */
     public static long lockDebt(Connection c, UUID player) throws SQLException {
         try (PreparedStatement ps =
