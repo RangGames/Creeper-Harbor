@@ -152,6 +152,8 @@ public final class RegionBarrier implements Listener {
 
     static Component requirement(MessageService messages, UnlockStatus.Requirement r) {
         if (r.kind() == UnlockStatus.Kind.FLAG) {
+            if (r.detail().equals("season/after_cbt"))
+                return Component.text("CBT에서는 4장 용암 호수까지 항해할 수 있습니다.");
             var chapter = STORY_CHAPTER.matcher(r.detail());
             return chapter.matches()
                     ? messages.get(
@@ -172,8 +174,10 @@ public final class RegionBarrier implements Listener {
     public void onTeleport(PlayerTeleportEvent event) {
         Player player = event.getPlayer();
         Location to = event.getTo();
-        if (CHECKED_CAUSES.contains(event.getCause().name()) && !player.hasPermission(BYPASS)) {
+        if (!player.hasPermission(BYPASS)) {
             Optional<WorldIndex.Entry> region = entryAt(to);
+            if (!CHECKED_CAUSES.contains(event.getCause().name())
+                    && region.filter(regions::closedForBeta).isEmpty()) return;
             if (region.isPresent()
                     && !current(player.getUniqueId()).equals(Optional.of(region.get().id()))) {
                 UnlockStatus status = status(player, region.get(), false);

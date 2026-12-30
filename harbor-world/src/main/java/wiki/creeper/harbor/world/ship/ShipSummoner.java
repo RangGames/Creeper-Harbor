@@ -89,6 +89,10 @@ final class ShipSummoner {
                 shipId > 0
                         ? mine.stream().filter(r -> r.shipId() == shipId).findFirst()
                         : mine.stream()
+                                .filter(
+                                        r ->
+                                                !ShipyardService.closedForBeta(
+                                                        kit.season(), r.type().name()))
                                 .filter(r -> r.state() != ShipState.WRECKED)
                                 .reduce((a, b) -> b);
         if (pick.isEmpty()) {
@@ -96,6 +100,10 @@ final class ShipSummoner {
             return false;
         }
         ShipRepository.Row row = pick.get();
+        if (ShipyardService.closedForBeta(kit.season(), row.type().name())) {
+            player.sendMessage("CBT에서는 이 선박을 소환할 수 없습니다.");
+            return false;
+        }
         if (fleet.busy(row.shipId())) {
             kit.send(player, "world.pay.rejected");
             return false;

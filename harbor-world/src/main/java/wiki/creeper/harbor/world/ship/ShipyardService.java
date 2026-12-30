@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemReceipt;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ShipState;
 import wiki.creeper.harbor.world.api.UpgradePath;
@@ -74,7 +75,13 @@ final class ShipyardService {
      * Purchase conditions (level, job tier, flags; D3 ocean explorer = Lv50 after the 2nd job
      * advancement). Returns a message key if unmet.
      */
+    static boolean closedForBeta(int season, String hull) {
+        return CbtWaters.beta(season)
+                && (hull.equals("icebreaker") || hull.equals("ocean_explorer"));
+    }
+
     @Nullable String requirement(Player player, ShipDef def) {
+        if (closedForBeta(kit.season(), def.id().name())) return "world.yard.req_story";
         HarborPlayer hp = kit.api().players().get(player);
         ShipDef.Requires r = def.requires();
         if (hp.level() < r.level() || hp.jobTier().level() < r.jobTier()) {

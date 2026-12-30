@@ -49,6 +49,7 @@ import wiki.creeper.harbor.economy.api.event.ItemCraftedEvent;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 import wiki.creeper.harbor.economy.content.StationDef;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
 
 /**
@@ -275,6 +276,32 @@ public final class CraftManager implements CraftService {
 
     /** Notice message key if locked, otherwise null. */
     @Nullable String lockReason(Player player, RecipeDef recipe) {
+        if (CbtWaters.beta(api.infra().season().value())
+                && switch (recipe.id().name()) {
+                    case "deep_pressure_rod",
+                            "deep_gear_reel",
+                            "void_rod",
+                            "chorus_bait",
+                            "deep_glow_bait",
+                            "summon_white_sturgeon",
+                            "summon_trench_giant_squid",
+                            "summon_void_nebula",
+                            "fjord_soup",
+                            "smelt_fry",
+                            "salmon_pot",
+                            "cod_fillet",
+                            "smoked_herring",
+                            "smoked_salmon",
+                            "sable_grill",
+                            "abyss_pot",
+                            "star_slice",
+                            "void_stock",
+                            "fjord_braise",
+                            "dawn_grill",
+                            "trench_hotpot" ->
+                            true;
+                    default -> false;
+                }) return "economy.craft.locked.quest";
         RecipeDef.Unlock u = recipe.unlock();
         HarborPlayer hp = api.players().get(player);
         if (hp.jobTier().level() < u.jobTier()) {

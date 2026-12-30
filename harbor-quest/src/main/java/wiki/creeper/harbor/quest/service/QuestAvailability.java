@@ -75,6 +75,8 @@ final class QuestAvailability {
 
     /** Computed state (cached). */
     QuestEngine.Avail avail(HarborPlayer hp, QuestDef def) {
+        if (!CbtQuests.visible(engine.season(), def))
+            return new QuestEngine.Avail(QuestState.LOCKED, 0);
         var base = prerequisites(hp, def);
         if (base.state() != QuestState.AVAILABLE) return base;
         return QuestCapacity.apply(base, count(hp, def.type()), engine.activeLimit());

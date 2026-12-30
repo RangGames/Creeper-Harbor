@@ -25,6 +25,7 @@ import wiki.creeper.harbor.boss.logic.UuidV7;
 import wiki.creeper.harbor.boss.party.PartyReady;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
 
@@ -96,6 +97,7 @@ public final class DungeonEntry {
     }
 
     private Result request(Player leader, DungeonDef def, Source source, List<UUID> approved) {
+        if (CbtWaters.closed(mgr.api.infra().season().value(), def.region())) return Result.DENIED;
         boolean admin = source == Source.ADMIN;
         if (!admin && mgr.api.infra().role() != wiki.creeper.harbor.common.config.ServerRole.MAIN)
             return Result.AWAY;

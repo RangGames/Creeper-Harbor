@@ -24,6 +24,7 @@ import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.session.FishingManager;
 import wiki.creeper.harbor.jobs.api.JobsService;
@@ -102,6 +103,8 @@ final class TrapCalculator {
                                     if (row == null) {
                                         throw new IllegalStateException("통발이 없습니다: " + id);
                                     }
+                                    if (CbtWaters.closed(season, row.region()))
+                                        return new TrapManager.Calc(row, 0, false);
                                     Instant now = Instant.now();
                                     TrapMath.Spec spec =
                                             specs.getOrDefault(

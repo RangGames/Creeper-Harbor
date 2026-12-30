@@ -41,6 +41,7 @@ import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.PlayerComponent;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.fishing.api.RegionKeyResolver;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.FishingSpot;
@@ -263,7 +264,17 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                 .orElse(new UnlockStatus(region, List.of()));
     }
 
+    boolean closedForBeta(WorldIndex.Entry entry) {
+        return CbtWaters.closed(kit.season(), entry.id());
+    }
+
     public UnlockStatus status(Player player, WorldIndex.Entry entry, boolean ignoreVehicle) {
+        if (closedForBeta(entry))
+            return new UnlockStatus(
+                    entry.id(),
+                    List.of(
+                            new UnlockStatus.Requirement(
+                                    UnlockStatus.Kind.FLAG, "season/after_cbt", 0, 1)));
         HarborPlayer hp = kit.api().players().get(player);
         UUID uuid = player.getUniqueId();
         Hooks h = hooks;

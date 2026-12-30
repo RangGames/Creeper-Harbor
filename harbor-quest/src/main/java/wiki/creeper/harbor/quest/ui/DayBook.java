@@ -13,6 +13,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.service.QuestServices;
@@ -84,6 +85,8 @@ final class DayBook {
         boolean boss = org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Harbor-Boss");
         var current =
                 q.engine().active(id).stream().filter(v -> v.type().equals("main")).findFirst();
+        boolean betaDone =
+                CbtWaters.beta(q.engine().season()) && api.flags().hasPlayer(id, "story/ch4_done");
         String title =
                 current.map(v -> v.name())
                         .orElseGet(
@@ -101,14 +104,14 @@ final class DayBook {
                                                                                         .AVAILABLE)
                                                 .map(d -> d.name())
                                                 .findFirst()
-                                                .orElse("다음 이야기 찾기"));
+                                                .orElse(betaDone ? "CBT 4장 완료" : "다음 이야기 찾기"));
         String task =
                 current.map(
                                 v ->
                                         v.state() == QuestState.READY
                                                 ? "보고할 준비가 됐어요."
                                                 : "퀘스트에서 진행 상황을 확인해요.")
-                        .orElse("진행 가능한 퀘스트를 확인해요.");
+                        .orElse(betaDone ? "CBT 메인 이야기를 모두 마쳤어요." : "진행 가능한 퀘스트를 확인해요.");
         var hint = wiki.creeper.harbor.quest.service.Lessons.next(q.engine(), p);
         if (hint.isPresent()) {
             var route = hint.get();
@@ -279,6 +282,10 @@ final class DayBook {
             }
         int index = 0;
         for (var route : Route.all()) {
+            if (CbtWaters.closed(q.engine().season(), route.key())) {
+                tile(m, p, 10 + index++, Material.MAP, route.name(), "CBT 미공개 해역", () -> {});
+                continue;
+            }
             var lines = new java.util.ArrayList<String>();
             boolean seen = api.flags().hasPlayer(p.getUniqueId(), "visited/" + route.key());
             lines.add(seen ? "이번 시즌에 다녀온 해역" : "첫 방문 준비");
@@ -324,17 +331,7 @@ final class DayBook {
             if (gate > 0) {
                 var engine = q.engine();
                 int official = engine.officialWeek();
-                int start = engine.balance().integer("quest.preview_start_day", 0);
-                if (official == 0 && engine.season() == 1 && start > 0) {
-                    int preview =
-                            wiki.creeper.harbor.quest.logic.StoryLuck.previewWeek(
-                                    engine.balance(), api.time().gameDay());
-                    lines.add("공식 0주차 · 이야기 사전 진행 " + preview + "주차");
-                    lines.add(
-                            "사전 개방일 · "
-                                    + java.time.LocalDate.ofEpochDay(start).plusWeeks(gate - 1L));
-                    lines.add("공식 시작 후 미수락 퀘스트는 공식 주차 적용");
-                } else lines.add("공식 시즌 " + official + "주차");
+                lines.add("공식 시즌 " + official + "주차");
             }
             lines.add(lobby ? "클릭해서 이야기 확인" : "클릭해서 해도 열기");
             link(

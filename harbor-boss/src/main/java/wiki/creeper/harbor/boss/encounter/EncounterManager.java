@@ -34,6 +34,7 @@ import wiki.creeper.harbor.common.id.BossId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.fishing.api.FishingService;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.WeeklyLimitService;
@@ -243,12 +244,20 @@ public final class EncounterManager implements BossService {
 
     @Override
     public Collection<BossDef> definitions() {
-        return api.content().snapshot().all(BossDef.TYPE).values();
+        return api.content().snapshot().all(BossDef.TYPE).values().stream()
+                .filter(this::available)
+                .toList();
+    }
+
+    private boolean available(BossDef boss) {
+        int season = api.infra().season().value();
+        return !CbtWaters.closed(season, boss.region())
+                && !(CbtWaters.beta(season) && boss.isWorld());
     }
 
     @Override
     public Optional<BossDef> definition(BossId boss) {
-        return api.content().snapshot().get(BossDef.TYPE, boss.id());
+        return api.content().snapshot().get(BossDef.TYPE, boss.id()).filter(this::available);
     }
 
     @Override

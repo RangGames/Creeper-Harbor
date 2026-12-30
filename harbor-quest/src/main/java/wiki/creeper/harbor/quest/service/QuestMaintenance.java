@@ -42,7 +42,8 @@ final class QuestMaintenance {
             if (!e.state().open()) {
                 continue;
             }
-            Optional<QuestDef> def = engine.def(e.quest());
+            // A temporarily hidden quest still has a valid definition and a saved row.
+            Optional<QuestDef> def = engine.snapshot().get(QuestDef.TYPE, e.quest().id());
             if (def.isEmpty()) {
                 orphaned++;
                 continue;

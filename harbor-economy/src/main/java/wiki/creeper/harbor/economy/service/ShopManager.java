@@ -45,6 +45,7 @@ import wiki.creeper.harbor.economy.api.ShopService;
 import wiki.creeper.harbor.economy.api.TradeResult;
 import wiki.creeper.harbor.economy.api.event.ShopPurchaseEvent;
 import wiki.creeper.harbor.economy.content.ShopDef;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.npc.api.AffinityService;
 import wiki.creeper.harbor.npc.api.NpcInfo;
 import wiki.creeper.harbor.npc.api.NpcService;
@@ -194,6 +195,13 @@ public final class ShopManager implements ShopService {
     }
 
     private boolean meets(HarborPlayer hp, ShopDef.Entry entry) {
+        var item = entry.item();
+        if (item != null
+                && CbtWaters.beta(api.infra().season().value())
+                && switch (item.id().name()) {
+                    case "cold_coat", "diving_helmet" -> true;
+                    default -> false;
+                }) return false;
         if (hp.jobTier().level() < entry.jobTier()
                 || (entry.line() != null && hp.jobLine().orElse(null) != entry.line())) {
             return false;

@@ -168,12 +168,29 @@ public final class QuestEngine
         return api.content().snapshot();
     }
 
+    private record Catalog(ContentSnapshot source, int season, Map<HarborId, QuestDef> quests) {}
+
+    private volatile @Nullable Catalog catalog;
+
+    private Map<HarborId, QuestDef> playable() {
+        var source = snapshot();
+        int current = season();
+        var cached = catalog;
+        if (cached != null && cached.source() == source && cached.season() == current)
+            return cached.quests();
+        var quests = new java.util.LinkedHashMap<>(source.all(QuestDef.TYPE));
+        quests.values().removeIf(def -> !CbtQuests.visible(current, def));
+        var result = new Catalog(source, current, java.util.Collections.unmodifiableMap(quests));
+        catalog = result;
+        return result.quests();
+    }
+
     public Optional<QuestDef> def(QuestId id) {
-        return snapshot().get(QuestDef.TYPE, id.id());
+        return Optional.ofNullable(playable().get(id.id()));
     }
 
     public Collection<QuestDef> defs() {
-        return snapshot().all(QuestDef.TYPE).values();
+        return playable().values();
     }
 
     public BoardRules boardRules() {

@@ -55,7 +55,9 @@ final class RegionLadder {
         RegionId best = null;
         for (BoardRules.RegionGold g : engine.boardRules().ladder()) {
             RegionDef region = regions.get(g.region().id());
-            if (region == null) {
+            if (region == null
+                    || wiki.creeper.harbor.fishing.api.CbtWaters.closed(
+                            engine.season(), g.region())) {
                 continue;
             }
             RegionDef.Unlock unlock = region.unlock();

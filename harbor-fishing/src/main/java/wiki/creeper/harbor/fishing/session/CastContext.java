@@ -33,6 +33,7 @@ import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.fishing.api.CbtWaters;
 import wiki.creeper.harbor.fishing.api.CollectionProvider;
 import wiki.creeper.harbor.fishing.api.FishingWeather;
 import wiki.creeper.harbor.fishing.api.RegionKeyResolver;
@@ -113,6 +114,7 @@ final class CastContext {
                         .string("world_alias." + world.getName())
                         .orElse(world.getName());
         return api.content().snapshot().all(RegionDef.TYPE).values().stream()
+                .filter(r -> !CbtWaters.closed(api.infra().season().value(), r.id()))
                 .filter(r -> r.world().equals(worldId) && r.contains(loc.getX(), loc.getZ()))
                 .findFirst();
     }
@@ -125,7 +127,11 @@ final class CastContext {
         RegionKeyResolver resolver = regionResolver;
         if (resolver != null) {
             try {
-                return resolver.resolve(bobber);
+                return resolver.resolve(bobber)
+                        .filter(
+                                key ->
+                                        !CbtWaters.closed(
+                                                api.infra().season().value(), key.region()));
             } catch (RuntimeException e) {
                 log.warn("RegionKeyResolver 오류: {}", String.valueOf(e));
             }
