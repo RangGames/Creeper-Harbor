@@ -134,45 +134,104 @@ class WebPearlsIT {
         }
     }
 
+    private List<SiteGrants.Grant> commit(SiteGrants.Work work) throws java.sql.SQLException {
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            var result = work.pending(TestPearlTx.open(c));
+            c.commit();
+            return result;
+        }
+    }
+
+    @Test
+    void lostAckAndCancellation() throws Exception {
+        var player = UUID.randomUUID();
+        var obj = new com.google.gson.JsonObject();
+        obj.addProperty("uuid", player.toString().replace("-", ""));
+        obj.addProperty("orderId", "od_aBcd-12_");
+        obj.addProperty("id", "gr_abCdEF09");
+        obj.addProperty("status", "pending");
+        obj.addProperty("pearls", 501);
+        var batch = new com.google.gson.JsonObject();
+        var entries = new com.google.gson.JsonArray();
+        entries.add(obj);
+        batch.add("grants", entries);
+        var alerts = new java.util.ArrayList<String>();
+        try (var sync =
+                new SiteGrants(
+                        this::commit,
+                        path -> {
+                            if (!path.isEmpty()) throw new java.io.IOException();
+                            return batch;
+                        },
+                        alerts::add)) {
+            sync.poll();
+        }
+        var request = SiteGrants.Grant.parse(obj).request();
+        assertEquals(501, run("status", request).balance());
+        assertEquals(1, commit(SiteGrants::pending).size());
+        entries.remove(0);
+        obj.addProperty("status", "canceled");
+        var result = new com.google.gson.JsonObject();
+        result.add("grant", obj);
+        try (var sync =
+                new SiteGrants(
+                        this::commit, path -> path.isEmpty() ? batch : result, alerts::add)) {
+            sync.poll();
+            sync.poll();
+        }
+        assertTrue(commit(SiteGrants::pending).isEmpty());
+        assertEquals("HELD", run("status", request).state());
+        assertEquals(501, run("status", request).balance());
+        assertTrue(alerts.stream().anyMatch(s -> s.contains("회수")));
+    }
+
     @Test
     @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(
-            named = "PEARL_PYTHON",
+            named = "PEARL_NODE_SITE",
             matches = ".+")
-    void webBridge() throws Exception {
-        try (var ep =
-                new PearlEndpoint(
-                        0,
-                        "c".repeat(44),
-                        (action, player, body) -> {
-                            try (var c = ds.getConnection()) {
-                                c.setAutoCommit(false);
-                                if ("balance".equals(action))
-                                    return wiki.creeper.harbor.shop.data.ShopRepository.wallet(
-                                            c, player);
-                                var receipt =
-                                        WebPearls.execute(
-                                                TestPearlTx.open(c),
-                                                action,
-                                                PearlEndpoint.parse(player, body));
-                                c.commit();
-                                return receipt;
-                            }
-                        })) {
-            var child =
-                    new ProcessBuilder(
-                                    System.getenv("PEARL_PYTHON"),
-                                    "-B",
-                                    "../tools/pearl-api/probe.py",
-                                    String.valueOf(ep.port()))
-                            .redirectErrorStream(true)
-                            .start();
-            assertTrue(child.waitFor(30, java.util.concurrent.TimeUnit.SECONDS));
-            assertEquals(
-                    0,
-                    child.exitValue(),
-                    new String(
-                            child.getInputStream().readAllBytes(),
-                            java.nio.charset.StandardCharsets.UTF_8));
+    void realWebsite() throws Exception {
+        var proc =
+                new ProcessBuilder(
+                                "node",
+                                "../tools/pearl-api/fixture.cjs",
+                                System.getenv("PEARL_NODE_SITE"))
+                        .redirectError(ProcessBuilder.Redirect.INHERIT)
+                        .start();
+        try (var input = proc.inputReader();
+                var client = HttpClient.newHttpClient()) {
+            String url = "http://127.0.0.1:" + Integer.parseInt(input.readLine()) + "/api/grants";
+            var alerts = new java.util.ArrayList<String>();
+            SiteGrants.Transport http =
+                    path -> {
+                        var b =
+                                HttpRequest.newBuilder(URI.create(url + path))
+                                        .timeout(java.time.Duration.ofSeconds(5))
+                                        .header(
+                                                "Authorization",
+                                                "Bearer fixture-test-credential-not-live");
+                        if (!path.isEmpty()) b.POST(HttpRequest.BodyPublishers.noBody());
+                        var response = client.send(b.build(), HttpResponse.BodyHandlers.ofString());
+                        assertEquals(200, response.statusCode());
+                        return com.google.gson.JsonParser.parseString(response.body())
+                                .getAsJsonObject();
+                    };
+            try (var sync = new SiteGrants(this::commit, http, alerts::add)) {
+                var list = http.call("").getAsJsonArray("grants");
+                assertEquals(2, list.size());
+                var request = SiteGrants.Grant.parse(list.get(0).getAsJsonObject()).request();
+                sync.poll();
+                sync.poll();
+                assertEquals(List.of(), alerts);
+                assertEquals(990, run("status", request).pearls());
+                var bank = SiteGrants.Grant.parse(list.get(1).getAsJsonObject()).request();
+                assertEquals(501, run("status", bank).pearls());
+                assertEquals(1491, run("status", request).balance());
+                assertTrue(http.call("").getAsJsonArray("grants").isEmpty());
+                assertTrue(commit(SiteGrants::pending).isEmpty());
+            }
+        } finally {
+            proc.destroy();
         }
     }
 }

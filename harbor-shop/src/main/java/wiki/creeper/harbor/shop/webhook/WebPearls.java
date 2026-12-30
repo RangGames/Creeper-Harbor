@@ -15,7 +15,8 @@ public final class WebPearls {
 
     public record Request(UUID player, UUID order, String payment, long won) {
         public Request {
-            if (!payment.matches("(payapp:[1-9][0-9]{0,29}|bank:[a-z0-9_-]{1,48})")
+            if (!payment.matches(
+                            "(gr_[a-zA-Z0-9_-]{8}|payapp:[1-9][0-9]{0,29}|bank:[a-z0-9_-]{1,48})")
                     || won <= 0
                     || won % 10 != 0) throw new IllegalArgumentException();
         }

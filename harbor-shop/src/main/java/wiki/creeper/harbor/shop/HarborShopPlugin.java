@@ -49,6 +49,7 @@ import wiki.creeper.harbor.shop.webhook.PaymentProcessor;
 import wiki.creeper.harbor.shop.webhook.PearlEndpoint;
 import wiki.creeper.harbor.shop.webhook.Reconciler;
 import wiki.creeper.harbor.shop.webhook.SignatureVerifier;
+import wiki.creeper.harbor.shop.webhook.SiteGrants;
 import wiki.creeper.harbor.shop.webhook.WebhookIntake;
 import wiki.creeper.harbor.shop.webhook.WebhookServer;
 
@@ -63,6 +64,7 @@ public final class HarborShopPlugin extends HarborModule {
 
     private @Nullable WebhookServer webhook;
     private @Nullable PearlEndpoint pearlEndpoint;
+    private @Nullable SiteGrants siteGrants;
     private @Nullable PetManager pets;
     private @Nullable EmoteManager emotes;
     private @Nullable AccessoryManager accessories;
@@ -169,6 +171,15 @@ public final class HarborShopPlugin extends HarborModule {
         nameTagManager.start();
         audit.schedule();
 
+        if (config.getBoolean("site_grants.enabled", false)) {
+            String token = System.getenv("GRANT_API_TOKEN");
+            try {
+                siteGrants = SiteGrants.start(rt, pearls, token == null ? "" : token);
+                rt.log().info("웹 후원 지급 대기열 연동 시작");
+            } catch (IllegalArgumentException e) {
+                rt.log().error("웹 후원 지급 연동에 필요한 GRANT_API_TOKEN 설정을 확인하세요.");
+            }
+        }
         if (config.getBoolean("web_pearls.enabled", false)) {
             String token = System.getenv("HARBOR_PEARL_TOKEN");
             try {
@@ -281,6 +292,8 @@ public final class HarborShopPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        SiteGrants sync = siteGrants;
+        if (sync != null) sync.close();
         PearlEndpoint endpoint = pearlEndpoint;
         if (endpoint != null) endpoint.close();
         WebhookServer server = webhook;

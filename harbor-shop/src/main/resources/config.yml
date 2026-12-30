@@ -26,3 +26,7 @@ tebex:
 web_pearls:
   enabled: false
   port: 8766
+
+# 기존 홈페이지의 지급 대기열 조회. 게임 서버 한 곳에만 GRANT_API_TOKEN을 설정한다.
+site_grants:
+  enabled: false
