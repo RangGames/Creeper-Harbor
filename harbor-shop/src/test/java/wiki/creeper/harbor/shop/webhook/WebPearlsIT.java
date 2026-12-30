@@ -335,6 +335,62 @@ class WebPearlsIT {
     }
 
     @Test
+    void discordUsesBalancesAtEachCommit() throws Exception {
+        try (var c = ds.getConnection()) {
+            for (int i = 0; i < 30; i++) {
+                var batch = PearlDiscord.read(c);
+                if (batch.isEmpty()) break;
+                PearlDiscord.mark(c, batch);
+            }
+            var obj =
+                    com.google.gson.JsonParser.parseString(
+                                    """
+            {"orderId":"od_1234AbcD","id":"gr_22xx00yy","player":"Zephyr","paymentProvider":"bank","pearls":100,"status":"delivered"}
+            """)
+                            .getAsJsonObject();
+            obj.addProperty("uuid", UUID.randomUUID().toString());
+            var grant = SiteGrants.Grant.parse(obj);
+            var request = grant.request();
+            commit(tx -> SiteGrants.credit(tx, grant));
+            assertTrue(PearlDiscord.read(c).isEmpty());
+            var response = new com.google.gson.JsonObject();
+            response.add("grant", obj);
+            try (var sync = new SiteGrants(this::commit, path -> response, msg -> fail(msg))) {
+                sync.ack(grant);
+            }
+            commit(
+                    tx -> {
+                        tx.apply(
+                                PearlLedger.Change.credit(
+                                        request.player(),
+                                        25,
+                                        LedgerReason.ADMIN_GRANT,
+                                        "free",
+                                        false));
+                        tx.apply(
+                                PearlLedger.Change.debit(
+                                        request.player(), 26, LedgerReason.SHOP_BUY, "mixed"));
+                        return List.of();
+                    });
+            var batch = PearlDiscord.read(c);
+            assertEquals(3, batch.size());
+            var credit = batch.getFirst().text();
+            assertTrue(
+                    credit.contains("Zephyr")
+                            && credit.contains("계좌이체")
+                            && credit.contains("우편 발송**　✅ 완료"),
+                    credit);
+            assertTrue(credit.contains("유료 100개 · 무료 0개"), credit);
+            assertTrue(batch.get(1).text().contains("유료 100개 · 무료 25개"));
+            assertTrue(batch.get(2).text().contains("유료 -1개 · 무료 -25개"));
+            assertTrue(batch.get(2).text().contains("유료 99개 · 무료 0개"));
+            assertTrue(PearlDiscord.payload(batch).contains("Creeper Land · 후원 시스템"));
+            PearlDiscord.mark(c, batch);
+            assertTrue(PearlDiscord.read(c).isEmpty());
+        }
+    }
+
+    @Test
     void discordChecksCommittedChanges() throws Exception {
         try (var c = ds.getConnection()) {
             for (int i = 0; i < 10; i++) {
@@ -348,9 +404,11 @@ class WebPearlsIT {
         run("grant", r);
         try (var c = ds.getConnection()) {
             var first = PearlDiscord.read(c);
-            assertEquals(2, first.size());
-            assertTrue(first.stream().anyMatch(n -> n.title().equals("후원 완료")));
-            assertTrue(first.stream().anyMatch(n -> n.title().equals("후원 진주 지급")));
+            assertEquals(1, first.size());
+            assertEquals("🟢 후원 완료", first.getFirst().title());
+            assertTrue(first.getFirst().text().contains("페이앱"));
+            assertTrue(first.getFirst().text().contains("유료 500개 · 무료 0개"));
+            assertFalse(first.getFirst().text().contains("우편 발송"));
             var json = PearlDiscord.payload(first);
             assertFalse(json.contains(r.player().toString()));
             assertFalse(json.contains(r.payment()));
@@ -359,9 +417,14 @@ class WebPearlsIT {
             PearlDiscord.mark(c, first);
             assertTrue(PearlDiscord.read(c).isEmpty());
             run("hold", r);
-            assertTrue(PearlDiscord.read(c).stream().anyMatch(n -> n.title().contains("보류")));
+            assertTrue(PearlDiscord.read(c).isEmpty());
             run("refunded", r);
-            assertTrue(PearlDiscord.read(c).stream().anyMatch(n -> n.title().contains("환불 완료")));
+            var refund = PearlDiscord.read(c);
+            assertEquals(1, refund.size());
+            assertEquals("🔴 후원 환불 완료", refund.getFirst().title());
+            assertTrue(refund.getFirst().text().contains("-500개"));
+            assertTrue(refund.getFirst().text().contains("사용 이력**　없음"));
+            assertTrue(refund.getFirst().text().contains("총 0개"));
         }
     }
 }

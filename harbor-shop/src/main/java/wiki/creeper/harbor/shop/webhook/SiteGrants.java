@@ -262,11 +262,30 @@ public final class SiteGrants implements AutoCloseable {
                                 ps.setString(3, "ACK_PENDING " + grant.order());
                                 if (ps.executeUpdate() != 1 || canceled) return List.of();
                             }
+                            try (var ps =
+                                    tx.connection()
+                                            .prepareStatement(
+                                                    "UPDATE web_pearl_receipt SET payment_provider=?,player_name=? WHERE order_id=?")) {
+                                ps.setString(
+                                        1,
+                                        displayValue(reply, "paymentProvider", "bank|payapp|toss"));
+                                ps.setString(
+                                        2, displayValue(reply, "player", "[a-zA-Z0-9_]{3,16}"));
+                                ps.setString(3, r.order().toString());
+                                ps.executeUpdate();
+                            }
                             receipt(tx, grant, season.getAsInt());
                             return List.of(grant);
                         });
         if (!delivered.isEmpty()) mailNotice.accept(r.player());
         if (canceled) alert.accept("지급과 취소가 겹쳤습니다. 회수 확인 필요 " + grant.order() + " " + r.payment());
+    }
+
+    private static String displayValue(JsonObject reply, String key, String pattern) {
+        var v = reply.get(key);
+        if (v == null || !v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) return "";
+        String text = v.getAsString();
+        return text.matches(pattern) ? text : "";
     }
 
     static void receipt(PearlTx tx, Grant grant, int currentSeason) throws SQLException {

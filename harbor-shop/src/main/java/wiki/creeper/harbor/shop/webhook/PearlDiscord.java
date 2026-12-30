@@ -76,7 +76,7 @@ public final class PearlDiscord implements AutoCloseable {
 
     static String person(@Nullable String name) {
         if (name == null || !name.matches("[a-zA-Z0-9_]{3,16}")) return "게임 계정";
-        return name.substring(0, 2) + "•••";
+        return name;
     }
 
     static String number(long n) {
@@ -94,6 +94,12 @@ public final class PearlDiscord implements AutoCloseable {
                 FROM purchases p LEFT JOIN pearl_payment m ON p.uuid=m.uuid AND p.tx_id=m.payment_ref
                 LEFT JOIN players u ON u.uuid=p.uuid
                 LEFT JOIN pearl_discord_delivery d ON d.event_key=CONCAT('p:',p.tx_id)
+                WHERE NOT (
+                    (p.state='GRANTED' AND p.pearls>0 AND COALESCE(p.detail,'') NOT LIKE 'RECOVERY_REQUIRED %'
+                      AND (p.tx_id LIKE 'web:%' OR (COALESCE(m.refund_hold,0)=0 AND COALESCE(d.observed,'') NOT LIKE '%:1'))
+                      AND EXISTS (SELECT 1 FROM pearl_ledger l WHERE l.uuid=p.uuid AND l.ref_id=p.tx_id AND l.reason IN ('TOPUP','SUBSCRIPTION_MONTHLY')))
+                    OR (p.state='REFUNDED' AND EXISTS (SELECT 1 FROM pearl_ledger l WHERE l.uuid=p.uuid AND l.ref_id=CONCAT('refund:',p.tx_id) AND l.reason='REFUND_REVERSAL'))
+                )
                 HAVING observed IS NULL OR observed<>snapshot
                 ORDER BY p.updated_at,p.tx_id LIMIT 5
                 """);
@@ -134,30 +140,104 @@ public final class PearlDiscord implements AutoCloseable {
         try (var ps =
                         c.prepareStatement(
                                 """
-            SELECT l.id,l.reason,l.delta,u.name FROM pearl_ledger l
+            SELECT l.id,l.reason,l.delta,COALESCE(u.name,r.player_name) AS nickname,l.paid_delta,l.balance_after,
+              w.paid_balance - COALESCE((SELECT SUM(later.paid_delta) FROM pearl_ledger later
+                 WHERE later.uuid=l.uuid AND later.id>l.id),0) AS paid_after,
+              p.tx_id,p.amount_krw,p.pearls,p.detail,m.spent,
+              COALESCE(NULLIF(r.payment_provider,''),CASE
+                WHEN r.payment LIKE 'payapp:%' THEN 'payapp'
+                WHEN r.payment LIKE 'bank:%' THEN 'bank' ELSE '' END) AS provider
+            FROM pearl_ledger l
             LEFT JOIN players u ON u.uuid=l.uuid
+            LEFT JOIN pearl_wallet w ON w.uuid=l.uuid
+            LEFT JOIN purchases p ON p.uuid=l.uuid AND p.tx_id=CASE
+              WHEN l.reason IN ('TOPUP','SUBSCRIPTION_MONTHLY') THEN l.ref_id
+              WHEN l.reason='REFUND_REVERSAL' AND LEFT(l.ref_id,7)='refund:' THEN SUBSTRING(l.ref_id,8) END
+            LEFT JOIN web_pearl_receipt r ON r.uuid=l.uuid AND CONCAT('web:',r.order_id)=p.tx_id
+            LEFT JOIN pearl_lot lot ON lot.uuid=l.uuid AND lot.source_ref=p.tx_id
+            LEFT JOIN pearl_payment m ON m.uuid=l.uuid AND m.payment_ref=lot.payment_ref
             LEFT JOIN pearl_discord_delivery d ON d.event_key=CONCAT('l:',l.id)
             WHERE l.id>(SELECT CAST(observed AS UNSIGNED) FROM pearl_discord_delivery WHERE event_key='ledger-start')
-              AND d.event_key IS NULL ORDER BY l.id LIMIT 5
+              AND d.event_key IS NULL
+              AND COALESCE(p.detail,'') NOT LIKE 'ACK_PENDING %'
+              AND COALESCE(p.detail,'') NOT LIKE 'RECOVERY_REQUIRED %'
+            ORDER BY l.id LIMIT 5
             """);
                 var rs = ps.executeQuery()) {
-            while (rs.next()) {
-                long delta = rs.getLong(3);
-                out.add(
-                        new Notice(
-                                "l:" + rs.getLong(1),
-                                "sent",
-                                reason(rs.getString(2)),
-                                person(rs.getString(4))
-                                        + " · 진주 "
-                                        + (delta > 0 ? "+" : "")
-                                        + number(delta)
-                                        + "개 · 원장 #"
-                                        + rs.getLong(1),
-                                delta >= 0 ? GREEN : BLUE));
-            }
+            while (rs.next()) out.add(ledgerNotice(rs));
         }
         return out;
+    }
+
+    private static String signed(long n) {
+        return (n > 0 ? "+" : "") + number(n) + "개";
+    }
+
+    private static Notice ledgerNotice(java.sql.ResultSet rs) throws SQLException {
+        String code = rs.getString("reason");
+        long delta = rs.getLong("delta");
+        String title = reason(code);
+        int color = delta >= 0 ? GREEN : BLUE;
+        var body =
+                new StringBuilder("**닉네임**　`").append(person(rs.getString("nickname"))).append("`");
+        if (rs.getString("tx_id") != null) {
+            boolean refund = "REFUND_REVERSAL".equals(code);
+            title =
+                    refund
+                            ? "🔴 후원 환불 완료"
+                            : "SUBSCRIPTION_MONTHLY".equals(code) ? "🟢 정기 후원 완료" : "🟢 후원 완료";
+            color = refund ? 0xDF4545 : GREEN;
+            String method =
+                    switch (rs.getString("provider")) {
+                        case "payapp" -> "페이앱";
+                        case "bank" -> "계좌이체";
+                        case "toss" -> "토스페이먼츠";
+                        default -> "미확인";
+                    };
+            body.append(refund ? "\n**환불 금액**　" : "\n**결제 금액**　")
+                    .append(number(rs.getLong("amount_krw")))
+                    .append("원")
+                    .append(refund ? "\n**회수 진주**　" : "\n**지급 진주**　")
+                    .append(signed(delta))
+                    .append("\n**결제 수단**　")
+                    .append(method);
+            if (refund) {
+                body.append("\n**사용 이력**　")
+                        .append(
+                                rs.getObject("spent") == null
+                                        ? "미확인"
+                                        : rs.getBoolean("spent") ? "있음" : "없음")
+                        .append("\n**회수 상태**　")
+                        .append(-delta == rs.getLong("pearls") ? "✅ 완료" : "⚠️ 일부 회수");
+            } else {
+                body.append("\n**지급 상태**　✅ 지급 완료");
+                // DELIVERED and the receipt letter are committed together.
+                String detail = rs.getString("detail");
+                if (detail != null
+                        && detail.startsWith("DELIVERED ")
+                        && rs.getString("tx_id").startsWith("web:"))
+                    body.append("\n**우편 발송**　✅ 완료");
+            }
+        } else body.append("\n**진주 변동**　").append(signed(delta));
+        if (rs.getObject("paid_delta") != null) {
+            long paid = rs.getLong("paid_delta");
+            body.append("\n**변동 내역**　유료 ")
+                    .append(signed(paid))
+                    .append(" · 무료 ")
+                    .append(signed(delta - paid));
+        }
+        if (rs.getObject("balance_after") != null && rs.getObject("paid_after") != null) {
+            long total = rs.getLong("balance_after"), paid = rs.getLong("paid_after");
+            body.append("\n\n**거래 후 잔액**　총 ")
+                    .append(number(total))
+                    .append("개")
+                    .append("\n유료 ")
+                    .append(number(paid))
+                    .append("개 · 무료 ")
+                    .append(number(total - paid))
+                    .append("개");
+        }
+        return new Notice("l:" + rs.getLong("id"), "sent", title, body.toString(), color);
     }
 
     static void mark(Connection c, List<Notice> notices) throws SQLException {
@@ -188,7 +268,9 @@ public final class PearlDiscord implements AutoCloseable {
                                                         "description",
                                                         n.text(),
                                                         "color",
-                                                        n.color()))
+                                                        n.color(),
+                                                        "footer",
+                                                        Map.of("text", "Creeper Land · 후원 시스템")))
                                 .toList()));
     }
 
