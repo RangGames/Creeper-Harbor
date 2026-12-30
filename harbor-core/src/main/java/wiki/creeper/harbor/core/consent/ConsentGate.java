@@ -28,6 +28,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.consent.ConsentForm.Choice;
 
 /**
@@ -233,7 +234,7 @@ public final class ConsentGate implements Listener {
                     factory ->
                             factory.empty()
                                     .base(
-                                            DialogBase.builder(Component.text("항구에 오신 걸 환영합니다!"))
+                                            DialogHeader.builder(Component.text("항구에 오신 걸 환영합니다!"))
                                                     .canCloseWithEscape(false)
                                                     .pause(false)
                                                     .afterAction(DialogBase.DialogAfterAction.NONE)

@@ -11,6 +11,7 @@ import java.util.function.IntFunction;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import wiki.creeper.harbor.core.api.DialogHeader;
 
 /** Transparent hit areas. Keep the geometry in sync with boutique.fsh. */
 final class BoutiqueMouse {
@@ -100,7 +101,7 @@ final class BoutiqueMouse {
 
     static Dialog surface(Component art, int width, Key back) {
         var base =
-                DialogBase.builder(Component.empty())
+                DialogHeader.builder(Component.empty())
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)

@@ -33,6 +33,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.MessageService;
 
 /** Lobby puzzle using the table camera and a separate full-screen post effect. */
@@ -207,7 +208,7 @@ final class TidePuzzle implements Listener {
                                 ? (v.game.canUndo() ? "over" : "end")
                                 : v.game.won() ? "won" : "title";
         DialogBase base =
-                DialogBase.builder(msg.get("tide." + key))
+                DialogHeader.builder(msg.get("tide." + key))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)

@@ -17,6 +17,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.Harbor;
 
 /** An 8-column dialog with one revision per redraw, rather than 72 retained callbacks per pixel. */
@@ -199,7 +200,7 @@ final class FleetBadge {
                         factory ->
                                 factory.empty()
                                         .base(
-                                                DialogBase.builder(
+                                                DialogHeader.builder(
                                                                 line("ui_edit")
                                                                         .appendSpace()
                                                                         .append(mode))

@@ -15,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.mahjong.engine.BotLevel;
 import wiki.creeper.harbor.mahjong.engine.Game;
@@ -119,7 +120,7 @@ final class RoomDialog {
         buttons.add(toggle(p, "coach", s.coach, Action.COACH, onAction));
         ActionButton back = button(p, "back", Action.BACK, onAction);
         DialogBase base =
-                DialogBase.builder(msg.get("mahjong.room.title"))
+                DialogHeader.builder(msg.get("mahjong.room.title"))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.CLOSE)
@@ -183,7 +184,7 @@ final class RoomDialog {
         ActionButton noButton =
                 labeled(p, no, Component.empty(), Action.BACK, a -> answer.accept(false));
         DialogBase base =
-                DialogBase.builder(title)
+                DialogHeader.builder(title)
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.CLOSE)

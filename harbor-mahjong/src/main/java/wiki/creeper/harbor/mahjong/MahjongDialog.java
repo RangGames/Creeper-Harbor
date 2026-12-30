@@ -27,6 +27,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.core.api.DialogHeader;
 
 /**
  * The input screen: a dialog whose body is the table art (font {@code mahjong:gui}) with a click
@@ -129,7 +130,7 @@ final class MahjongDialog {
                         .action(DialogAction.customClick(EXIT, null))
                         .build();
         DialogBase base =
-                DialogBase.builder(title)
+                DialogHeader.builder(title)
                         .externalTitle(external)
                         .canCloseWithEscape(true)
                         .pause(false)

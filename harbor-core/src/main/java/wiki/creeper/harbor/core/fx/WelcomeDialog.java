@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.MessageService;
 
@@ -54,7 +55,7 @@ public final class WelcomeDialog {
                         factory ->
                                 factory.empty()
                                         .base(
-                                                DialogBase.builder(
+                                                DialogHeader.builder(
                                                                 messages.get(
                                                                         "fx_settings.first.title"))
                                                         .canCloseWithEscape(false)

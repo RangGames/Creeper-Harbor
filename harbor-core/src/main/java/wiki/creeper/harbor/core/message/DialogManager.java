@@ -23,6 +23,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.message.DialogReplies.Ticket;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -288,7 +289,7 @@ public final class DialogManager implements Dialogs, Listener {
                         factory ->
                                 factory.empty()
                                         .base(
-                                                DialogBase.builder(DialogStyle.message(title))
+                                                DialogHeader.builder(DialogStyle.message(title))
                                                         .canCloseWithEscape(true)
                                                         .body(bodyRows(body))
                                                         .inputs(List.of(text.build()))
@@ -306,7 +307,7 @@ public final class DialogManager implements Dialogs, Listener {
     }
 
     private DialogBase base(Component title, List<Component> body) {
-        return DialogBase.builder(DialogStyle.message(title))
+        return DialogHeader.builder(DialogStyle.message(title))
                 .canCloseWithEscape(true)
                 .body(bodyRows(body))
                 .build();
