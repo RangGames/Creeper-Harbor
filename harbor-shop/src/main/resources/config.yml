@@ -21,3 +21,8 @@ tebex:
   secret: ""
   # 결제 목록 API 주소 (Phase 3 착수 때 확인)
   payments_url: "https://plugin.tebex.io/payments"
+
+# 웹 백엔드 전용. 한 서버에서만 HARBOR_PEARL_TOKEN을 설정한 뒤 켠다.
+web_pearls:
+  enabled: false
+  port: 8766

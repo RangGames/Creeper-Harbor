@@ -198,7 +198,9 @@ public final class PearlLedger {
                         + " (p.spent=0 AND p.prioritize_after>CURRENT_TIMESTAMP(3))"
                         + " FROM pearl_lot l LEFT JOIN pearl_payment p"
                         + " ON p.uuid=l.uuid AND p.payment_ref=l.payment_ref WHERE l.uuid=?"
-                        + (change.fromLot() == null ? " AND l.remaining>0" : " AND l.lot_id=?")
+                        + (change.fromLot() == null
+                                ? " AND l.remaining>0 AND COALESCE(p.refund_hold,0)=0"
+                                : " AND l.lot_id=?")
                         + " FOR UPDATE";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, change.player().toString());

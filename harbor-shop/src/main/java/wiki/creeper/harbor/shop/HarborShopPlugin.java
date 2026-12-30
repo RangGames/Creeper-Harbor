@@ -46,6 +46,7 @@ import wiki.creeper.harbor.shop.pearl.PearlManager;
 import wiki.creeper.harbor.shop.ui.ShopMenus;
 import wiki.creeper.harbor.shop.webhook.InboxProcessor;
 import wiki.creeper.harbor.shop.webhook.PaymentProcessor;
+import wiki.creeper.harbor.shop.webhook.PearlEndpoint;
 import wiki.creeper.harbor.shop.webhook.Reconciler;
 import wiki.creeper.harbor.shop.webhook.SignatureVerifier;
 import wiki.creeper.harbor.shop.webhook.WebhookIntake;
@@ -61,6 +62,7 @@ import wiki.creeper.harbor.shop.webhook.WebhookServer;
 public final class HarborShopPlugin extends HarborModule {
 
     private @Nullable WebhookServer webhook;
+    private @Nullable PearlEndpoint pearlEndpoint;
     private @Nullable PetManager pets;
     private @Nullable EmoteManager emotes;
     private @Nullable AccessoryManager accessories;
@@ -167,6 +169,18 @@ public final class HarborShopPlugin extends HarborModule {
         nameTagManager.start();
         audit.schedule();
 
+        if (config.getBoolean("web_pearls.enabled", false)) {
+            String token = System.getenv("HARBOR_PEARL_TOKEN");
+            try {
+                pearlEndpoint =
+                        new PearlEndpoint(
+                                config.getInt("web_pearls.port", 8766),
+                                token == null ? "" : token,
+                                PearlEndpoint.handler(rt, pearls));
+            } catch (IOException | IllegalArgumentException e) {
+                getSLF4JLogger().error("진주 지급 API를 시작하지 못했습니다. 토큰과 포트를 확인하세요.");
+            }
+        }
         boolean webhookEnabled = config.getBoolean("webhook.enabled", false);
         if (webhookEnabled) {
             startWebhook(config, rt, inbox);
@@ -267,6 +281,8 @@ public final class HarborShopPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        PearlEndpoint endpoint = pearlEndpoint;
+        if (endpoint != null) endpoint.close();
         WebhookServer server = webhook;
         if (server != null) {
             server.stop();

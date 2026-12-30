@@ -294,7 +294,7 @@ public final class PaymentProcessor {
      * Credits as a paid lot, repaying any debt from the new lot first (docs 20 12.4 "no negative
      * balance").
      */
-    private void credit(
+    static void credit(
             PearlTx tx,
             UUID player,
             long pearls,
