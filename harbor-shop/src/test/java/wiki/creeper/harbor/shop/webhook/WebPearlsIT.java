@@ -161,6 +161,13 @@ class WebPearlsIT {
 
     @Test
     void refundLettersFollowTransitionsAcrossAttempts() throws Exception {
+        try (var c = ds.getConnection()) {
+            for (int i = 0; i < 30; i++) {
+                var pending = PearlDiscord.read(c);
+                if (pending.isEmpty()) break;
+                PearlDiscord.mark(c, pending);
+            }
+        }
         var obj =
                 com.google.gson.JsonParser.parseString(
                                 """
@@ -210,6 +217,30 @@ class WebPearlsIT {
             obj.addProperty("attempt", 4);
             obj.addProperty("action", "hold");
             sync.poll();
+        }
+        try (var c = ds.getConnection()) {
+            var events = new java.util.ArrayList<PearlDiscord.Notice>();
+            for (int i = 0; i < 8; i++) {
+                var pending = PearlDiscord.read(c);
+                if (pending.isEmpty()) break;
+                assertEquals(pending, PearlDiscord.read(c));
+                assertTrue(pending.size() <= 10);
+                events.addAll(pending.stream().filter(n -> n.key().startsWith("r:")).toList());
+                PearlDiscord.mark(c, pending);
+            }
+            assertEquals(
+                    List.of("HOLD", "RELEASE", "HOLD", "REJECTED", "HOLD", "WITHDRAWN", "SPENT"),
+                    events.stream().map(PearlDiscord.Notice::state).toList());
+            assertTrue(events.get(0).title().contains("신청 접수"));
+            assertTrue(events.get(0).text().contains("환불 잠금 100개"));
+            assertTrue(events.get(3).title().contains("관리자 거절"));
+            assertTrue(events.get(3).text().contains("신청 정보가 일치하지 않습니다. 100%"));
+            assertTrue(events.get(5).title().contains("사용자 철회"));
+            assertTrue(events.get(5).text().contains("환불 잠금 0개"));
+            for (var n : events)
+                if (!n.state().equals("REJECTED")) assertFalse(n.text().contains("신청 정보"));
+            assertFalse(PearlDiscord.payload(events).contains(player.toString()));
+            assertTrue(PearlDiscord.read(c).isEmpty());
         }
         try (var c = ds.getConnection();
                 var ps =

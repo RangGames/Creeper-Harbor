@@ -14,7 +14,7 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
         return new SiteRefund(SiteGrants.Grant.parse(json), Integer.parseInt(n), action);
     }
 
-    record Outcome(String result, boolean walletChanged) {}
+    record Outcome(String result, boolean newlyRecorded) {}
 
     Outcome apply(PearlTx tx) throws SQLException {
         var r = grant.request();
@@ -63,6 +63,6 @@ record SiteRefund(SiteGrants.Grant grant, int attempt, String action) {
             ps.setString(3, r.order().toString());
             if (ps.executeUpdate() != 1) throw new SQLException("Missing refund receipt");
         }
-        return new Outcome(result, !"spent".equals(result));
+        return new Outcome(result, true);
     }
 }

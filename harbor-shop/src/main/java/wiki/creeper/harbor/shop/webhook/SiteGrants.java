@@ -404,7 +404,12 @@ public final class SiteGrants implements AutoCloseable {
                                     tx -> {
                                         var applied = job.apply(tx);
                                         result.set(applied.result());
-                                        if (!applied.walletChanged()) return List.of();
+                                        if (!applied.newlyRecorded()) return List.of();
+                                        if ("spent".equals(applied.result())) {
+                                            PearlDiscord.enqueueRefund(
+                                                    tx.connection(), job, "SPENT", "");
+                                            return List.of();
+                                        }
                                         Letter type =
                                                 switch (applied.result()) {
                                                     case "held" -> Letter.HOLD;
@@ -412,15 +417,22 @@ public final class SiteGrants implements AutoCloseable {
                                                     case "recovered" -> Letter.REFUND;
                                                     default -> throw new IllegalStateException();
                                                 };
+                                        String reason =
+                                                type == Letter.REJECTED
+                                                        ? rejectionReason(item)
+                                                        : "";
                                         letter(
                                                 tx,
                                                 job.grant(),
                                                 season.getAsInt(),
                                                 type,
                                                 job.attempt(),
-                                                type == Letter.REJECTED
-                                                        ? rejectionReason(item)
-                                                        : "");
+                                                reason);
+                                        // The final recovery already has a ledger-backed Discord
+                                        // receipt.
+                                        if (type != Letter.REFUND)
+                                            PearlDiscord.enqueueRefund(
+                                                    tx.connection(), job, type.name(), reason);
                                         return List.of(job.grant());
                                     });
                     if (!mail.isEmpty()) mailNotice.accept(job.grant().request().player());
