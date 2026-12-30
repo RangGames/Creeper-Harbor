@@ -272,7 +272,7 @@ public final class SiteGrants implements AutoCloseable {
                                 ps.setString(3, r.order().toString());
                                 ps.executeUpdate();
                             }
-                            receipt(tx, grant, season.getAsInt(), false);
+                            letter(tx, grant, season.getAsInt(), Letter.CREDIT, 0);
                             return List.of(grant);
                         });
         if (!delivered.isEmpty()) mailNotice.accept(r.player());
@@ -297,28 +297,56 @@ public final class SiteGrants implements AutoCloseable {
         return text.matches(pattern) ? text : "";
     }
 
-    static void receipt(PearlTx tx, Grant grant, int currentSeason, boolean refund)
+    private enum Letter {
+        CREDIT(
+                "pearl_receipt",
+                "크리퍼 랜드 · 진주 지급 완료",
+                "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s"),
+        HOLD(
+                "pearl_hold",
+                "크리퍼 랜드 · 환불 신청 접수",
+                "환불 신청으로 진주를 잠갔습니다.%n결제 금액 %,d원%n잠긴 진주 %,d개는 환불 처리 중 사용할 수 없습니다.%n/진주에서 사용 가능한 수량을 확인하세요.%n주문 번호 %s"),
+        RELEASE(
+                "pearl_release",
+                "크리퍼 랜드 · 진주 잠금 해제",
+                "환불 신청으로 잠긴 진주가 해제되었습니다.%n결제 금액 %,d원%n진주 %,d개를 다시 사용할 수 있습니다.%n주문 번호 %s"),
+        REFUND(
+                "pearl_refund",
+                "크리퍼 랜드 · 환불 완료",
+                "후원 결제 환불이 완료되었습니다.%n환불 금액 %,d원%n해당 결제 건의 진주 %,d개를 회수했습니다.%n주문 번호 %s");
+        final String source, sender, template;
+
+        Letter(String source, String sender, String template) {
+            this.source = source;
+            this.sender = sender;
+            this.template = template;
+        }
+    }
+
+    private static void letter(PearlTx tx, Grant grant, int currentSeason, Letter type, int attempt)
             throws SQLException {
         var r = grant.request();
         String body =
                 String.format(
                         java.util.Locale.KOREA,
-                        refund
-                                ? "후원 결제 환불이 완료되었습니다.%n환불 금액 %,d원%n해당 결제 건의 진주 %,d개를 회수했습니다.%n주문 번호 %s"
-                                : "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s",
+                        type.template,
                         r.won(),
                         r.won() / 10,
                         grant.order());
+        // Hold and release can recur on a new attempt. Preserve the original keys for final
+        // receipts.
+        String ref =
+                type == Letter.HOLD || type == Letter.RELEASE ? r.ref() + ":" + attempt : r.ref();
         try (var ps =
                 tx.connection()
                         .prepareStatement(
                                 "INSERT INTO mailbox(uuid,season,kind,source,state,letter_sender,letter_body,ref_id) VALUES(?,?,'letter',?,'LETTER',?,?,?)")) {
             ps.setString(1, r.player().toString());
             ps.setInt(2, currentSeason);
-            ps.setString(3, refund ? "pearl_refund" : "pearl_receipt");
-            ps.setString(4, refund ? "크리퍼 랜드 · 환불 완료" : "크리퍼 랜드 · 진주 지급 완료");
+            ps.setString(3, type.source);
+            ps.setString(4, type.sender);
             ps.setString(5, body);
-            ps.setString(6, r.ref());
+            ps.setString(6, ref);
             ps.executeUpdate();
         }
     }
@@ -344,8 +372,20 @@ public final class SiteGrants implements AutoCloseable {
                                     tx -> {
                                         var applied = job.apply(tx);
                                         result.set(applied.result());
-                                        if (!applied.recoveredNow()) return List.of();
-                                        receipt(tx, job.grant(), season.getAsInt(), true);
+                                        if (!applied.walletChanged()) return List.of();
+                                        Letter type =
+                                                switch (applied.result()) {
+                                                    case "held" -> Letter.HOLD;
+                                                    case "released" -> Letter.RELEASE;
+                                                    case "recovered" -> Letter.REFUND;
+                                                    default -> throw new IllegalStateException();
+                                                };
+                                        letter(
+                                                tx,
+                                                job.grant(),
+                                                season.getAsInt(),
+                                                type,
+                                                job.attempt());
                                         return List.of(job.grant());
                                     });
                     if (!mail.isEmpty()) mailNotice.accept(job.grant().request().player());

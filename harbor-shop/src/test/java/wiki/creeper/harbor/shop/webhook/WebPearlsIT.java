@@ -160,6 +160,79 @@ class WebPearlsIT {
     }
 
     @Test
+    void refundLettersFollowTransitionsAcrossAttempts() throws Exception {
+        var obj =
+                com.google.gson.JsonParser.parseString(
+                                """
+            {"orderId":"od_4xx5yy88","id":"gr_6644ffee","pearls":100,"status":"delivered"}
+            """)
+                        .getAsJsonObject();
+        var player = UUID.randomUUID();
+        obj.addProperty("uuid", player.toString());
+        var grant = SiteGrants.Grant.parse(obj);
+        commit(tx -> SiteGrants.credit(tx, grant));
+        var queue = new com.google.gson.JsonObject();
+        queue.add("grants", new com.google.gson.JsonArray());
+        var refunds = new com.google.gson.JsonArray();
+        refunds.add(obj);
+        queue.add("refunds", refunds);
+        var response = new com.google.gson.JsonObject();
+        response.add("grant", obj);
+        response.addProperty("accepted", true);
+        try (var sync =
+                new SiteGrants(
+                        this::commit,
+                        path -> path.isEmpty() ? queue : response,
+                        msg -> fail(msg))) {
+            sync.ack(grant);
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                obj.addProperty("attempt", attempt);
+                for (var action : List.of("hold", "release")) {
+                    obj.addProperty("action", action);
+                    sync.poll();
+                    sync.poll();
+                    boolean held = action.equals("hold");
+                    checkWallet(player, held ? 100 : 0, held ? 0 : 100, 0);
+                }
+            }
+            commit(
+                    tx -> {
+                        tx.apply(
+                                PearlLedger.Change.debit(
+                                        player, 1, LedgerReason.SHOP_BUY, "letter-test"));
+                        return List.of();
+                    });
+            obj.addProperty("attempt", 3);
+            obj.addProperty("action", "hold");
+            sync.poll();
+        }
+        try (var c = ds.getConnection();
+                var ps =
+                        c.prepareStatement(
+                                "SELECT source,letter_body,state,gold,item_data FROM mailbox WHERE uuid=? ORDER BY id")) {
+            ps.setString(1, player.toString());
+            try (var rs = ps.executeQuery()) {
+                for (var expected :
+                        List.of(
+                                "pearl_receipt",
+                                "pearl_hold",
+                                "pearl_release",
+                                "pearl_hold",
+                                "pearl_release")) {
+                    assertTrue(rs.next());
+                    assertEquals(expected, rs.getString(1));
+                    assertTrue(rs.getString(2).contains("100개"));
+                    assertTrue(rs.getString(2).contains(grant.order()));
+                    assertEquals("LETTER", rs.getString(3));
+                    assertEquals(0, rs.getLong(4));
+                    assertNull(rs.getBytes(5));
+                }
+                assertFalse(rs.next());
+            }
+        }
+    }
+
+    @Test
     void paymentMethodCompatibility() {
         var reply = new com.google.gson.JsonObject();
         for (String method : List.of("card", "phone", "naverpay", "applepay")) {
