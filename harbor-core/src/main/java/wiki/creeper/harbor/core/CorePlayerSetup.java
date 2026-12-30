@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.admin.AdminLog;
+import wiki.creeper.harbor.core.api.ContentGuides;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.chat.ChatBridge;
 import wiki.creeper.harbor.core.chat.ChatHeads;
@@ -25,6 +26,7 @@ import wiki.creeper.harbor.core.fx.LobbyAmbience;
 import wiki.creeper.harbor.core.group.NetworkRoster;
 import wiki.creeper.harbor.core.gui.ChestPanel;
 import wiki.creeper.harbor.core.gui.MenuListener;
+import wiki.creeper.harbor.core.guide.GuideService;
 import wiki.creeper.harbor.core.item.ItemManager;
 import wiki.creeper.harbor.core.jump.LobbySuperJump;
 import wiki.creeper.harbor.core.pack.LobbyMusic;
@@ -79,7 +81,15 @@ record CorePlayerSetup(
         GoldCommand gold = new GoldCommand(currency, playerManager, msg, adminLog);
         FxSettingsCommand fxSettings =
                 new FxSettingsCommand(flags, msg, dialogs, api.content(), fxManager);
-        pm.registerEvents(new MenuListener(), plugin);
+        var guides = new GuideService(api, tasks.main(), log);
+        Bukkit.getServicesManager()
+                .register(
+                        ContentGuides.class,
+                        guides,
+                        plugin,
+                        org.bukkit.plugin.ServicePriority.Normal);
+        pm.registerEvents(guides, plugin);
+        pm.registerEvents(new MenuListener(guides), plugin);
         pm.registerEvents(new ChestPanel(), plugin);
         SoundCues soundCues = new SoundCues(api.content(), flags);
         pm.registerEvents(soundCues, plugin);
@@ -130,6 +140,7 @@ record CorePlayerSetup(
                         event -> {
                             command.register(event.registrar(), adminActions);
                             help.register(event.registrar());
+                            guides.register(event.registrar());
                             HarborGuide.register(event.registrar(), plugin, infra.role());
                             gold.register(event.registrar());
                             mail.registerCommands(event.registrar());

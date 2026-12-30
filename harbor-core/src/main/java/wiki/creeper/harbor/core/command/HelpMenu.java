@@ -102,6 +102,7 @@ final class HelpMenu {
     void home(int requested) {
         var page = DialogPage.of(sections(), requested, PAGE_SIZE);
         var menu = new DialogMenu(api, player);
+        menu.add(messages.get("guide_menu.title"), () -> player.performCommand("가이드"));
         for (var category : page.items()) {
             var title = MiniMessage.miniMessage().deserialize(category.title());
             menu.add(

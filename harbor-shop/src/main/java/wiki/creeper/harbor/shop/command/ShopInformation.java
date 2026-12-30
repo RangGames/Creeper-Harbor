@@ -6,6 +6,7 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.FestivalDef;
@@ -64,7 +65,7 @@ final class ShopInformation extends ShopDialog {
         menu.add(msg("returns"), () -> p.performCommand("청약철회"));
         if (rt.settings().features().gifting())
             menu.add(shop("gift.title"), () -> p.performCommand("선물"));
-        menu.show(msg("pearls"), body, 2);
+        menu.guide(GuideTopic.PEARLS).show(msg("pearls"), body, 2);
     }
 
     private String reasonName(String reason) {
@@ -117,7 +118,7 @@ final class ShopInformation extends ShopDialog {
                     navigate(menu, body, page, n -> festival(p, n));
                     menu.add(msg("refresh"), () -> festival(p, page.number()));
                     menu.add(msg("shop"), () -> p.performCommand("상점"));
-                    menu.show(msg("festival"), body, 2);
+                    menu.guide(GuideTopic.FESTIVAL).show(msg("festival"), body, 2);
                 });
     }
 

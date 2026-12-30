@@ -24,6 +24,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.DialogPage;
@@ -157,7 +158,7 @@ public final class SeaReport implements Listener {
                             }
                             if (sender instanceof Player player) {
                                 var messages = kit.api().messages();
-                                var menu = new DialogMenu(kit.api(), player);
+                                var menu = new DialogMenu(kit.api(), player).guide(GuideTopic.SEA);
                                 menu.add(
                                         messages.get(
                                                 "world_menu.banks",
@@ -288,7 +289,7 @@ public final class SeaReport implements Listener {
 
     private void showBanks(Player p, List<FishingSpot> list, int requested, boolean moved) {
         var messages = kit.api().messages();
-        var menu = new DialogMenu(kit.api(), p);
+        var menu = new DialogMenu(kit.api(), p).guide(GuideTopic.SCHOOLS);
         var body = new ArrayList<Component>();
         var page = DialogPage.of(list, requested, PAGE_SIZE);
         if (moved) body.add(messages.get("world_menu.moved"));

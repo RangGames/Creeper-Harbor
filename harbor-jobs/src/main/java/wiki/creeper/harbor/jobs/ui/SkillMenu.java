@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -286,7 +287,7 @@ public final class SkillMenu {
                             List.of()),
                     e -> menu.afterClick(player, () -> open(player, next)));
         }
-        menu.open(player);
+        menu.guide(GuideTopic.SKILLS).open(player);
     }
 
     record Branch(SkillNode sample, java.util.Map<Integer, List<SkillNode>> levels, int offset) {

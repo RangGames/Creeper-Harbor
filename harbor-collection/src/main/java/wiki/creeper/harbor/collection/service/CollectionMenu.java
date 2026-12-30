@@ -19,6 +19,7 @@ import wiki.creeper.harbor.collection.api.CollectionScope;
 import wiki.creeper.harbor.collection.api.RecordEntry;
 import wiki.creeper.harbor.collection.view.CollectionView;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -124,7 +125,7 @@ final class CollectionMenu {
                     22, MenuItems.icon(Material.PAPER, msg().get("collection.menu.empty")), null);
         }
         nav(menu, viewer, owner, s, pages, shown.size());
-        menu.open(viewer);
+        menu.guide(GuideTopic.COLLECTION).open(viewer);
     }
 
     // ------------------------------------------------------------------ top row
@@ -492,7 +493,7 @@ final class CollectionMenu {
                 49,
                 MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
                 e -> detail.afterClick(viewer, () -> open(viewer, owner, from)));
-        detail.open(viewer);
+        detail.guide(GuideTopic.COLLECTION).open(viewer);
     }
 
     static String pct(double percent) {

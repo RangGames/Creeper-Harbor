@@ -23,6 +23,7 @@ import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Keyed;
@@ -232,7 +233,7 @@ public final class JobCommands {
                 1,
                 MenuIcons.of(Material.ENCHANTED_BOOK, msg.get("jobs.panel.skills"), List.of()),
                 e -> sheet.afterClick(player, () -> menu.open(player, 0)));
-        sheet.open(player);
+        sheet.guide(GuideTopic.JOBS).open(player);
     }
 
     private void adminPanel(Player player) {
@@ -297,7 +298,7 @@ public final class JobCommands {
                 1,
                 MenuIcons.of(Material.CLOCK, msg.get("jobs.panel.refresh"), List.of()),
                 e -> sheet.afterClick(player, () -> adminPanel(player)));
-        sheet.open(player);
+        sheet.guide(GuideTopic.JOBS).open(player);
     }
 
     private static String plain(Component component) {

@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -131,7 +132,7 @@ public final class QuestBook {
                     MenuIcons.icon(Material.ARROW, msg().get("quest.menu.next")),
                     e -> open(player, tab, shownPage + 1));
         }
-        menu.open(player);
+        menu.guide(GuideTopic.QUESTS).open(player);
     }
 
     static String listName(QuestDef def) {

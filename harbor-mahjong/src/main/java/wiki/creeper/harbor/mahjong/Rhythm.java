@@ -24,6 +24,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.MessageService;
 
@@ -149,6 +151,7 @@ final class Rhythm implements Listener {
                 return;
             }
             render(v);
+            Harbor.api().guide(p, GuideTopic.RHYTHM);
         } catch (RuntimeException ex) {
             leave(p, true);
             throw ex;

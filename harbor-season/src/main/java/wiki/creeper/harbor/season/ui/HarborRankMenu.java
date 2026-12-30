@@ -12,6 +12,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.BareScreen;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -52,6 +53,7 @@ public final class HarborRankMenu {
                             .font(Key.key("harbor:ranking"))
                             .shadowColor(ShadowColor.none()),
                     6);
+            guide(GuideTopic.RANKINGS);
         }
 
         void hit(Player player, int slot, Component label, List<Component> lore, Runnable action) {

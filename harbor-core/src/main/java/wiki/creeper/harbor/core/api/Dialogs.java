@@ -16,6 +16,11 @@ public interface Dialogs {
         return this;
     }
 
+    /** Observe actual presentation, excluding a buffered screen superseded before the next tick. */
+    default Dialogs onShown(Runnable action) {
+        return this;
+    }
+
     /**
      * Reserve a pending screen before an asynchronous read. Check the result on the main thread.
      */

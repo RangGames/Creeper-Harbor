@@ -10,6 +10,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.social.Social;
@@ -50,7 +51,7 @@ final class CompanionMenus {
     }
 
     private DialogMenu menu(Player p) {
-        return new DialogMenu(social.api(), p, "harbor.social");
+        return new DialogMenu(social.api(), p, "harbor.social").guide(GuideTopic.CREW);
     }
 
     private Runnable home(Player p) {

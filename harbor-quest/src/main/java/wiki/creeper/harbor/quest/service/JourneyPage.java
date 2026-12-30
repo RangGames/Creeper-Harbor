@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.content.type.Messages;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
@@ -164,7 +165,9 @@ final class JourneyPage {
                     journey.line("title"),
                     () -> journey.open(player, new Route("")));
         }
-        var menu = new DialogMenu(journey.engine.api, player, Journey.PERMISSION);
+        var menu =
+                new DialogMenu(journey.engine.api, player, Journey.PERMISSION)
+                        .guide(GuideTopic.JOURNEY);
         for (Button button : buttons) {
             var label = JourneyLinks.fit(button.label(), columns);
             var tooltip =

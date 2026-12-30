@@ -33,7 +33,9 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogHeader;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.MessageService;
 
 /** Lobby puzzle using the table camera and a separate full-screen post effect. */
@@ -145,6 +147,7 @@ final class TidePuzzle implements Listener {
                 return;
             }
             paint(p, v);
+            Harbor.api().guide(p, GuideTopic.TIDE);
         } catch (RuntimeException ex) {
             leave(p, true);
             throw ex;

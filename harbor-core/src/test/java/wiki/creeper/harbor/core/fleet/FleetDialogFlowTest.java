@@ -83,7 +83,8 @@ class FleetDialogFlowTest {
                 proxy(
                         Dialogs.class,
                         (self, method, args) -> {
-                            if (method.getName().equals("afterRegistration")) return self;
+                            if (method.getName().equals("afterRegistration")
+                                    || method.getName().equals("onShown")) return self;
                             title = plain((Component) args[1]);
                             body =
                                     ((List<Component>) args[2])

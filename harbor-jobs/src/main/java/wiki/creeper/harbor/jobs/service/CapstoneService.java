@@ -25,6 +25,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
@@ -210,6 +211,13 @@ public final class CapstoneService implements Listener {
 
     public void describe(Player player) {
         player.sendMessage(summary(player));
+        api.guide(player, GuideTopic.CAPSTONE);
+    }
+
+    @EventHandler
+    public void used(CapstoneUsedEvent event) {
+        var player = Bukkit.getPlayer(event.player());
+        if (player != null) api.guide(player, GuideTopic.CAPSTONE);
     }
 
     public Component summary(Player player) {

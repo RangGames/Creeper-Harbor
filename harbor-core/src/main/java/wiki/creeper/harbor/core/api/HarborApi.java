@@ -2,7 +2,9 @@ package wiki.creeper.harbor.core.api;
 
 import java.util.Optional;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.config.InfraConfig;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.WriteBehindQueue;
 import wiki.creeper.harbor.common.redis.DistributedLock;
@@ -14,6 +16,11 @@ import wiki.creeper.harbor.common.time.HarborTime;
 public interface HarborApi {
 
     ContentService content();
+
+    /** Report a successful player-initiated activity on the main thread. */
+    default void guide(Player player, GuideTopic topic) {
+        service(ContentGuides.class).ifPresent(guides -> guides.used(player, topic));
+    }
 
     PlayerService players();
 

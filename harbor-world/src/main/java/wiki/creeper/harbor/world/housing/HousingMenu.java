@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PortMenu;
 import wiki.creeper.harbor.core.gui.PortMenu.Frame;
@@ -138,7 +139,7 @@ final class HousingMenu extends DockMenuBase {
                     1,
                     icon(Material.COMPASS, "browse"),
                     e -> browse(player, ProfileRepository.Sort.WEEK, 0));
-            menu.open(player);
+            menu.guide(GuideTopic.DOCK).open(player);
             return;
         }
 
@@ -219,7 +220,7 @@ final class HousingMenu extends DockMenuBase {
                 1,
                 icon(Material.GOLDEN_HELMET, "ranking"),
                 e -> housing.browse(player, "성장", 1));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 
     private void appearance(Player player, PlotState own) {
@@ -274,7 +275,7 @@ final class HousingMenu extends DockMenuBase {
                 e -> close(player, presence::showBorder));
 
         menu.button(31, icon(Material.ARROW, "back"), e -> hub(player));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 
     private void access(Player player, PlotState own) {
@@ -319,7 +320,7 @@ final class HousingMenu extends DockMenuBase {
                 e -> people.visitorsMenu(player, own, 0));
 
         menu.button(31, icon(Material.ARROW, "back"), e -> hub(player));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 
     /** Menu inside someone else's plot: like, guestbook, info, border, leave. */
@@ -371,7 +372,7 @@ final class HousingMenu extends DockMenuBase {
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
         menu.area(52, 2, 1, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
-        menu.open(player);
+        menu.guide(GuideTopic.VISITS).open(player);
     }
 
     /** What visitors may use in my plot. */
@@ -402,7 +403,7 @@ final class HousingMenu extends DockMenuBase {
             slot += 2;
         }
         menu.button(22, icon(Material.ARROW, "back"), e -> access(player, own));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 
     void randomVisit(Player player) {
@@ -496,6 +497,6 @@ final class HousingMenu extends DockMenuBase {
         menu.button(
                 31, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장", 1));
         menu.button(40, icon(Material.ARROW, "back"), e -> hub(player));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 }

@@ -19,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.WaypointService;
@@ -393,6 +394,7 @@ public final class FirstVoyage implements Listener {
         }
         progress.guide(id, true);
         start(p, true);
+        engine.api.guide(p, GuideTopic.TUTORIAL);
         if (engine.isViewOnly()) engine.intro.queue(p);
     }
 

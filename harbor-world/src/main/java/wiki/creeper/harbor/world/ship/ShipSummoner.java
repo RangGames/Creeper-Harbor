@@ -17,6 +17,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -159,6 +160,7 @@ final class ShipSummoner {
         cooldown.put(uuid, now.plusSeconds(kit.balance().summonCooldownSeconds()));
         var _ = fleet.saveState(a.row);
         HarborSounds.playAt(WorldKit.loc(boat), BELL); // Departure bell
+        kit.api().guide(player, GuideTopic.SHIPS);
         kit.send(player, "world.ship.summoned", Placeholder.unparsed("name", def.get().name()));
         return true;
     }

@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.Harbor;
 
@@ -35,7 +36,7 @@ final class MiniGames {
                                     if (!(ctx.getSource().getExecutor() instanceof Player player))
                                         return 0;
                                     var api = Harbor.api();
-                                    var menu = new DialogMenu(api, player);
+                                    var menu = new DialogMenu(api, player).guide(GuideTopic.GAMES);
                                     for (var game : games) {
                                         if (!game.canUse(ctx.getSource())) continue;
                                         // Only registered literals are dispatched, as the viewer

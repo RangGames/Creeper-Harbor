@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.season.SeasonContentView;
@@ -33,7 +34,7 @@ record SeasonDialogs(HarborApi api, SeasonContentView content, SeasonClock clock
     }
 
     private DialogMenu menu(Player player) {
-        return new DialogMenu(api, player, PERM_PLAYER);
+        return new DialogMenu(api, player, PERM_PLAYER).guide(GuideTopic.SEASON);
     }
 
     private void link(DialogMenu menu, Player p, String key, String command) {

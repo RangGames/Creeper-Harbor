@@ -17,6 +17,7 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
@@ -88,7 +89,7 @@ final class Reclamation {
     }
 
     private DialogMenu menu(Player player) {
-        return new DialogMenu(kit.api(), player, "harbor.world.housing");
+        return new DialogMenu(kit.api(), player, "harbor.world.housing").guide(GuideTopic.DOCK);
     }
 
     private void sizes(Player player, int left, int limit) {

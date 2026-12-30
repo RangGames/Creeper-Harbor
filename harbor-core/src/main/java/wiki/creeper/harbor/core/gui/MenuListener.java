@@ -8,14 +8,30 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.plugin.java.JavaPlugin;
+import wiki.creeper.harbor.core.api.ContentGuides;
 
 /**
  * While a Harbor GUI is open, blocks all item movement and handles only button clicks. Closing a
  * menu that was opened from another menu shows that menu again.
  */
 public final class MenuListener implements Listener {
+    private final ContentGuides guides;
+
+    public MenuListener(ContentGuides guides) {
+        this.guides = guides;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void opened(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player
+                && event.getInventory().getHolder(false) instanceof Menu menu) {
+            var topic = menu.guideTopic();
+            if (topic != null) guides.used(player, topic);
+        }
+    }
 
     @EventHandler(priority = EventPriority.LOW)
     public void onClick(InventoryClickEvent event) {

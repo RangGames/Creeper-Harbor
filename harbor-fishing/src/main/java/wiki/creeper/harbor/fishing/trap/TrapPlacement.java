@@ -20,6 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
@@ -186,6 +187,7 @@ final class TrapPlacement {
                                     }
                                     guide.clear(uuid);
                                     blocks.build(spot, id, def, player);
+                                    api.guide(player, GuideTopic.TRAPS);
                                     api.messages()
                                             .send(
                                                     player,

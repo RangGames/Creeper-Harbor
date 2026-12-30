@@ -11,6 +11,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
@@ -68,7 +69,7 @@ final class ShopPurchases extends ShopDialog {
             menu.add(Component.text(target.name()), () -> catalog(p, target, "", 0, null));
         }
         navigate(menu, body, page, n -> recipients(p, n));
-        menu.show(msg("recipient"), body, 2);
+        menu.guide(GuideTopic.GIFT).show(msg("recipient"), body, 2);
     }
 
     private void enterRecipient(Player p, int page, @Nullable Component error) {
@@ -162,7 +163,7 @@ final class ShopPurchases extends ShopDialog {
         if (!query.isEmpty()) menu.add(msg("all"), () -> catalog(p, target, "", 0, null));
         else menu.add(msg("refresh"), () -> catalog(p, target, "", page.number(), null));
         menu.add(msg("change"), () -> gift(p));
-        menu.show(shop("gift.title"), body, 2);
+        menu.guide(GuideTopic.GIFT).show(shop("gift.title"), body, 2);
     }
 
     private void search(Player p, PlayerRef target, String query, int page) {
@@ -210,7 +211,8 @@ final class ShopPurchases extends ShopDialog {
             catalog(p, target, query, page, shop("gift.requirement"));
             return;
         }
-        menu(p).add(msg("send", value("price", item.price())), () -> buy(p, quote, query, page))
+        menu(p).guide(GuideTopic.GIFT)
+                .add(msg("send", value("price", item.price())), () -> buy(p, quote, query, page))
                 .add(shop("confirm.no"), () -> catalog(p, target, query, page, null))
                 .show(
                         shop("gift.title"),
@@ -276,6 +278,7 @@ final class ShopPurchases extends ShopDialog {
         rt.api()
                 .dialogs()
                 .afterRegistration()
+                .onShown(() -> rt.api().guide(p, GuideTopic.NICKNAME))
                 .input(
                         p,
                         shop("name.title"),
@@ -308,7 +311,8 @@ final class ShopPurchases extends ShopDialog {
             return;
         }
         var quote = new Name(name, rule, UuidV7.next());
-        menu(p).add(msg("rename", value("price", rule.price())), () -> rename(p, quote))
+        menu(p).guide(GuideTopic.NICKNAME)
+                .add(msg("rename", value("price", rule.price())), () -> rename(p, quote))
                 .add(msg("edit"), () -> enterName(p, name, null))
                 .show(
                         shop("name.title"),

@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -306,7 +307,7 @@ final class AuctionMenu {
                     named(Material.ARROW, api.messages().get("economy.auction.next"), List.of()),
                     e -> open(player, view.with(view.page() + 1)));
         }
-        menu.open(player);
+        menu.guide(GuideTopic.AUCTION).open(player);
         if (menu.equals(player.getOpenInventory().getTopInventory().getHolder())) {
             if (!api.flags().hasPlayer(player.getUniqueId(), "journey/auction")) {
                 var _ =
@@ -462,7 +463,7 @@ final class AuctionMenu {
                             List.of()),
                     null);
         }
-        menu.open(player);
+        menu.guide(GuideTopic.AUCTION).open(player);
     }
 
     // ------------------------------------------------------------------ Icons

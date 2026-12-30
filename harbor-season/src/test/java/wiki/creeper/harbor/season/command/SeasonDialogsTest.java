@@ -74,7 +74,8 @@ class SeasonDialogsTest {
                 proxy(
                         Dialogs.class,
                         (self, m, a) -> {
-                            if (m.getName().equals("afterRegistration")) return self;
+                            if (m.getName().equals("afterRegistration")
+                                    || m.getName().equals("onShown")) return self;
                             if (!m.getName().equals("choose")) throw new AssertionError(m);
                             rows =
                                     ((List<Component>) a[2])

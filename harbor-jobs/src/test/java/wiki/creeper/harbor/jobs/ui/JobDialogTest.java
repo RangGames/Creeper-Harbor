@@ -67,7 +67,7 @@ class JobDialogTest {
                         Dialogs.class,
                         (self, m, a) -> {
                             switch (m.getName()) {
-                                case "afterRegistration" -> {
+                                case "afterRegistration", "onShown" -> {
                                     return self;
                                 }
                                 case "choose" -> {

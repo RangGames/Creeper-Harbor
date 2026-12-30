@@ -21,6 +21,7 @@ import wiki.creeper.harbor.boss.content.DungeonDef;
 import wiki.creeper.harbor.boss.encounter.BossItems;
 import wiki.creeper.harbor.boss.logic.DungeonPlan;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
@@ -113,6 +114,7 @@ final class DungeonGuide implements Listener {
                         .toList();
         mgr.api
                 .dialogs()
+                .onShown(() -> mgr.api.guide(player, GuideTopic.DUNGEON))
                 .choose(
                         player,
                         msg.get("dungeon.guide.title"),

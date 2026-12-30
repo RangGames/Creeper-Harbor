@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.DialogMenu;
@@ -297,7 +298,7 @@ public final class CatchGallery {
     private void showTour(
             Player p, boolean mine, List<GalleryRecords.Stop> stops, @Nullable String result) {
         var msg = kit.api().messages();
-        var menu = new DialogMenu(kit.api(), p, PERMISSION);
+        var menu = new DialogMenu(kit.api(), p, PERMISSION).guide(GuideTopic.EXHIBIT);
         List<Component> body = new ArrayList<>();
         if (result != null) body.add(msg.get(result));
         if (stops.isEmpty()) body.add(msg.get(mine ? "fish_show.none" : "fish_show.empty"));
@@ -383,6 +384,7 @@ public final class CatchGallery {
                                 Placeholder.unparsed("points", Long.toString(record.scoreTarget())),
                                 Placeholder.unparsed("fish", Long.toString(record.catchTarget())));
                     if (run.isEmpty()) kit.send(p, "fish_show.soon");
+                    kit.api().guide(p, GuideTopic.CONTEST);
                 });
     }
 }

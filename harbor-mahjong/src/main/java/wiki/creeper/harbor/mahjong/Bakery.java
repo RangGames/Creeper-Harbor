@@ -25,7 +25,9 @@ import org.bukkit.event.player.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.Harbor;
 
 final class Bakery implements Listener {
     private final Map<UUID, View> views = new HashMap<>();
@@ -170,6 +172,7 @@ final class Bakery implements Listener {
                 return;
             }
             show(p, v);
+            Harbor.api().guide(p, GuideTopic.BOUTIQUE);
         } catch (RuntimeException ex) {
             detach(p, true);
             throw ex;

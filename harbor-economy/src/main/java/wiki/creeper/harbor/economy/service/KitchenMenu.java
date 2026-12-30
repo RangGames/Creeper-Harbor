@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.ClickHints;
@@ -284,7 +285,7 @@ final class KitchenMenu {
                                 "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다.",
                                 shelf.label("reserved"))),
                 null);
-        menu.open(p);
+        menu.guide(GuideTopic.KITCHEN).open(p);
     }
 
     void show(RecipeDef recipe, int number) {
@@ -312,7 +313,7 @@ final class KitchenMenu {
                         if (available && e.isLeftClick())
                             lesson.afterClick(p, () -> kitchen.learn(p, r, page));
                     });
-            lesson.open(p);
+            lesson.guide(GuideTopic.KITCHEN).open(p);
             return;
         }
         var menu = new Menu(title("재료 고르기   ·   " + batch + "인분", 0xe002), 6).detached();
@@ -418,7 +419,7 @@ final class KitchenMenu {
                         "재료를 하나씩 넣어 주세요.",
                         "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다."),
                 e -> menu.afterClick(p, () -> cook(r, false)));
-        menu.open(p);
+        menu.guide(GuideTopic.KITCHEN).open(p);
     }
 
     private List<CraftMath.Slot> picked() {

@@ -13,6 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.social.Icons;
@@ -155,6 +156,7 @@ public final class BottleService {
         int max = social.balance().bottleMax();
         social.api()
                 .dialogs()
+                .onShown(() -> social.api().guide(player, GuideTopic.LETTERS))
                 .input(
                         player,
                         msg.get("social.bottle.write_title"),
@@ -199,6 +201,7 @@ public final class BottleService {
         body.add(Component.text(bottle.body()));
         social.api()
                 .dialogs()
+                .onShown(() -> social.api().guide(player, GuideTopic.LETTERS))
                 .choose(
                         player,
                         msg.get("social.bottle.read_title"),

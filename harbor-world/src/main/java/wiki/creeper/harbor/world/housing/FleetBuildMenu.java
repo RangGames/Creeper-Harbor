@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.world.housing.BuildHistory.Edit;
@@ -54,7 +55,7 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
                 .forEach(e -> names.put(e.getKey(), e.getValue().name()));
         Menu menu = new Menu(Component.text("선단 건축 관리 · " + (page + 1)), 6);
         members(menu, names, page);
-        menu.open(p);
+        menu.guide(GuideTopic.BUILDING).open(p);
         read(
                 menu,
                 builds.kit
@@ -140,7 +141,7 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
                 () -> history(menu, id, nickname, 1440, false),
                 "최근 24시간 · 아직 되돌리지 않은 기록");
         button(menu, 31, Material.ARROW, "돌아가기", () -> open(0));
-        menu.open(p);
+        menu.guide(GuideTopic.BUILDING).open(p);
     }
 
     private void grant(UUID id, FleetRights.Member member, Permission key) {
@@ -202,7 +203,7 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
                     minutes == 0 ? "다시 허용할 때까지 차단" : "기간이 끝나면 직급 기본 권한으로 돌아가요.");
         }
         button(menu, 22, Material.ARROW, "돌아가기", () -> person(id, member.name()));
-        menu.open(p);
+        menu.guide(GuideTopic.BUILDING).open(p);
     }
 
     private void history(Menu from, UUID id, String nickname, int minutes, boolean confirm) {
@@ -277,7 +278,7 @@ record FleetBuildMenu(FleetBuild builds, PlotState state, Player p) {
                                 "최근 1,000건까지 · 확인 후 시작");
                     }
                     button(menu, 49, Material.ARROW, "돌아가기", () -> person(id, nickname));
-                    menu.open(p);
+                    menu.guide(GuideTopic.BUILDING).open(p);
                 });
     }
 

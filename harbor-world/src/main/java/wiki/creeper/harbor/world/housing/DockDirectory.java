@@ -10,6 +10,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.world.Icons;
 import wiki.creeper.harbor.world.WorldKit;
@@ -304,7 +305,7 @@ final class DockDirectory extends DockMenuBase {
                         else load(player, new View(s, 0, query));
                     });
         }
-        menu.open(player);
+        menu.guide(GuideTopic.VISITS).open(player);
     }
 
     private static String plain(Component c) {
@@ -367,7 +368,7 @@ final class DockDirectory extends DockMenuBase {
                                             31,
                                             icon(Material.ARROW, "back"),
                                             e -> housing.openMenu(player));
-                                    menu.open(player);
+                                    menu.guide(GuideTopic.VISITS).open(player);
                                 },
                                 kit.tasks().main())
                         .exceptionally(

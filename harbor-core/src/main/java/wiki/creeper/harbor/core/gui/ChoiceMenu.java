@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 
@@ -174,6 +175,12 @@ public final class ChoiceMenu extends Menu {
                 case AIRSHIP -> menu.design(InventoryPage.AIRSHIP);
                 default -> {
                     menu.design(InventoryPage.CATALOG);
+                    switch (theme) {
+                        case BOARD -> menu.guide(GuideTopic.REQUESTS);
+                        case FRIEND -> menu.guide(GuideTopic.FRIENDS);
+                        case MAHJONG -> menu.guide(GuideTopic.MAHJONG);
+                        default -> {}
+                    }
                     menu.caption(99, theme.name());
                     illustratedChoices = count <= 4 && theme != Theme.SCORES;
                 }

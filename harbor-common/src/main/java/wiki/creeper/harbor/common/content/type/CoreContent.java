@@ -8,8 +8,8 @@ import wiki.creeper.harbor.common.rig.RigDef;
 
 /**
  * Content types Core registers by default (fish, items, regions, balance, messages, rigs,
- * resource_pack, sounds, help, furniture, custom_block, world/ambience.yml: World plays it per
- * region, Core in the lobby). The server plugin and harbor-tools use the same list.
+ * resource_pack, sounds, help, guides, furniture, custom_block, world/ambience.yml: World plays it
+ * per region, Core in the lobby). The server plugin and harbor-tools use the same list.
  */
 public final class CoreContent {
 
@@ -24,6 +24,7 @@ public final class CoreContent {
                     ResourcePackIndex.TYPE,
                     SoundTable.TYPE,
                     HelpBook.TYPE,
+                    GuideBook.TYPE,
                     FurnitureDef.TYPE,
                     CustomBlockDef.TYPE,
                     QuickMenu.TYPE,

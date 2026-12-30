@@ -5,6 +5,7 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 
 /**
  * A small action list for player-initiated dialogs. Keep every action paired with its label as
@@ -17,6 +18,13 @@ public final class DialogMenu {
     private final Player player;
     private final @Nullable String permission;
     private final List<Button> buttons = new ArrayList<>();
+    private @Nullable GuideTopic guide;
+
+    /** The guide hint is sent only if this menu reaches the player. */
+    public DialogMenu guide(GuideTopic topic) {
+        guide = topic;
+        return this;
+    }
 
     public DialogMenu(HarborApi api, Player player) {
         this(api, player, null);
@@ -50,18 +58,19 @@ public final class DialogMenu {
         var options = List.copyOf(buttons);
         // Stay within a 320-pixel GUI including the four-pixel gaps between buttons.
         int width = 292 / columns - 4;
-        api.dialogs()
-                .afterRegistration()
-                .choose(
-                        player,
-                        title,
-                        List.copyOf(body),
-                        options.stream().map(Button::choice).toList(),
-                        columns,
-                        width,
-                        index -> {
-                            if (index >= 0 && index < options.size() && available())
-                                options.get(index).action().run();
-                        });
+        var dialogs = api.dialogs().afterRegistration();
+        var topic = guide;
+        if (topic != null) dialogs = dialogs.onShown(() -> api.guide(player, topic));
+        dialogs.choose(
+                player,
+                title,
+                List.copyOf(body),
+                options.stream().map(Button::choice).toList(),
+                columns,
+                width,
+                index -> {
+                    if (index >= 0 && index < options.size() && available())
+                        options.get(index).action().run();
+                });
     }
 }

@@ -12,6 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.InventoryText;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -194,7 +195,7 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
                                         else show(player, query.filter() + " " + v);
                                     });
                 });
-        menu.open(player);
+        menu.guide(GuideTopic.ACHIEVEMENTS).open(player);
         return 1;
     }
 

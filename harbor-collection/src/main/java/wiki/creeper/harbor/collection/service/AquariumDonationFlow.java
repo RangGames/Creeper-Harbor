@@ -24,6 +24,7 @@ import wiki.creeper.harbor.collection.content.AquariumRules;
 import wiki.creeper.harbor.collection.data.CollectionData;
 import wiki.creeper.harbor.collection.service.AquariumManager.Candidate;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -151,6 +152,7 @@ final class AquariumDonationFlow {
                             if (pendingSlot.remove(uuid, result)) result.complete(false);
                         });
         api.dialogs()
+                .onShown(() -> api.guide(player, GuideTopic.AQUARIUM))
                 .confirm(
                         player,
                         api.messages().get("collection.aquarium.confirm_title"),
@@ -246,9 +248,9 @@ final class AquariumDonationFlow {
             api.messages().send(player, "collection.aquarium.box_pending");
             return;
         }
-        player.openInventory(
-                new DonationBox(api.messages().get("collection.aquarium.box_title"))
-                        .getInventory());
+        var box = new DonationBox(api.messages().get("collection.aquarium.box_title"));
+        if (player.openInventory(box.getInventory()) != null)
+            api.guide(player, GuideTopic.AQUARIUM);
     }
 
     void onClose(InventoryCloseEvent event) {
@@ -347,6 +349,7 @@ final class AquariumDonationFlow {
                                 Placeholder.unparsed("count", String.valueOf(preview.size())),
                                 Placeholder.unparsed("points", String.valueOf(total))));
         api.dialogs()
+                .onShown(() -> api.guide(player, GuideTopic.AQUARIUM))
                 .confirm(
                         player,
                         api.messages().get("collection.aquarium.confirm_title"),

@@ -91,6 +91,7 @@ public final class HarborEconomyPlugin extends HarborModule {
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);
         var labels = new wiki.creeper.harbor.economy.service.RecipeLabels();
         ctx.listen(labels);
+        ctx.listen(new wiki.creeper.harbor.economy.service.EconomyGuides(api));
         var _ =
                 ctx.tasks()
                         .later(

@@ -18,6 +18,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
@@ -175,25 +176,31 @@ public final class GoldCommand {
                                 gold ->
                                         currency.rank(id, Currency.GOLD)
                                                 .thenAccept(
-                                                        rank ->
-                                                                messages.send(
-                                                                        sender,
-                                                                        mine
-                                                                                ? "gold.balance.mine"
-                                                                                : "gold.balance.other",
-                                                                        Placeholder.unparsed(
-                                                                                "player",
-                                                                                who.name()),
-                                                                        Placeholder.unparsed(
-                                                                                "balance",
-                                                                                fmt(gold)),
-                                                                        Placeholder.unparsed(
-                                                                                "rank",
-                                                                                rank.map(
-                                                                                                String
-                                                                                                        ::valueOf)
-                                                                                        .orElse(
-                                                                                                "-")))));
+                                                        rank -> {
+                                                            messages.send(
+                                                                    sender,
+                                                                    mine
+                                                                            ? "gold.balance.mine"
+                                                                            : "gold.balance.other",
+                                                                    Placeholder.unparsed(
+                                                                            "player", who.name()),
+                                                                    Placeholder.unparsed(
+                                                                            "balance", fmt(gold)),
+                                                                    Placeholder.unparsed(
+                                                                            "rank",
+                                                                            rank.map(
+                                                                                            String
+                                                                                                    ::valueOf)
+                                                                                    .orElse("-")));
+                                                            if (mine
+                                                                    && sender
+                                                                            instanceof
+                                                                            Player player)
+                                                                Harbor.api()
+                                                                        .guide(
+                                                                                player,
+                                                                                GuideTopic.GOLD);
+                                                        }));
     }
 
     private int top(CommandContext<CommandSourceStack> ctx, int page) {
@@ -241,7 +248,9 @@ public final class GoldCommand {
                                 rows -> {
                                     if (!pending.getAsBoolean()) return;
                                     var page = DialogPage.of(rows, index, PAGE_SIZE);
-                                    var menu = new DialogMenu(api, player, PERM);
+                                    var menu =
+                                            new DialogMenu(api, player, PERM)
+                                                    .guide(GuideTopic.GOLD);
                                     page.navigation(menu, messages, next -> rankings(player, next));
                                     menu.add(
                                                     messages.get("dialog_menu.refresh"),

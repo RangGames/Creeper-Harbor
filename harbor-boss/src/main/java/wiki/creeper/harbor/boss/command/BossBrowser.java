@@ -23,6 +23,7 @@ import wiki.creeper.harbor.boss.api.BossRecordService;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.DialogPage;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -37,7 +38,7 @@ record BossBrowser(HarborApi api, EncounterManager encounters, BossRecordService
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MM-dd HH:mm");
 
     private DialogMenu menu(Player p) {
-        return new DialogMenu(api, p, PERMISSION);
+        return new DialogMenu(api, p, PERMISSION).guide(GuideTopic.BOSS);
     }
 
     private Component line(String key, TagResolver... tags) {

@@ -24,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -251,7 +252,7 @@ final class OxQuiz implements Listener {
                             click(index);
                         });
             }
-            menu.open(player);
+            menu.guide(GuideTopic.OX).open(player);
             var _ =
                     ctx.api()
                             .database()

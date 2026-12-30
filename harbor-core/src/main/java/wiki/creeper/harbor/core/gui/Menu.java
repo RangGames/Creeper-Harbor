@@ -14,6 +14,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.HarborSounds;
 
 /**
@@ -48,6 +49,18 @@ public class Menu implements InventoryHolder {
     }
 
     private final Map<Integer, String> panelValues = new HashMap<>();
+
+    private @Nullable GuideTopic guide;
+
+    /** Attribute real opens to an activity independently of artwork, inventory title and locale. */
+    public Menu guide(GuideTopic topic) {
+        guide = topic;
+        return this;
+    }
+
+    final @Nullable GuideTopic guideTopic() {
+        return guide != null ? guide : InventoryGuides.lookup(layout, artworkKey());
+    }
 
     public Menu design(InventoryPage page) {
         this.layout = page;

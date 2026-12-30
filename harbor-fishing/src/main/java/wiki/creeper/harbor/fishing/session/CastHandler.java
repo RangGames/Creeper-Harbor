@@ -19,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -343,6 +344,7 @@ final class CastHandler {
                         player, at, region, bait, roll.fish(), waitTicks, key.get().school());
         Bukkit.getPluginManager().callEvent(castEvent);
         recordWater(player, key.get());
+        api.guide(player, GuideTopic.FISHING);
         ShadowDriver driver = castEvent.shadow();
 
         s.shadow =

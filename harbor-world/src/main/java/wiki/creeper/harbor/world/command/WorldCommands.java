@@ -15,8 +15,10 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Nautilus;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.gui.HarborPanel;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -288,10 +290,18 @@ public final class WorldCommands {
         commands.register(
                 Commands.literal("노틸러스")
                         .requires(src -> src.getSender().hasPermission("harbor.world.travel"))
-                        .executes(ctx -> player(ctx, rides::rent))
+                        .executes(ctx -> player(ctx, this::rent))
                         .build(),
                 "심해 탈것 대여",
                 List.of());
+    }
+
+    private void rent(Player player) {
+        var previous = player.getVehicle();
+        rides.rent(player);
+        if (player.getVehicle() instanceof Nautilus current && !current.equals(previous)) {
+            kit.api().guide(player, GuideTopic.NAUTILUS);
+        }
     }
 
     /** Shipyard: within 8 blocks of a shipyard facility (anywhere with the bypass permission). */

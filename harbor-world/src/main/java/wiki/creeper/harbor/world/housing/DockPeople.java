@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.world.Icons;
 import wiki.creeper.harbor.world.WorldKit;
@@ -208,7 +209,7 @@ final class DockPeople extends DockMenuBase {
                                     player.closeInventory();
                                     askName(player, own, bans, pg, null);
                                 }));
-        menu.open(player);
+        menu.guide(GuideTopic.DOCK).open(player);
     }
 
     static boolean validName(String name) {
@@ -338,6 +339,6 @@ final class DockPeople extends DockMenuBase {
         if (pg < pages - 1) {
             menu.button(53, arrow("next"), e -> visitorsMenu(player, own, pg + 1));
         }
-        menu.open(player);
+        menu.guide(GuideTopic.VISITS).open(player);
     }
 }

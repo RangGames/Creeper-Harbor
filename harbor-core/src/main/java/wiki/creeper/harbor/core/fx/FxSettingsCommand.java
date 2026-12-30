@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.ContentService;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.FlagService;
@@ -122,7 +123,7 @@ public final class FxSettingsCommand {
                 "소리 설정",
                 "전체 소리와 선박·낚시·NPC 등장 효과음을 조절합니다.",
                 () -> audio(player));
-        menu.open(player);
+        menu.guide(GuideTopic.SETTINGS).open(player);
     }
 
     private void audio(Player player) {
@@ -173,7 +174,7 @@ public final class FxSettingsCommand {
                 "모든 소리를 켭니다.",
                 () -> saveAudio(player, menu, SoundPreferences.DEFAULT));
         menu.link(51, 3, 1, Material.SPYGLASS, "쉐이더 설정", "화질과 화면 연출을 조절합니다.", () -> open(player));
-        menu.open(player);
+        menu.guide(GuideTopic.SETTINGS).open(player);
     }
 
     private void soundRow(
@@ -328,7 +329,7 @@ public final class FxSettingsCommand {
                 "소리 설정",
                 "전체 소리와 선박·낚시·NPC 등장 효과음을 조절합니다.",
                 () -> audio(player));
-        menu.open(player);
+        menu.guide(GuideTopic.SETTINGS).open(player);
     }
 
     private Component scaleTitle(int scale) {

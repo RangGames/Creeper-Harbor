@@ -11,6 +11,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.gui.PortMenu;
@@ -551,7 +552,7 @@ final class FleetViews {
                         "초대");
             }
         }
-        menu.open(p);
+        menu.guide(GuideTopic.FLEET).open(p);
         return menu;
     }
 }

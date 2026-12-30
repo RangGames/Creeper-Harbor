@@ -6,6 +6,7 @@ import java.util.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -23,6 +24,7 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
 
     void prompt(Player player, boolean invest, String initial, Runnable back) {
         var screen = new JobDialog(api, player);
+        screen.menu().guide(GuideTopic.SKILLS);
         api.dialogs()
                 .afterRegistration()
                 .input(
@@ -61,6 +63,7 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
         var matches = JobPlayerCommands.matches(jobs.nodes().values(), query);
         if (query.isBlank() || matches.isEmpty()) {
             var screen = new JobDialog(api, player);
+            screen.menu().guide(GuideTopic.SKILLS);
             screen.menu()
                     .add(
                             screen.text("search_again"),
@@ -98,6 +101,7 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
         int pages = Math.max(1, Math.ceilDiv(nodes.size(), PER_PAGE));
         int current = Math.clamp(index, 0, pages - 1);
         var screen = new JobDialog(api, player);
+        screen.menu().guide(GuideTopic.SKILLS);
         Runnable back = () -> list(player, learned, query, current);
         for (var node : page(nodes, current)) {
             screen.menu()
@@ -149,6 +153,7 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
 
     private void detail(Player player, SkillNode node, Runnable back) {
         var screen = new JobDialog(api, player);
+        screen.menu().guide(GuideTopic.SKILLS);
         var hp = api.players().get(player);
         var msg = api.messages();
         if (!node.equals(jobs.nodes().get(node.id()))) {
@@ -191,6 +196,7 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
             return;
         }
         var screen = new JobDialog(api, player);
+        screen.menu().guide(GuideTopic.SKILLS);
         var body = new ArrayList<Component>();
         body.add(api.messages().get("jobs.commands.comparison"));
         for (var node : List.of(casting, feel)) {

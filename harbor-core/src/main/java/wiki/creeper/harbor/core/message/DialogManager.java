@@ -44,24 +44,32 @@ public final class DialogManager implements Dialogs, Listener {
     private final Tasks tasks;
     private final boolean buffered;
     private final DialogReplies replies;
+    private final Runnable shown;
 
     public DialogManager(Tasks tasks) {
         this.tasks = tasks;
         buffered = false;
+        shown = () -> {};
         replies = new DialogReplies();
         var _ = tasks.timer(1200, 1200, replies::prune);
     }
 
-    private DialogManager(DialogManager parent) {
+    private DialogManager(DialogManager parent, boolean buffered, Runnable shown) {
         tasks = parent.tasks;
-        buffered = true;
+        this.buffered = buffered;
+        this.shown = shown;
         replies = parent.replies;
         frozen = id -> parent.frozen.test(id);
     }
 
     @Override
     public Dialogs afterRegistration() {
-        return buffered ? this : new DialogManager(this);
+        return buffered ? this : new DialogManager(this, true, shown);
+    }
+
+    @Override
+    public Dialogs onShown(Runnable action) {
+        return new DialogManager(this, buffered, action);
     }
 
     @EventHandler
@@ -84,6 +92,7 @@ public final class DialogManager implements Dialogs, Listener {
         UUID id = player.getUniqueId();
         if (!buffered) {
             player.showDialog(dialog);
+            shown.run();
             return;
         }
         // Paper enqueues new custom callbacks until its next tick. A local client can
@@ -93,7 +102,10 @@ public final class DialogManager implements Dialogs, Listener {
                         1,
                         () -> {
                             if (!replies.active(ticket)) return;
-                            if (player.isOnline() && !frozen.test(id)) player.showDialog(dialog);
+                            if (player.isOnline() && !frozen.test(id)) {
+                                player.showDialog(dialog);
+                                shown.run();
+                            }
                         });
     }
 

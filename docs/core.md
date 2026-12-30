@@ -13,6 +13,8 @@
 - **골드 잔액과 순위:** `/골드`, `/골드 순위`
 - **빠른 메뉴**는 G 키로 연다. 첫 줄에서 파티, 선단, 명령어 안내를 고를 수 있다. 초대를 놓쳤다면 해당 메뉴에서 대기 중인 요청을 확인한다.
 - **명령어 안내**는 `/도움말`과 `/명령어`로도 열린다. 현재 서버에서 쓸 수 있는 명령을 `content/help.yml` 순서로 보여 준다. 분류를 고르거나 이름·설명으로 검색한다. 검색 결과는 이름이 일치하는 명령, 해당 이름으로 시작하는 명령, 이름과 설명에 검색어가 들어간 명령 순이다. 버튼에 마우스를 올리면 설명이 나온다. 대상이나 수량이 필요하면 선택 화면이나 입력창이 열린다.
+- **콘텐츠 가이드**는 G → 명령어 안내 → 콘텐츠 가이드에서 연다. 첫 이용 기록은 기능 적용 시점부터 쌓인다. 이후 처음 이용한 콘텐츠는 해당 이용자에게만 채팅 두 줄로 알린다. 밑줄을 누르면 그 콘텐츠의 가이드가 열린다. 처음 열었던 메뉴와 조작은 그대로 유지된다. 채팅이 밀리면 `/가이드 경매`처럼 이름을 입력하거나 가이드 검색을 이용한다.
+- **첫 안내 설정**은 계정에 저장된다. 서버를 옮기거나 다음 시즌에 접속해도 한 번 이용한 콘텐츠의 안내는 반복되지 않는다. 알림을 꺼 둔 동안 이용한 콘텐츠에도 적용된다. 직접 가이드를 읽어도 콘텐츠의 첫 이용 기록은 바뀌지 않는다.
 - **서버 간 채팅:** 채팅은 프록시를 거쳐 모든 서버에 보인다. 줄 형식은 `messages_ko.yml`의 `chat.format`·`chat.party_format`으로 이 서버에서 그린다. PlaceholderAPI가 있으면 `%…%`도 쓸 수 있다. `!`와 `/파티 채팅`은 현재 파티원에게만 보낸다. `@`와 `/선단 채팅`은 현재 선단원에게만 보낸다. `/선단채팅 켜기`로 입력 채널을 고정할 수 있다. 사용법은 [선단 채널](groups.md)에 있다. Redis 연결이 끊기면 일반 채팅은 해당 서버 안에만 표시한다. 파티 채팅은 전달을 중단하며 공개 채팅에 노출하지 않는다.
 - **채팅 머리:** 채팅 줄 `<head>`에 보낸 사람 얼굴 8×8(모자 겹침 포함)이 나온다 (OGminso/ChatHeadFont 방식).
   - `<head:12>` 크기(4~16 GUI 픽셀, 기본 `balance.yml` `chat.head_size`), `<head:이름>` 다른 사람 머리, `<head:이름:12>`. PlaceholderAPI가 있으면 `%harbor_head%`·`%harbor_head_12%`·`%harbor_head_이름%`·`%harbor_head_이름_12%` (값은 MiniMessage 문자열이라 MiniMessage를 읽는 플러그인에서 보인다).
@@ -57,6 +59,9 @@
 | 명령 | 권한 | 설명 |
 |---|---|---|
 | `/도움말` · `/명령어` | (없음) | 현재 서버에서 사용할 수 있는 명령을 분류별로 보거나 검색 |
+| `/가이드` · `/콘텐츠가이드` | (없음) | 분야별 이용 방법과 첫 안내 설정 |
+| `/가이드 <이름>` · `/가이드 검색 [검색어]` | (없음) | 이름이나 명령어로 바로 열기, 본문까지 검색 |
+| `/가이드 설정` | (없음) | 첫 이용 채팅 안내를 켜거나 끄기 |
 | `/설정` | (없음) | 그래픽 설정: 셰이더 연출 프리셋·연출 강도·항목별 켜기/끄기 (아래 "그래픽 설정") |
 | `/접속보상` · `/플레이보상` | 전체 | 오늘 누적 접속 시간, 단계별 보상과 지급 여부 |
 | `/골드` | `harbor.gold` | 내 골드 잔액 |
@@ -186,6 +191,7 @@
 | `rigs/*.yml`, `rigs/fish/*.yml` | 디스플레이 리그 (뼈대·부품·동작) | `bones` `animations` `default_animation` `forward`. `rigs/fish/`는 `rigImport`로 만든다 |
 | `resource_pack.yml` | 리소스팩에 있는 모델·소리 목록 | 손으로 고치지 않는다 (`packIndex`로 생성) |
 | `sounds.yml` | 소리 이벤트 표 | `source` `volume` `pitch` `loop` `fallback` |
+| `guides.yml` | 분야별 콘텐츠 가이드 | `sections[].guides[]`의 고정 ID, 이름, 첫 안내 문장, 검색어, 본문 1~2쪽. 쪽별 `aliases`에 넣은 검색어는 해당 쪽을 바로 연다 |
 | `help.yml` | `/도움말` 목록 | `sections[].commands[]`: `command` `text` `run` |
 | `quick_menu.yml` | 빠른 메뉴 (클라이언트 '빠른 작업' 키, 기본 G). 부트스트랩이 Dialog `harbor:quick_menu`로 등록하고 `minecraft:quick_actions` 태그에 넣는다 (데이터팩 없음). 서버를 다시 켜야 반영. 버튼은 사용자 지정 클릭(`harbor:quick_menu/<번호>`)이라 서버가 명령을 대신 실행하고(`QuickMenuClicks`, 클라이언트의 '명령어 실행 확인' 창 없음), 프록시 명령 `로비`·`출항`은 `ProxyBridge`로 요청한다. `roles`에 없는 서버 역할에서는 그 버튼을 빼고 뒤 버튼이 당겨진다 | `title` `columns` `buttons[]`: `label` `tooltip` `command` `width` `roles`(main·lobby·instance) `skin`(green·blue·slate·beige) `icon`(creeper·squid·boat·book·fish·paper·quill·map·rod·spyglass·chest, 버튼 왼쪽 아이콘 칸의 16×16 그림). 그림은 팩 글꼴 `harbor:quick_menu`의 글자로 버튼 글씨 앞에 넣어 버튼 위에 그린다(글씨는 아이콘 칸 바로 오른쪽(28칸)에서 시작하는 왼쪽 정렬, 글자 폭은 `api.GlyphText`로 재고(합쳐 쓰는 Mc둥근모 글꼴 기준: 공백 3, 한글은 모음·받침에 따라 8 또는 9. 글꼴 팩을 바꾸면 이 표도 맞춰야 그림이 어긋나지 않는다) 공백 글자로 왼쪽 끝까지 갔다 돌아옴, 그림 버튼은 마우스를 올려도 밝아지지 않음) |
 | `furniture/furniture.yml` | 가구 | `model` `base_item` `width` `height` `seat` `seats` `seat_spacing` `lie` `solid` `light` `glow` `rotation` `scale` `offset_y` `yaw` |

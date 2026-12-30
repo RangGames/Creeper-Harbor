@@ -31,6 +31,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
@@ -299,7 +300,7 @@ public final class EventCalendarMenu {
                         MenuIcons.of(tile, name, lore),
                         e -> menu.afterClick(player, () -> day(date, 0)));
             }
-            menu.open(player);
+            menu.guide(GuideTopic.CALENDAR).open(player);
             if (menu.equals(player.getOpenInventory().getTopInventory().getHolder()))
                 kit.journey(player, "calendar");
         }
@@ -390,7 +391,7 @@ public final class EventCalendarMenu {
             if (offset + size < list.size())
                 button(menu, 26, Material.ARROW, "다음 일정", List.of(), () -> day(date, page + 1));
             button(menu, 22, Material.BOOK, "월별 달력", List.of(), () -> month(YearMonth.from(date)));
-            menu.open(player);
+            menu.guide(GuideTopic.CALENDAR).open(player);
         }
     }
 }

@@ -15,6 +15,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.*;
 import wiki.creeper.harbor.core.api.PartyService.Party;
 import wiki.creeper.harbor.core.group.GroupQueue;
@@ -102,7 +103,7 @@ final class PartyMenu {
     }
 
     DialogMenu menu() {
-        return new DialogMenu(api, player, PERMISSION);
+        return new DialogMenu(api, player, PERMISSION).guide(GuideTopic.PARTY);
     }
 
     boolean available() {
