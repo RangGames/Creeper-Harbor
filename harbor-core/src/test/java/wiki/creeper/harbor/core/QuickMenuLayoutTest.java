@@ -3,8 +3,11 @@ package wiki.creeper.harbor.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Path;
+import java.util.Set;
 import javax.imageio.ImageIO;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.type.QuickMenu;
 import wiki.creeper.harbor.core.api.GlyphText;
@@ -26,14 +29,46 @@ class QuickMenuLayoutTest {
                 assertTrue(28 + GlyphText.width(text) <= b.width() - 4, b.command());
                 var ink = text.color();
                 assertNotNull(ink);
-                assertTrue(
-                        Math.max(ink.red(), Math.max(ink.green(), ink.blue())) > 63, b.command());
+                assertEquals(0xFFFFFE, ink.value(), b.command());
+                assertEquals(b.label(), PlainTextComponentSerializer.plainText().serialize(text));
+                assertNull(text.font(), b.command());
+                assertEquals(ShadowColor.none(), label.getFirst().shadowColor(), b.command());
+                assertEquals(ShadowColor.none(), text.shadowColor(), b.command());
                 var png = ImageIO.read(sprites.resolve("quick_" + b.skin() + ".png").toFile());
                 assertEquals(150, png.getWidth());
-                var paper = TextColor.color(png.getRGB(72, 10) & 0xffffff);
-                assertTrue((luminance(paper) + 0.05) / (luminance(ink) + 0.05) >= 4.5, b.command());
+                // Compact buttons omit the middle 50 pixels of the 150-pixel sprite.
+                // Preserve the white caption's contrast on the original four button faces.
+                double minimum =
+                        switch (b.skin()) {
+                            case "green" -> 2.88;
+                            case "blue" -> 3.07;
+                            case "slate" -> 3.68;
+                            case "beige" -> 3.64;
+                            default -> throw new AssertionError(b.skin());
+                        };
+                for (int x = 28; x < 28 + GlyphText.width(text); x++) {
+                    int sourceX = x < 50 ? x : x + 50;
+                    var paper = TextColor.color(png.getRGB(sourceX, 10) & 0xffffff);
+                    assertTrue(
+                            (luminance(ink) + 0.05) / (luminance(paper) + 0.05) >= minimum,
+                            b.command());
+                }
             }
         }
+    }
+
+    @Test
+    void compactLabelsKeepExplicitColorsAndOtherButtonsKeepTheirStyle() {
+        var accent =
+                new QuickMenu.Button("<aqua>도감</aqua>", "", "도감", 100, Set.of(), "beige", "book");
+        var text = HarborCoreBootstrap.label(accent).children().get(1);
+        assertEquals(TextColor.color(0x55FFFF), text.color());
+        var wide = new QuickMenu.Button("도감", "", "도감", 150, Set.of(), "beige", "book");
+        var original = HarborCoreBootstrap.label(wide).children().get(1);
+        assertNull(original.color());
+        assertNull(original.shadowColor());
+        var plain = new QuickMenu.Button("도감", "", "도감", 100, Set.of(), "", "");
+        assertEquals(original, HarborCoreBootstrap.label(plain));
     }
 
     private static double luminance(TextColor rgb) {

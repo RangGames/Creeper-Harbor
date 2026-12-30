@@ -250,19 +250,16 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         int lead = labelWidth / 2 - b.width() / 2;
         StringBuilder glyphs = new StringBuilder(GlyphText.space(lead));
         int pen = 0; // relative to the button's left edge
-        // The pack hides near-black text as shadows. Pure black and pure white in the
-        // last two rows can also be mistaken for level outlines and hotbar counts.
-        var paint =
-                b.width() == QuickMenu.COMPACT_WIDTH
-                        ? TextColor.color(0xFFFFFE)
-                        : NamedTextColor.WHITE;
+        // The HUD shader moves pure white near the hotbar. Use the same off-white for
+        // the compact caption and artwork so neither can move independently of the button.
+        boolean compact = b.width() == QuickMenu.COMPACT_WIDTH;
+        var paint = compact ? TextColor.color(0xFFFFFE) : NamedTextColor.WHITE;
         if (skin != null) {
             glyphs.append(skin.glyphs(b.width()));
             pen = b.width() + 1;
-            if (b.width() == QuickMenu.COMPACT_WIDTH)
-                text =
-                        text.colorIfAbsent(TextColor.color(0x100740))
-                                .shadowColor(ShadowColor.none());
+            if (compact) {
+                text = text.colorIfAbsent(paint).shadowColor(ShadowColor.none());
+            }
         }
         if (icon != null) {
             glyphs.append(GlyphText.space(ICON_X - pen)).append(icon.glyph());
