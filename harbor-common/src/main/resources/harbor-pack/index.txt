@@ -791,6 +791,7 @@ assets/harbor/textures/font/quick_calendar.png
 assets/harbor/textures/font/quick_chest.png
 assets/harbor/textures/font/quick_creeper.png
 assets/harbor/textures/font/quick_fish.png
+assets/harbor/textures/font/quick_fleet.png
 assets/harbor/textures/font/quick_green.png
 assets/harbor/textures/font/quick_mail.png
 assets/harbor/textures/font/quick_map.png

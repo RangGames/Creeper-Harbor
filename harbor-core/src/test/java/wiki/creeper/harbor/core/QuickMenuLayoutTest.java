@@ -2,6 +2,8 @@ package wiki.creeper.harbor.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.google.gson.JsonParser;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 import javax.imageio.ImageIO;
@@ -55,6 +57,41 @@ class QuickMenuLayoutTest {
                 }
             }
         }
+    }
+
+    @Test
+    void fleetBannerKeepsTheCaptionAtTheSameInset() throws Exception {
+        var assets = Path.of("../harbor-common/src/main/resources/harbor-pack/assets/harbor");
+        var providers =
+                JsonParser.parseString(Files.readString(assets.resolve("font/quick_menu.json")))
+                        .getAsJsonObject()
+                        .getAsJsonArray("providers");
+        var banner =
+                providers.asList().stream()
+                        .map(p -> p.getAsJsonObject())
+                        .filter(
+                                p ->
+                                        p.has("file")
+                                                && p.get("file")
+                                                        .getAsString()
+                                                        .equals("harbor:font/quick_fleet.png"))
+                        .findFirst()
+                        .orElseThrow();
+        String glyph = banner.getAsJsonArray("chars").get(0).getAsString();
+        var image = ImageIO.read(assets.resolve("textures/font/quick_fleet.png").toFile());
+        assertEquals(16, image.getWidth());
+        assertEquals(banner.get("height").getAsInt(), image.getHeight());
+        assertEquals(12, banner.get("ascent").getAsInt());
+        int advance = 0;
+        for (int x = 0; x < image.getWidth(); x++) {
+            for (int y = 0; y < image.getHeight(); y++) {
+                if ((image.getRGB(x, y) >>> 24) != 0) advance = x + 2;
+            }
+        }
+        var fleet = new QuickMenu.Button("선단", "", "선단", 100, Set.of(), "beige", "fleet");
+        var art = HarborCoreBootstrap.label(fleet).children().getFirst();
+        String picture = PlainTextComponentSerializer.plainText().serialize(art);
+        assertTrue(picture.endsWith(glyph + GlyphText.space(28 - 6 - advance)));
     }
 
     @Test

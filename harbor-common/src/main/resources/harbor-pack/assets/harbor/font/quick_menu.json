@@ -276,7 +276,7 @@
     },
     {
       "type": "bitmap",
-      "file": "minecraft:item/bamboo_chest_raft.png",
+      "file": "harbor:font/quick_fleet.png",
       "height": 16,
       "ascent": 12,
       "chars": [

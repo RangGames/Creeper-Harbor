@@ -216,7 +216,7 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
                     Map.entry("scale", new Icon('\uE327', 16)),
                     Map.entry("mail", new Icon('\uE328', 16)),
                     Map.entry("party", new Icon('\uE329', 16)),
-                    Map.entry("fleet", new Icon('\uE32A', 17)),
+                    Map.entry("fleet", new Icon('\uE32A', 16)),
                     Map.entry("commands", new Icon('\uE32B', 16)));
 
     /** Left edge of the icon cell's inside within the button picture. */
