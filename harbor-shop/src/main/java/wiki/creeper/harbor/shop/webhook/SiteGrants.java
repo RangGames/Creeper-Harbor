@@ -272,7 +272,7 @@ public final class SiteGrants implements AutoCloseable {
                                 ps.setString(3, r.order().toString());
                                 ps.executeUpdate();
                             }
-                            letter(tx, grant, season.getAsInt(), Letter.CREDIT, 0);
+                            letter(tx, grant, season.getAsInt(), Letter.CREDIT, 0, "");
                             return List.of(grant);
                         });
         if (!delivered.isEmpty()) mailNotice.accept(r.player());
@@ -306,6 +306,14 @@ public final class SiteGrants implements AutoCloseable {
                 "pearl_hold",
                 "크리퍼 랜드 · 환불 신청 접수",
                 "환불 신청으로 진주를 잠갔습니다.%n결제 금액 %,d원%n잠긴 진주 %,d개는 환불 처리 중 사용할 수 없습니다.%n/진주에서 사용 가능한 수량을 확인하세요.%n주문 번호 %s"),
+        REJECTED(
+                "pearl_release",
+                "크리퍼 랜드 · 환불 신청 거절",
+                "관리자가 환불 신청을 거절했습니다.%n거절 사유: %4$s%n결제 금액 %1$,d원%n잠금이 해제되어 진주 %2$,d개를 다시 사용할 수 있습니다.%n주문 번호 %3$s"),
+        WITHDRAWN(
+                "pearl_release",
+                "크리퍼 랜드 · 환불 신청 철회",
+                "요청하신 대로 환불 신청을 철회했습니다.%n결제 금액 %,d원%n잠금이 해제되어 진주 %,d개를 다시 사용할 수 있습니다.%n주문 번호 %s"),
         RELEASE(
                 "pearl_release",
                 "크리퍼 랜드 · 진주 잠금 해제",
@@ -323,7 +331,29 @@ public final class SiteGrants implements AutoCloseable {
         }
     }
 
-    private static void letter(PearlTx tx, Grant grant, int currentSeason, Letter type, int attempt)
+    private static Letter releaseLetter(JsonObject job) {
+        return switch (displayValue(job, "releaseType", "admin_rejected|user_withdrawn")) {
+            case "admin_rejected" -> Letter.REJECTED;
+            case "user_withdrawn" -> Letter.WITHDRAWN;
+            default -> Letter.RELEASE;
+        };
+    }
+
+    // Only the public rejection message may appear in the letter. Metadata never gates an unlock.
+    static String rejectionReason(JsonObject job) {
+        var field = job.get("rejectReason");
+        String reason =
+                field != null && field.isJsonPrimitive() && field.getAsJsonPrimitive().isString()
+                        ? field.getAsString().replaceAll("[\\p{Cc}\\p{Cf}\\p{Z}]+", " ").strip()
+                        : "";
+        if (reason.isEmpty()) return "등록된 사유가 없습니다. 자세한 내용은 운영진에게 문의해 주세요.";
+        return reason.codePointCount(0, reason.length()) > 200
+                ? reason.substring(0, reason.offsetByCodePoints(0, 199)) + "…"
+                : reason;
+    }
+
+    private static void letter(
+            PearlTx tx, Grant grant, int currentSeason, Letter type, int attempt, String reason)
             throws SQLException {
         var r = grant.request();
         String body =
@@ -332,11 +362,12 @@ public final class SiteGrants implements AutoCloseable {
                         type.template,
                         r.won(),
                         r.won() / 10,
-                        grant.order());
+                        grant.order(),
+                        reason);
         // Hold and release can recur on a new attempt. Preserve the original keys for final
         // receipts.
         String ref =
-                type == Letter.HOLD || type == Letter.RELEASE ? r.ref() + ":" + attempt : r.ref();
+                type != Letter.CREDIT && type != Letter.REFUND ? r.ref() + ":" + attempt : r.ref();
         try (var ps =
                 tx.connection()
                         .prepareStatement(
@@ -365,7 +396,8 @@ public final class SiteGrants implements AutoCloseable {
         if (batch.has("refunds"))
             for (var entry : batch.getAsJsonArray("refunds")) {
                 try {
-                    var job = SiteRefund.parse(entry.getAsJsonObject());
+                    var item = entry.getAsJsonObject();
+                    var job = SiteRefund.parse(item);
                     var result = new java.util.concurrent.atomic.AtomicReference<String>();
                     var mail =
                             db.commit(
@@ -376,7 +408,7 @@ public final class SiteGrants implements AutoCloseable {
                                         Letter type =
                                                 switch (applied.result()) {
                                                     case "held" -> Letter.HOLD;
-                                                    case "released" -> Letter.RELEASE;
+                                                    case "released" -> releaseLetter(item);
                                                     case "recovered" -> Letter.REFUND;
                                                     default -> throw new IllegalStateException();
                                                 };
@@ -385,7 +417,10 @@ public final class SiteGrants implements AutoCloseable {
                                                 job.grant(),
                                                 season.getAsInt(),
                                                 type,
-                                                job.attempt());
+                                                job.attempt(),
+                                                type == Letter.REJECTED
+                                                        ? rejectionReason(item)
+                                                        : "");
                                         return List.of(job.grant());
                                     });
                     if (!mail.isEmpty()) mailNotice.accept(job.grant().request().player());

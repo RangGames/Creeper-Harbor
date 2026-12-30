@@ -185,7 +185,12 @@ class WebPearlsIT {
                         path -> path.isEmpty() ? queue : response,
                         msg -> fail(msg))) {
             sync.ack(grant);
-            for (int attempt = 1; attempt <= 2; attempt++) {
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                if (attempt == 2) {
+                    obj.addProperty("releaseType", "admin_rejected");
+                    obj.addProperty("rejectReason", "신청 정보가\n일치하지 않습니다. 100%");
+                }
+                if (attempt == 3) obj.addProperty("releaseType", "user_withdrawn");
                 obj.addProperty("attempt", attempt);
                 for (var action : List.of("hold", "release")) {
                     obj.addProperty("action", action);
@@ -202,25 +207,46 @@ class WebPearlsIT {
                                         player, 1, LedgerReason.SHOP_BUY, "letter-test"));
                         return List.of();
                     });
-            obj.addProperty("attempt", 3);
+            obj.addProperty("attempt", 4);
             obj.addProperty("action", "hold");
             sync.poll();
         }
         try (var c = ds.getConnection();
                 var ps =
                         c.prepareStatement(
-                                "SELECT source,letter_body,state,gold,item_data FROM mailbox WHERE uuid=? ORDER BY id")) {
+                                "SELECT source,letter_body,state,gold,item_data,letter_sender FROM mailbox WHERE uuid=? ORDER BY id")) {
             ps.setString(1, player.toString());
             try (var rs = ps.executeQuery()) {
+                int releases = 0;
                 for (var expected :
                         List.of(
                                 "pearl_receipt",
                                 "pearl_hold",
                                 "pearl_release",
                                 "pearl_hold",
+                                "pearl_release",
+                                "pearl_hold",
                                 "pearl_release")) {
                     assertTrue(rs.next());
                     assertEquals(expected, rs.getString(1));
+                    if ("pearl_release".equals(expected)) {
+                        releases++;
+                        switch (releases) {
+                            case 1 -> assertTrue(rs.getString(6).endsWith("진주 잠금 해제"));
+                            case 2 -> {
+                                assertTrue(rs.getString(6).endsWith("환불 신청 거절"));
+                                assertTrue(
+                                        rs.getString(2).contains("거절 사유: 신청 정보가 일치하지 않습니다. 100%"));
+                                assertTrue(rs.getString(2).contains("1,000원"));
+                            }
+                            case 3 -> {
+                                assertTrue(rs.getString(6).endsWith("환불 신청 철회"));
+                                assertTrue(rs.getString(2).contains("철회했습니다"));
+                            }
+                        }
+                    }
+                    if (!rs.getString(6).endsWith("환불 신청 거절"))
+                        assertFalse(rs.getString(2).contains("신청 정보"));
                     assertTrue(rs.getString(2).contains("100개"));
                     assertTrue(rs.getString(2).contains(grant.order()));
                     assertEquals("LETTER", rs.getString(3));
@@ -230,6 +256,17 @@ class WebPearlsIT {
                 assertFalse(rs.next());
             }
         }
+    }
+
+    @Test
+    void publicReasonIsOptionalAndBounded() {
+        var item = new com.google.gson.JsonObject();
+        item.addProperty("reason", "private");
+        assertTrue(SiteGrants.rejectionReason(item).contains("운영진"));
+        item.addProperty("rejectReason", "  \n ");
+        assertTrue(SiteGrants.rejectionReason(item).contains("운영진"));
+        item.addProperty("rejectReason", "🦪".repeat(201));
+        assertEquals("🦪".repeat(199) + "…", SiteGrants.rejectionReason(item));
     }
 
     @Test
