@@ -102,6 +102,7 @@ record SeasonDialogs(HarborApi api, SeasonContentView content, SeasonClock clock
                             "week_end",
                             value("end", date(clock.weekStart(week + 1))),
                             value("left", clock.weeks() - week)));
+        rows.add(Component.empty());
         rows.add(text("phase", phase()));
         rows.add(
                 content.defs().seasons().stream()
@@ -120,7 +121,7 @@ record SeasonDialogs(HarborApi api, SeasonContentView content, SeasonClock clock
                                                                         api.infra().dailyReset()))),
                                                 value("weeks", d.weeks())))
                         .orElseGet(() -> text("tbd")));
-        var change = List.of(text("reset"), text("carry"));
+        var change = List.of(text("reset"), Component.empty(), text("carry"));
         if (!(sender instanceof Player p)) {
             sender.sendMessage(title);
             rows.forEach(sender::sendMessage);
@@ -179,6 +180,7 @@ record SeasonDialogs(HarborApi api, SeasonContentView content, SeasonClock clock
         Component title = text("header", value("name", clock.displayName()), phase());
         var rows = new ArrayList<Component>();
         if (me != null) rows.addAll(standings(me));
+        if (!rows.isEmpty()) rows.add(Component.empty());
         rows.add(text("competition"));
         rows.add(text("settlement"));
         List<Component> rules =
@@ -189,12 +191,15 @@ record SeasonDialogs(HarborApi api, SeasonContentView content, SeasonClock clock
                                 value("topthree", SeasonLeague.points(3)),
                                 value("topten", SeasonLeague.points(10)),
                                 value("others", SeasonLeague.points(11))),
+                        Component.empty(),
                         text(
                                 "tiers",
                                 value("bronze", League.BRONZE.threshold),
                                 value("silver", League.SILVER.threshold),
                                 value("gold", League.GOLD.threshold)),
+                        Component.empty(),
                         text("rewards"),
+                        Component.empty(),
                         text("records"));
         if (!(sender instanceof Player p)) {
             sender.sendMessage(title);

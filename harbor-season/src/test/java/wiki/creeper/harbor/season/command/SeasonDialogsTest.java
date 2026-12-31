@@ -139,7 +139,8 @@ class SeasonDialogsTest {
         assertTrue(rows.get(1).contains("최고 등급"));
         click.accept(labels.indexOf("승급과 보상"));
         assertTrue(rows.getFirst().contains("4~10위 50점"));
-        assertTrue(rows.get(1).contains("골드 350점"));
+        assertTrue(rows.get(1).isBlank());
+        assertTrue(rows.get(2).contains("골드 350점"));
         click.accept(labels.indexOf("낚시 리그"));
         assertEquals(List.of("리그"), commands);
     }
