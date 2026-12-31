@@ -16,7 +16,7 @@ class DialogHeaderTest {
         for (Component title :
                 List.of(
                         Component.text("파티 초대", NamedTextColor.GOLD),
-                        Component.text("항구에 오신 걸 환영합니다!"),
+                        Component.text("크리퍼랜드에 오신 걸 환영합니다!"),
                         Component.text("선단")
                                 .append(Component.text("■").font(Key.key("harbor", "flag"))),
                         Component.translatable("menu.server_links"))) {

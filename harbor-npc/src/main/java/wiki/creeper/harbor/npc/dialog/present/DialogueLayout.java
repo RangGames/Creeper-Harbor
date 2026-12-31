@@ -18,7 +18,6 @@ final class DialogueLayout {
     private static final TextColor GRADIENT = TextColor.color(0xfdfbfa);
     private static final TextColor WHITE = TextColor.color(0xffffff);
     private static final TextColor AQUA = TextColor.color(0x7ff5fc);
-    private static final TextColor SOFT = TextColor.color(0xc8d4e0);
     private static final TextColor GOLD = TextColor.color(0xffdf91);
     private static final int VISIBLE = 6;
     private static final float MAX = 262;
@@ -40,8 +39,7 @@ final class DialogueLayout {
     private int revealed = 1;
     private int page;
     private int selected;
-    private int before;
-    private int after;
+    private boolean priorPage;
     private String previous = "";
 
     DialogueLayout(
@@ -155,17 +153,9 @@ final class DialogueLayout {
         return Math.max(1, (lines.size() + 1) / 2);
     }
 
-    // Count physical two-line screens across the entire speech, including wrapped paragraphs.
-    void sequence(List<? extends Component> parts, int index, String previous) {
+    void sequence(int index, String previous) {
+        priorPage = index > 0;
         this.previous = previous;
-        before = 0;
-        after = 0;
-        for (int i = 0; i < parts.size(); i++) {
-            if (i == index) continue;
-            int size = Math.max(1, (wrap(plain(parts.get(i)), MAX).size() + 1) / 2);
-            if (i < index) before += size;
-            else after += size;
-        }
     }
 
     boolean backward() {
@@ -175,16 +165,6 @@ final class DialogueLayout {
         sounded = revealed;
         tipPart = 0;
         return true;
-    }
-
-    String position(boolean many) {
-        int total = before + pages() + after;
-        if (!many) return total > 1 ? (before + page + 1) + " / " + total : "";
-        String choice = (selected + 1) + " / " + labels.size();
-        if (total == 1) return choice;
-        String both =
-                (before + page + 1) + "/" + total + "쪽 · " + (selected + 1) + "/" + labels.size();
-        return width(both, 7) <= 47 ? both : choice;
     }
 
     boolean last() {
@@ -269,7 +249,7 @@ final class DialogueLayout {
                 : base.append(Component.text(Character.toString(0xe150 + fraction)).font(ART));
     }
 
-    private static Component art(int glyph, int left, int advance) {
+    private static Component art(int glyph, float left, int advance) {
         return move(left)
                 .append(
                         Component.text(
@@ -289,9 +269,37 @@ final class DialogueLayout {
                 .append(move(-start - w));
     }
 
-    private static Component instruction(int x, String text, int limit) {
-        String label = fit(text, 7, limit);
-        return row(120, x + width(label, 7) / 2, label, WHITE);
+    record Hint(int icon, int advance, String label, float left) {
+        float textLeft() {
+            return left + advance - 1 + 3;
+        }
+
+        float right() {
+            return textLeft() + width(label, 7);
+        }
+    }
+
+    List<Hint> hints(boolean many, boolean menu) {
+        if (labels.isEmpty()) return List.of();
+        List<Hint> items = new ArrayList<>(3);
+        if (many || priorPage || page > 0) addHint(items, 0xeba2, 8, many ? select : previous, 40);
+        addHint(
+                items,
+                0xeba4,
+                8,
+                menu ? confirm : !last() || nextOnly ? next : labels.getFirst(),
+                46);
+        addHint(items, 0xeba3, 9, close, 52);
+        if (items.isEmpty()) return items;
+        float center = Math.round(items.getLast().right() * 4) / 8f;
+        items.replaceAll(h -> new Hint(h.icon, h.advance, h.label, h.left - center));
+        return items;
+    }
+
+    private static void addHint(List<Hint> items, int icon, int advance, String label, int limit) {
+        if (label.isBlank()) return;
+        float start = items.isEmpty() ? 0 : items.getLast().right() + 12;
+        items.add(new Hint(icon, advance, fit(label, 7, limit), start));
     }
 
     private static final int[] MENU_ROWS = {1, 2, 0, 12, 24, 36, 48};
@@ -334,7 +342,6 @@ final class DialogueLayout {
             out.append(art(0xe110, tile, 253));
         }
         boolean many = last() && labels.size() > 1;
-        boolean earlier = !many && before + page > 0 && !previous.isEmpty();
         boolean menu =
                 many
                         || (last()
@@ -352,11 +359,8 @@ final class DialogueLayout {
             out.append(art(0xe130 + first + selected - start, LEFT, 121));
             out.append(menuOffset(rows, true));
         }
-        if (!labels.isEmpty()) {
-            if (many || earlier) out.append(art(0xeba2, -75, 8));
-            out.append(art(0xeba4, -21, 8));
-            out.append(art(0xeba3, 38, 9));
-        }
+        var controls = hints(many, menu);
+        for (Hint h : controls) out.append(art(h.icon, h.left, h.advance));
         String heading = title.isBlank() ? name : title + " " + name;
         if (!heading.isBlank()) {
             boolean wide = width(heading, 9) > 54;
@@ -405,13 +409,8 @@ final class DialogueLayout {
         }
         String tip = note();
         if (!tip.isBlank()) out.append(row(110, 0, tip, GOLD));
-        String count = position(many);
-        if (!count.isEmpty()) out.append(row(120, -87 - width(count, 7) / 2, count, SOFT));
-        if (many || earlier) out.append(instruction(-65, many ? select : previous, 40));
-        out.append(
-                instruction(
-                        -11, menu ? confirm : !last() || nextOnly ? next : labels.getFirst(), 46));
-        out.append(instruction(50, close, 52));
+        for (Hint h : controls)
+            out.append(row(120, h.textLeft() + width(h.label, 7) / 2, h.label, WHITE));
         return out.build();
     }
 }

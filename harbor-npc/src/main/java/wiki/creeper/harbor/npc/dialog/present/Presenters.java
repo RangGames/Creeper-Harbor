@@ -118,12 +118,20 @@ public final class Presenters {
                 speaker.equals(npcs.displayName(player, frame.npc()))
                         ? npcs.dialogTitle(player, frame.npc())
                         : "";
+        boolean directions = speech != null && speech.directionsOnly();
+        Component line =
+                directions
+                        ? Component.text(
+                                stripSpeaker(
+                                        DialogueLayout.plain(speaker),
+                                        DialogueLayout.plain(frame.text())))
+                        : frame.text();
         var layout =
                 new DialogueLayout(
                         title,
                         quests ? label("option.quests") : "",
                         speaker,
-                        quests ? api.messages().get("npc.dialog.quest_hud") : frame.text(),
+                        quests ? api.messages().get("npc.dialog.quest_hud") : line,
                         frame.choices(),
                         label("continue_hud"),
                         label("wheel_hud"),
@@ -131,15 +139,14 @@ public final class Presenters {
                         label("confirm_hud"),
                         frame.nextOnly(),
                         higherVoice(frame.npc()));
-        if (speech != null && frame.text() != null)
-            layout.sequence(speech.pages(), index, label("previous_hud"));
+        if (speech != null && frame.text() != null) layout.sequence(index, label("previous_hud"));
         View view = new View(layout, frame);
         if (previous != null) {
             view.target = previous.target;
             view.queue.addAll(previous.queue);
             release(player, previous);
         }
-        Location home = npcs.home(frame.npc());
+        Location home = speech != null && speech.tutorial() ? null : npcs.home(frame.npc());
         if (home != null
                 && home.getWorld().equals(player.getWorld())
                 && wiki.creeper.harbor.npc.Worlds.loc(player).distanceSquared(home) <= 36) {

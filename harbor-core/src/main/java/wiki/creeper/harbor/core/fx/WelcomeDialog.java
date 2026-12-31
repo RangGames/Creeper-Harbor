@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.core.api.DecisionButton;
 import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -30,8 +31,13 @@ public final class WelcomeDialog {
 
     private static ActionButton button(MessageService messages, UUID token, boolean enabled) {
         return ActionButton.builder(
-                        messages.get(
-                                enabled ? "fx_settings.first.enable" : "fx_settings.first.disable"))
+                        DecisionButton.face(
+                                messages.get(
+                                        enabled
+                                                ? "fx_settings.first.enable"
+                                                : "fx_settings.first.disable"),
+                                108,
+                                enabled))
                 .width(108)
                 .action(DialogAction.customClick(Key.key("harbor", action(token, enabled)), null))
                 .build();

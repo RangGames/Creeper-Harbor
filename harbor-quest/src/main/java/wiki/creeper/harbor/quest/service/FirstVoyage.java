@@ -28,6 +28,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.fishing.api.SessionState;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
+import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.service.VoyageGuides.Guide;
 
@@ -222,7 +223,7 @@ public final class FirstVoyage implements Listener {
                                     || next == TutorialStep.HANSOL
                                     || next == TutorialStep.BAWI
                                     || next == TutorialStep.CAST)) {
-                        engine.deps.dialogs().say(p, speaker, tip, null);
+                        engine.deps.dialogs().present(p, speaker, Speech.directions(tip), _ -> {});
                     } else p.sendMessage(tip);
                 }
                 g.last = display;
@@ -238,7 +239,7 @@ public final class FirstVoyage implements Listener {
                 float progress = display.completed() / 6f;
                 BossBar bar = g.bar;
                 if (bar == null)
-                    g.bar = engine.api.ui().showBossBar(p, title, progress, BossBar.Color.BLUE);
+                    g.bar = engine.api.ui().showBossBar(p, title, progress, BossBar.Color.PINK);
                 else bar.name(title).progress(progress);
             }
             marker(p, g, next);

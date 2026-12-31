@@ -150,7 +150,7 @@ public final class InteractionListener implements Listener {
                 || keys.isLeft()
                 || keys.isRight()
                 || keys.isSneak()
-                || keys.isJump()) dialogs.dismiss(event.getPlayer());
+                || keys.isJump()) dialogs.moved(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

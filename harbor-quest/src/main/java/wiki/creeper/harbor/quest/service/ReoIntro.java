@@ -293,7 +293,7 @@ final class ReoIntro {
                 .present(
                         p,
                         REO,
-                        new Speech(null, title, body, choices),
+                        new Speech(null, title, body, choices, true),
                         choice -> {
                             if (!guided || choice < 0 || choice >= choices.size()) return;
                             if (!p.isOnline()

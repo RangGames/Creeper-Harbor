@@ -23,6 +23,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import wiki.creeper.harbor.core.api.DecisionButton;
 import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.message.DialogReplies.Ticket;
@@ -183,11 +184,11 @@ public final class DialogManager implements Dialogs, Listener {
         Ticket ticket =
                 replies.begin(player.getUniqueId(), (index, _) -> result.accept(index == 0));
         ActionButton yesButton =
-                ActionButton.builder(DialogStyle.button(yes))
+                ActionButton.builder(DecisionButton.face(DialogStyle.button(yes), 150, true))
                         .action(action(ticket, 0, false))
                         .build();
         ActionButton noButton =
-                ActionButton.builder(DialogStyle.button(no))
+                ActionButton.builder(DecisionButton.face(DialogStyle.button(no), 150, false))
                         .action(action(ticket, 1, false))
                         .build();
         Dialog dialog =
@@ -220,16 +221,16 @@ public final class DialogManager implements Dialogs, Listener {
             int buttonWidth,
             Consumer<Integer> result) {
         Ticket ticket = replies.begin(player.getUniqueId(), (index, _) -> result.accept(index));
+        int width = buttonWidth > 0 ? Math.clamp(buttonWidth, 1, 1024) : 150;
         List<ActionButton> buttons = new ArrayList<>();
         for (int i = 0; i < choices.size(); i++) {
             int index = i;
             Choice choice = choices.get(i);
-            var builder = ActionButton.builder(DialogStyle.button(choice.label()));
+            var builder =
+                    ActionButton.builder(
+                            DecisionButton.choice(DialogStyle.button(choice.label()), width));
             if (!choice.tooltip().equals(Component.empty())) builder.tooltip(choice.tooltip());
-            buttons.add(
-                    builder.width(buttonWidth > 0 ? Math.clamp(buttonWidth, 1, 1024) : 150)
-                            .action(action(ticket, index, false))
-                            .build());
+            buttons.add(builder.width(width).action(action(ticket, index, false)).build());
         }
         Dialog dialog =
                 Dialog.create(
@@ -289,11 +290,11 @@ public final class DialogManager implements Dialogs, Listener {
             text.multiline(TextDialogInput.MultilineOptions.create(8, 120));
         }
         ActionButton ok =
-                ActionButton.builder(DialogStyle.button(confirm))
+                ActionButton.builder(DecisionButton.face(DialogStyle.button(confirm), 150, true))
                         .action(action(ticket, 0, true))
                         .build();
         ActionButton no =
-                ActionButton.builder(DialogStyle.button(cancel))
+                ActionButton.builder(DecisionButton.face(DialogStyle.button(cancel), 150, false))
                         .action(action(ticket, 1, false))
                         .build();
         Dialog dialog =

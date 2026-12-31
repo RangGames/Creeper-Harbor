@@ -8,6 +8,7 @@ assets/harbor/font/boutique_menu.json
 assets/harbor/font/calendar.json
 assets/harbor/font/chest.json
 assets/harbor/font/crab_hp.json
+assets/harbor/font/decision.json
 assets/harbor/font/emote.json
 assets/harbor/font/fleet.json
 assets/harbor/font/harbor_panels.json
@@ -411,6 +412,7 @@ assets/harbor/textures/font/chest_6.png
 assets/harbor/textures/font/crab_guard.png
 assets/harbor/textures/font/crab_hp.png
 assets/harbor/textures/font/crab_plate.png
+assets/harbor/textures/font/decision.png
 assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_nap.png
 assets/harbor/textures/font/emote_panel.png

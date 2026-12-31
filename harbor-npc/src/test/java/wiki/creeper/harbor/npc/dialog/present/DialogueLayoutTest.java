@@ -11,24 +11,33 @@ import wiki.creeper.harbor.core.api.Dialogs;
 
 class DialogueLayoutTest {
     @Test
-    void pageNumberIncludesOtherSpeechParagraphsAndBackDoesNotSelect() {
-        var parts =
-                List.of(Component.text("처음"), Component.text("둘째\n셋째\n넷째"), Component.text("끝"));
-        var d = layout("둘째\n셋째\n넷째", 1);
-        d.sequence(parts, 1, "휠로 이전");
-        assertEquals("2 / 4", d.position(false));
+    void activeHintsStayCenteredWithoutPageNumbers() {
+        var d = layout("첫째\n둘째\n셋째", 1);
+        d.sequence(0, "휠로 이전");
+        assertHints(d, false, "대화 이어가기", "닫기");
         assertFalse(d.backward());
         assertTrue(d.forward());
-        assertEquals("3 / 4", d.position(false));
+        assertHints(d, false, "휠로 이전", "선택0", "닫기");
         assertTrue(d.backward());
-        assertFalse(d.typing());
-        assertEquals("2 / 4", d.position(false));
-        assertEquals(0, d.index());
+        d.sequence(1, "휠로 이전");
+        assertHints(d, false, "휠로 이전", "대화 이어가기", "닫기");
         var last = layout("끝", 3);
-        last.sequence(parts, 2, "휠로 이전");
-        assertTrue(last.position(true).contains("4/4"));
+        last.sequence(2, "휠로 이전");
+        assertHints(last, true, "휠로 선택", "선택 확정", "닫기");
         assertTrue(last.rotate(-1));
         assertEquals(2, last.index());
+        assertTrue(layout("말풍선", 0).hints(false, false).isEmpty());
+    }
+
+    private static void assertHints(DialogueLayout d, boolean menu, String... expected) {
+        var hints = d.hints(menu, menu);
+        assertEquals(List.of(expected), hints.stream().map(DialogueLayout.Hint::label).toList());
+        assertEquals(-hints.getFirst().left(), hints.getLast().right(), .125f);
+        for (int i = 1; i < hints.size(); i++)
+            assertEquals(12f, hints.get(i).left() - hints.get(i - 1).right());
+        var text = DialogueLayout.plain(d.render());
+        assertFalse(text.contains(" / "));
+        for (String label : expected) assertTrue(text.contains(label));
     }
 
     @Test
@@ -95,7 +104,7 @@ class DialogueLayoutTest {
         String text = DialogueLayout.plain(d.render());
         assertTrue(text.contains("선택16"));
         assertFalse(text.contains("선택0"));
-        assertTrue(text.contains("17 / 17"));
+        assertFalse(text.contains("17 / 17"));
         assertTrue(d.rotate(1));
         assertEquals(0, d.index());
     }
@@ -277,8 +286,16 @@ class DialogueLayoutTest {
                             continue;
                         }
                         for (int cp : text.content().codePoints().toArray()) {
-                            if (cp == 0xeba4) assertEquals(-21f, pen);
-                            if (cp == 0xeba3) assertEquals(38f, pen);
+                            if (cp == 0xeba4 || cp == 0xeba3 || cp == 0xeba2) {
+                                boolean many = rows > 1;
+                                assertEquals(
+                                        d.hints(many, rows > 0).stream()
+                                                .filter(h -> h.icon() == cp)
+                                                .findFirst()
+                                                .orElseThrow()
+                                                .left(),
+                                        pen);
+                            }
                             if (cp == 0xe101) assertEquals(-30f, pen);
                             pen += advance(cp);
                         }

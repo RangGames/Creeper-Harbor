@@ -117,6 +117,14 @@ final class ActiveSession {
         return callback;
     }
 
+    boolean tutorial() {
+        return speech != null && speech.tutorial();
+    }
+
+    boolean directionsOnly() {
+        return speech != null && speech.directionsOnly();
+    }
+
     // Reading another inner page or changing a selection is activity. HUD refreshes are not.
     void touch(Instant now, long timeoutSeconds) {
         if (!shownAt.plusSeconds(timeoutSeconds).isBefore(now)) shownAt = now;

@@ -20,6 +20,25 @@ class SpeechPageTest {
             new Dialogs.Choice(Component.text("가 보자."), Component.empty());
 
     @Test
+    void onlyReadOnlyTutorialDirectionsCanBeDismissedFromAnywhere() {
+        var tip = Speech.directions(LINE);
+        assertTrue(tip.tutorial());
+        assertTrue(tip.directionsOnly());
+        var ordinary = new Speech(null, NAME, List.of(LINE), List.of());
+        assertFalse(ordinary.tutorial());
+        assertFalse(ordinary.directionsOnly());
+        var prompt =
+                new Speech(
+                        null,
+                        NAME,
+                        List.of(LINE),
+                        List.of(wiki.creeper.harbor.npc.api.SpeechChoice.of(NAME)),
+                        true);
+        assertTrue(prompt.tutorial());
+        assertFalse(prompt.directionsOnly());
+    }
+
+    @Test
     void readingExtendsTheTimeoutButCannotReviveAnExpiredSpeech() {
         var session =
                 new ActiveSession(

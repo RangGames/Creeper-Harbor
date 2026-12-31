@@ -234,7 +234,8 @@ public final class ConsentGate implements Listener {
                     factory ->
                             factory.empty()
                                     .base(
-                                            DialogHeader.builder(Component.text("항구에 오신 걸 환영합니다!"))
+                                            DialogHeader.builder(
+                                                            Component.text("크리퍼랜드에 오신 걸 환영합니다!"))
                                                     .canCloseWithEscape(false)
                                                     .pause(false)
                                                     .afterAction(DialogBase.DialogAfterAction.NONE)

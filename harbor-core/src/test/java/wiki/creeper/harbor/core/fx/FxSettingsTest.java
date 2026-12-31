@@ -52,6 +52,7 @@ class FxSettingsTest {
             assertTrue(welcome.contains("run_command:'" + link + "'"), link);
         assertFalse(welcome.contains("쉐이더"));
         var dialog = messages.split("fx_settings:", 2)[1].split("enabled_notice:", 2)[0];
+        assertTrue(dialog.contains("전체화면"));
         for (var text :
                 List.of("첫 항해 준비", "자체 쉐이더", "따로 다운로드", "/설정", "Low", "GUI 비율 2", "사용하기", "끄기"))
             assertTrue(dialog.contains(text), text);

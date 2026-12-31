@@ -203,6 +203,11 @@ public final class DialogManager implements DialogService, Listener {
             onClick(player, s.nonce, new ActiveSession.Previous());
     }
 
+    public void moved(Player p) {
+        ActiveSession s = sessions.get(p.getUniqueId());
+        if (s == null || !s.tutorial()) dismiss(p);
+    }
+
     public boolean dismiss(Player p) {
         ActiveSession s = sessions.get(p.getUniqueId());
         if (s != null) {
@@ -448,7 +453,9 @@ public final class DialogManager implements DialogService, Listener {
             return; // Stale screen, duplicate click, or in progress
         }
         if (expired(player, s)) return;
-        if (!s.preview && !nearNpc(player, s.npc, balance().optionDistance())) {
+        if (!s.preview
+                && !s.directionsOnly()
+                && !nearNpc(player, s.npc, balance().optionDistance())) {
             api.messages().send(player, "npc.dialog.too_far");
             end(s, DialogEndReason.EXPIRED);
             return;
@@ -536,7 +543,8 @@ public final class DialogManager implements DialogService, Listener {
     }
 
     private boolean expired(Player player, ActiveSession s) {
-        if (!s.shownAt.plusSeconds(balance().dialogTimeoutSeconds()).isBefore(Instant.now()))
+        if (s.tutorial()
+                || !s.shownAt.plusSeconds(balance().dialogTimeoutSeconds()).isBefore(Instant.now()))
             return false;
         api.messages().send(player, "npc.dialog.expired");
         end(s, DialogEndReason.EXPIRED);
@@ -546,7 +554,7 @@ public final class DialogManager implements DialogService, Listener {
     private void expireSessions() {
         Instant limit = Instant.now().minusSeconds(balance().dialogTimeoutSeconds());
         for (ActiveSession s : List.copyOf(sessions.values())) {
-            if (s.shownAt.isBefore(limit) && !s.busy) {
+            if (!s.tutorial() && s.shownAt.isBefore(limit) && !s.busy) {
                 end(s, DialogEndReason.EXPIRED);
             }
         }
@@ -556,7 +564,7 @@ public final class DialogManager implements DialogService, Listener {
     private void watch() {
         double distance = balance().optionDistance();
         for (ActiveSession s : List.copyOf(sessions.values())) {
-            if (s.style.modal() || s.preview || s.busy) {
+            if (s.style.modal() || s.preview || s.busy || s.tutorial()) {
                 continue;
             }
             Player player = Bukkit.getPlayer(s.player);

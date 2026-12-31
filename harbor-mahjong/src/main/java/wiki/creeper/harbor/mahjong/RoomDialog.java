@@ -15,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.DecisionButton;
 import wiki.creeper.harbor.core.api.DialogHeader;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.mahjong.engine.BotLevel;
@@ -180,9 +181,19 @@ final class RoomDialog {
             Component no,
             Consumer<Boolean> answer) {
         ActionButton yesButton =
-                labeled(p, yes, Component.empty(), Action.START, a -> answer.accept(true));
+                labeled(
+                        p,
+                        DecisionButton.face(yes, 150, true),
+                        Component.empty(),
+                        Action.START,
+                        a -> answer.accept(true));
         ActionButton noButton =
-                labeled(p, no, Component.empty(), Action.BACK, a -> answer.accept(false));
+                labeled(
+                        p,
+                        DecisionButton.face(no, 150, false),
+                        Component.empty(),
+                        Action.BACK,
+                        a -> answer.accept(false));
         DialogBase base =
                 DialogHeader.builder(title)
                         .canCloseWithEscape(true)
