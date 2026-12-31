@@ -186,6 +186,19 @@ class QuestDisplayTest {
     }
 
     @Test
+    void dialogHeadingUsesQuestTypeAndPreservesTitle() {
+        for (var def : List.of(quest("main/ch0_drift"), quest("daily/catch_mackerel"))) {
+            var title = Component.text(def.name());
+            var heading = QuestDialogs.heading(def, title);
+            assertEquals((def.main() ? "\ue354 " : "\ue355 ") + def.name(), text(List.of(heading)));
+            assertEquals(
+                    net.kyori.adventure.key.Key.key("harbor:status"),
+                    heading.children().getFirst().font());
+            assertEquals(title, heading.children().getLast());
+        }
+    }
+
+    @Test
     void objectiveGapsStayInsideThePage() {
         var line = MenuLore.tidy(List.of(Component.text("목표"))).getFirst();
         var gap = Component.empty();

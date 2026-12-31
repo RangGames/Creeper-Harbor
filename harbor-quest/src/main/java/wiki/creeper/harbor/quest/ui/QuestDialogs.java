@@ -148,7 +148,7 @@ public final class QuestDialogs {
         new QuestReader(
                         api,
                         player,
-                        display.title(),
+                        heading(def, display.title()),
                         reading ? history : display.conditions(),
                         actions)
                 .open();
@@ -424,7 +424,8 @@ public final class QuestDialogs {
                         () -> {
                             if (atNpc(player, npc)) npcList(player, npc);
                         }));
-        new QuestReader(api, player, display.title(), display.conditions(), actions).open();
+        new QuestReader(api, player, heading(def, display.title()), display.conditions(), actions)
+                .open();
     }
 
     private static boolean involves(QuestDef def, NpcId npc) {
@@ -556,6 +557,16 @@ public final class QuestDialogs {
         confirm(player, def, npc, summary, result);
     }
 
+    static Component heading(QuestDef def, Component title) {
+        var icon =
+                Component.text(
+                                def.main() ? "\ue354" : "\ue355",
+                                net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                        .font(net.kyori.adventure.key.Key.key("harbor:status"))
+                        .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        return Component.textOfChildren(icon, Component.space(), title);
+    }
+
     private void confirm(
             Player player,
             QuestDef def,
@@ -576,7 +587,8 @@ public final class QuestDialogs {
                                     var _ = engine().accept(player, def.id()).thenAccept(result);
                                 }),
                         new Action(msg().get("quest.dialog.decline"), () -> result.accept(false)));
-        new QuestReader(api, player, Component.text(def.name()), body, actions).open();
+        new QuestReader(api, player, heading(def, Component.text(def.name())), body, actions)
+                .open();
     }
 
     // ------------------------------------------------------------------ Board
