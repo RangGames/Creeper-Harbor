@@ -36,18 +36,8 @@ final class FortuneMenu {
     /** Face-down fan to pick from. */
     private static final int[] FAN = {28, 29, 30, 31, 32, 33, 34};
 
-    /** Slots the shuffle moves cards over. */
-    private static final int[] TABLE = {
-        10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34
-    };
-
     private static final int READING = 22;
     private static final int MISSION = 4;
-
-    /** Shuffle frames and ticks between them. */
-    private static final int SHUFFLES = 7;
-
-    private static final long SHUFFLE_TICKS = 3;
 
     private final FortuneService fortunes;
     private final TalkService talk;
@@ -75,58 +65,95 @@ final class FortuneMenu {
     // ------------------------------------------------------------------ shuffle → pick → flip
 
     private void shuffle(Player player, java.time.LocalDate day) {
-        Menu menu = new Menu(msg().get("social.fortune.title_shuffle"), 6);
-        SplittableRandom r = new SplittableRandom(System.nanoTime());
-        frame(menu, r);
+        var random = new SplittableRandom();
+        long seed = random.nextLong();
+        if (!TarotPanel.available(fortunes)) {
+            pick(player, day, seed);
+            return;
+        }
+        var menu = new TarotPanel(false);
+        int direction = random.nextInt(4);
+        menu.frame(0, direction);
         menu.open(player);
         player.playSound(player, Sound.AMBIENT_UNDERWATER_ENTER, 0.6f, 1.2f);
-        for (int i = 1; i <= SHUFFLES; i++) {
-            boolean last = i == SHUFFLES;
-            var _ =
-                    tasks.later(
-                            i * SHUFFLE_TICKS,
-                            menu.ifOpen(
-                                    player,
-                                    () -> {
-                                        if (last) {
-                                            pick(player, day, r.nextLong());
-                                            return;
-                                        }
-                                        frame(menu, r);
-                                        player.playSound(
-                                                player, Sound.ITEM_BOOK_PAGE_TURN, 0.7f, 1.4f);
-                                    }));
-        }
+        advance(player, day, seed, menu, direction, 1);
     }
 
-    private void frame(Menu menu, SplittableRandom r) {
-        for (int slot : TABLE) {
-            if (r.nextInt(3) == 0) {
-                menu.button(slot, fortunes.text().back(), null);
-            } else {
-                menu.clear(slot);
-            }
-        }
+    private void advance(
+            Player player,
+            java.time.LocalDate day,
+            long seed,
+            TarotPanel menu,
+            int direction,
+            int tick) {
+        var _ =
+                tasks.later(
+                        1,
+                        menu.ifOpen(
+                                player,
+                                () -> {
+                                    if (tick == TarotPanel.FRAMES) {
+                                        pick(player, day, seed);
+                                        return;
+                                    }
+                                    menu.frame(tick, direction);
+                                    switch (tick) {
+                                        case 7,
+                                                13,
+                                                19,
+                                                29,
+                                                36,
+                                                43,
+                                                52,
+                                                58,
+                                                61,
+                                                64,
+                                                70,
+                                                75,
+                                                78,
+                                                81 ->
+                                                player.playSound(
+                                                        player,
+                                                        Sound.ITEM_BOOK_PAGE_TURN,
+                                                        0.42f,
+                                                        1.15f + tick % 5 * 0.12f);
+                                        default -> {}
+                                    }
+                                    advance(player, day, seed, menu, direction, tick + 1);
+                                }));
+    }
+
+    private ItemStack back(Menu menu) {
+        ItemStack item = fortunes.text().back();
+        if (menu instanceof TarotPanel) TarotPanel.styleBack(item);
+        return item;
     }
 
     private void pick(Player player, java.time.LocalDate day, long shuffle) {
-        Menu menu = new Menu(msg().get("social.fortune.title_pick"), 6);
+        Menu menu =
+                TarotPanel.available(fortunes)
+                        ? new TarotPanel(true)
+                        : new Menu(msg().get("social.fortune.title_pick"), 6);
         Set<Integer> taken = new HashSet<>();
         List<Integer> picked = new ArrayList<>();
-        for (int i = 0; i < SPREAD.length; i++) {
-            menu.button(SPREAD[i], placeholder(i), null);
+        if (menu instanceof TarotPanel panel) {
+            panel.counter(0);
+        } else {
+            for (int i = 0; i < SPREAD.length; i++) {
+                menu.button(SPREAD[i], placeholder(i), null);
+            }
+            menu.button(
+                    MISSION,
+                    Icons.of(
+                            Material.NAUTILUS_SHELL,
+                            msg().get("social.fortune.pick_hint"),
+                            List.of(msg().get("social.fortune.pick_hint_tip"))),
+                    null);
         }
-        menu.button(
-                MISSION,
-                Icons.of(
-                        Material.NAUTILUS_SHELL,
-                        msg().get("social.fortune.pick_hint"),
-                        List.of(msg().get("social.fortune.pick_hint_tip"))),
-                null);
         for (int slot : FAN) {
             menu.button(
                     slot,
-                    fortunes.text().back(),
+                    back(menu),
                     e -> {
                         if (taken.contains(slot) || picked.size() >= SPREAD.length) {
                             return;
@@ -135,7 +162,8 @@ final class FortuneMenu {
                         int index = picked.size();
                         picked.add(slot - FAN[0]);
                         menu.clear(slot);
-                        menu.button(SPREAD[index], fortunes.text().back(), null);
+                        if (menu instanceof TarotPanel panel) panel.counter(picked.size());
+                        menu.button(SPREAD[index], back(menu), null);
                         if (picked.size() != SPREAD.length) return;
                         if (!day.equals(fortunes.day())) {
                             player.closeInventory();
@@ -192,7 +220,7 @@ final class FortuneMenu {
     /** Turns a card over in its spread slot: back, a glint, then the card. */
     private void flip(Player player, Menu menu, Fortune f, int index, boolean last) {
         int slot = SPREAD[index];
-        ItemStack back = fortunes.text().back();
+        ItemStack back = back(menu);
         menu.button(slot, back, null);
         player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.0f);
         var _ =
