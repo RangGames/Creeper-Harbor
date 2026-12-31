@@ -10,6 +10,10 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 public final class DecisionButton {
     private static final Key FONT = Key.key("harbor:decision");
 
+    // text.vsh discards non-black glyphs with every channel below 64 as shadows.
+    private static final TextColor YES = TextColor.color(0x194510);
+    private static final TextColor NO = TextColor.color(0x421515);
+
     private DecisionButton() {}
 
     public static Component choice(Component label, int width) {
@@ -45,7 +49,7 @@ public final class DecisionButton {
         return Component.text()
                 .shadowColor(ShadowColor.none())
                 .append(Component.text(skin.toString(), TextColor.color(0xFFFFFE)).font(FONT))
-                .append(ink(label, TextColor.color(positive ? 0x193810 : 0x421515)))
+                .append(ink(label, positive ? YES : NO))
                 .append(Component.text(GlyphText.space(advance - lead - start - text)).font(FONT))
                 .build();
     }

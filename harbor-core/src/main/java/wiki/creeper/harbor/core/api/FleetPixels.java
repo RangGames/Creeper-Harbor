@@ -21,6 +21,14 @@ public final class FleetPixels {
 
     private FleetPixels() {}
 
+    /** Match the solid 8px sample to the same brightness bands as the chat badge. */
+    public static Component swatch(int rgb) {
+        char glyph = (char) (0xE711 + ChatHeadPack.band(rgb));
+        return Component.text(String.valueOf(glyph), TextColor.color(ChatHeadPack.tint(rgb)))
+                .font(Key.key("harbor:fleet"))
+                .shadowColor(ShadowColor.none());
+    }
+
     public static Component render(String grid) {
         if (grid.length() != 384
                 || !grid.matches("(?:[0-9A-F]{6}|------){64}")

@@ -8,6 +8,26 @@ import org.junit.jupiter.api.Test;
 
 class DecisionButtonTest {
     @Test
+    void confirmationCaptionsSurviveThePackShadowFilter() {
+        for (int width : new int[] {108, 150}) {
+            for (boolean yes : new boolean[] {true, false}) {
+                String caption = yes ? "수리한다" : "그만둔다";
+                var label = Component.text(caption).append(Component.text("!"));
+                var face = DecisionButton.face(label, width, yes);
+                var ink = (TextComponent) face.children().get(1);
+                assertEquals(caption, ink.content());
+                assertEquals(ink.color(), ink.children().getFirst().color());
+                assertVisible(ink);
+            }
+        }
+    }
+
+    private static void assertVisible(Component text) {
+        int rgb = java.util.Objects.requireNonNull(text.color()).value();
+        assertTrue(rgb == 0 || (rgb & 0xC0C0C0) != 0, text.toString());
+    }
+
+    @Test
     void decisionsAreColoredByMeaningWithoutTouchingNavigation() {
         for (String s : new String[] {"목록", "뒤로", "이전", "전체", "예시", "다음"}) {
             var c = Component.text(s);
@@ -29,6 +49,7 @@ class DecisionButtonTest {
                         java.util.Arrays.stream(glyphs)
                                 .map(x -> new int[] {4, 32, 8, 1, 4}[x - first])
                                 .sum());
+                assertVisible(c.children().get(1));
                 assertEquals(s, ((TextComponent) c.children().get(1)).content());
             }
         }

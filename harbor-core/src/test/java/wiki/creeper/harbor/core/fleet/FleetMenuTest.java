@@ -6,6 +6,24 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class FleetMenuTest {
+    @Test
+    void darkSamplesKeepTheirHexCaptionOutsideTheBitmapFont() {
+        for (String hex :
+                List.of("000000", "010203", "040F00", "111827", "3F3F3F", "404040", "FFFFFF")) {
+            var label = FleetBadge.sample(hex);
+            var sample = (net.kyori.adventure.text.TextComponent) label.children().getFirst();
+            var caption = (net.kyori.adventure.text.TextComponent) label.children().getLast();
+            assertNull(label.font());
+            assertNull(label.color());
+            assertEquals("#" + hex, caption.content());
+            assertEquals("harbor:fleet", sample.font().asString());
+            int rgb = sample.color().value();
+            assertTrue(rgb == 0 || (rgb & 0xC0C0C0) != 0);
+            int band = sample.content().charAt(0) - 0xE711;
+            assertEquals(Integer.parseInt(hex, 16), rgb >>> (band * 2));
+        }
+    }
+
     private static FleetStore.Crew crew(UUID id, int rank, long closing, long since, String badge) {
         return new FleetStore.Crew(
                 id, "파도", rank, 10, 2, 1, 0, 0, 0, badge, "", "", "승인", false, "", 0, 0, closing,

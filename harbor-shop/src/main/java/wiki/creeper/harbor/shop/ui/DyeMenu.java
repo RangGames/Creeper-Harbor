@@ -11,7 +11,6 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -19,6 +18,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.pack.ChatHeadPack;
+import wiki.creeper.harbor.core.api.FleetPixels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -78,7 +79,7 @@ final class DyeMenu {
                         List.of(
                                 current == null
                                         ? msg().get("shop.dye.current_default")
-                                        : msg().get("shop.dye.current", swatch(current))),
+                                        : swatch("shop.dye.current", current)),
                         List.of()),
                 null);
         Runnable reopen = () -> open(player, def, preview, back);
@@ -116,7 +117,7 @@ final class DyeMenu {
                     presetStart + i,
                     swatchItem(
                             stack,
-                            msg().get("shop.dye.preset_name", swatch(rgb)),
+                            swatch("shop.dye.preset_name", rgb),
                             current != null && current == rgb,
                             canPreview),
                     e -> pick(player, def, rgb, preview, e, reopen));
@@ -193,10 +194,20 @@ final class DyeMenu {
     }
 
     /** {@code <swatch>} styles text in the color. */
-    private static TagResolver swatch(int rgb) {
-        return TagResolver.resolver(
-                Placeholder.styling("swatch", TextColor.color(rgb & 0xFFFFFF)),
-                Placeholder.unparsed("hex", hex(rgb)));
+    private Component swatch(String key, int rgb) {
+        var label =
+                msg().get(
+                                key,
+                                Placeholder.styling("swatch", TextColor.color(rgb & 0xFFFFFF)),
+                                Placeholder.unparsed("hex", hex(rgb)));
+        return visibleSample(label, rgb);
+    }
+
+    // Only the square glyphs need a dim bitmap. Keep the original hex code and the dye itself.
+    static Component visibleSample(Component label, int rgb) {
+        if (ChatHeadPack.band(rgb) == 0) return label;
+        return label.replaceText(
+                config -> config.matchLiteral("■").replacement(FleetPixels.swatch(rgb)));
     }
 
     private static String hex(int rgb) {

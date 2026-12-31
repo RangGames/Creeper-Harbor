@@ -18,6 +18,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.DialogHeader;
+import wiki.creeper.harbor.core.api.FleetPixels;
 import wiki.creeper.harbor.core.api.Harbor;
 
 /** An 8-column dialog with one revision per redraw, rather than 72 retained callbacks per pixel. */
@@ -132,7 +133,14 @@ final class FleetBadge {
 
     private static Component pixel(String hex, int bg) {
         int rgb = hex.equals(EMPTY) ? bg : Integer.parseInt(hex, 16);
-        return Component.text("\ue711", TextColor.color(rgb)).font(Key.key("harbor:fleet"));
+        return FleetPixels.swatch(rgb);
+    }
+
+    static Component sample(String hex) {
+        return Component.empty()
+                .append(pixel(hex, 0))
+                .appendSpace()
+                .append(Component.text("#" + hex));
     }
 
     private Component picture(boolean flag, boolean frame) {
@@ -189,12 +197,7 @@ final class FleetBadge {
                             hex.equals(EMPTY) ? FleetText.text("ui_blank") : "#" + hex);
             buttons.add(button(pixel(hex, (i / 8 + i % 8) % 2 == 0 ? 0x4b5865 : 0x323b47), tip, i));
         }
-        var mode =
-                pick
-                        ? line("ui_sample")
-                        : ink.equals(EMPTY)
-                                ? line("ui_erase")
-                                : pixel(ink, 0).appendSpace().append(Component.text("#" + ink));
+        var mode = pick ? line("ui_sample") : ink.equals(EMPTY) ? line("ui_erase") : sample(ink);
         var dialog =
                 Dialog.create(
                         factory ->
@@ -282,10 +285,7 @@ final class FleetBadge {
 
     private void palette(Player p) {
         var menu = menu(p);
-        for (String hex : PALETTE)
-            menu.add(
-                    pixel(hex, 0).appendSpace().append(Component.text("#" + hex)),
-                    () -> edit(p, "색", hex));
+        for (String hex : PALETTE) menu.add(sample(hex), () -> edit(p, "색", hex));
         menu.add(
                 line("ui_rgb"),
                 () ->
