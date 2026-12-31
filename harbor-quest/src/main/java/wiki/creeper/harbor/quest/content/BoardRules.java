@@ -45,7 +45,8 @@ public record BoardRules(
      */
     public record RegionGold(RegionId region, long daily, long weekly) {}
 
-    public record Location(String world, double x, double y, double z, float yaw) {}
+    public record Location(
+            String world, double x, double y, double z, float yaw, boolean furniture) {}
 
     public static final ContentType.Single<BoardRules> TYPE =
             new ContentType.Single<>("quest_board", "board.yml", false, BoardRules::parse);
@@ -107,13 +108,14 @@ public record BoardRules(
                 node.get("location")
                         .map(
                                 l -> {
-                                    l.allowOnly(Set.of("world", "x", "y", "z", "yaw"));
+                                    l.allowOnly(Set.of("world", "x", "y", "z", "yaw", "furniture"));
                                     return new Location(
                                             l.string("world", "harbor_main"),
                                             l.number("x"),
                                             l.number("y"),
                                             l.number("z"),
-                                            (float) l.number("yaw", 0));
+                                            (float) l.number("yaw", 0),
+                                            l.bool("furniture", false));
                                 })
                         .orElse(null);
         NpcId collectNpc =

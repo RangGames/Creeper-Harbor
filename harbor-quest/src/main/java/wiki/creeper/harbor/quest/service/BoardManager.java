@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -22,9 +24,11 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.db.SqlConsumer;
+import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.event.FurnitureInteractEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.BoardRules;
 import wiki.creeper.harbor.quest.content.Objective;
@@ -271,29 +275,47 @@ public final class BoardManager implements Listener {
             return;
         }
         Location at = new Location(world, loc.x(), loc.y(), loc.z(), loc.yaw(), 0);
-        Interaction hit =
-                world.spawn(
-                        at,
-                        Interaction.class,
-                        i -> {
-                            i.setPersistent(false);
-                            i.setInteractionWidth(1.2f);
-                            i.setInteractionHeight(2.0f);
-                            i.getPersistentDataContainer()
-                                    .set(tag, PersistentDataType.BYTE, (byte) 1);
-                        });
+        if (!loc.furniture()) {
+            Interaction hit =
+                    world.spawn(
+                            at,
+                            Interaction.class,
+                            i -> {
+                                i.setPersistent(false);
+                                i.setInteractionWidth(1.2f);
+                                i.setInteractionHeight(2.0f);
+                                i.getPersistentDataContainer()
+                                        .set(tag, PersistentDataType.BYTE, (byte) 1);
+                            });
+            spawned.add(hit);
+        }
         TextDisplay label =
                 world.spawn(
-                        at.clone().add(0, 2.2, 0),
+                        at.clone().add(0, loc.furniture() ? 3 : 2.2, 0),
                         TextDisplay.class,
                         t -> {
                             t.setPersistent(false);
-                            t.text(engine.api.messages().get("quest.board.label"));
-                            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                            Component prompt = engine.api.messages().get("quest.board.label");
+                            if (loc.furniture()) {
+                                t.text(
+                                        Component.empty()
+                                                .append(prompt)
+                                                .append(
+                                                        Component.text(
+                                                                " 우클릭", NamedTextColor.WHITE)));
+                                t.setAlignment(TextDisplay.TextAlignment.CENTER);
+                                t.setDefaultBackground(false);
+                                t.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+                                t.setShadowed(true);
+                                t.setBillboard(org.bukkit.entity.Display.Billboard.FIXED);
+                            } else {
+                                t.text(prompt);
+                                t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                            }
                             t.getPersistentDataContainer()
                                     .set(tag, PersistentDataType.BYTE, (byte) 1);
                         });
-        spawned.add(hit);
+
         spawned.add(label);
     }
 
@@ -332,6 +354,29 @@ public final class BoardManager implements Listener {
     /** Screen opened when the board is clicked (registered by QuestDialogs). */
     void setOpener(java.util.function.Consumer<Player> open) {
         this.openBoard = open;
+    }
+
+    // Core resolves both the furniture entity and every solid barrier to the same base.
+    @EventHandler(ignoreCancelled = true)
+    public void onBoardFurniture(FurnitureInteractEvent event) {
+        if (event.pickup() || !event.furniture().equals(HarborId.parse("furniture/notice_board")))
+            return;
+        BoardRules.Location loc = engine.boardRules().location();
+        Location base = event.location();
+        if (loc == null
+                || !loc.furniture()
+                || !java.util.Objects.equals(base.getWorld(), world(loc.world()))
+                || !atBoard(loc, base.getX(), base.getY(), base.getZ())) return;
+        var open = openBoard;
+        if (open == null) return;
+        event.setCancelled(true);
+        open.accept(event.player());
+    }
+
+    static boolean atBoard(BoardRules.Location loc, double x, double y, double z) {
+        return Math.floor(x) == Math.floor(loc.x())
+                && Math.floor(y) == Math.floor(loc.y())
+                && Math.floor(z) == Math.floor(loc.z());
     }
 
     @EventHandler(ignoreCancelled = true)

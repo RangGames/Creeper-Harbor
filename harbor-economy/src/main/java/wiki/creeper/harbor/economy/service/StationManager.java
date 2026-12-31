@@ -51,7 +51,7 @@ public final class StationManager implements Listener {
     private final NamespacedKey key;
     private final List<Entity> spawned = new ArrayList<>();
 
-    /** Price boards (market_board stations) shown above their Interaction. */
+    private final java.util.Set<java.util.UUID> boardClicks = new java.util.HashSet<>();
     private final List<TextDisplay> boards = new ArrayList<>();
 
     private @Nullable Opener opener;
@@ -189,19 +189,34 @@ public final class StationManager implements Listener {
 
     private void spawn(StationDef station, Location loc) {
         World world = Objects.requireNonNull(loc.getWorld());
-        Interaction entity =
-                world.spawn(
-                        loc,
-                        Interaction.class,
-                        e -> {
-                            e.setPersistent(false);
-                            e.setInteractionWidth(station.width());
-                            e.setInteractionHeight(station.height());
-                            e.setResponsive(true);
-                            e.getPersistentDataContainer()
-                                    .set(key, PersistentDataType.STRING, station.id().toString());
-                        });
-        spawned.add(entity);
+        var panel = station.display();
+        int half = station.kind() == StationDef.Kind.MARKET_BOARD && panel != null ? 2 : 0;
+        for (int offset = -half; offset <= half; offset++) {
+            Location hit = loc.clone();
+            if (panel != null) {
+                double angle = Math.toRadians(panel.yaw());
+                hit.add(
+                        Math.cos(angle) * offset * station.width(),
+                        0,
+                        Math.sin(angle) * offset * station.width());
+            }
+            Interaction entity =
+                    world.spawn(
+                            hit,
+                            Interaction.class,
+                            e -> {
+                                e.setPersistent(false);
+                                e.setInteractionWidth(station.width());
+                                e.setInteractionHeight(station.height());
+                                e.setResponsive(true);
+                                e.getPersistentDataContainer()
+                                        .set(
+                                                key,
+                                                PersistentDataType.STRING,
+                                                station.id().toString());
+                            });
+            spawned.add(entity);
+        }
         if (station.kind() == StationDef.Kind.COOKING) {
             spawned.add(
                     world.spawn(
@@ -237,15 +252,24 @@ public final class StationManager implements Listener {
         }
         if (station.kind() == StationDef.Kind.MARKET_BOARD) {
             Component text = boardText.get();
+            Location anchor = loc.clone();
+            if (panel == null) anchor.add(0, station.height() + 0.4, 0);
+            else {
+                anchor.setY(panel.y());
+                anchor.setYaw(panel.yaw());
+            }
             TextDisplay board =
                     world.spawn(
-                            loc.clone().add(0, station.height() + 0.4, 0),
+                            anchor,
                             TextDisplay.class,
                             d -> {
                                 d.setPersistent(false);
-                                d.setBillboard(Display.Billboard.VERTICAL);
-                                d.setLineWidth(240);
-                                d.setAlignment(TextDisplay.TextAlignment.CENTER);
+                                d.setBillboard(
+                                        panel == null
+                                                ? Display.Billboard.VERTICAL
+                                                : Display.Billboard.FIXED);
+                                d.setLineWidth(320);
+                                d.setAlignment(TextDisplay.TextAlignment.LEFT);
                                 d.text(text);
                                 d.getPersistentDataContainer()
                                         .set(
@@ -334,8 +358,18 @@ public final class StationManager implements Listener {
         }
     }
 
+    // Precise clicks have a separate Bukkit handler list. Some clients send both events.
+    @EventHandler(ignoreCancelled = true)
+    public void onBoardPoint(org.bukkit.event.player.PlayerInteractAtEntityEvent event) {
+        interact(event, true);
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
+        interact(event, false);
+    }
+
+    private void interact(PlayerInteractEntityEvent event, boolean boardOnly) {
         if (event.getHand() != EquipmentSlot.HAND
                 || !(event.getRightClicked() instanceof Interaction interaction)) {
             return;
@@ -344,12 +378,27 @@ public final class StationManager implements Listener {
         if (id == null) {
             return;
         }
-        event.setCancelled(true);
         Opener o = opener;
         HarborId stationId = HarborId.tryParse(id).orElse(null);
         if (o == null || stationId == null) {
             return;
         }
-        get(stationId).ifPresent(station -> o.open(event.getPlayer(), station));
+        StationDef station = get(stationId).orElse(null);
+        if (station == null) return;
+        boolean market = station.kind() == StationDef.Kind.MARKET_BOARD;
+        if (boardOnly && !market) return;
+        event.setCancelled(true);
+        if (market) {
+            var playerId = event.getPlayer().getUniqueId();
+            if (!boardClicks.add(playerId)) return;
+            var _ =
+                    Bukkit.getScheduler()
+                            .runTask(
+                                    plugin,
+                                    () -> {
+                                        boardClicks.remove(playerId);
+                                    });
+        }
+        o.open(event.getPlayer(), station);
     }
 }

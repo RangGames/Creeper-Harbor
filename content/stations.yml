@@ -32,5 +32,6 @@
 - id: station/market_board
   type: market_board
   name: 항구 어시장 시세 게시판
-  location: {world: harbor_main, x: 1.5, y: 52, z: -33.5}
-  size: {width: 1.5, height: 2}
+  location: {world: harbor_main, x: 1.393, y: 52, z: -41.376}
+  size: {width: 1, height: 5.4}
+  display: {y: 54.16947, yaw: 90}

@@ -26,7 +26,22 @@ public record StationDef(
         double y,
         double z,
         float width,
-        float height) {
+        float height,
+        @org.jspecify.annotations.Nullable BoardDisplay display) {
+    public record BoardDisplay(double y, float yaw) {}
+
+    public StationDef(
+            HarborId id,
+            Kind kind,
+            String name,
+            String world,
+            double x,
+            double y,
+            double z,
+            float width,
+            float height) {
+        this(id, kind, name, world, x, y, z, width, height, null);
+    }
 
     /** Place kind. The first three share names with {@link RecipeDef.Station}. */
     public enum Kind implements Keyed {
@@ -63,7 +78,7 @@ public record StationDef(
                     "station", List.of("stations.yml"), PREFIX, StationDef::parse, StationDef::id);
 
     static StationDef parse(YamlNode node, ParseContext ctx) {
-        node.allowOnly(Set.of("id", "type", "name", "location", "size"));
+        node.allowOnly(Set.of("id", "type", "name", "location", "size", "display"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -92,6 +107,15 @@ public record StationDef(
                 size.error("size는 0보다 크고 8 이하여야 합니다");
             }
         }
-        return new StationDef(id, kind, node.string("name"), world, x, y, z, width, height);
+        BoardDisplay display =
+                node.get("display")
+                        .map(
+                                d -> {
+                                    d.allowOnly(Set.of("y", "yaw"));
+                                    return new BoardDisplay(d.number("y"), (float) d.number("yaw"));
+                                })
+                        .orElse(null);
+        return new StationDef(
+                id, kind, node.string("name"), world, x, y, z, width, height, display);
     }
 }

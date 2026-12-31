@@ -5,9 +5,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.ledger.Gold;
+import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
 
@@ -31,6 +34,20 @@ final class MarketBoardText {
         return api.messages().get("item.name." + grade, Placeholder.component("name", label));
     }
 
+    record Row(Component name, Component price, Component factor) {
+        static Component pad(Component cell, float width) {
+            return Component.empty()
+                    .append(cell)
+                    .append(
+                            Component.text(GlyphText.space(width - GlyphText.width(cell)))
+                                    .font(GlyphText.SPACE_FONT));
+        }
+
+        Component render(float nameWidth, float priceWidth) {
+            return pad(name, nameWidth).append(pad(price, priceWidth)).append(factor);
+        }
+    }
+
     static Component build(HarborApi api, MarketEngine market) {
         Balance balance = api.content().snapshot().single(Balance.TYPE);
         EconomyBalance eb = market.balance();
@@ -47,6 +64,12 @@ final class MarketBoardText {
                                 (FishDef f) -> -Math.abs(market.coefficient(f.id()) - 1.0))
                         .thenComparingInt(FishDef::no));
         Component text = api.messages().get("economy.market.board.display.title");
+        List<Row> rows = new ArrayList<>();
+        rows.add(
+                new Row(
+                        Component.text("이름", NamedTextColor.AQUA),
+                        Component.text("시세 ★1", NamedTextColor.YELLOW),
+                        Component.text("배율", NamedTextColor.GRAY)));
         for (int i = 0; i < Math.min(lines, fish.size()); i++) {
             FishDef f = fish.get(i);
             double coef = market.coefficient(f.id());
@@ -60,28 +83,25 @@ final class MarketBoardText {
                                     eb)
                             .orElseThrow();
             String dir = coef > 1.0 + flat ? "up" : coef < 1.0 - flat ? "down" : "flat";
-            text =
-                    text.appendNewline()
-                            .append(
-                                    api.messages()
-                                            .get(
-                                                    "economy.market.board.display.line",
-                                                    Placeholder.component("name", species(api, f)),
-                                                    Placeholder.unparsed(
-                                                            "price",
-                                                            wiki.creeper.harbor.common.ledger.Gold
-                                                                    .price(price)),
-                                                    Placeholder.unparsed(
-                                                            "coef",
-                                                            String.format(
-                                                                    Locale.ROOT, "%.2f", coef)),
-                                                    Placeholder.component(
-                                                            "arrow",
-                                                            api.messages()
-                                                                    .get(
-                                                                            "economy.market.board.display."
-                                                                                    + dir))));
+            rows.add(
+                    new Row(
+                            species(api, f),
+                            Component.text(Gold.price(price) + "G", NamedTextColor.YELLOW),
+                            Component.empty()
+                                    .append(
+                                            api.messages()
+                                                    .get("economy.market.board.display." + dir))
+                                    .append(
+                                            Component.text(
+                                                    String.format(Locale.ROOT, " ×%.2f", coef),
+                                                    NamedTextColor.GRAY))));
         }
+        float names = 104, prices = 55;
+        for (Row row : rows) {
+            names = Math.max(names, GlyphText.width(row.name()) + 8);
+            prices = Math.max(prices, GlyphText.width(row.price()) + 8);
+        }
+        for (Row row : rows) text = text.appendNewline().append(row.render(names, prices));
         if (fish.isEmpty()) {
             text =
                     text.appendNewline()
