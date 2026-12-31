@@ -84,10 +84,12 @@ public final class JobCommands {
                         JobDialog.value("balance", jobs.skillPoints(hp.uuid())),
                         JobDialog.value("paid", jobs.pointsIn(data, n -> true)),
                         JobDialog.value("stored", data.overflowExp())));
+        body.add(Component.empty());
         if (def == null) body.add(msg.get("jobs.info.no_line"));
         else {
             JobPlayerCommands.passives(api, body, def, hp.jobTier().level());
             if (hp.jobTier() == JobTier.THIRD) body.add(capstones.summary(player));
+            body.add(Component.empty());
             body.add(msg.get("jobs.info.manage"));
         }
         screen.command("techniques", "기술");

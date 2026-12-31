@@ -164,7 +164,9 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
         }
         var body = new ArrayList<Component>();
         body.add(summary(player, node));
-        body.add(msg.get(SkillMenu.tip(node)));
+        body.add(
+                msg.get(SkillMenu.tip(node))
+                        .color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
         body.addAll(effectsOf(node));
         if (node.isActive())
             body.add(msg.get("jobs.skill.lore.active", value("minutes", node.cooldown() / 60)));
@@ -176,7 +178,10 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
                             () ->
                                     tree.confirmByName(
                                             player, node, () -> detail(player, node, back)));
-        } else body.add(tree.gate(hp, node).orElseGet(() -> msg.get(check.messageKey())));
+        } else {
+            body.add(Component.empty());
+            body.add(tree.gate(hp, node).orElseGet(() -> msg.get(check.messageKey())));
+        }
         screen.menu().add(screen.text("back"), back);
         screen.menu()
                 .add(
@@ -200,8 +205,12 @@ record SkillGuide(HarborApi api, JobsManager jobs, SkillMenu tree) {
         var body = new ArrayList<Component>();
         body.add(api.messages().get("jobs.commands.comparison"));
         for (var node : List.of(casting, feel)) {
+            body.add(Component.empty());
             body.add(summary(player, node));
-            body.add(api.messages().get(SkillMenu.tip(node)));
+            body.add(
+                    api.messages()
+                            .get(SkillMenu.tip(node))
+                            .color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
             body.addAll(effectsOf(node));
         }
         screen.home();

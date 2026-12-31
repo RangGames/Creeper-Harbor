@@ -35,11 +35,41 @@ class JobDialogTest {
                 Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
     }
 
+    @Test
+    void firstLevelGuideKeepsTheIconAndFreeComparisonAction() {
+        var guide = messages.get("jobs.level_up.guide");
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(guide).contains("\ue355 물비늘은 스킬을 배우고 강화하는 포인트예요!"));
+        boolean link = false;
+        for (var part :
+                guide.iterable(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST)) {
+            if (part.clickEvent() != null && plain.serialize(part).contains("[스킬 살펴보기]"))
+                link = true;
+        }
+        assertTrue(link);
+        assertEquals(
+                "Lv.1 → Lv.4 물비늘 +3",
+                plain.serialize(
+                        messages.get(
+                                        "jobs.level_up.range",
+                                        JobDialog.value("before", 1),
+                                        JobDialog.value("level", 4))
+                                .appendSpace()
+                                .append(
+                                        messages.get(
+                                                "jobs.level_up.subtitle",
+                                                JobDialog.value("amount", 3)))));
+    }
+
     @BeforeAll
     static void load() {
         var loader = new ContentLoader();
         loader.register(Messages.TYPE);
         var data = loader.load(Path.of("../content")).orThrow().single(Messages.TYPE);
+        assertTrue(
+                data.get("jobs.level_up.guide")
+                        .orElseThrow()
+                        .contains("<click:run_command:'/스킬 비교'>"));
         messages =
                 new MessageManager(
                         () -> data, TagResolver::empty, LoggerFactory.getLogger("JobDialogTest"));

@@ -124,6 +124,7 @@ record JobPlayerCommands(
         for (JobLine line : JobLine.values()) {
             var def = jobs.lineDef(line).orElse(null);
             if (def == null) continue;
+            if (!rows.isEmpty()) rows.add(Component.empty());
             var focus = api.messages().get("jobs.technique." + line.key() + ".focus");
             rows.add(
                     api.messages()
@@ -157,6 +158,7 @@ record JobPlayerCommands(
         rows.add(msg.get("jobs.select.description." + line.key()));
         rows.add(msg.get("jobs.technique.trials"));
         for (int tier : List.of(2, 3)) {
+            rows.add(Component.empty());
             var target = JobTier.of(tier);
             rows.add(
                     msg.get(
@@ -166,6 +168,7 @@ record JobPlayerCommands(
                             JobDialog.value("cost", jobs.balance().advanceCost(target))));
             passives(api, rows, def, tier);
         }
+        rows.add(Component.empty());
         new TechniqueGuide(api, jobs).preview(rows, line);
         var cap = def.capstone();
         if (cap != null) {

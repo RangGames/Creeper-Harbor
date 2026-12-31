@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
@@ -26,17 +26,17 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
         return Placeholder.unparsed(key, Long.toString(n));
     }
 
-    private String effects(List<SkillNode.Effect> values) {
-        return values.stream()
-                .map(
-                        effect -> {
-                            var description =
-                                    SkillEffectText.of(
-                                            effect,
-                                            api.messages().plainText("display_fallback.stat"));
-                            return description.label() + " " + description.value();
-                        })
-                .collect(Collectors.joining(" · "));
+    private Component effects(List<SkillNode.Effect> values) {
+        var output = Component.text();
+        for (var effect : values) {
+            var description =
+                    SkillEffectText.of(effect, api.messages().plainText("display_fallback.stat"));
+            if (!output.children().isEmpty())
+                output.append(Component.text(" · ", TextColor.color(0xB6C8D8)));
+            output.append(Component.text(description.label() + " ", TextColor.color(0xAAD7E5)))
+                    .append(Component.text(description.value(), TextColor.color(0x82EDC9)));
+        }
+        return output.build();
     }
 
     private Component name(Practice track) {
@@ -48,6 +48,7 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
         var screen = new JobDialog(api, player);
         List<Component> body = new ArrayList<>();
         append(screen, body, Practice.ROD);
+        body.add(Component.empty());
         jobs.techniques()
                 .specialty(hp)
                 .ifPresentOrElse(
@@ -128,8 +129,8 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
         body.add(
                 messages.get(
                         PREFIX + "benefit",
-                        Placeholder.unparsed("effects", effects(skill.effectsAt(tier)))));
-        body.add(instruction);
+                        Placeholder.component("effects", effects(skill.effectsAt(tier)))));
+        body.add(instruction.color(TextColor.color(0xFFFFFF)));
         int target = skill.goals().get(Math.min(stage, skill.goals().size() - 1));
         body.add(
                 messages.get(
@@ -139,7 +140,7 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
                         value("count", count),
                         value("target", target),
                         value("next", skill.durationAt(target)),
-                        Placeholder.unparsed("reward", effects(skill.mastery()))));
+                        Placeholder.component("reward", effects(skill.mastery()))));
     }
 
     void preview(List<Component> rows, JobLine line) {
@@ -152,13 +153,14 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
                                 Placeholder.component("name", name(track)),
                                 value("duration", spec.duration()),
                                 value("cooldown", spec.cooldown()),
-                                Placeholder.unparsed("effects", effects(spec.active())),
-                                Placeholder.unparsed("third", effects(spec.third())),
+                                Placeholder.component("effects", effects(spec.active())),
+                                Placeholder.component("third", effects(spec.third())),
                                 Placeholder.component(
                                         "action",
                                         api.messages().get(Techniques.key(track, "goal"))),
-                                Placeholder.unparsed("reward", effects(spec.mastery()))));
+                                Placeholder.component("reward", effects(spec.mastery()))));
         rows.add(api.messages().get(Techniques.key(track, "use")));
+        rows.add(Component.empty());
         rows.add(api.messages().get(Techniques.key(track, "ultimate")));
     }
 }

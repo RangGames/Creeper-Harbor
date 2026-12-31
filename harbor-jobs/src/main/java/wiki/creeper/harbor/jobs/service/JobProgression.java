@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -100,7 +101,48 @@ final class JobProgression {
         }
         hp.setJob(hp.jobLine().orElse(null), hp.jobTier(), next.level(), next.exp());
         for (int reached = before + 1; reached <= next.level(); reached++) {
-            onLevelUp(hp, reached, !next.celebrate(reached, questReward));
+            onLevelUp(hp, reached);
+        }
+        if (next.level() > before) announce(hp, before, next, questReward);
+    }
+
+    static boolean firstGuide(int before, boolean shown) {
+        return before == 1 && !shown;
+    }
+
+    private void announce(HarborPlayer hp, int before, Progress next, boolean questReward) {
+        Player player = Bukkit.getPlayer(hp.uuid());
+        if (player == null) return;
+        int gained = next.level() - before;
+        var title =
+                api.messages()
+                        .get(
+                                gained > 1 ? "jobs.level_up.range" : "jobs.level_up.title",
+                                Placeholder.unparsed("before", String.valueOf(before)),
+                                Placeholder.unparsed("level", String.valueOf(next.level())));
+        var subtitle =
+                api.messages()
+                        .get(
+                                "jobs.level_up.subtitle",
+                                Placeholder.unparsed("amount", String.valueOf(gained)));
+        player.sendMessage(title.appendSpace().append(subtitle));
+        var flags = api.flags();
+        String flag = "jobs/scale_guide";
+        if (firstGuide(before, flags.hasPlayer(hp.uuid(), flag))) {
+            api.messages().send(player, "jobs.level_up.guide");
+            var _ = flags.setPlayer(hp.uuid(), FlagService.Scope.PERM, flag);
+        }
+        if (next.celebrate(next.level(), questReward)) {
+            api.ui()
+                    .title(
+                            player,
+                            title,
+                            subtitle,
+                            Duration.ofMillis(250),
+                            Duration.ofSeconds(2),
+                            Duration.ofMillis(500));
+            HarborSounds.play(player, "harbor:ui.level_up");
+            advancement.levelUpBurst(player);
         }
     }
 
@@ -122,37 +164,14 @@ final class JobProgression {
                 level, 0, Math.min(limit, Math.min(limit, overflow) + Math.min(limit, remaining)));
     }
 
-    private void onLevelUp(HarborPlayer hp, int level, boolean chatOnly) {
+    private void onLevelUp(HarborPlayer hp, int level) {
         Bukkit.getPluginManager().callEvent(new JobLevelUpEvent(hp.uuid(), level));
         // The reference ID is unique, so even if the level is rewound the same level reward is not
         // granted again
         String ref = "lvl:" + hp.season().value() + ":" + hp.uuid() + ":" + level;
         var _ = api.currency().give(hp.uuid(), Currency.MULBINEUL, 1, LedgerReason.LEVEL_UP, ref);
-        Player player = Bukkit.getPlayer(hp.uuid());
-        if (player != null) {
-            var title =
-                    api.messages()
-                            .get(
-                                    "jobs.level_up.title",
-                                    Placeholder.unparsed("level", String.valueOf(level)));
-            var subtitle = api.messages().get("jobs.level_up.subtitle");
-            if (chatOnly) {
-                // Keep all rewards visible, with at most one title, sound and ring per grant.
-                player.sendMessage(title.appendSpace().append(subtitle));
-            } else {
-                api.ui()
-                        .title(
-                                player,
-                                title,
-                                subtitle,
-                                Duration.ofMillis(250),
-                                Duration.ofSeconds(2),
-                                Duration.ofMillis(500));
-                HarborSounds.play(player, "harbor:ui.level_up"); // '15. Sound' 4.5 level up
-                advancement.levelUpBurst(player);
-            }
-        }
         jobs.updateCatchup(hp.uuid());
+        Player player = Bukkit.getPlayer(hp.uuid());
         if (player != null
                 && level == jobs.levelCap(hp.jobTier())
                 && hp.jobTier() != JobTier.THIRD) {

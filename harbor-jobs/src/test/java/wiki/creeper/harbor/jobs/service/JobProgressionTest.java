@@ -46,6 +46,13 @@ class JobProgressionTest {
     }
 
     @Test
+    void guideIsOnlyShownOnTheFirstLevelGrant() {
+        assertTrue(JobProgression.firstGuide(1, false));
+        assertFalse(JobProgression.firstGuide(1, true));
+        assertFalse(JobProgression.firstGuide(4, false));
+    }
+
+    @Test
     void overflowCarriesOnlyOneLevelAtEachPromotion() {
         LevelCurve curve = LevelCurve.of(balance);
         assertEquals(2, JobProgression.advance(curve, 1, 0, 0, 1, 30).level());
