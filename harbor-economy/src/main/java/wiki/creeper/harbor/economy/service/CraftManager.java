@@ -37,6 +37,7 @@ import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
@@ -575,7 +576,8 @@ public final class CraftManager implements CraftService {
                                 ItemStack one = api.items().create(result, 1);
                                 int n = Math.min(left, one.getMaxStackSize());
                                 ItemStack output = api.items().create(result, n);
-                                if (order != null) order.finish(output, uuid);
+                                if (order != null)
+                                    order.finish(output, uuid, QualityStars.enabled(api));
                                 results.add(output);
                                 left -= n;
                             }

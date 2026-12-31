@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.core.api.ContentNames;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.economy.content.RecipeDef;
@@ -184,20 +185,26 @@ final class KitchenShelf {
                 if (page.split() > 0)
                     name = label(n < page.split() ? "soup" : "side") + " · " + name;
                 lore.add(
-                        Component.text(
-                                (cooked ? "✔ " : "○ ")
-                                        + name
-                                        + (cooked ? " ★" + history.best() : ""),
-                                cooked ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+                        QualityStars.decorate(
+                                Component.text(
+                                        (cooked ? "✔ " : "○ ")
+                                                + name
+                                                + (cooked ? " ★" + history.best() : ""),
+                                        cooked ? NamedTextColor.GREEN : NamedTextColor.GRAY),
+                                QualityStars.enabled(kitchen.api)));
                 n++;
             }
             if (state.count() == 2)
                 lore.add(
-                        Component.text(
-                                (state.firstDay().isEmpty() ? label("previous") : state.firstDay())
-                                        + " · ★"
-                                        + state.best(),
-                                NamedTextColor.GOLD));
+                        QualityStars.decorate(
+                                Component.text(
+                                        (state.firstDay().isEmpty()
+                                                        ? label("previous")
+                                                        : state.firstDay())
+                                                + " · ★"
+                                                + state.best(),
+                                        NamedTextColor.GOLD),
+                                QualityStars.enabled(kitchen.api)));
             var name = text(page.key()).append(Component.text("  " + state.count() + "/2"));
             menu.button(
                     slot,

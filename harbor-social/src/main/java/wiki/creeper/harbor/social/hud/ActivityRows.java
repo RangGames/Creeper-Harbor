@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import wiki.creeper.harbor.core.api.ActivityFeed.Entry;
 import wiki.creeper.harbor.core.api.GlyphText;
+import wiki.creeper.harbor.core.api.QualityStars;
 
 final class ActivityRows {
     private record Row(Entry entry, long until) {}
@@ -71,7 +72,9 @@ final class ActivityRows {
             text = "+" + wiki.creeper.harbor.common.ledger.Gold.format(e.gold(), e.cents()) + "G";
         else if (e.gold() != 0) text = String.format(Locale.ROOT, "%+,dG", e.gold());
         else if (e.target() > 0) text = e.count() + "/" + e.target();
-        else if (e.size() > 0) text = "★".repeat(Math.clamp(e.stars(), 0, 5));
+        else if (e.size() > 0)
+            return QualityStars.decorate(
+                    Component.text("★".repeat(Math.clamp(e.stars(), 0, 5))), true);
         else if (points(e) && e.count() > 0) text = "+" + e.count();
         else return Component.empty();
         return Component.text(text, TextColor.color(color));

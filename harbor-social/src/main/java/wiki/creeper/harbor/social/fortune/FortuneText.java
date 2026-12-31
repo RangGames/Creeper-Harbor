@@ -20,6 +20,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.social.Icons;
 import wiki.creeper.harbor.social.Social;
 
@@ -140,7 +141,8 @@ final class FortuneText {
                                         "social.fortune.summary",
                                         Social.text("grade", gradePlain(f.effectiveGrade())),
                                         Social.text("field", fieldName(f.focus())),
-                                        Social.text("stars", stars(f.stars(f.focus()))),
+                                        QualityStars.placeholder(
+                                                social.api(), "stars", stars(f.stars(f.focus()))),
                                         Social.text("fish", fishName(f.fish())),
                                         Social.text("number", f.number()))));
     }
@@ -200,7 +202,8 @@ final class FortuneText {
                 msg().get(
                                 "social.fortune.card_field_value",
                                 Social.text("field", fd.name()),
-                                Social.text("stars", stars(f.stars(fd.id())))));
+                                QualityStars.placeholder(
+                                        social.api(), "stars", stars(f.stars(fd.id())))));
         FortuneBalance b = balance();
         if (f.missionOpen()) {
             lore.add(msg().get("social.fortune.locked"));
@@ -227,7 +230,8 @@ final class FortuneText {
                     msg().get(
                                     "social.fortune.field_row",
                                     Social.text("field", other.name()),
-                                    Social.text("stars", stars(f.stars(other.id())))));
+                                    QualityStars.placeholder(
+                                            social.api(), "stars", stars(f.stars(other.id())))));
         }
         return card(
                 fd.card(),

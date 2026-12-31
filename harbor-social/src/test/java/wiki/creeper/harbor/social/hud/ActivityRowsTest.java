@@ -21,7 +21,7 @@ class ActivityRowsTest {
         assertTrue(rows.add(new Entry("낚시", "고등어", 1, 21, 3), 40));
         assertTrue(rows.advance(40));
         assertTrue(render(rows).contains("고등어 ×2 · 최대 32.5cm"));
-        assertTrue(render(rows).contains("★★★"));
+        assertTrue(render(rows).contains("".repeat(3)));
         assertFalse(rows.advance(41));
         assertTrue(rows.advance(101));
         assertFalse(render(rows).contains("미끼"));

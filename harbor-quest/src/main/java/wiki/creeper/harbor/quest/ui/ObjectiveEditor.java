@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.npc.api.NpcInfo;
 import wiki.creeper.harbor.quest.editor.QuestDraft;
@@ -211,8 +212,8 @@ final class ObjectiveEditor {
                             Material.NETHER_STAR,
                             text(
                                     "objective.quality",
-                                    Placeholder.unparsed(
-                                            "value", quality == 0 ? "-" : "★" + quality)),
+                                    QualityStars.placeholder(
+                                            api, "value", quality == 0 ? "-" : "★" + quality)),
                             List.of(text("hint.cycle")),
                             false),
                     e -> {

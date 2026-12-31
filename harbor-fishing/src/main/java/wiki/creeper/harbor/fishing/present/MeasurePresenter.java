@@ -16,6 +16,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.Locs;
 import wiki.creeper.harbor.fishing.content.FishingPresets;
@@ -172,8 +173,7 @@ final class MeasurePresenter {
         return Placeholder.unparsed("size", String.format(Locale.ROOT, "%.1f", sizeCm));
     }
 
-    private static net.kyori.adventure.text.minimessage.tag.resolver.TagResolver quality(
-            Quality quality) {
-        return Placeholder.unparsed("quality", quality.display());
+    private net.kyori.adventure.text.minimessage.tag.resolver.TagResolver quality(Quality quality) {
+        return QualityStars.placeholder(api, "quality", quality.display());
     }
 }

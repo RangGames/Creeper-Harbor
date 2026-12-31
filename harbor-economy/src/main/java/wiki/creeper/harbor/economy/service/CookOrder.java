@@ -9,6 +9,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.QualityStars;
 
 record CookOrder(String recipe, String chef, int batch, int stars, String main, String effect) {
     record History(int count, int best, String firstDay) {
@@ -89,7 +90,7 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
         }
     }
 
-    void finish(ItemStack stack, UUID chefId) {
+    void finish(ItemStack stack, UUID chefId, boolean icons) {
         MealIdentity.mark(stack, chefId, stars);
         var lore = new ArrayList<Component>();
         ItemLore prev = stack.getData(DataComponentTypes.LORE);
@@ -103,7 +104,11 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
                     case 5 -> "명인의 요리";
                     default -> "맛있는 요리";
                 };
-        lore.add(Component.text(Quality.of(stars).display() + "  " + label, NamedTextColor.GOLD));
+        lore.add(
+                QualityStars.decorate(
+                        Component.text(
+                                Quality.of(stars).display() + "  " + label, NamedTextColor.GOLD),
+                        icons));
         lore.add(Component.text("주재료  " + main, NamedTextColor.WHITE));
         lore.add(Component.text(MealIdentity.CHEF_LABEL + chef, NamedTextColor.YELLOW));
         lore.add(Component.text(effect, NamedTextColor.AQUA));

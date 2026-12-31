@@ -15,6 +15,7 @@ import wiki.creeper.harbor.common.content.type.*;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.*;
 import wiki.creeper.harbor.core.api.ContentNames;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -310,9 +311,11 @@ public final class Kitchen implements Listener {
                                             1.65f);
                                     p.showTitle(
                                             Title.title(
-                                                    Component.text(
-                                                            Quality.of(stars).display(),
-                                                            NamedTextColor.GOLD),
+                                                    QualityStars.of(
+                                                            Quality.of(stars),
+                                                            api.content()
+                                                                    .snapshot()
+                                                                    .single(Balance.TYPE)),
                                                     Component.text(
                                                             s.result().name() + "  × " + r.amount(),
                                                             NamedTextColor.WHITE)));

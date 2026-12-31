@@ -29,6 +29,7 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.PlayerComponent;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.jobs.api.event.SkillAllocatedEvent;
 import wiki.creeper.harbor.quest.api.event.QuestCompletedEvent;
 import wiki.creeper.harbor.quest.content.AchievementDef;
@@ -63,7 +64,9 @@ public final class AchievementManager implements Listener {
         this.engine = engine;
         this.json =
                 new AdvancementJson(
-                        engine.log, model -> ItemModels.available(engine.snapshot(), model));
+                        engine.log,
+                        model -> ItemModels.available(engine.snapshot(), model),
+                        () -> QualityStars.enabled(engine.api));
     }
 
     private @Nullable ContentSnapshot indexed;
@@ -336,7 +339,10 @@ public final class AchievementManager implements Listener {
         }
         if (!announce || AdvancementJson.quiet(a)) return;
         Component title = MiniMessage.miniMessage().deserialize(a.title());
-        Component description = MiniMessage.miniMessage().deserialize(a.description());
+        Component description =
+                QualityStars.decorate(
+                        MiniMessage.miniMessage().deserialize(a.description()),
+                        QualityStars.enabled(engine.api));
         engine.api
                 .messages()
                 .send(

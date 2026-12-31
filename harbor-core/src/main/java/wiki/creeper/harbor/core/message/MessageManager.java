@@ -18,6 +18,7 @@ import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
 
 /** messages_ko.yml + MiniMessage. Thread-safe since it only reads the snapshot. */
@@ -79,7 +80,8 @@ public final class MessageManager implements MessageService {
                 MiniMessage.miniMessage()
                         .deserialize(
                                 ClickHints.template(
-                                        receipt ? raw.substring(RECEIPT.length()) : raw),
+                                        QualityStars.template(
+                                                receipt ? raw.substring(RECEIPT.length()) : raw)),
                                 TagResolver.resolver(
                                         TagResolver.resolver(resolvers),
                                         globalTags.get(),

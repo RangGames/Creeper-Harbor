@@ -19,6 +19,7 @@ import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 
@@ -85,11 +86,14 @@ final class KitchenMenu {
                 .append(caption.font(Key.key("minecraft", "default")));
     }
 
-    private static Component line(String text, NamedTextColor color) {
-        return ClickHints.text(text, color).decoration(TextDecoration.ITALIC, false);
+    private Component line(String text, NamedTextColor color) {
+        Component line = ClickHints.text(text, color).decoration(TextDecoration.ITALIC, false);
+        return text.indexOf('★') < 0
+                ? line
+                : QualityStars.decorate(line, QualityStars.enabled(kitchen.api));
     }
 
-    private static ItemStack button(Material material, String label, String... hints) {
+    private ItemStack button(Material material, String label, String... hints) {
         var item = ItemStack.of(material);
         item.setData(DataComponentTypes.ITEM_NAME, line(label, NamedTextColor.GOLD));
         item.setData(

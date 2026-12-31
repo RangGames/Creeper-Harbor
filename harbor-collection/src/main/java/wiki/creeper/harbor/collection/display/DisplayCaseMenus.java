@@ -41,6 +41,7 @@ import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -165,7 +166,8 @@ final class DisplayCaseMenus {
                 num,
                 Placeholder.unparsed("name", fishName(row)),
                 Placeholder.unparsed("size", CollectionManager.fmt(row.size())),
-                Placeholder.unparsed(
+                QualityStars.placeholder(
+                        api,
                         "quality",
                         row.quality() == 0
                                 ? ""
@@ -248,7 +250,8 @@ final class DisplayCaseMenus {
                 msg.get(
                         "collection.display.info_size",
                         Placeholder.unparsed("size", CollectionManager.fmt(row.size())),
-                        Placeholder.unparsed(
+                        QualityStars.placeholder(
+                                api,
                                 "quality",
                                 row.quality() == 0
                                         ? ""
@@ -535,7 +538,8 @@ final class DisplayCaseMenus {
                                                     : "collection.display.pick_lore",
                                             Placeholder.unparsed(
                                                     "size", CollectionManager.fmt(entry.maxSize())),
-                                            Placeholder.unparsed(
+                                            QualityStars.placeholder(
+                                                    api,
                                                     "quality",
                                                     Quality.of(
                                                                     Math.clamp(

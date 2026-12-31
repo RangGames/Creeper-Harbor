@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.core.gui.Menu;
 
@@ -298,7 +299,8 @@ final class MarketBoard {
                     api.messages()
                             .get(
                                     "economy.market.board.quality",
-                                    Placeholder.unparsed("stars", Quality.of(i + 1).display()),
+                                    QualityStars.placeholder(
+                                            api, "stars", Quality.of(i + 1).display()),
                                     Placeholder.unparsed(
                                             "price",
                                             wiki.creeper.harbor.common.ledger.Gold.price(

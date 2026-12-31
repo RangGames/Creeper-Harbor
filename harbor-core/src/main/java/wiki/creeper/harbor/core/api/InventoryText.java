@@ -38,6 +38,7 @@ public final class InventoryText {
         }
 
         public float advance(int cp) {
+            if (cp == 0xe110 || cp == 0xe111) return 9;
             int code = cp >= 0xac00 && cp <= 0xd7a3 ? 0xac00 : cp;
             int value = code < 65536 ? ADVANCES[column][code] : -1;
             return value >= 0 ? value / 8f : GlyphText.advance(cp);
@@ -123,6 +124,20 @@ public final class InventoryText {
                             Component.text(GlyphText.space(-0.5f)).font(GlyphText.SPACE_FONT));
                 labels.append(Component.text(text.substring(i, i + 1), ink).font(font));
             }
+        } else if (y == 103 && (text.indexOf(0xe110) >= 0 || text.indexOf(0xe111) >= 0)) {
+            // The fish record caption uses its own shifted font, including the bitmap stars.
+            labels.append(
+                    Component.text(text, ink)
+                            .font(font)
+                            .replaceText(
+                                    b ->
+                                            b.match("[]+")
+                                                    .replacement(
+                                                            (m, t) ->
+                                                                    Component.text(
+                                                                            m.group(),
+                                                                            TextColor.color(
+                                                                                    0xffffff)))));
         } else labels.append(Component.text(text, ink).font(font));
         pen += width;
         moveTo(0);

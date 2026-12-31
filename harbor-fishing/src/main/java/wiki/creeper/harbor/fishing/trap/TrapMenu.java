@@ -23,6 +23,7 @@ import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.fishing.api.TrapService;
 
@@ -202,8 +203,8 @@ final class TrapMenu {
                                                         "size",
                                                         String.format(
                                                                 Locale.ROOT, "%.1f", entry.size())),
-                                                Placeholder.unparsed(
-                                                        "quality", quality.display()))),
+                                                QualityStars.placeholder(
+                                                        api, "quality", quality.display()))),
                                 Component.empty(),
                                 plain(msg.get("fishing.trap.menu.click")))));
         return stack;

@@ -16,6 +16,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.quest.content.AchievementDef;
 
 /**
@@ -31,7 +32,17 @@ final class AdvancementJson {
     private final Logger log;
     private final Predicate<String> modelAvailable;
 
+    private final java.util.function.BooleanSupplier icons;
+
     AdvancementJson(Logger log, Predicate<String> modelAvailable) {
+        this(log, modelAvailable, () -> false);
+    }
+
+    AdvancementJson(
+            Logger log,
+            Predicate<String> modelAvailable,
+            java.util.function.BooleanSupplier icons) {
+        this.icons = icons;
         this.log = log;
         this.modelAvailable = modelAvailable;
     }
@@ -146,11 +157,12 @@ final class AdvancementJson {
         return icon;
     }
 
-    private static JsonElement text(String miniMessage) {
+    private JsonElement text(String miniMessage) {
         Component c =
                 MiniMessage.miniMessage()
                         .deserialize(miniMessage)
                         .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-        return GsonComponentSerializer.gson().serializeToTree(c);
+        return GsonComponentSerializer.gson()
+                .serializeToTree(QualityStars.decorate(c, icons.getAsBoolean()));
     }
 }

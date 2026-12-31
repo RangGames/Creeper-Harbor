@@ -27,6 +27,7 @@ import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.ContentNames;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
 
@@ -404,7 +405,8 @@ final class CollectionMenu {
         return msg().get(
                         "collection.menu.best",
                         Placeholder.unparsed("size", CollectionManager.fmt(entry.maxSize())),
-                        Placeholder.unparsed(
+                        QualityStars.placeholder(
+                                api,
                                 "quality",
                                 Quality.of(Math.clamp(entry.bestQuality(), 1, 5)).display()),
                         Placeholder.unparsed("count", String.valueOf(entry.count())));

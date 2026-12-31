@@ -269,8 +269,6 @@ public final class StationManager implements Listener {
                                                 ? Display.Billboard.VERTICAL
                                                 : Display.Billboard.FIXED);
                                 d.setLineWidth(320);
-                                d.setDefaultBackground(false);
-                                d.setBackgroundColor(org.bukkit.Color.fromARGB(232, 5, 19, 36));
                                 d.setShadowed(true);
                                 d.setBrightness(new Display.Brightness(15, 15));
                                 d.setAlignment(TextDisplay.TextAlignment.LEFT);

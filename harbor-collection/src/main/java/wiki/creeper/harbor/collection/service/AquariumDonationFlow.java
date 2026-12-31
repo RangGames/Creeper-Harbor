@@ -30,6 +30,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemProtection;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
@@ -335,7 +336,7 @@ final class AquariumDonationFlow {
                                                     ? "collection.aquarium.box_line_first"
                                                     : "collection.aquarium.box_line",
                                             Placeholder.unparsed("name", parts[0]),
-                                            Placeholder.unparsed("quality", parts[1]),
+                                            QualityStars.placeholder(api, "quality", parts[1]),
                                             Placeholder.unparsed("count", String.valueOf(acc[0])),
                                             Placeholder.unparsed(
                                                     "points", String.valueOf(acc[1]))));

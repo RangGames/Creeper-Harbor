@@ -104,6 +104,10 @@ public final class GlyphText {
         for (int i = 0; i < content.length(); ) {
             int cp = content.codePointAt(i);
             i += Character.charCount(cp);
+            if ((cp == 0xe110 || cp == 0xe111) && QualityStars.UI_FONT.equals(fontKey)) {
+                sum += 18;
+                continue;
+            }
             sum += mouse ? (cp == 0xeba0 ? 16 : 14) : font.halves(cp) + (bold && cp != ' ' ? 2 : 0);
         }
         for (Component child : component.children()) {

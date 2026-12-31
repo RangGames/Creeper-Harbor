@@ -15,6 +15,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.Ui;
 
 /**
@@ -100,6 +101,7 @@ public final class UiManager implements Ui {
     public TagResolver messageTags(boolean packEnabled) {
         return TagResolver.resolver(
                 glyphResolver,
+                Placeholder.component("quality_star", QualityStars.full(packEnabled)),
                 Placeholder.component(
                         "tutorial_band", packEnabled ? TUTORIAL_BAND : Component.empty()));
     }

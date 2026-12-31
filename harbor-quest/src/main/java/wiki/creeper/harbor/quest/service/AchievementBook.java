@@ -16,6 +16,7 @@ import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.InventoryText;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.InventoryPage;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
@@ -241,8 +242,10 @@ public record AchievementBook(QuestEngine engine, AchievementManager manager) {
                 line(
                         "hint",
                         Placeholder.unparsed("section", index.tabs.getOrDefault(a.tab(), "-")),
-                        Placeholder.unparsed(
-                                "condition", index.descriptions.getOrDefault(a.id(), "")));
+                        QualityStars.placeholder(
+                                engine.api,
+                                "condition",
+                                index.descriptions.getOrDefault(a.id(), "")));
         Component title;
         if (done) {
             menu.caption(slot + 2, plain("complete"));

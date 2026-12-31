@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.ledger.Gold;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
 
 /**
@@ -82,7 +83,9 @@ final class MarketBoardText {
         rows.add(
                 new Row(
                         Component.text("이름", TextColor.color(0x96f4ff)),
-                        Component.text("시세 ★1", TextColor.color(0xffed8c)),
+                        Component.text("시세 ", TextColor.color(0xffed8c))
+                                .append(QualityStars.full(QualityStars.enabled(api)))
+                                .append(Component.text("1")),
                         Component.text("배율", TextColor.color(0xe9efff))));
         for (int i = 0; i < Math.min(lines, fish.size()); i++) {
             FishDef f = fish.get(i);

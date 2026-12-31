@@ -51,7 +51,7 @@ final class CatchCard {
                         .get(
                                 "fishing.present.card",
                                 Placeholder.unparsed("size", size),
-                                Placeholder.unparsed("quality", quality.display())));
+                                QualityStars.placeholder(api, "quality", quality.display())));
         if (firstCatch) {
             body.add(api.messages().get("fishing.present.first_catch"));
             if (fish.grade().isAtLeast(Grade.LEGENDARY)) {

@@ -30,6 +30,7 @@ import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.jobs.api.JobState;
 import wiki.creeper.harbor.jobs.service.CapstoneService;
@@ -174,7 +175,7 @@ public final class JobCommands {
                         Material.NETHER_STAR,
                         msg.get(
                                 "jobs.info.quality_cap",
-                                Placeholder.unparsed("stars", quality.display())),
+                                QualityStars.placeholder(api, "stars", quality.display())),
                         List.of()),
                 null);
         sheet.command(
