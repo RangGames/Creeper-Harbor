@@ -504,6 +504,10 @@ final class PlotStore {
     // ------------------------------------------------------------------ lookup
 
     Optional<PlotState> stateAt(Location location) {
+        return stateAt(location, true);
+    }
+
+    Optional<PlotState> stateAt(Location location, boolean loadMissing) {
         World w = location.getWorld();
         if (w == null || !isHousingWorld(w)) {
             return Optional.empty();
@@ -513,7 +517,7 @@ final class PlotStore {
         long id = PlotGrid.index(cell.x(), cell.z());
         PlotState state = loaded.get(id);
         if (state == null) {
-            if (loading.add(id)) {
+            if (loadMissing && loading.add(id)) {
                 var _ = loadById(id).whenComplete((r, e) -> loading.remove(id));
             }
             return Optional.empty();

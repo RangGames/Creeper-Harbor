@@ -68,8 +68,7 @@ public final class NameTagManager implements Listener {
      */
     private static final float LINE = 0.3f;
 
-    /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
-    private static final String OWN_TEAM = "harbor_nametag";
+    private final PlayerTeams teams = new PlayerTeams();
 
     private static final class Tag {
         final RiderDisplay rider;
@@ -89,16 +88,13 @@ public final class NameTagManager implements Listener {
     private final CosmeticManager cosmetics;
     private final Map<UUID, Tag> tags = new HashMap<>();
 
-    /** Teams whose vanilla tag this manager hid (so their option is not read as "hide ours"). */
-    private final Set<String> hiddenTeams = new HashSet<>();
-
     public NameTagManager(ShopRuntime rt, CosmeticManager cosmetics) {
         this.rt = rt;
         this.cosmetics = cosmetics;
     }
 
     public void start() {
-        var _ = rt.tasks().timer(20, 2, this::tick);
+        var _ = rt.tasks().timer(1, 2, this::tick);
     }
 
     public void stop() {
@@ -106,20 +102,15 @@ public final class NameTagManager implements Listener {
             drop(e.getValue());
         }
         tags.clear();
-        restoreVanillaTags();
+        teams.stop();
     }
 
     private void tick() {
         ShopSettings.NameTag cfg = rt.settings().nameTag();
-        if (!cfg.enabled() && !hiddenTeams.isEmpty()) {
-            restoreVanillaTags();
-        }
+        teams.refresh(rt.api().infra().serverId(), cfg.enabled());
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
             Tag tag = tags.get(uuid);
-            if (cfg.enabled()) {
-                hideVanillaTag(player);
-            }
             Team team = team(player);
             if (!cfg.enabled() || !visible(player)) {
                 if (tag != null) {
@@ -217,44 +208,6 @@ public final class NameTagManager implements Listener {
         return player.getGameMode() != GameMode.SPECTATOR
                 && (!player.isInvisible() || NapBody.posing(player))
                 && !player.isDead();
-    }
-
-    /**
-     * Hides the vanilla tag through the player's team (CMI's, or the Harbor team when they have
-     * none). Re-applied every tick in case the owning plugin resets the option.
-     */
-    private void hideVanillaTag(Player player) {
-        Team team = team(player);
-        if (team == null) {
-            var board = Bukkit.getScoreboardManager().getMainScoreboard();
-            Team own = board.getTeam(OWN_TEAM);
-            if (own == null) {
-                own = board.registerNewTeam(OWN_TEAM);
-            }
-            own.addEntry(player.getName());
-            team = own;
-        }
-        hiddenTeams.add(team.getName());
-        if (team.getOption(Team.Option.NAME_TAG_VISIBILITY) != Team.OptionStatus.NEVER) {
-            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
-        }
-    }
-
-    /** Shows vanilla tags again on the teams this manager changed (disabled or shutting down). */
-    private void restoreVanillaTags() {
-        var board = Bukkit.getScoreboardManager().getMainScoreboard();
-        for (String name : hiddenTeams) {
-            Team team = board.getTeam(name);
-            if (team == null) {
-                continue;
-            }
-            if (name.equals(OWN_TEAM)) {
-                team.unregister();
-            } else {
-                team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
-            }
-        }
-        hiddenTeams.clear();
     }
 
     private Component text(Player player, @Nullable Team team) {

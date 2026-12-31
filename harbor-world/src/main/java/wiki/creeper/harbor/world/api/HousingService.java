@@ -35,6 +35,9 @@ public interface HousingService {
 
     boolean isHousingWorld(World world);
 
+    /** Checks the dock boundary without scheduling a database read for unassigned cells. */
+    boolean inLoadedDock(Location location);
+
     /** Plot at the location (loaded plots only). */
     Optional<PlotInfo> plotAt(Location location);
 

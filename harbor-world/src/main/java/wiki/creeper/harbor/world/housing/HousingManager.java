@@ -254,6 +254,11 @@ public final class HousingManager implements HousingService, Listener {
     // ------------------------------------------------------------------ HousingService
 
     @Override
+    public boolean inLoadedDock(Location location) {
+        return store.stateAt(location, false).isPresent();
+    }
+
+    @Override
     public Optional<PlotInfo> plotAt(Location location) {
         return stateAt(location).map(s -> s.info);
     }
