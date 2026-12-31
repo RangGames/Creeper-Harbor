@@ -447,7 +447,10 @@ void main() {
     // most 63. In the GUI the copy has the same depth as the glyph, so its color is the only
     // tell: such quads are moved out of the clip volume. Pure black stays (black text).
     ivec3 hbShade = ivec3(Color.rgb * 255.0 + 0.5);
-    if (harborBus < 0.5 && max(hbShade.r, max(hbShade.g, hbShade.b)) <= 63
+    // The market board uses a dark navy background, not a glyph shadow (StationManager).
+    bool hbMarketBackground = !hbGui && hbShade == ivec3(5, 19, 36)
+            && int(Color.a * 255.0 + 0.5) == 232;
+    if (!hbMarketBackground && harborBus < 0.5 && max(hbShade.r, max(hbShade.g, hbShade.b)) <= 63
             && hbShade.r + hbShade.g + hbShade.b > 0) {
         gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
     }
