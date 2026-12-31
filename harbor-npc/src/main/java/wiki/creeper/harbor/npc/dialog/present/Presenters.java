@@ -377,7 +377,8 @@ public final class Presenters {
     static String stripSpeaker(String speaker, String text) {
         // A sentence may genuinely begin with a person's name. Strip only a message header.
         if (text.startsWith("\ue000\ue001")) {
-            text = text.substring(2).stripLeading();
+            // Chat adds a new background band at the start of every line.
+            text = text.replace("\ue000\ue001", "").stripLeading();
             if (!speaker.isBlank() && text.startsWith(speaker + "  "))
                 return text.substring(speaker.length()).stripLeading();
         }

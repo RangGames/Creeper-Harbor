@@ -42,6 +42,10 @@ class DialogueLayoutTest {
 
     @Test
     void onlyDecoratedVoyageMessagesLoseTheirTwoSpaceNameTag() {
+        assertEquals(
+                "이쪽이야!\n가까이 오면 나를 \ueba1 눌러 봐.",
+                Presenters.stripSpeaker(
+                        "석주", "\ue000\ue001석주  이쪽이야!\n\ue000\ue001가까이 오면 나를 \ueba1 눌러 봐."));
         assertEquals("여기예요!", Presenters.stripSpeaker("레오", "\ue000\ue001레오  여기예요!"));
         assertEquals("레오  여기예요!", Presenters.stripSpeaker("레오", "레오  여기예요!"));
         assertEquals("한솔 아저씨가 왔어요.", Presenters.stripSpeaker("한솔", "\ue000\ue001한솔 아저씨가 왔어요."));
