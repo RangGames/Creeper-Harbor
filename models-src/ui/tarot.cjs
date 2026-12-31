@@ -1,9 +1,10 @@
 // node tarot.cjs <pack/assets/harbor> with NanumSquare installed.
-// Coordinates are at 3x GUI scale. Each animation frame fits inside a single oversized slot.
+// Keep the approved 3x motion coordinates, but rasterize the whole menu at GUI scale 2.
+// The client samples with nearest-neighbor, so fractional reductions lose text strokes.
 const { createCanvas: surface } = require("@napi-rs/canvas"),
   fs = require("node:fs"),
   path = require("node:path"),
-  canvas = surface(528, 414);
+  canvas = surface(352, 276);
 const root = process.argv[2];
 if (!root) throw Error("Expected path to assets/harbor");
 const W = 528,
@@ -11,6 +12,8 @@ const W = 528,
   pi = Math.PI,
   TAU = 2 * pi,
   C = canvas.getContext("2d");
+const nativeScale = 2 / 3;
+C.scale(nativeScale, nativeScale);
 const rect = (x, y, w, h, c) => {
   C.fillStyle = c;
   C.fillRect(x, y, w, h);
@@ -134,7 +137,46 @@ function back() {
   }
   return b;
 }
+// Draw the stationary card at exactly 32 by 48 pixels. Mirror the corner marks
+// about integer axes so opposite edges have the same weight.
+function restingBack() {
+  const b = surface(32, 48),
+    g = b.getContext("2d");
+  const r = (x, y, w, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const gold = "#ffda83",
+    light = "#fff5bf";
+  ["#302039", gold, "#15314c", "#58b6af", "#155466"].forEach((color, i) => {
+    const cut = i < 2 ? 2 : 1;
+    r(i + cut, i, 32 - 2 * (i + cut), 48 - 2 * i, color);
+    r(i, i + cut, 32 - 2 * i, 48 - 2 * (i + cut), color);
+  });
+  for (let j = 0; j < 4; j++) {
+    g.save();
+    g.translate(j % 2 ? 32 : 0, j > 1 ? 48 : 0);
+    g.scale(j % 2 ? -1 : 1, j > 1 ? -1 : 1);
+    for (let k = 0; k < 7; k++) {
+      r(5 + 2 * k, 21 - 2 * k, 2, 1, "#26808a");
+      r(5 + 2 * k, 18 - 2 * k, 2, 1, "#23737d");
+    }
+    r(4, 4, 6, 1, gold);
+    r(4, 4, 1, 6, gold);
+    r(6, 6, 2, 2, light);
+    r(15, 6, 1, 5, gold);
+    r(13, 8, 3, 1, light);
+    r(14, 7, 2, 1, gold);
+    r(14, 9, 2, 1, gold);
+    r(7, 13, 1, 3, "#9bf1d7");
+    r(6, 14, 3, 1, "#9bf1d7");
+    g.restore();
+  }
+  g.drawImage(art, 14, 30, 32, 36, 8, 15, 16, 18);
+  return b;
+}
 const art = back(),
+  resting = restingBack(),
   clamp = (x) => Math.max(0, Math.min(1, x)),
   sm = (x) => ((x = clamp(x)), x * x * (3 - 2 * x)),
   S = (t, a, b) => sm((t - a) / (b - a)),
@@ -199,7 +241,7 @@ function board(status) {
   box(9, 0, 510, 54, 6, "#072630");
   box(12, 3, 504, 46, 4, "#32857c");
   rect(13, 6, 502, 39, "#154b53");
-  text("바다의 타로 · " + status, 264, 27, 18.5, "#fff4cf");
+  text("바다의 타로 · " + status, 264, 27, 21, "#fff4cf");
   for (let x of [44, 484]) {
     star(x, 26, 6, "#f5c976");
     gem(x - 10, 26, 1.6, "#85cdc4");
@@ -211,15 +253,17 @@ function card({ x, y, z = 0, angle = 0, bend = 0, lift = 0, scale = 1 }) {
   C.translate(x, y - z * 0.74);
   C.rotate(angle);
   C.scale(scale, scale);
-  C.imageSmoothingEnabled = false;
+  C.imageSmoothingEnabled = true;
   C.shadowColor = "#653b27ab";
-  C.shadowBlur = 4 + z * 0.18;
-  C.shadowOffsetY = 3 + z * 0.52;
-  C.shadowOffsetX = 1 + z * 0.14;
+  C.shadowBlur = (4 + z * 0.18) * nativeScale;
+  C.shadowOffsetY = (3 + z * 0.52) * nativeScale;
+  C.shadowOffsetX = (1 + z * 0.14) * nativeScale;
   C.fillStyle = "#70422a60";
   C.fillRect(-28, -44, 56, 88);
   C.shadowColor = "transparent";
-  if (!bend && !lift) C.drawImage(art, -30, -48);
+  if (scale <= 0.79001) {
+    C.drawImage(resting, -24 / scale, -36 / scale, 48 / scale, 72 / scale);
+  } else if (!bend && !lift) C.drawImage(art, -30, -48);
   else {
     const n = 32,
       pts = [];
@@ -307,12 +351,12 @@ function draw(t, variant = 0, background = false) {
   let names = ["총운", "오늘의 운", "행운"];
   for (let k = 0; k < 3; k++) {
     let x = 156 + 108 * k;
-    box(x - 25, 107, 50, 79, 4, "#be9056");
-    box(x - 23, 109, 46, 75, 3, "#fbe0ab");
-    box(x - 21, 111, 42, 71, 2, "#eec78e");
+    box(x - 27, 108, 54, 78, 4.5, "#ae743d");
+    box(x - 24, 111, 48, 72, 3, "#ffecbf");
+    box(x - 22.5, 112.5, 45, 69, 1.5, "#eec78e");
     star(x, 147, 10, "#ce9551");
     star(x, 147, 4, "#fff3c0");
-    text(names[k], x, 93, 13, "#704729");
+    text(names[k], x, 88.5, 19.5, "#54301e");
   }
   if (!background) label(0);
   C.restore();
@@ -423,9 +467,9 @@ function label(count) {
       ? "카드를 펼치고 있어요…"
       : "마음이 가는 카드를 골라 주세요   " + count + " / 3",
     264,
-    334,
-    15,
-    "#76472a",
+    333,
+    21,
+    "#54301e",
   );
 }
 function write(file, data) {
@@ -436,11 +480,14 @@ function write(file, data) {
     Buffer.isBuffer(data) ? data : JSON.stringify(data) + "\n",
   );
 }
-function crop(x, y, w, h, ratio = 1) {
-  const tile = surface(w * ratio, h * ratio);
+function crop(x, y, w, h) {
+  const [left, top, width, height] = [x, y, w, h].map((v) => v * nativeScale);
+  if (![left, top, width, height].every(Number.isInteger))
+    throw Error("Fractional tarot crop");
+  const tile = surface(width, height);
   tile
     .getContext("2d")
-    .drawImage(canvas, x, y, w, h, 0, 0, w * ratio, h * ratio);
+    .drawImage(canvas, left, top, width, height, 0, 0, width, height);
   return tile.toBuffer("image/png");
 }
 // Return to the left edge after the first three tiles, including bitmap advances.
@@ -466,10 +513,10 @@ for (let state = 0; state < 2; state++) {
 }
 write("font/tarot.json", { providers });
 const entries = [];
-function model(x, y, w, h, cy, ratio = 1) {
+function model(x, y, w, h, cy) {
   const n = entries.length,
     id = "item/ui/tarot/" + n;
-  write("textures/" + id + ".png", crop(x, y, w, h, ratio));
+  write("textures/" + id + ".png", crop(x, y, w, h));
   const bottom = 8 + (cy - y - h) / 12,
     top = 8 + (cy - y) / 12;
   write("models/" + id + ".json", {
@@ -494,16 +541,17 @@ function model(x, y, w, h, cy, ratio = 1) {
 for (let v = 0; v < 4; v++) {
   for (let tick = v < 2 ? 0 : 25; tick < (v < 2 ? 85 : 47); tick++) {
     draw(tick / 20, v === 1 && tick >= 47 && tick < 74 ? 3 : v);
-    model(48, 57, 432, 288, 201, 2 / 3);
+    model(48, 57, 432, 288, 201);
   }
 }
 C.clearRect(0, 0, W, H);
-C.drawImage(art, 240, 163, 48, 76);
-model(240, 161, 48, 80, 201);
+C.drawImage(resting, 240, 165, 48, 72);
+model(240, 165, 48, 72, 201);
 for (let count = 0; count <= 3; count++) {
-  C.clearRect(0, 0, W, H);
+  // Bake antialiased text against the board to avoid item alpha cutout.
+  draw(4.22, 0, true);
   label(count);
-  model(104, 317, 320, 32, 309);
+  model(72, 309, 384, 48, 309);
 }
 write("items/ui/tarot.json", {
   oversized_in_gui: true,
