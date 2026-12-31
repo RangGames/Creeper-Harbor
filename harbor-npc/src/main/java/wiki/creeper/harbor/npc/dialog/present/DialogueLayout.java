@@ -21,6 +21,54 @@ final class DialogueLayout {
     private static final TextColor GOLD = TextColor.color(0xffdf91);
     private static final int VISIBLE = 6;
     private static final float MAX = 262;
+    private static final TextColor COMMAND = TextColor.color(0x75D8FF);
+    private static final java.util.regex.Pattern TOKEN =
+            java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}_/:])/([\\p{L}][\\p{L}\\p{N}_-]*)");
+    private final java.util.Map<String, List<Span>> commands = new java.util.HashMap<>();
+    private boolean closeOnly;
+
+    private record Span(int start, int end) {}
+
+    // Resolve once per page, before typewriter animation can split the command or its suffix.
+    void prepare(boolean dismiss, java.util.function.Predicate<String> registered) {
+        closeOnly = dismiss;
+        for (String line : new java.util.LinkedHashSet<>(lines)) {
+            var matcher = TOKEN.matcher(line);
+            while (matcher.find()) {
+                String word = matcher.group(1);
+                for (int end = word.length(); end > 0; end = word.offsetByCodePoints(end, -1)) {
+                    String name = word.substring(0, end);
+                    if (registered.test(name.toLowerCase(java.util.Locale.ROOT))) {
+                        commands.computeIfAbsent(line, k -> new ArrayList<>())
+                                .add(new Span(matcher.start(), matcher.start(1) + end));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    boolean dismissOnly() {
+        return closeOnly && last();
+    }
+
+    Component visibleText(String full, int split, Key font) {
+        var spans = commands.get(full);
+        if (spans == null) return Component.text(full.substring(0, split), WHITE).font(font);
+        var out = Component.text();
+        int cursor = 0;
+        for (var span : spans) {
+            if (span.start() >= split) break;
+            if (cursor < span.start())
+                out.append(Component.text(full.substring(cursor, span.start()), WHITE).font(font));
+            cursor = Math.min(span.end(), split);
+            out.append(Component.text(full.substring(span.start(), cursor), COMMAND).font(font));
+        }
+        if (cursor < split)
+            out.append(Component.text(full.substring(cursor, split), WHITE).font(font));
+        return out.build();
+    }
+
     private final List<String> lines;
     private final List<String> labels;
     private final List<List<String>> tips;
@@ -283,12 +331,13 @@ final class DialogueLayout {
         if (labels.isEmpty()) return List.of();
         List<Hint> items = new ArrayList<>(3);
         if (many || priorPage || page > 0) addHint(items, 0xeba2, 8, many ? select : previous, 40);
-        addHint(
-                items,
-                0xeba4,
-                8,
-                menu ? confirm : !last() || nextOnly ? next : labels.getFirst(),
-                46);
+        if (!dismissOnly())
+            addHint(
+                    items,
+                    0xeba4,
+                    8,
+                    menu ? confirm : !last() || nextOnly ? next : labels.getFirst(),
+                    46);
         addHint(items, 0xeba3, 9, close, 52);
         if (items.isEmpty()) return items;
         float center = Math.round(items.getLast().right() * 4) / 8f;
@@ -319,7 +368,7 @@ final class DialogueLayout {
                 .append(move((restore ? 128 : -128) * (rows - 1)));
     }
 
-    private static Component speechRow(int id, String full, int visible) {
+    private Component speechRow(int id, String full, int visible) {
         int split =
                 full.offsetByCodePoints(
                         0, Math.clamp(visible, 0, full.codePointCount(0, full.length())));
@@ -327,7 +376,7 @@ final class DialogueLayout {
         float start = Math.round(-w * 4) / 8f;
         Key font = Key.key("harbor:speech/row" + id);
         return move(start)
-                .append(Component.text(full.substring(0, split), WHITE).font(font))
+                .append(visibleText(full, split, font))
                 .append(Component.text(HIDE).font(GlyphText.SPACE_FONT))
                 .append(Component.text(full.substring(split), WHITE).font(font))
                 .append(Component.text(RETURN).font(GlyphText.SPACE_FONT))

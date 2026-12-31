@@ -76,6 +76,39 @@ class DialogueLayoutTest {
     }
 
     @Test
+    void closeOnlyOnFinalPageAndCommandsKeepParticlesWhite() {
+        var d = layout("첫 줄\n둘째 줄\n마지막", 1);
+        d.sequence(0, "휠로 이전");
+        d.prepare(true, label -> false);
+        assertFalse(d.dismissOnly());
+        assertHints(d, false, "대화 이어가기", "닫기");
+        assertTrue(d.forward());
+        assertTrue(d.dismissOnly());
+        assertHints(d, false, "휠로 이전", "닫기");
+        assertEquals(0xeba3, d.hints(false, false).getLast().icon());
+        var only = layout("끝", 1);
+        only.prepare(true, label -> false);
+        assertHints(only, false, "닫기");
+        String line = "/미끼로 /우편함도 1/3 https://abc";
+        var speech = layout(line, 1);
+        speech.prepare(false, java.util.Set.of("미끼", "우편함", "abc")::contains);
+        for (int split = 1; split <= line.length(); split++) {
+            var visible =
+                    speech.visibleText(
+                            line, split, net.kyori.adventure.key.Key.key("harbor:speech/row98"));
+            StringBuilder sky = new StringBuilder();
+            for (var child : visible.children()) {
+                if (net.kyori.adventure.text.format.TextColor.color(0x75D8FF).equals(child.color()))
+                    sky.append(DialogueLayout.plain(child));
+            }
+            assertEquals(
+                    line.substring(0, Math.min(3, split))
+                            + (split > 5 ? line.substring(5, Math.min(9, split)) : ""),
+                    sky.toString());
+        }
+    }
+
+    @Test
     void cannotAcceptBeforeReadingAllPages() {
         var d = layout("첫 장\n둘째 줄\n마지막 줄", 2);
         assertEquals(2, d.pages());

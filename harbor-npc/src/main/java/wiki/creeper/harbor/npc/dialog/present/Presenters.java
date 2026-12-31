@@ -139,6 +139,8 @@ public final class Presenters {
                         label("confirm_hud"),
                         frame.nextOnly(),
                         higherVoice(frame.npc()));
+        layout.prepare(
+                frame.closeOnly(), label -> Bukkit.getCommandMap().getCommand(label) != null);
         if (speech != null && frame.text() != null) layout.sequence(index, label("previous_hud"));
         View view = new View(layout, frame);
         if (previous != null) {
@@ -205,6 +207,7 @@ public final class Presenters {
             cue(player, PAGE, .10f, 1.55f);
             redraw(player, view);
         } else if (view.frame != null) {
+            if (view.layout.dismissOnly()) return true;
             view.frame.onClick().accept(view.layout.index());
             if (views.containsKey(player.getUniqueId())) {
                 if (view.frame.nextOnly()) cue(player, PAGE, .10f, 1.55f);
@@ -402,6 +405,7 @@ public final class Presenters {
                         "",
                         false,
                         higherVoice(npc));
+        layout.prepare(false, label -> Bukkit.getCommandMap().getCommand(label) != null);
         View active = views.get(p.getUniqueId());
         if (active != null) {
             active.queue.add(layout);

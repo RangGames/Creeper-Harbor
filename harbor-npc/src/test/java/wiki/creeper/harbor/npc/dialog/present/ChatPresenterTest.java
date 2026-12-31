@@ -52,6 +52,7 @@ class ChatPresenterTest {
                 text,
                 List.of(new Dialogs.Choice(Component.text("대답하기"), Component.empty())),
                 false,
+                false,
                 0,
                 i -> fail());
     }

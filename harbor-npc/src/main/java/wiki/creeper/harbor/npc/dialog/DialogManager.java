@@ -424,6 +424,7 @@ public final class DialogManager implements DialogService, Listener {
                         page.body(),
                         page.choices(),
                         nextOnly,
+                        buttons.size() == 1 && buttons.getFirst() instanceof CloseButton,
                         autoSeconds,
                         index -> {
                             if (index >= 0 && index < buttons.size()) {
