@@ -5,6 +5,7 @@ import static wiki.creeper.harbor.core.gui.PanelCanvas.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
+import wiki.creeper.harbor.core.api.SellBar;
 
 /** Presentation only. Original menu entries own all data, tooltips and actions. */
 final class InventoryPanels {
@@ -255,18 +256,19 @@ final class InventoryPanels {
                     }
                     case SELL -> {
                         c.grid(0, 44);
-                        String[] labels = {
-                            c.label("deposit"),
-                            c.label("guide"),
-                            c.label("sell"),
-                            c.label("retrieve"),
-                            c.label("close")
-                        };
-                        for (int i = 0; i < 5; i++) {
-                            int s = 45 + i * 2, w = (i == 0 || i == 4) ? 16 : 32;
-                            c.tile(i == 2 ? "a" : "b", x(s) - w / 2, 113, w, 16);
-                            c.text(x(s), 121, w - 3, labels[i], PAPER);
-                            c.hide(s);
+                        for (var button : SellBar.values()) {
+                            int left = x(button.first()) - 8;
+                            int width = x(button.last()) + 8 - left;
+                            int center = y(button.first());
+                            c.tile(button.style(), left, center - 8, width, 16);
+                            c.text(
+                                    left + width / 2,
+                                    center,
+                                    width - 3,
+                                    c.label(button.label()),
+                                    PAPER);
+                            for (int slot = button.first(); slot <= button.last(); slot++)
+                                c.hide(slot);
                         }
                         yield c.label("sale");
                     }

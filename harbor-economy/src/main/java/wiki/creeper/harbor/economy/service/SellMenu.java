@@ -1,8 +1,5 @@
 package wiki.creeper.harbor.economy.service;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.ItemLore;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -10,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -31,8 +27,8 @@ import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.SellBar;
 import wiki.creeper.harbor.core.api.mail.MailManager;
-import wiki.creeper.harbor.core.gui.UiIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.TradeResult;
 
@@ -43,8 +39,8 @@ import wiki.creeper.harbor.economy.api.TradeResult;
  *
  * <ul>
  *   <li>Add all: adds fish from the inventory except valuable ones (locked, unique number, ★5)
- *   <li>If valuable fish were added by hand, the sell button must be pressed twice (the first click
- *       shows a confirmation message)
+ *   <li>If valuable or reserved fish were added by hand, the sell button must be pressed twice (the
+ *       first click shows a confirmation message)
  *   <li>Shift+right-click: toggles the lock on that fish (both chest and inventory)
  *   <li>Non-fish items put in are returned to the inventory on the next tick
  *   <li>On close, remaining fish go back to the inventory (mailbox on overflow). If closed by
@@ -58,11 +54,6 @@ public final class SellMenu implements Listener {
 
     static final int DEPOSIT = 45;
     private static final int ROWS = 6;
-    private static final int FILL = 45;
-    private static final int INFO = 47;
-    private static final int SELL = 49;
-    private static final int RETURN_PROTECTED = 51;
-    private static final int CLOSE = 53;
 
     /** An open sell chest. */
     static final class Box implements InventoryHolder {
@@ -70,6 +61,8 @@ public final class SellMenu implements Listener {
         final Inventory inventory;
         long shownTotal;
         boolean armed;
+        boolean hasDelivery;
+        boolean hasProtected;
         boolean done;
 
         Box(UUID owner, Component title) {
@@ -85,12 +78,14 @@ public final class SellMenu implements Listener {
 
     private final HarborApi api;
     private final Tasks tasks;
+    private final SellButtons buttons;
     private final SellService sell;
     private final MailManager mail;
     private final Map<UUID, Box> open = new HashMap<>();
 
     public SellMenu(HarborApi api, Tasks tasks, SellService sell, MailManager mail) {
         this.api = api;
+        this.buttons = new SellButtons(api.messages());
         this.tasks = tasks;
         this.sell = sell;
         this.mail = mail;
@@ -127,129 +122,41 @@ public final class SellMenu implements Listener {
     }
 
     private void render(Player player, Box box) {
-        List<SellService.Line> lines = sell.boxLines(player, box.inventory.getContents(), DEPOSIT);
+        ItemStack[] contents = box.inventory.getContents();
+        List<SellService.Line> lines = sell.boxLines(player, contents, DEPOSIT);
         long total = lines.stream().mapToLong(SellService.Line::cents).sum();
         int fish = SellService.count(lines);
-        long guarded = lines.stream().filter(l -> l.protection().protects()).count();
+        int guarded =
+                lines.stream()
+                        .filter(l -> l.protection().protects())
+                        .mapToInt(l -> l.stack().getAmount())
+                        .sum();
         box.shownTotal = total;
         Map<Integer, Integer> needed = required(player, box);
         if (guarded == 0 && needed.isEmpty()) {
             box.armed = false;
         }
-        Inventory inv = box.inventory;
-        for (int slot = DEPOSIT; slot < ROWS * 9; slot++) {
-            inv.setItem(slot, filler());
-        }
-        inv.setItem(
-                FILL,
-                icon(
-                        Material.HOPPER,
-                        "economy.sell_menu.fill",
-                        List.of("economy.sell_menu.fill_hint")));
-        inv.setItem(
-                INFO,
-                icon(
-                        Material.BOOK,
-                        api.messages().get("economy.sell_menu.info"),
-                        List.of(
-                                api.messages().get("economy.sell_menu.info_lock"),
-                                api.messages().get("economy.sell_menu.info_protect"),
-                                api.messages().get("economy.sell_menu.info_close"))));
-        List<Component> sellLore = new ArrayList<>();
-        sellLore.add(
-                api.messages()
-                        .get(
-                                "economy.sell_menu.sell_lore",
-                                Placeholder.unparsed("count", String.valueOf(fish)),
-                                Placeholder.unparsed(
-                                        "total",
-                                        wiki.creeper.harbor.common.ledger.Gold.price(total))));
-        if (!needed.isEmpty()) {
-            int n = needed.values().stream().mapToInt(Integer::intValue).sum();
-            Component hint =
-                    api.messages()
-                            .get(
-                                    "harbor_trade.keep_hint",
-                                    Placeholder.unparsed("n", Integer.toString(n)));
-            inv.setItem(
-                    48,
-                    icon(
-                            Material.WRITABLE_BOOK,
-                            api.messages().get("harbor_trade.keep"),
-                            List.of(hint)));
-            sellLore.add(hint);
-            sellLore.add(
-                    api.messages()
-                            .get(box.armed ? "harbor_trade.override" : "harbor_trade.warning"));
-        }
-        if (guarded > 0) {
-            sellLore.add(
-                    api.messages()
-                            .get(
-                                    box.armed
-                                            ? "economy.sell_menu.protected_armed"
-                                            : "economy.sell_menu.protected_warn",
-                                    Placeholder.unparsed("count", String.valueOf(guarded))));
-        }
-        inv.setItem(
-                SELL,
-                icon(
-                        total > 0
-                                ? (box.armed ? Material.GOLD_BLOCK : Material.EMERALD)
-                                : Material.GRAY_DYE,
-                        api.messages()
-                                .get(
-                                        "economy.sell_menu.sell",
-                                        Placeholder.unparsed(
-                                                "total",
-                                                wiki.creeper.harbor.common.ledger.Gold.price(
-                                                        total))),
-                        sellLore));
-        if (guarded > 0) {
-            inv.setItem(
-                    RETURN_PROTECTED,
-                    icon(Material.SHIELD, "economy.sell_menu.return_protected", List.of()));
-        }
-        inv.setItem(CLOSE, icon(Material.BARRIER, "economy.sell_menu.close", List.of()));
-        for (int slot : new int[] {FILL, INFO, SELL, RETURN_PROTECTED, CLOSE}) {
-            var item = inv.getItem(slot);
-            if (item != null
-                    && wiki.creeper.harbor.core.api.ItemModels.apply(
-                            item, "harbor:ui/inventory_label")) inv.setItem(slot, item);
-        }
+        box.hasDelivery = !needed.isEmpty();
+        box.hasProtected = guarded > 0 || hasUnpricedProtected(contents, lines);
+        buttons.draw(
+                box.inventory,
+                fish,
+                total,
+                guarded,
+                box.hasProtected,
+                needed.values().stream().mapToInt(Integer::intValue).sum(),
+                box.armed);
     }
 
-    private ItemStack icon(Material material, String nameKey, List<String> loreKeys) {
-        return icon(
-                material,
-                api.messages().get(nameKey),
-                loreKeys.stream().map(k -> api.messages().get(k)).toList());
-    }
-
-    private static ItemStack icon(Material material, Component name, List<Component> lore) {
-        ItemStack stack = ItemStack.of(material);
-        stack.setData(DataComponentTypes.ITEM_NAME, name);
-        if (!lore.isEmpty()) {
-            stack.setData(
-                    DataComponentTypes.LORE,
-                    ItemLore.lore(
-                            lore.stream()
-                                    .map(
-                                            c ->
-                                                    c.decorationIfAbsent(
-                                                            TextDecoration.ITALIC,
-                                                            TextDecoration.State.FALSE))
-                                    .toList()));
+    /** Fish without a quote are still returnable, but do not count towards the sale warning. */
+    private boolean hasUnpricedProtected(ItemStack[] contents, List<SellService.Line> lines) {
+        var unpriced = java.util.Arrays.copyOf(contents, DEPOSIT);
+        for (var line : lines) unpriced[line.slot()] = null;
+        for (var stack : unpriced) {
+            if (stack != null && !stack.isEmpty() && sell.protectionOf(stack).protects())
+                return true;
         }
-        return wiki.creeper.harbor.core.gui.MenuLore.wrap(UiIcons.style(stack, -1));
-    }
-
-    private static ItemStack filler() {
-        ItemStack stack = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
-        stack.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
-        return UiIcons.style(stack, -1);
+        return false;
     }
 
     private @Nullable Box boxOf(Inventory top) {
@@ -269,7 +176,13 @@ public final class SellMenu implements Listener {
         }
         if (raw >= DEPOSIT && raw < ROWS * 9) {
             event.setCancelled(true);
-            button(player, box, raw);
+            var control = action(raw, box.hasDelivery, box.hasProtected);
+            var current = box.inventory.getItem(raw);
+            if (control != null
+                    && current != null
+                    && current.getType() != Material.GRAY_STAINED_GLASS_PANE) {
+                button(player, box, control);
+            }
             return;
         }
         if (event.getClick() == ClickType.SHIFT_RIGHT) {
@@ -350,17 +263,25 @@ public final class SellMenu implements Listener {
         }
     }
 
-    private void button(Player player, Box box, int slot) {
-        switch (slot) {
+    static @Nullable SellBar action(int raw, boolean hasDelivery, boolean hasProtected) {
+        var button = SellBar.at(raw);
+        if (button == null || button == SellBar.INFO) return null;
+        if (button == SellBar.KEEP && !hasDelivery) return null;
+        if (button == SellBar.RETURN_PROTECTED && !hasProtected) return null;
+        return button;
+    }
+
+    private void button(Player player, Box box, SellBar control) {
+        switch (control) {
             case FILL -> fill(player, box);
-            case 48 -> {
+            case KEEP -> {
                 keep(player, box);
                 render(player, box);
             }
             case SELL -> sell(player, box);
             case RETURN_PROTECTED -> returnProtected(player, box);
             case CLOSE -> player.closeInventory();
-            default -> {
+            case INFO -> {
                 return;
             }
         }
@@ -401,6 +322,7 @@ public final class SellMenu implements Listener {
 
     /** Adds inventory fish (valuable fish are left alone). */
     private void fill(Player player, Box box) {
+        box.armed = false;
         PlayerInventory inv = player.getInventory();
         Map<Integer, Integer> needed = sell.reserve(player, inv.getStorageContents());
         int moved = 0;
@@ -411,7 +333,7 @@ public final class SellMenu implements Listener {
                 continue;
             }
             if (sell.protectionOf(stack).protects()) {
-                skipped++;
+                skipped += stack.getAmount();
                 continue;
             }
             int keep = needed.getOrDefault(slot, 0);
@@ -503,7 +425,7 @@ public final class SellMenu implements Listener {
                     .send(
                             player,
                             delivery
-                                    ? "harbor_trade.warning"
+                                    ? "economy.sell_menu.delivery_warning"
                                     : "economy.sell_menu.confirm_protected");
             render(player, box);
             return;
@@ -536,6 +458,7 @@ public final class SellMenu implements Listener {
                         .filter(l -> !l.protection().protects())
                         .toList();
         if (lines.isEmpty()) {
+            render(player, box);
             api.messages().send(player, "economy.sell.nothing");
             return CompletableFuture.completedFuture(TradeResult.of(TradeResult.Status.NOTHING));
         }
@@ -557,6 +480,7 @@ public final class SellMenu implements Listener {
     }
 
     private void returnProtected(Player player, Box box) {
+        box.armed = false;
         List<ItemStack> back = new ArrayList<>();
         for (int slot = 0; slot < DEPOSIT; slot++) {
             ItemStack stack = box.inventory.getItem(slot);
