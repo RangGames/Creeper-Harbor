@@ -1,6 +1,5 @@
-// node tarot.cjs <pack/assets/harbor> with NanumSquare installed.
-// Keep the approved 3x motion coordinates, but rasterize the whole menu at GUI scale 2.
-// The client samples with nearest-neighbor, so fractional reductions lose text strokes.
+// node tarot.cjs <pack/assets/harbor>. InventoryText and SettingsMenu supply type and frame.
+// Use the original motion paths in thirds of a GUI pixel. Render onto the native slot grid.
 const { createCanvas: surface } = require("@napi-rs/canvas"),
   fs = require("node:fs"),
   path = require("node:path"),
@@ -14,55 +13,7 @@ const W = 528,
   C = canvas.getContext("2d");
 const nativeScale = 2 / 3;
 C.scale(nativeScale, nativeScale);
-const rect = (x, y, w, h, c) => {
-  C.fillStyle = c;
-  C.fillRect(x, y, w, h);
-};
-function box(x, y, w, h, k, c) {
-  rect(x + k, y, w - 2 * k, h, c);
-  rect(x, y + k, w, h - 2 * k, c);
-}
-function stroke(p, col, l = 1) {
-  C.beginPath();
-  p.forEach(([x, y], i) => (i ? C.lineTo(x, y) : C.moveTo(x, y)));
-  C.strokeStyle = col;
-  C.lineWidth = l;
-  C.stroke();
-}
-function text(str, x, y, size, c) {
-  C.fillStyle = c;
-  C.font = "bold " + size + 'px "NanumSquare","Malgun Gothic",sans-serif';
-  C.textAlign = "center";
-  C.textBaseline = "middle";
-  C.fillText(str, x, y);
-}
-function star(x, y, s, c) {
-  C.fillStyle = c;
-  C.beginPath();
-  for (let i = 0; i < 8; i++) {
-    let r = i % 2 ? s * 0.26 : s;
-    C.lineTo(
-      x + Math.cos((i * pi) / 4) * r,
-      y + Math.sin((i * pi) / 4) * r * 1.18,
-    );
-  }
-  C.fill();
-}
-function gem(x, y, s, c) {
-  C.beginPath();
-  C.moveTo(x, y - s);
-  C.lineTo(x + s, y);
-  C.lineTo(x, y + s);
-  C.lineTo(x - s, y);
-  C.fillStyle = c;
-  C.fill();
-}
-function round(x, y, r, c) {
-  C.beginPath();
-  C.arc(x, y, r, 0, TAU);
-  C.fillStyle = c;
-  C.fill();
-}
+// Preserve the original pearl motif while aligning the spread to the slot grid.
 function back() {
   let b = surface(60, 96),
     g = b.getContext("2d");
@@ -137,117 +88,48 @@ function back() {
   }
   return b;
 }
-// Draw the stationary card at exactly 32 by 48 pixels. Mirror the corner marks
-// about integer axes so opposite edges have the same weight.
-function restingBack() {
-  const b = surface(32, 48),
-    g = b.getContext("2d");
-  const r = (x, y, w, h, color) => {
-    g.fillStyle = color;
+function wells(count) {
+  const g = C;
+  g.save();
+  g.resetTransform();
+  g.scale(2, 2);
+  const r = (x, y, w, h, c) => {
+    g.fillStyle = c;
     g.fillRect(x, y, w, h);
   };
-  const gold = "#ffda83",
-    light = "#fff5bf";
-  ["#302039", gold, "#15314c", "#58b6af", "#155466"].forEach((color, i) => {
-    const cut = i < 2 ? 2 : 1;
-    r(i + cut, i, 32 - 2 * (i + cut), 48 - 2 * i, color);
-    r(i, i + cut, 32 - 2 * i, 48 - 2 * (i + cut), color);
-  });
-  for (let j = 0; j < 4; j++) {
-    g.save();
-    g.translate(j % 2 ? 32 : 0, j > 1 ? 48 : 0);
-    g.scale(j % 2 ? -1 : 1, j > 1 ? -1 : 1);
-    for (let k = 0; k < 7; k++) {
-      r(5 + 2 * k, 21 - 2 * k, 2, 1, "#26808a");
-      r(5 + 2 * k, 18 - 2 * k, 2, 1, "#23737d");
+  for (let i = 0; i < 3; i++) {
+    const x = 52 + i * 36;
+    if (i >= count) {
+      r(x - 8, 36, 16, 26, "#b07a4b");
+      r(x - 9, 37, 18, 24, "#b07a4b");
+      r(x - 8, 37, 16, 24, "#ffedbf");
+      r(x - 7, 38, 14, 22, "#e8bc83");
+      r(x - 1, 46, 2, 6, "#bc8352");
+      r(x - 3, 48, 6, 2, "#bc8352");
+      r(x - 1, 48, 2, 2, "#fff3ca");
     }
-    r(4, 4, 6, 1, gold);
-    r(4, 4, 1, 6, gold);
-    r(6, 6, 2, 2, light);
-    r(15, 6, 1, 5, gold);
-    r(13, 8, 3, 1, light);
-    r(14, 7, 2, 1, gold);
-    r(14, 9, 2, 1, gold);
-    r(7, 13, 1, 3, "#9bf1d7");
-    r(6, 14, 3, 1, "#9bf1d7");
-    g.restore();
+    const j = 80 + i * 8;
+    r(j - 2, 121, 5, 1, "#9e6c44");
+    r(j, 119, 1, 5, "#9e6c44");
+    r(j - 1, 120, 3, 3, i < count ? "#166468" : "#c48e56");
+    r(j, 121, 1, 1, i < count ? "#99f6dd" : "#ffe8bc");
   }
-  g.drawImage(art, 14, 30, 32, 36, 8, 15, 16, 18);
+  g.restore();
+}
+function fanCard(art) {
+  const b = surface(32, 64),
+    g = b.getContext("2d");
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(art, 0, 7, 32, 50);
   return b;
 }
 const art = back(),
-  resting = restingBack(),
+  fan = fanCard(art),
   clamp = (x) => Math.max(0, Math.min(1, x)),
   sm = (x) => ((x = clamp(x)), x * x * (3 - 2 * x)),
   S = (t, a, b) => sm((t - a) / (b - a)),
   mix = (a, b, x) => a + (b - a) * x;
-function board(status) {
-  C.clearRect(0, 0, W, H);
-  box(0, 14, W, 400, 7, "#56281d");
-  box(3, 17, 522, 393, 6, "#d68a49");
-  rect(7, 400, 514, 7, "#a0522e");
-  box(9, 48, 510, 354, 5, "#743c21");
-  box(12, 61, 504, 336, 4, "#fff1bf");
-  let g = C.createLinearGradient(0, 60, 0, 397);
-  g.addColorStop(0, "#f1cf91");
-  g.addColorStop(0.48, "#ffe8b5");
-  g.addColorStop(1, "#efd097");
-  rect(18, 68, 492, 323, g);
-  C.save();
-  C.globalAlpha = 0.22;
-  for (let i = 0; i < 4; i++) {
-    C.save();
-    C.translate(i % 2 ? 510 : 18, i > 1 ? 391 : 68);
-    C.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1);
-    stroke(
-      [
-        [7, 62],
-        [7, 23],
-        [23, 7],
-        [100, 7],
-      ],
-      "#a56029",
-      1.6,
-    );
-    stroke(
-      [
-        [7, 8],
-        [7, 28],
-        [28, 28],
-        [28, 8],
-        [8, 8],
-      ],
-      "#a56029",
-      1.6,
-    );
-    gem(17.5, 18, 5, "#a56029");
-    for (let j = 0; j < 3; j++) gem(36 + 7 * j, 13, 2, "#a56029");
-    C.restore();
-  }
-  for (let y = 0; y < 3; y++)
-    for (let x = 37; x < 497; x += 28)
-      stroke(
-        [
-          [x, 369 + y * 6],
-          [x + 7, 366 + y * 6],
-          [x + 14, 366 + y * 6],
-          [x + 21, 369 + y * 6],
-          [x + 28, 369 + y * 6],
-        ],
-        "#ab6332",
-        1.2,
-      );
-  C.restore();
-  box(9, 0, 510, 54, 6, "#072630");
-  box(12, 3, 504, 46, 4, "#32857c");
-  rect(13, 6, 502, 39, "#154b53");
-  text("바다의 타로 · " + status, 264, 27, 21, "#fff4cf");
-  for (let x of [44, 484]) {
-    star(x, 26, 6, "#f5c976");
-    gem(x - 10, 26, 1.6, "#85cdc4");
-    gem(x + 10, 26, 1.6, "#85cdc4");
-  }
-}
 function card({ x, y, z = 0, angle = 0, bend = 0, lift = 0, scale = 1 }) {
   C.save();
   C.translate(x, y - z * 0.74);
@@ -262,10 +144,10 @@ function card({ x, y, z = 0, angle = 0, bend = 0, lift = 0, scale = 1 }) {
   C.fillRect(-28, -44, 56, 88);
   C.shadowColor = "transparent";
   if (scale <= 0.79001) {
-    C.drawImage(resting, -24 / scale, -36 / scale, 48 / scale, 72 / scale);
-  } else if (!bend && !lift) C.drawImage(art, -30, -48);
+    C.drawImage(fan, -24 / scale, -48 / scale, 48 / scale, 96 / scale);
+  } else if (!bend && !lift) C.drawImage(art, -30, -48, 60, 96);
   else {
-    const n = 32,
+    const n = 24,
       pts = [];
     for (let k = 0; k <= n; k++) {
       let u = k / n,
@@ -278,17 +160,15 @@ function card({ x, y, z = 0, angle = 0, bend = 0, lift = 0, scale = 1 }) {
       let [xx, yy] = pts[k],
         [ex, ey] = pts[k + 1];
       C.save();
-      C.transform(1, 0, (ex - xx) / 3, (ey - yy) / 3, xx, yy);
-      C.drawImage(art, 0, 3 * k, 60, 3, -30, 0, 60, 3.65);
+      C.transform(1, 0, (ex - xx) / 4, (ey - yy) / 4, xx, yy);
+      C.drawImage(art, 0, 4 * k, 60, 4, -30, 0, 60, 4.5);
       C.restore();
     }
   }
   C.restore();
 }
-function draw(t, variant = 0, background = false) {
-  let mode = 2,
-    chosen = [],
-    hover = -1;
+function draw(t, variant = 0) {
+  let mode = 2;
   const combo = mode === 2,
     clock = t,
     mirror = variant % 2 ? -1 : 1,
@@ -307,60 +187,15 @@ function draw(t, variant = 0, background = false) {
     }
     if (clock >= 4.22) t = 2.82;
   }
-  let A = mode === 0,
-    deal = S(t, 2.05, 2.78),
-    ready = t >= 2.82;
-  board(
-    ready
-      ? chosen.length === 3
-        ? "세 장을 골랐어요"
-        : "마음이 가는 카드 세 장"
-      : "카드를 섞는 중…",
-  );
-  C.save();
-  C.globalAlpha = 1 - deal;
-  for (let j = 0; j < 2; j++) {
-    C.beginPath();
-    C.arc(264, 221, 119 + 6 * j, 0, TAU);
-    C.strokeStyle = "#b3733433";
-    C.lineWidth = 1.5;
-    C.stroke();
+  const A = mode === 0;
+  C.clearRect(0, 0, W, H);
+  const reveal = S(t, 2.05, 2.78);
+  if (reveal > 0) {
+    C.save();
+    C.globalAlpha = reveal;
+    wells(0);
+    C.restore();
   }
-  for (let j = 0; j < 32; j++) {
-    let a = (TAU * j) / 32;
-    gem(
-      264 + 122 * Math.cos(a),
-      221 + 122 * Math.sin(a),
-      j % 4 ? 1.7 : 4,
-      "#be804c78",
-    );
-  }
-  for (let j = 0; j < 14; j++) {
-    let a = (TAU * j) / 14 + 0.16 * clock,
-      r = 145 + 8 * Math.cos(3 * t + j);
-    star(
-      264 + 1.18 * r * Math.cos(a),
-      221 + 0.84 * r * Math.sin(a),
-      2 + 3 * (0.5 + 0.5 * Math.sin(5 * clock + j)),
-      "#b87536aa",
-    );
-  }
-  C.restore();
-  C.save();
-  C.globalAlpha = deal;
-  let names = ["총운", "오늘의 운", "행운"];
-  for (let k = 0; k < 3; k++) {
-    let x = 156 + 108 * k;
-    box(x - 27, 108, 54, 78, 4.5, "#ae743d");
-    box(x - 24, 111, 48, 72, 3, "#ffecbf");
-    box(x - 22.5, 112.5, 45, 69, 1.5, "#eec78e");
-    star(x, 147, 10, "#ce9551");
-    star(x, 147, 4, "#fff3c0");
-    text(names[k], x, 88.5, 19.5, "#54301e");
-  }
-  if (!background) label(0);
-  C.restore();
-  if (background) return;
   const cards = [];
   for (let i = 0; i < 7; i++) {
     let side = i % 2 ? 1 : -1,
@@ -438,11 +273,9 @@ function draw(t, variant = 0, background = false) {
     if (combo && mirror < 0) j = 6 - j;
     let step = combo ? 6 - i : 6 - j,
       p = S(t, 2.02 + 0.053 * step, 2.46 + 0.053 * step),
-      a = Math.sin(p * pi),
-      target = chosen.indexOf(j);
-    let finalX = target >= 0 ? 156 + target * 108 : 102 + j * 54,
-      finalY =
-        target >= 0 ? 147 : 255 - (j === hover && chosen.length < 3 ? 8 : 0);
+      a = Math.sin(p * pi);
+    const finalX = 102 + j * 54,
+      finalY = 255;
     x = mix(x, finalX, p);
     y = mix(y, finalY, p) - (combo ? 40 : 14) * a;
     z = mix(z, 0, p) + 7 * a;
@@ -460,17 +293,6 @@ function draw(t, variant = 0, background = false) {
     });
   }
   cards.sort((a, b) => a.order - b.order).forEach(card);
-}
-function label(count) {
-  text(
-    count === 3
-      ? "카드를 펼치고 있어요…"
-      : "마음이 가는 카드를 골라 주세요   " + count + " / 3",
-    264,
-    333,
-    21,
-    "#54301e",
-  );
 }
 function write(file, data) {
   const dest = path.join(root, file);
@@ -490,32 +312,10 @@ function crop(x, y, w, h) {
     .drawImage(canvas, left, top, width, height, 0, 0, width, height);
   return tile.toBuffer("image/png");
 }
-// Return to the left edge after the first three tiles, including bitmap advances.
-const providers = [
-  { type: "space", advances: { "\ue000": -8, "\ue001": -1, "\ue002": -177 } },
-];
-for (let state = 0; state < 2; state++) {
-  if (state) draw(4.22, 0, true);
-  else board("카드를 섞는 중…");
-  for (let i = 0; i < 6; i++) {
-    const x = (i % 3) * 180,
-      y = i < 3 ? 0 : 207,
-      id = "font/tarot/" + state + "_" + i + ".png";
-    write("textures/" + id, crop(x, y, Math.min(180, W - x), 207));
-    providers.push({
-      type: "bitmap",
-      file: "harbor:" + id,
-      height: 69,
-      ascent: 18 - y / 3,
-      chars: [String.fromCharCode(0xe010 + 16 * state + i)],
-    });
-  }
-}
-write("font/tarot.json", { providers });
 const entries = [];
 function model(x, y, w, h, cy) {
   const n = entries.length,
-    id = "item/ui/tarot/" + n;
+    id = "item/ui/tarot_table/" + n;
   write("textures/" + id + ".png", crop(x, y, w, h));
   const bottom = 8 + (cy - y - h) / 12,
     top = 8 + (cy - y) / 12;
@@ -541,19 +341,18 @@ function model(x, y, w, h, cy) {
 for (let v = 0; v < 4; v++) {
   for (let tick = v < 2 ? 0 : 25; tick < (v < 2 ? 85 : 47); tick++) {
     draw(tick / 20, v === 1 && tick >= 47 && tick < 74 ? 3 : v);
-    model(48, 57, 432, 288, 201);
+    model(48, 90, 432, 288, 201);
   }
 }
 C.clearRect(0, 0, W, H);
-C.drawImage(resting, 240, 165, 48, 72);
-model(240, 165, 48, 72, 201);
+C.drawImage(fan, 240, 153, 48, 96);
+model(240, 153, 48, 96, 201);
 for (let count = 0; count <= 3; count++) {
-  // Bake antialiased text against the board to avoid item alpha cutout.
-  draw(4.22, 0, true);
-  label(count);
-  model(72, 309, 384, 48, 309);
+  C.clearRect(0, 0, W, H);
+  wells(count);
+  model(120, 96, 288, 288, 309);
 }
-write("items/ui/tarot.json", {
+write("items/ui/tarot_table.json", {
   oversized_in_gui: true,
   hand_animation_on_swap: false,
   model: {

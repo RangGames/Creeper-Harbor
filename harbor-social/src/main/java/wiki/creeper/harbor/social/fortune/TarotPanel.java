@@ -11,13 +11,18 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.BareScreen;
+import wiki.creeper.harbor.core.api.InventoryText;
+import wiki.creeper.harbor.core.api.InventoryText.Face;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.SettingsMenu;
 
-/** Static title tiles and one animated slot. See models-src/ui/tarot.cjs for the model indices. */
+/**
+ * Shared inventory frame and one animated slot. See models-src/ui/tarot.cjs for the model indices.
+ */
 final class TarotPanel extends Menu implements BareScreen {
     static final int FRAMES = 85;
-    private static final String MODEL = "harbor:ui/tarot";
+    private static final String MODEL = "harbor:ui/tarot_table";
     private static final int BACK = 2 * FRAMES + 2 * 22;
 
     static boolean available(FortuneService fortunes) {
@@ -31,14 +36,26 @@ final class TarotPanel extends Menu implements BareScreen {
     }
 
     private static Component title(boolean picking) {
-        String tiles =
-                picking
-                        ? "\ue000\ue020\ue001\ue021\ue001\ue022\ue002\ue023\ue001\ue024\ue001\ue025"
-                        : "\ue000\ue010\ue001\ue011\ue001\ue012\ue002\ue013\ue001\ue014\ue001\ue015";
+        var labels = new InventoryText();
+        labels.draw(
+                88,
+                9,
+                picking ? "바다의 타로 · 마음이 가는 카드 세 장" : "바다의 타로 · 카드를 섞는 중…",
+                0xfff3ce,
+                Face.REGULAR,
+                false,
+                false);
+        if (picking) {
+            labels.draw(52, 31, "총운", 0x4d301e, Face.REGULAR, false, false);
+            labels.draw(88, 31, "오늘의 운", 0x4d301e, Face.REGULAR, false, false);
+            labels.draw(124, 31, "행운", 0x4d301e, Face.REGULAR, false, false);
+            labels.draw(88, 112, "마음이 가는 카드를 골라 주세요", 0x4d301e, Face.REGULAR, false, false);
+        }
         return Component.text("\ue000\ue006\ue007", NamedTextColor.WHITE)
                 .font(Key.key("harbor", "chest"))
                 .shadowColor(ShadowColor.none())
-                .append(Component.text(tiles).font(Key.key("harbor", "tarot")));
+                .append(SettingsMenu.backdrop())
+                .append(labels.build());
     }
 
     // Only the three-pile cut uses both direction bits at once.
