@@ -3,7 +3,7 @@
 server: ""                    # 비우면 world가 있는 모든 서버
 world: harbor_main
 at: [-8.407, 52.60175, -24.486]
-yaw: 180
+yaw: 90
 line_width: 220
 page_seconds: 10
 lines: 10
