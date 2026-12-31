@@ -8,7 +8,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.BeforeAll;
@@ -181,6 +183,38 @@ class QuestDisplayTest {
         assertFalse(QuestChecklist.automatic(quest("daily/deliver_rockfish")));
         assertTrue(
                 QuestGuidance.tips(messages, data, def, def.objectives().getFirst()).size() >= 2);
+    }
+
+    @Test
+    void objectiveGapsStayInsideThePage() {
+        var line = MenuLore.tidy(List.of(Component.text("목표"))).getFirst();
+        var gap = Component.empty();
+        var longStep = Component.text("설명\n".repeat(QuestReader.ROWS - 2) + "끝");
+        assertEquals(
+                List.of(List.of(line, gap, line)),
+                QuestReader.paginate(List.of(line, gap, line, gap)));
+        var pages = QuestReader.paginate(List.of(line, gap, longStep, gap));
+        assertEquals(2, pages.size());
+        assertEquals(List.of(line), pages.getFirst());
+        assertEquals(QuestReader.ROWS - 1, pages.getLast().size());
+        var card = show(quest("job/second_advance"), QuestState.ACTIVE, Map.of());
+        assertEquals(3, card.conditions().stream().filter(gap::equals).count());
+        var first = MenuLore.tidy(List.of(card.conditions().get(1)));
+        assertTrue(first.size() > 1);
+        assertTrue(text(first).startsWith("▶"), () -> text(first));
+        for (var row : first) checkHighlight(row, NamedTextColor.GRAY);
+    }
+
+    private static void checkHighlight(Component part, TextColor parent) {
+        if (part.font() != null) return;
+        var color = part.color() == null ? parent : part.color();
+        if (part instanceof TextComponent t && !t.content().isBlank()) {
+            assertEquals(
+                    t.content().strip().equals("▶") ? 0x7DE5D4 : 0xFFFFFF,
+                    color.value(),
+                    t.content());
+        }
+        for (var child : part.children()) checkHighlight(child, color);
     }
 
     @Test

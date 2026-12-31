@@ -13,7 +13,7 @@ import wiki.creeper.harbor.core.gui.MenuLore;
 /** Paginate wrapped body lines, independently of the number of actions on the screen. */
 final class QuestReader {
     // Page budget: leave room for three rows of actions at the smallest GUI height.
-    static final int ROWS = 8;
+    static final int ROWS = 10;
 
     record Action(Component label, Component hint, Runnable handler) {
         Action(Component label, Runnable handler) {
@@ -48,13 +48,22 @@ final class QuestReader {
     static List<List<Component>> paginate(List<Component> body) {
         List<List<Component>> pages = new ArrayList<>();
         List<Component> page = new ArrayList<>();
+        boolean gap = false;
         for (Component paragraph : body) {
+            if (paragraph.equals(Component.empty())) {
+                gap = !page.isEmpty();
+                continue;
+            }
             var lines = MenuLore.tidy(List.of(paragraph));
             if (lines.isEmpty()) continue;
-            if (!page.isEmpty() && page.size() + lines.size() > ROWS && lines.size() <= ROWS) {
+            if (!page.isEmpty()
+                    && page.size() + (gap ? 1 : 0) + lines.size() > ROWS
+                    && (gap || lines.size() <= ROWS)) {
                 pages.add(List.copyOf(page));
                 page.clear();
             }
+            if (gap && !page.isEmpty()) page.add(Component.empty());
+            gap = false;
             for (var line : lines) {
                 if (page.size() == ROWS) {
                     pages.add(List.copyOf(page));

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
@@ -320,23 +321,25 @@ record QuestDisplay(
                     archive || (!preview && s.done())
                             ? "checked"
                             : s.current() ? "current" : "step";
+            boolean highlight = style.equals("current");
             Component paragraph =
                     read(
                             style,
                             unparsed("number", Integer.toString(s.number())),
-                            component("text", text(s)));
+                            component("text", highlight ? highlight(text(s)) : text(s)));
             boolean delivery = !s.objective().tracked();
             boolean showCount =
                     !s.done() && s.objective().count() > 1 && (!preview || s.value() > 0);
             if (!archive && (delivery || showCount)) {
-                paragraph = below(paragraph, quantity(s));
+                paragraph = below(paragraph, highlight ? highlight(quantity(s)) : quantity(s));
             }
             boolean pendingBranch = s.objective().key().equals("interlude") && !s.current();
             if (!archive && !pendingBranch && (delivery || !s.done())) {
                 for (var tip : QuestGuidance.tips(msg, data, def, s.objective()))
-                    paragraph = below(paragraph, tip);
+                    paragraph = below(paragraph, highlight ? highlight(tip) : tip);
             }
             paragraphs.add(paragraph);
+            paragraphs.add(Component.empty());
         }
         if (!archive && state() != QuestState.READY && state() != QuestState.COMPLETING) {
             paragraphs.add(below(read("finish"), report()));
@@ -358,6 +361,12 @@ record QuestDisplay(
             paragraphs.add(section);
         }
         return List.copyOf(paragraphs);
+    }
+
+    private static Component highlight(Component part) {
+        if (part.font() != null) return part;
+        return part.color(NamedTextColor.WHITE)
+                .children(part.children().stream().map(QuestDisplay::highlight).toList());
     }
 
     private static Component below(Component paragraph, Component next) {

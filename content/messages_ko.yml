@@ -2535,7 +2535,7 @@ quest:
     sequence: "<#7DE5D4>완료 조건  <#D2E5F6>위에서부터 차례로 진행하세요."
     all: "<#7DE5D4>완료 조건  <#D2E5F6>순서에 상관없이 모두 마치세요."
     step: "<#91A9C4><number>. <#D5E3F2><text>"
-    current: "<#7DE5D4>▶ <number>. <#F4F9FF><text>"
+    current: "<#7DE5D4>▶ <white><number>. <text>"
     checked: "<#74E6BB>✓ <number>. <#ACC5C8><text>"
     finish: "<#7DE5D4>목표를 마치면"
     automatic: "<#EFF8FF>마지막 목표를 채우면 바로 완료돼요."
