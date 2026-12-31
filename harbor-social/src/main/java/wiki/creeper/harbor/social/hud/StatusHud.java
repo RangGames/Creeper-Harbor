@@ -64,6 +64,7 @@ public final class StatusHud implements Listener {
         final NoticeRows notices = new NoticeRows();
         final int titlePhase;
         @Nullable Component title;
+        int level;
         @Nullable Component pass;
         @Nullable Component gold;
         @Nullable Component pearl;
@@ -227,6 +228,8 @@ public final class StatusHud implements Listener {
         hud.title = title(player);
         hud.pass = passes.apply(id).orElse(null);
         var hp = social.api().players().get(id);
+        // Read Core's level with the title and wallet, including on servers without Jobs.
+        hud.level = hp.isPresent() ? hp.get().level() : 0;
         if (hp.isEmpty()) return;
         var messages = social.api().messages();
         hud.gold =
@@ -289,9 +292,7 @@ public final class StatusHud implements Listener {
         if (title == null) {
             return;
         }
-        Component name = Component.text(player.getName(), NamedTextColor.WHITE);
-        StatusLine line =
-                new StatusLine().panel(title, GlyphText.width(title), name, GlyphText.width(name));
+        StatusLine line = new StatusLine().panel(title, hud.level, player.getName());
         Component pass = hud.pass;
         if (pass != null) {
             line.row(0, StatusLine.OPAQUE, 0, pass, GlyphText.width(pass));

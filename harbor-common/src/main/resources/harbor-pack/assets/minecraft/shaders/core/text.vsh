@@ -240,7 +240,6 @@ void main() {
     harborCorner = vec2(hbK == 2 || hbK == 3 ? 1.0 : 0.0, hbK == 1 || hbK == 2 ? 1.0 : 0.0);
     harborPos = Position;
     vec3 hbPosition = Position;
-    bool hbLevelOutline = false;
     bool hbWhite = false;
     bool hbHideLabel = false;
 #ifdef AFFECTED_BY_FOG_AND_LIGHT
@@ -364,16 +363,6 @@ void main() {
                     UV0.y * 64.0 > 12.0 ? 1.0 : 0.0);
             move = vec2(left + 11.0, top + 6.0 + float(c.b)) + corner * 8.0 - p;
             hbWhite = true;
-        } else if (c.rgb == ivec3(254, 253, 246) || c.rgb == ivec3(254, 253, 242) || c.rgb == ivec3(254, 253, 244)) {
-            // Both digit sizes have zero advance. Keep only the native one at GUI scale 3.
-            bool triple = abs(ScreenSize.x / screenW - 3.0) < 0.1;
-            if (c.b != 244) hbHideLabel = (c.b == 242) != triple;
-            float halfWidth = c.b == 244 ? 26.0 : 13.0;
-            float dy = mod(p.y - 3.0 + 0.25, 19.0) - 0.25;
-            // A 24 px badge and 32 px glow end 5 and 13 px into the next boss row.
-            dy = c.b == 244 ? (dy > 6.5 ? 32.0 : 0.0) - 5.0 : (dy > 2.5 ? 24.0 : 0.0) - 4.0;
-            move = vec2(-halfWidth, guiH - 44.0 + dy - p.y);
-            hbWhite = true;
         } else if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
             // EXP line (Harbor-Jobs JobHud): a boss bar title of zero width, so it starts at cx on
             // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below
@@ -390,11 +379,6 @@ void main() {
             float left = floor((guiW - 15.0) * 0.5 + 0.01) + 1.0;
             float top = floor((guiH - 15.0) * 0.5 + 0.01) + 1.0;
             move = vec2(left - cx, top + lineOffset - p.y);
-        } else if ((c.rgb == ivec3(128, 255, 32) || c.rgb == ivec3(0))
-                && p.y > guiH - 37.01 && p.y < guiH - 25.99 && abs(p.x - cx) < 40.0) {
-            // Level number and its black outline: one pixel right and up, between the bars
-            move = vec2(1.0, -1.0);
-            hbLevelOutline = c.rgb == ivec3(0);
         } else if (c == ivec4(255) && p.y > guiH - 10.01 && p.y < guiH + 0.01) {
             // Hotbar item counts (white, glyphs y = H - 10 .. H - 2) follow the items 3 px up
             float rel = p.x - (cx - 88.0);
@@ -454,9 +438,6 @@ void main() {
     vertexColor = Color;
 #endif
     texCoord0 = UV0;
-    // The level number's outline is four black copies one GUI pixel off each side: with the
-    // smooth font that is a heavy ring that smudged the digits. Faint, it reads as a soft halo.
-    if (hbLevelOutline) vertexColor.a *= 0.4;
     if (harborHud > 1.5) vertexColor.a = 1.0;
     vertexColor.a *= hbHudAlpha;
     if (hbWhite) vertexColor.rgb = vec3(1.0);

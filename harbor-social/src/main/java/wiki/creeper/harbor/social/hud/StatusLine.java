@@ -4,6 +4,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import wiki.creeper.harbor.core.api.GlyphText;
 
 /**
@@ -51,8 +52,13 @@ final class StatusLine {
     private final TextComponent.Builder out = Component.text();
     private int extraWidth;
 
-    /** The panel: background, title (with its own colours), name and face. */
-    StatusLine panel(Component title, float titleWidth, Component name, float nameWidth) {
+    /** Measure the level and name as one label so the panel and wallet move together. */
+    StatusLine panel(Component title, int level, String playerName) {
+        Component name = Component.text(playerName, NamedTextColor.WHITE);
+        if (level > 0) {
+            name = Component.text("Lv." + level + " ", TextColor.color(0x83ffe6)).append(name);
+        }
+        float nameWidth = GlyphText.width(name);
         // Keep short names unchanged. Leave seven pixels before the clock even at GUI width 320.
         extraWidth = Math.clamp((int) Math.ceil(nameWidth * 1.3 - 65.0), 0, 20);
         // Panel dy 1..5 belongs to the activity feed. The name has its own unused dy range.
@@ -66,7 +72,7 @@ final class StatusLine {
                                 25);
         part(PANEL_TOP, OPAQUE, panelCode, glyphs(PANEL_TOP_GLYPH), PANEL_WIDTH);
         part(PANEL_BOTTOM, OPAQUE, panelCode, glyphs(PANEL_BOTTOM_GLYPH), PANEL_WIDTH);
-        part(TITLE, OPAQUE, 0, title, titleWidth);
+        part(TITLE, OPAQUE, 0, title, GlyphText.width(title));
         part(NAME, OPAQUE, shrink, name, nameWidth);
         return this;
     }

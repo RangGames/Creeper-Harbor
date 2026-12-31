@@ -16,8 +16,6 @@ class JobHudLineTest {
         if (c == '') return -0.5;
         if (c >= '' && c <= '') return -(1 << (c - ''));
         if (c >= '' && c <= '') return 15; // air icons, 14 wide
-        if ((c >= 0xe400 && c < 0xe590) || (c >= 0xe600 && c < 0xe790)) return 27;
-        if (c >= 0xe590 && c <= 0xe59a) return 53;
         throw new AssertionError("unexpected hud glyph " + (int) c);
     }
 
@@ -42,32 +40,6 @@ class JobHudLineTest {
         }
         c.children().forEach(ch -> out.append(text(ch)));
         return out.toString();
-    }
-
-    @Test
-    void badgeAndFlashDoNotShiftAirOrExp() {
-        for (int level = 1; level <= 99; level++)
-            for (int frame = 0; frame <= JobHudLine.FLASH_FRAMES; frame++) {
-                var badge = JobHudLine.badge(level, frame);
-                assertEquals(0.0, width(badge), 1e-9);
-                assertTrue(!badge.equals(Component.empty()));
-            }
-        assertEquals(Component.empty(), JobHudLine.badge(100, 0));
-    }
-
-    @Test
-    void bothScalesShowTheSameLevelAndStage() {
-        for (int level = 1; level <= 99; level++) {
-            for (int frame = 0; frame <= JobHudLine.FLASH_FRAMES; frame++) {
-                var badge = JobHudLine.badge(level, frame);
-                var normal = frame == 0 ? badge : badge.children().getFirst();
-                var triple = normal.children().getFirst();
-                int glyph = ((TextComponent) normal).content().charAt(0);
-                assertEquals(level, (glyph - 0xe400) % 100);
-                assertEquals(glyph + 0x200, (int) ((TextComponent) triple).content().charAt(0));
-                assertEquals(0xFEFDF2, triple.color().value());
-            }
-        }
     }
 
     @Test
@@ -105,9 +77,24 @@ class JobHudLineTest {
         for (int frame = 0; frame < JobHudLine.AIR_FRAMES; frame++) {
             Component title = JobHudLine.title(line, frame);
             assertNull(title.font());
+            assertEquals(2, title.children().size());
             assertEquals(JobHudLine.air(frame), title.children().get(0));
             assertEquals(line, title.children().get(1));
             assertEquals(0.0, width(title), 1e-9);
+        }
+    }
+
+    @Test
+    void crossingTheLevelCapLeavesOnlyExpAndOptionalAir() {
+        Component before = JobHudLine.of(99, 100, false);
+        Component capped = JobHudLine.of(0, 0, true);
+        for (int frame = -1; frame < JobHudLine.AIR_FRAMES; frame++) {
+            Component first = JobHudLine.title(before, frame);
+            Component last = JobHudLine.title(capped, frame);
+            assertEquals("EXP 99% (99/100)", text(first));
+            assertEquals("EXP 100%", text(last));
+            assertEquals(0.0, width(first), 1e-9);
+            assertEquals(0.0, width(last), 1e-9);
         }
     }
 

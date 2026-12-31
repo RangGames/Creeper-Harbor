@@ -28,13 +28,11 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HudBars;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.api.JobState;
-import wiki.creeper.harbor.jobs.api.event.JobLevelUpEvent;
 
 /**
- * The HUD's level and experience (proposed, docs/jobs.md "HUD"): the client experience bar shows
- * progress. The zero-width boss title carries the center badge, its short flash and the "EXP 98%
- * (1234/1234)" line that the pack's text shader moves to the bottom left (the pack draws the bar
- * and the number, see harbor-pack position_tex_color.vsh).
+ * The client experience bar shows job progress. Its level is always zero because the status HUD
+ * shows the level next to the player's name. A zero-width boss title carries the "EXP 98%
+ * (1234/1234)" line that the pack's text shader moves to the bottom left.
  *
  * <p>Only the client's view changes: every experience packet on its way out is replaced with the
  * job values, so vanilla experience (orbs, the saved inventory value) never shows. The values are
@@ -57,17 +55,16 @@ public final class JobHud implements Listener {
     private static final int NUDGE_EVERY = 3; // refreshes: 60 ticks, under the client's 100
     private static final long AIR_TICKS = 2;
 
-    private record View(int level, float progress, long exp, long need) {}
+    private record View(float progress, long exp, long need) {}
 
     private static final class Hud {
         final ServerBossEvent bar;
         volatile @Nullable View view;
-        volatile @Nullable ClientboundSetExperiencePacket xp;
+        // Hide the vanilla number even before the player's job data is ready.
+        volatile ClientboundSetExperiencePacket xp = new ClientboundSetExperiencePacket(0, 0, 0);
         volatile boolean added;
         boolean nudged;
         @Nullable Component line;
-        int flash;
-        boolean levelChanged;
         int air = -1; // shown air frame, -1 = hidden
 
         Hud(UUID id) {
@@ -153,21 +150,9 @@ public final class JobHud implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onLevelUp(JobLevelUpEvent event) {
-        Hud hud = huds.get(event.player());
-        if (hud != null) hud.levelChanged = true;
-    }
-
     private void refreshAir() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Hud hud = huds.get(player.getUniqueId());
-            if (hud != null && hud.levelChanged && !api.fx().hudSuppressed(player)) {
-                hud.levelChanged = false;
-                hud.flash = 1;
-                update(player, hud, false);
-                continue;
-            }
             if (hud == null || hud.line == null) {
                 continue;
             }
@@ -179,9 +164,7 @@ public final class JobHud implements Listener {
                 continue;
             }
             int frame = airFrame(player);
-            boolean animated = hud.flash > 0;
-            if (animated && ++hud.flash > JobHudLine.FLASH_FRAMES) hud.flash = 0;
-            if (!hud.added || frame != hud.air || animated) {
+            if (!hud.added || frame != hud.air) {
                 hud.air = frame;
                 sendTitle(player, hud);
             }
@@ -206,13 +189,7 @@ public final class JobHud implements Listener {
         if (line == null) {
             return;
         }
-        View view = hud.view;
         Component title = JobHudLine.title(line, hud.air);
-        if (view != null)
-            title =
-                    Component.empty()
-                            .append(JobHudLine.badge(view.level(), hud.flash))
-                            .append(title);
         hud.bar.setName(PaperAdventure.asVanilla(title));
         if (!hud.added) {
             hud.added = true;
@@ -235,10 +212,10 @@ public final class JobHud implements Listener {
         // need 0 below the cap is Lv1 (Lv1 -> 2 costs nothing): an empty bar, not a full one
         float progress =
                 need <= 0 ? (capped ? 0.9999f : 0f) : Math.min(0.9999f, (float) exp / need);
-        View view = new View(state.level(), progress, exp, need);
+        View view = new View(progress, exp, need);
         View old = hud.view;
         boolean changed = !view.equals(old);
-        if (changed || hud.flash == 1) {
+        if (changed) {
             hud.line = JobHudLine.of(exp, need, capped);
             hud.view = view;
             sendTitle(player, hud);
@@ -253,9 +230,7 @@ public final class JobHud implements Listener {
             }
             ClientboundSetExperiencePacket packet =
                     new ClientboundSetExperiencePacket(
-                            shown,
-                            (int) Math.min(Integer.MAX_VALUE, exp),
-                            JobHudLine.hasBadge(view.level()) ? 0 : view.level());
+                            shown, (int) Math.min(Integer.MAX_VALUE, exp), 0);
             hud.xp = packet;
             send(player, packet);
         }
@@ -284,7 +259,7 @@ public final class JobHud implements Listener {
                 throws Exception {
             if (msg instanceof ClientboundSetExperiencePacket packet) {
                 ClientboundSetExperiencePacket ours = hud.xp;
-                if (ours != null && packet != ours) {
+                if (packet != ours) {
                     super.write(ctx, ours, promise);
                     return;
                 }

@@ -36,9 +36,9 @@ layout(location = 4) out float harborReconfig;
 //
 // - Health and food: every heart and drumstick sprite is an 80x14 bar picture (78x12 bar inside
 //   a 1 px border whose corners hold markers rgba(215, role, corner, 253)). Each 9x9 icon quad
-//   becomes its slice of the bar: icon i covers half-hearts 2i..2i+2 of 20 over the 74 px
+//   becomes its slice of an 88x12 bar: icon i covers half-hearts 2i..2i+2 of 20 over the 84 px
 //   inside, containers also cover the bar's end caps. Health sits at (cx - 89, H - 38), food at
-//   (cx + 11, H - 38) mirrored (it empties toward the centre like vanilla). The icon's y (low
+//   (cx + 1, H - 38) mirrored (it empties toward the centre like vanilla). The icon's y (low
 //   health shake, regeneration wave, food shake, extra rows) is ignored.
 // - Experience bar: 182x5 sprites with a marker at texel (0, 0), stretched over the bottom two
 //   rows of the screen, flat in the colour of texel (1, 2).
@@ -51,6 +51,8 @@ const int HB_HEART_EMPTY = 1;
 const int HB_HEART_HALF = 3;
 const int HB_FOOD_EMPTY = 4;
 const int HB_FOOD_HALF = 6;
+const float HB_BAR_WIDTH = 88.0;
+const float HB_BAR_TEXTURE_WIDTH = 78.0;
 const int HB_XP_BACKGROUND = 7;
 const int HB_XP_PROGRESS = 8;
 
@@ -64,9 +66,9 @@ bool hbNear(float a, float b) {
     return abs(a - b) < 0.01;
 }
 
-// Columns 0..78 of the bar where half-heart n ends (74 px inside, starting at column 2)
+// Round each half-heart boundary once, leaving a 2 px cap on each side.
 float hbEdge(int n) {
-    return 2.0 + floor(74.0 * float(n) / 20.0 + 0.5);
+    return 2.0 + floor((HB_BAR_WIDTH - 4.0) * float(n) / 20.0 + 0.5);
 }
 
 // Harbor status HUD (Harbor-Social StatusHud): the top left panel (face, title, name) and up to
@@ -275,19 +277,22 @@ void main() {
             float b = hbEdge(kind == 2 ? 2 * i + 1 : 2 * i + 2);
             if (kind == 0) {
                 a = i == 0 ? 0.0 : a;
-                b = i == 9 ? 78.0 : b;
+                b = i == 9 ? HB_BAR_WIDTH : b;
             }
             if (food) {
                 float m = a;
-                a = 78.0 - b;
-                b = 78.0 - m;
+                a = HB_BAR_WIDTH - b;
+                b = HB_BAR_WIDTH - m;
             }
             float col = corner.x > 0.5 ? b : a;
             float row = corner.y * 12.0;
-            vec2 origin = vec2(food ? cx + 11.0 : cx - 89.0, guiH - 38.0);
+            vec2 origin = vec2(food ? cx + 1.0 : cx - 89.0, guiH - 38.0);
             vec2 spriteMin = uv - corner * vec2(80.0, 14.0) * texel;
             pos.xy = origin + vec2(col, row);
-            uv = spriteMin + (vec2(1.0) + vec2(col, row)) * texel;
+            // Only stretch the uniform middle of the sprite. Both caps stay pixel-aligned.
+            float extra = HB_BAR_WIDTH - HB_BAR_TEXTURE_WIDTH;
+            float texCol = col - clamp(col - HB_BAR_TEXTURE_WIDTH * 0.5, 0.0, extra);
+            uv = spriteMin + (vec2(1.0) + vec2(texCol, row)) * texel;
             done = true;
         }
     }
