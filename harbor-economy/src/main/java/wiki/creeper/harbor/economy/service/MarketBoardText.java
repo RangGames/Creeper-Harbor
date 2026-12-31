@@ -5,11 +5,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.ledger.Gold;
+import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
@@ -32,6 +33,19 @@ final class MarketBoardText {
                         .appendSpace()
                         .append(Component.text(fish.name()));
         return api.messages().get("item.name." + grade, Placeholder.component("name", label));
+    }
+
+    // The inventory uses item colors. The outdoor board needs its own high-contrast palette.
+    static TextColor boardColor(Grade grade) {
+        return TextColor.color(
+                switch (grade) {
+                    case COMMON -> 0xf3f4ff;
+                    case UNCOMMON -> 0xb8eecc;
+                    case RARE -> 0xa2ceff;
+                    case EPIC -> 0xe0bcff;
+                    case LEGENDARY -> 0xffe088;
+                    case MYTHIC -> 0xffb5ca;
+                });
     }
 
     record Row(Component name, Component price, Component factor) {
@@ -67,9 +81,9 @@ final class MarketBoardText {
         List<Row> rows = new ArrayList<>();
         rows.add(
                 new Row(
-                        Component.text("이름", NamedTextColor.AQUA),
-                        Component.text("시세 ★1", NamedTextColor.YELLOW),
-                        Component.text("배율", NamedTextColor.GRAY)));
+                        Component.text("이름", TextColor.color(0x96f4ff)),
+                        Component.text("시세 ★1", TextColor.color(0xffed8c)),
+                        Component.text("배율", TextColor.color(0xe9efff))));
         for (int i = 0; i < Math.min(lines, fish.size()); i++) {
             FishDef f = fish.get(i);
             double coef = market.coefficient(f.id());
@@ -85,8 +99,13 @@ final class MarketBoardText {
             String dir = coef > 1.0 + flat ? "up" : coef < 1.0 - flat ? "down" : "flat";
             rows.add(
                     new Row(
-                            species(api, f),
-                            Component.text(Gold.price(price) + "G", NamedTextColor.YELLOW),
+                            Component.text("◆ ", boardColor(f.grade()))
+                                    .append(
+                                            api.messages()
+                                                    .get("collection.grade." + f.grade().key()))
+                                    .appendSpace()
+                                    .append(Component.text(f.name())),
+                            Component.text(Gold.price(price) + "G", TextColor.color(0xffed8c)),
                             Component.empty()
                                     .append(
                                             api.messages()
@@ -94,7 +113,7 @@ final class MarketBoardText {
                                     .append(
                                             Component.text(
                                                     String.format(Locale.ROOT, " ×%.2f", coef),
-                                                    NamedTextColor.GRAY))));
+                                                    TextColor.color(0xe9efff)))));
         }
         float names = 104, prices = 55;
         for (Row row : rows) {
@@ -108,6 +127,10 @@ final class MarketBoardText {
                             .append(api.messages().get("economy.market.board.display.empty"));
         }
         return text.appendNewline()
-                .append(api.messages().get("economy.market.board.display.footer"));
+                .append(
+                        api.messages()
+                                .get(
+                                        "economy.market.board.display.footer",
+                                        Placeholder.unparsed("action", "우클릭")));
     }
 }

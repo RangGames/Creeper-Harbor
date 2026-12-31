@@ -34,4 +34,4 @@
   name: 항구 어시장 시세 게시판
   location: {world: harbor_main, x: 0.393, y: 52, z: -41.376}
   size: {width: 1, height: 4.4}
-  display: {y: 53.16947, yaw: 13.82}
+  display: {y: 53.16947, yaw: 45}
