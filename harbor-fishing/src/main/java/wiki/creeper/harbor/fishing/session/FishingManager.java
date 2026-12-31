@@ -484,10 +484,10 @@ public final class FishingManager implements FishingService, Listener {
                 else casts.endEarly(player, s, FishingSessionEndEvent.Reason.REELED_EARLY);
             }
             case FAILED_ATTEMPT -> {
-                if (s.state != SessionState.BITE
-                        || s.lesson == null
-                        || !event.getHook().equals(s.hook))
+                if (s.removeMissedHook(event.getHook())) {
                     casts.endEarly(player, s, FishingSessionEndEvent.Reason.MISSED_BITE);
+                    api.ui().actionBar(player, api.messages().get("fishing.missed_bite"));
+                }
             }
             case IN_GROUND, CAUGHT_ENTITY ->
                     casts.endEarly(player, s, FishingSessionEndEvent.Reason.INTERRUPTED);

@@ -781,6 +781,7 @@ fishing:
   no_region: "<gray>여기서는 낚시를 할 수 없습니다."
   no_fish: "<gray>지금 이곳에는 물고기가 없는 것 같습니다."
   bite: "<yellow>! 입질 ! <gray>지금 챔질하세요"
+  missed_bite: "<yellow>입질을 놓쳤어요! <white>물에 우클릭해 낚싯줄을 다시 던지세요."
   practice:
     bite: "<yellow>입질이 왔어요! <white>우클릭하고 웅크릴 준비를 하세요."
     hold: "<aqua>웅크리기 키를 꾹 누르세요! <white>줄을 감으면 표시가 오른쪽으로 움직여요."

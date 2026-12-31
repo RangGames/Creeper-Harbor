@@ -110,6 +110,16 @@ final class FishingSession {
     @Nullable FishDef forcedFish;
     @Nullable Quality forcedQuality;
 
+    /**
+     * Vanilla keeps the bobber fishing after a miss. Only the first lesson can still reel it in.
+     */
+    boolean removeMissedHook(FishHook missed) {
+        if (state != SessionState.BITE || lesson != null || !missed.equals(hook)) return false;
+        hook = null;
+        missed.remove();
+        return true;
+    }
+
     void clearCast() {
         rodSizeLuck = 0;
         state = SessionState.IDLE;
