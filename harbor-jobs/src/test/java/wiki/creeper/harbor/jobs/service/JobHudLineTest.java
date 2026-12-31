@@ -16,6 +16,8 @@ class JobHudLineTest {
         if (c == '') return -0.5;
         if (c >= '' && c <= '') return -(1 << (c - ''));
         if (c >= '' && c <= '') return 15; // air icons, 14 wide
+        if (c >= 0xe400 && c < 0xe590) return 23;
+        if (c >= 0xe590 && c <= 0xe59a) return 53;
         throw new AssertionError("unexpected hud glyph " + (int) c);
     }
 
@@ -40,6 +42,17 @@ class JobHudLineTest {
         }
         c.children().forEach(ch -> out.append(text(ch)));
         return out.toString();
+    }
+
+    @Test
+    void badgeAndFlashDoNotShiftAirOrExp() {
+        for (int level = 1; level <= 99; level++)
+            for (int frame = 0; frame <= JobHudLine.FLASH_FRAMES; frame++) {
+                var badge = JobHudLine.badge(level, frame);
+                assertEquals(0.0, width(badge), 1e-9);
+                assertTrue(!badge.equals(Component.empty()));
+            }
+        assertEquals(Component.empty(), JobHudLine.badge(100, 0));
     }
 
     @Test

@@ -28,12 +28,13 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HudBars;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.api.JobState;
+import wiki.creeper.harbor.jobs.api.event.JobLevelUpEvent;
 
 /**
- * The HUD's level and experience (proposed, docs/jobs.md "HUD"): the client's experience bar and
- * level number show the job level and the EXP toward the next one, and a boss bar title carries the
- * "EXP 98% (1234/1234)" line that the pack's text shader moves to the bottom left (the pack draws
- * the bar and the number, see harbor-pack position_tex_color.vsh).
+ * The HUD's level and experience (proposed, docs/jobs.md "HUD"): the client experience bar shows
+ * progress. The zero-width boss title carries the center badge, its short flash and the "EXP 98%
+ * (1234/1234)" line that the pack's text shader moves to the bottom left (the pack draws the bar
+ * and the number, see harbor-pack position_tex_color.vsh).
  *
  * <p>Only the client's view changes: every experience packet on its way out is replaced with the
  * job values, so vanilla experience (orbs, the saved inventory value) never shows. The values are
@@ -65,6 +66,8 @@ public final class JobHud implements Listener {
         volatile boolean added;
         boolean nudged;
         @Nullable Component line;
+        int flash;
+        boolean levelChanged;
         int air = -1; // shown air frame, -1 = hidden
 
         Hud(UUID id) {
@@ -150,9 +153,21 @@ public final class JobHud implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onLevelUp(JobLevelUpEvent event) {
+        Hud hud = huds.get(event.player());
+        if (hud != null) hud.levelChanged = true;
+    }
+
     private void refreshAir() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Hud hud = huds.get(player.getUniqueId());
+            if (hud != null && hud.levelChanged && !api.fx().hudSuppressed(player)) {
+                hud.levelChanged = false;
+                hud.flash = 1;
+                update(player, hud, false);
+                continue;
+            }
             if (hud == null || hud.line == null) {
                 continue;
             }
@@ -164,7 +179,9 @@ public final class JobHud implements Listener {
                 continue;
             }
             int frame = airFrame(player);
-            if (!hud.added || frame != hud.air) {
+            boolean animated = hud.flash > 0;
+            if (animated && ++hud.flash > JobHudLine.FLASH_FRAMES) hud.flash = 0;
+            if (!hud.added || frame != hud.air || animated) {
                 hud.air = frame;
                 sendTitle(player, hud);
             }
@@ -189,7 +206,9 @@ public final class JobHud implements Listener {
         if (line == null) {
             return;
         }
+        View view = hud.view;
         Component title = JobHudLine.title(line, hud.air);
+        if (view != null) title = JobHudLine.badge(view.level(), hud.flash).append(title);
         hud.bar.setName(PaperAdventure.asVanilla(title));
         if (!hud.added) {
             hud.added = true;
@@ -215,7 +234,7 @@ public final class JobHud implements Listener {
         View view = new View(state.level(), progress, exp, need);
         View old = hud.view;
         boolean changed = !view.equals(old);
-        if (changed) {
+        if (changed || hud.flash == 1) {
             hud.line = JobHudLine.of(exp, need, capped);
             hud.view = view;
             sendTitle(player, hud);
@@ -230,7 +249,9 @@ public final class JobHud implements Listener {
             }
             ClientboundSetExperiencePacket packet =
                     new ClientboundSetExperiencePacket(
-                            shown, (int) Math.min(Integer.MAX_VALUE, exp), view.level());
+                            shown,
+                            (int) Math.min(Integer.MAX_VALUE, exp),
+                            JobHudLine.hasBadge(view.level()) ? 0 : view.level());
             hud.xp = packet;
             send(player, packet);
         }

@@ -364,6 +364,15 @@ void main() {
                     UV0.y * 64.0 > 12.0 ? 1.0 : 0.0);
             move = vec2(left + 11.0, top + 6.0 + float(c.b)) + corner * 8.0 - p;
             hbWhite = true;
+        } else if (c.rgb == ivec3(254, 253, 246) || c.rgb == ivec3(254, 253, 244)) {
+            // JobHudLine: both quads start at the zero-width title origin. Keep
+            // their centers on the same integer x as the inside edges of the two bars.
+            float halfWidth = c.b == 246 ? 11.0 : 26.0;
+            float dy = mod(p.y - 3.0 + 0.25, 19.0) - 0.25;
+            // The 32 px glow spans one 19 px row plus 13 px. Match its center to the digits.
+            if (c.b == 244) dy = (dy > 6.5 ? 32.0 : 0.0) - 5.0;
+            move = vec2(-halfWidth, guiH - 44.0 + dy - p.y);
+            hbWhite = true;
         } else if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
             // EXP line (Harbor-Jobs JobHud): a boss bar title of zero width, so it starts at cx on
             // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below

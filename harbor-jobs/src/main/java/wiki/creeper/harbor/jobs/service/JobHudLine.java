@@ -34,6 +34,30 @@ final class JobHudLine {
 
     private JobHudLine() {}
 
+    static final int FLASH_FRAMES = 10;
+
+    static boolean hasBadge(int level) {
+        return level > 0 && level < 100;
+    }
+
+    static Component badge(int level, int frame) {
+        if (!hasBadge(level)) return Component.empty();
+        int stage =
+                switch (frame) {
+                    case 1, 2 -> 1;
+                    case 3 -> 2;
+                    case 4, 5, 6 -> 3;
+                    default -> 0;
+                };
+        char digit = (char) (0xe400 + stage * 100 + level);
+        Component number = Component.text(digit + back(23), TextColor.color(0xFEFDF6)).font(FONT);
+        if (frame <= 0 || frame > FLASH_FRAMES) return number;
+        char burst = (char) (0xe590 + frame);
+        return Component.text((burst + back(53)), TextColor.color(0xFEFDF4))
+                .font(FONT)
+                .append(number);
+    }
+
     /**
      * The line for {@code exp} of {@code need} toward the next level, without the numbers when
      * {@code need <= 0}: "EXP 100%" at the level cap ({@code capped}), "EXP 0%" on a level that
