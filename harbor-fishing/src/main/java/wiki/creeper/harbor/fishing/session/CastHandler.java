@@ -205,6 +205,8 @@ final class CastHandler {
     /** One tick while waiting or in the bite window (shadow, waiting ambience). */
     void tickWaiting(Player player, FishingSession s) {
         s.castTicks++;
+        if (s.state == SessionState.BITE && s.lesson != null && ++s.lesson.biteTicks % 20 == 0)
+            api.ui().actionBar(player, api.messages().get("fishing.practice.bite"));
         if (s.state != SessionState.WAITING) {
             return;
         }
@@ -425,7 +427,21 @@ final class CastHandler {
         if (shadow != null) {
             shadow.bite();
         }
-        api.ui().actionBar(player, api.messages().get("fishing.bite"));
+        var id = player.getUniqueId();
+        var book = ctx.collection();
+        if (!api.flags().hasPlayer(id, FirstFishing.DONE)
+                && !api.flags().hasPlayer(id, "story/ch1_done")
+                && book != null
+                && api.content().snapshot().all(FishDef.TYPE).values().stream()
+                        .noneMatch(def -> book.hasCaught(id, def.id()))) {
+            s.lesson = new FirstFishing();
+            if (s.hook != null) s.hook.setWaitTime(12000, 12000);
+        }
+        api.ui()
+                .actionBar(
+                        player,
+                        api.messages()
+                                .get(s.lesson == null ? "fishing.bite" : "fishing.practice.bite"));
         Bukkit.getPluginManager().callEvent(new FishBiteEvent(player, fish));
     }
 
@@ -521,7 +537,7 @@ final class CastHandler {
         presenter.hooked(
                 player, fish, hookLoc != null ? hookLoc : loc(player), s.settings.intensity());
         presenter.swing(player, gearStats.getOrDefault("swing_ticks", 0.0));
-        s.inputSneak = false;
+        s.inputSneak = s.lesson != null && player.getCurrentInput().isSneak();
         s.baseYaw = loc(player).getYaw();
         s.lastPhase = 1;
         display.lockMovement(player, true);
@@ -532,6 +548,10 @@ final class CastHandler {
                                 api.messages().get("fishing.minigame.unknown"),
                                 1f,
                                 MinigameDisplay.barColor(fish.grade()));
+        if (s.lesson != null) {
+            api.ui().actionBar(player, api.messages().get("fishing.practice.hold"));
+            return;
+        }
         api.messages()
                 .send(
                         player,

@@ -176,6 +176,37 @@ final class MinigameRunner {
                         s.inputRight,
                         s.settings.lookMode(),
                         s.baseYaw);
+        var lesson = s.lesson;
+        if (lesson != null) {
+            lesson.practice(game, input.reeling());
+            boolean hud = fx.tick(player, s, input);
+            var hint =
+                    api.messages()
+                            .get(
+                                    "fishing.practice."
+                                            + lesson.step().name().toLowerCase(Locale.ROOT));
+            if (!hud || lesson.remind()) {
+                api.ui()
+                        .actionBar(
+                                player,
+                                hud
+                                        ? hint
+                                        : MinigameDisplay.gauge(game, input)
+                                                .appendSpace()
+                                                .append(hint));
+            }
+            if (lesson.step() == FirstFishing.Step.PLAY) {
+                s.lesson = null;
+                var _ =
+                        api.flags()
+                                .setPlayer(
+                                        player.getUniqueId(),
+                                        wiki.creeper.harbor.core.api.FlagService.Scope.PERM,
+                                        FirstFishing.DONE);
+                if (!hud) player.sendMessage(hint);
+            }
+            return;
+        }
         MinigameResult result = game.tick(input);
         trackReelSwitch(s, input.reeling(), game.ticks());
         Minigame.Pattern warning = game.warning();

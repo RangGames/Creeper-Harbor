@@ -64,6 +64,7 @@ final class FishingSession {
         return region + "|" + (bait == null ? "-" : bait.toString());
     }
 
+    @Nullable FirstFishing lesson;
     @Nullable Minigame minigame;
     @Nullable BossBar bar;
 
@@ -117,6 +118,7 @@ final class FishingSession {
         bait = null;
         legends = List.of();
         pityCounted = false;
+        lesson = null;
         minigame = null;
         targetBite = null;
         hook = null;

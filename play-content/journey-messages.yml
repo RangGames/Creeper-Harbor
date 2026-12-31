@@ -82,7 +82,7 @@ journey:
     open_sea: 산호 외해
     basalt_shore: 현무암 해안
   tools: "<gold>소이의 낚시용품점</gold> · 낚싯대와 미끼, 손 갈퀴, 꽃게용 뜰채를 찾으세요. <aqua><click:run_command:'/설정'>[설정]</click>"
-  forging: "<gray>모루의 /제련 무료 연습 → 담금질. 실제 강화·소켓·분해 전엔 돌과 재료를 확인하세요. 부품은 /낚싯대, 내구도는 /수리"
+  forging: "<gray>모루에서 /제련 → 무료 연습 → 담금질. 실제 강화·소켓·분해 전엔 돌과 재료를 확인하세요. 부품은 /낚싯대, 내구도는 /수리"
   workbench: "<gray><aqua><click:run_command:'/여정 제작'>[카본 낚싯대 재료]</click></aqua> 화약 떡밥은 밀가루 떡밥 5개와 화약 2개, 50G. 섬 표본은 /무인도에서 살펴봐요."
   dish: "<gray>여관에서 조리한 음식을 먹거나 납품해 보세요. 팔기 전 <aqua><click:run_command:'/사용처'>[손에 든 물고기 사용처]</click></aqua>를 확인하세요."
   treasure: "<gray>보물 지도는 표시 지점 3칸 안에서 사용하고 발굴이 끝날 때까지 기다려요. 표류통은 별도 보물이에요."

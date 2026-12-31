@@ -475,9 +475,20 @@ public final class FishingManager implements FishingService, Listener {
             case FISHING -> casts.cast(event, player, s);
             case BITE -> casts.bite(player, s);
             case CAUGHT_FISH -> casts.hooked(event, player, s);
-            case REEL_IN -> casts.endEarly(player, s, FishingSessionEndEvent.Reason.REELED_EARLY);
-            case FAILED_ATTEMPT ->
+            case REEL_IN -> {
+                // The vanilla nibble can end while the player is reading. Accept only this same
+                // hook.
+                if (s.state == SessionState.BITE
+                        && s.lesson != null
+                        && event.getHook().equals(s.hook)) casts.hooked(event, player, s);
+                else casts.endEarly(player, s, FishingSessionEndEvent.Reason.REELED_EARLY);
+            }
+            case FAILED_ATTEMPT -> {
+                if (s.state != SessionState.BITE
+                        || s.lesson == null
+                        || !event.getHook().equals(s.hook))
                     casts.endEarly(player, s, FishingSessionEndEvent.Reason.MISSED_BITE);
+            }
             case IN_GROUND, CAUGHT_ENTITY ->
                     casts.endEarly(player, s, FishingSessionEndEvent.Reason.INTERRUPTED);
             default -> {

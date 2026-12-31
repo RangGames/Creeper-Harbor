@@ -1094,7 +1094,7 @@
   name: "출항을 기다리는 동안"
   type: "region"
   description:
-    - "친구가 /대기열을 보다가 하품하더라. /로비로 오면 /밀물 퍼즐도 할 텐데!"
+    - "친구가 /대기열을 보다가 하품하더라. /로비로 오면 /밀물로 퍼즐도 할 텐데!"
     - "빵집을 열 땐 /부띠끄야. /마작 혼자랑 /리듬도 있어. 항구로 올 땐 /출항이고."
     - "다온이한테 소식을 전하고 초롱이한테 출항 안내를 부탁할래? 한 명도 안 놓치게."
   requires: {quests: [quest/main/ch1_harbor_rebuild]}
@@ -1167,14 +1167,14 @@
   type: "region"
   description:
     - "처음엔 네 몫부터 먹으랬지? 손님이 네 솜씨를 궁금해하셔. 한 접시 부탁할게."
-    - "/요리 하단의 여관 주문서에서 메뉴를 봐. 직접 만든 ★3 이상 요리여야 해."
+    - "/요리를 열고 아래쪽 여관 주문서에서 메뉴를 봐. 직접 만든 ★3 이상 요리여야 해."
     - "화로 근처에서 요리를 주 손에 들고 그 주문서를 우클릭하면 돼. 한 입만 참자!"
   requires: {quests: [quest/main/ch3_first_fish_rite, quest/region/lesson_1_05_fire]}
   start_npc: "npc/cook"
   end_npc: "npc/cook"
   objectives_mode: "sequence"
   objectives:
-    - {key: work1, type: inn_order, target: any, count: 1, text: /요리 하단 여관 주문서에 직접 만든 ★3 이상 요리 한 접시 납품하기}
+    - {key: work1, type: inn_order, target: any, count: 1, text: /요리 → 여관 주문서에 직접 만든 ★3 이상 요리 한 접시 납품하기}
     - {key: home, type: talk, target: npc/cook, waypoint: npc/cook, text: 보리와 이야기 마무리하기 · 여관 벽의 주문표}
   rewards: {gold: 560, exp: 900}
   repeat: "none"

@@ -172,7 +172,7 @@
     type: sell
     target: any
     count: 1
-    text: 남길 생선을 손에 들고 /잠금 후 다른 생선 한 번 팔기
+    text: 남길 생선을 손에 들고 /잠금으로 보호한 뒤 다른 생선 한 번 팔기
     waypoint: npc/lava_trade
   - key: home
     type: talk

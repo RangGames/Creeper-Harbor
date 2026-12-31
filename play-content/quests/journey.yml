@@ -67,7 +67,7 @@
     type: flag
     target: journey/quench
     count: 1
-    text: /제련 무료 연습에서 담금질 마치기
+    text: /제련 → 무료 연습에서 담금질 마치기
   rewards:
     exp: 30
   repeat: none
