@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,10 +17,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.QuickMenu;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.PartyService.Party;
+import wiki.creeper.harbor.core.api.QuickMenuButton;
 import wiki.creeper.harbor.core.api.event.FleetChatEnabledEvent;
 import wiki.creeper.harbor.core.fleet.Fleet;
 import wiki.creeper.harbor.core.group.NetworkRoster;
@@ -153,9 +157,8 @@ public final class ChatModes implements Listener {
         for (String name : List.of("전체", "서버", "길드", "파티", "소라톡", "귓속말", "마작")) {
             if (name.equals("마작") && table(id) == 0) continue;
             if (name.equals("소라톡") && api.service(Sora.class).isEmpty()) continue;
-            boolean selected = current.equals(name) || current.startsWith(name + " · ");
             menu.add(
-                    Component.text(name, selected ? NamedTextColor.GREEN : NamedTextColor.WHITE),
+                    channelButton(name, current),
                     Component.text(hint(name)),
                     () -> {
                         if (name.equals("귓속말")) recipients(p, 0);
@@ -165,14 +168,39 @@ public final class ChatModes implements Listener {
                         } else choose(p, name, "");
                     });
         }
-        menu.closeButton(Component.text("닫기", NamedTextColor.RED), 2);
+        // The client centers an incomplete last row. Keep Close with the grid, not at screen
+        // bottom.
+        menu.add(channelButton("닫기", current), () -> {});
         menu.show(
                 Component.text("채팅 모드"),
                 List.of(
                         Component.text("현재 채팅 · " + current, NamedTextColor.AQUA),
                         Component.text("메시지를 보낼 채널을 선택하세요.", NamedTextColor.GRAY)),
-                2);
+                2,
+                QuickMenu.COMPACT_WIDTH);
         return 1;
+    }
+
+    static Component channelButton(String name, String current) {
+        String icon =
+                switch (name) {
+                    case "전체" -> "map";
+                    case "서버" -> "pier";
+                    case "길드" -> "fleet";
+                    case "파티" -> "party";
+                    case "소라톡" -> "nautilus";
+                    case "귓속말" -> "mail";
+                    case "마작" -> "paper";
+                    case "닫기" -> "exit";
+                    default -> throw new IllegalArgumentException("Unknown chat button " + name);
+                };
+        boolean selected = current.equals(name) || current.startsWith(name + " · ");
+        boolean close = name.equals("닫기");
+        String skin = close ? "slate" : selected ? "green" : "beige";
+        // Explicit font preserves the caption ink through the default parchment dialog style.
+        Component text = Component.text(name).font(Key.key("minecraft:default"));
+        if (close) text = text.color(TextColor.color(0x343140));
+        return QuickMenuButton.render(text, QuickMenu.COMPACT_WIDTH, skin, icon);
     }
 
     private static String hint(String name) {

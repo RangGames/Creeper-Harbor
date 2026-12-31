@@ -62,12 +62,18 @@ public final class DialogMenu {
     }
 
     public void show(Component title, List<Component> body, int columns) {
+        show(title, body, columns, 0);
+    }
+
+    /** A picture-backed action needs a click target exactly as wide as its sprite. */
+    public void show(Component title, List<Component> body, int columns, int buttonWidth) {
         if (!available()) return;
         if (columns < 1 || columns > 8 || buttons.isEmpty())
             throw new IllegalArgumentException("Invalid dialog layout");
         var options = List.copyOf(buttons);
-        // Stay within a 320-pixel GUI including the four-pixel gaps between buttons.
-        int width = 292 / columns - 4;
+        int width = buttonWidth == 0 ? 292 / columns - 4 : buttonWidth;
+        if (width < 1 || width > (320 - 2 * (columns - 1)) / columns)
+            throw new IllegalArgumentException("Invalid dialog button width");
         var dialogs = api.dialogs().afterRegistration();
         var topic = guide;
         if (topic != null) dialogs = dialogs.onShown(() -> api.guide(player, topic));
