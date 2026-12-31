@@ -113,7 +113,7 @@ voyage:
     depart: "<tutorial_band><#77DCEE>⚓ 첫 항해  <white>여기는 로비예요. <click:run_command:'/출항'><yellow><u>출항하기</u></yellow></click>를 눌러 항구로 떠나세요. <gray>/튜토리얼"
     dock: "<tutorial_band><#77DCEE>⚓ 첫 항해  <white><click:run_command:'/부두 나가기'><yellow><u>부두 나가기</u></yellow></click>를 눌러 돌아가세요. 로비에 도착하면 <yellow>/출항</yellow>을 입력하세요."
     resume: "<tutorial_band><#77DCEE>⚓ 표류  <white>준비가 되면 <click:run_command:'/튜토리얼 시작'><yellow><u>이어서 보기</u></yellow></click>를 눌러 주세요."
-    intro: "<tutorial_band><#77DCEE>⚓ 표류  <white>폭풍이 지나간 새벽, 누군가 당신을 발견했습니다.<newline><tutorial_band><gray>웅크리기 키를 빠르게 두 번 누르면 영상을 건너뜁니다."
+    intro: "<tutorial_band><#77DCEE>표류  <white>폭풍이 지나간 새벽, 누군가 당신을 발견했습니다.<newline><tutorial_band><gray>웅크리기 키를 빠르게 두 번 누르면 영상을 건너뜁니다."
     bawi: "<tutorial_band><#FFAD5C>석주  <white>이쪽이야! 화면 아래 방향 표식을 따라 어부 길드로 와.<newline><tutorial_band>가까이 오면 나를 우클릭해 봐."
     hansol: "<tutorial_band><#6FA8FF>한솔  <white>광장으로 돌아오게. 첫 낚시에 쓸 지렁이를 챙겨 두었네."
     cast: "<tutorial_band><#FFAD5C>석주  <white>물가에서 낚싯대를 던져 봐. /미끼로 지렁이를 고르면 입질이 빨라져.<newline><tutorial_band><gray>인벤토리가 꽉 찼다면 /우편함도 확인해 봐."
