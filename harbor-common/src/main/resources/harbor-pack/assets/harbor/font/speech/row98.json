@@ -2,8 +2,8 @@
   "providers": [
     {
       "type": "bitmap",
-      "file": "harbor:font/speech/mousehigh.png",
-      "height": 153,
+      "file": "harbor:font/speech/mouse21.png",
+      "height": 21,
       "ascent": 12,
       "chars": [
         ""
