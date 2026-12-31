@@ -12,15 +12,15 @@ public class LevelAtlas {
         var glyph = font.deriveFont(size).createGlyphVector(g.getFontRenderContext(), value).getOutline();
         var b = glyph.getBounds2D();
         var m = new AffineTransform();
-        m.translate(22, center);
+        m.translate(26, center);
         m.scale(Math.min(1, width / b.getWidth()), Math.min(1,height / b.getHeight()));
         m.translate(-b.getCenterX(),-b.getCenterY());
         var shape=m.createTransformedShape(glyph);
         g.setColor(new Color(0x142021));
-        g.setStroke(new BasicStroke(2.8f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke(5.6f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
         g.draw(shape);
         g.setColor(new Color(rgb));
-        g.fill(shape);
+        g.fill(shape);g.setStroke(new BasicStroke(value.equals("LEVEL") ? 0.65f : 1.1f));g.draw(shape);
     }
     static void sparkle(Graphics2D g,int frame) {
         double t=(frame-1)/10.;
@@ -42,26 +42,26 @@ public class LevelAtlas {
     }
     public static void main(String[] args)throws Exception{
         font=Font.createFont(0,new File(args[0]));
-        var digits=new BufferedImage(20*44,20*36,2);
+        var digits=new BufferedImage(20*52,20*48,2);
         var fx=new BufferedImage(11*104,64,2);
         for(int i=0;i<400;i++){
-            int x=(i%20)*44,y=i/20*36,stage=i/100;
+            int x=(i%20)*52,y=i/20*48,stage=i/100;
             Graphics2D g=digits.createGraphics();
             g.translate(x,y);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-            draw(g,"LEVEL",9.5f,5.4,31,8,0xffffff);
-            draw(g,""+(i%100),new float[]{23,30,27,24}[stage],23,stage==0?31:37,stage==0?18:22,new int[]{0xb0ff58,0xffffff,0xffed75,0xffed75}[stage]);
+            draw(g,"LEVEL",12.8f,8.5,40,10,0xffffff);
+            draw(g,""+(i%100),new float[]{26,31,29,27}[stage],32,stage==0?34:39,stage==0?20:23,new int[]{0xb0ff58,0xffffff,0xffed75,0xffed75}[stage]);
             g.dispose();
             // A nonzero alpha in the last column fixes the glyph advance below the fragment cutoff.
-            digits.setRGB(x+43,y,0x01ffffff);
+            digits.setRGB(x+51,y,0x01ffffff);
         }
         for(int i=0;i<11;i++){
             var g=fx.createGraphics();g.translate(i*104,0);g.clipRect(0,0,104,64);
             if(i>0)sparkle(g,i);
             g.dispose();fx.setRGB(i*104+103,0,0x01ffffff);
         }
-        for(int i=0;i<400;i++)for(int y=0;y<36;y++)for(int x:new int[]{0,1,42,43})
-            if((digits.getRGB(i%20*44+x,i/20*36+y)>>>24)>25)throw new AssertionError(i);
+        for(int i=0;i<400;i++)for(int y=0;y<48;y++)for(int x:new int[]{0,1,50,51})
+            if((digits.getRGB(i%20*52+x,i/20*48+y)>>>24)>25)throw new AssertionError(i);
         for(int x=0;x<fx.getWidth();x++) for(int y:new int[]{0,1,62,63}) if((fx.getRGB(x,y)>>>24)>25) throw new AssertionError(x);
         ImageIO.write(digits,"png",new File(args[1],"hud_level.png"));
         ImageIO.write(fx,"png",new File(args[1],"hud_level_fx.png"));

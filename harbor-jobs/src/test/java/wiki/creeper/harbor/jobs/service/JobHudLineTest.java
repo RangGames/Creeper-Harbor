@@ -16,7 +16,7 @@ class JobHudLineTest {
         if (c == '') return -0.5;
         if (c >= '' && c <= '') return -(1 << (c - ''));
         if (c >= '' && c <= '') return 15; // air icons, 14 wide
-        if (c >= 0xe400 && c < 0xe590) return 23;
+        if (c >= 0xe400 && c < 0xe590) return 27;
         if (c >= 0xe590 && c <= 0xe59a) return 53;
         throw new AssertionError("unexpected hud glyph " + (int) c);
     }
@@ -75,6 +75,9 @@ class JobHudLineTest {
     void numbersInTheSmallFont() {
         Component line = JobHudLine.of(1215, 1234, false);
         assertEquals("EXP 98% (1215/1234)", text(line));
+        assertEquals(
+                net.kyori.adventure.key.Key.key("minecraft", "default"),
+                line.children().getFirst().font());
         Component numbers = line.children().get(1);
         assertEquals(GlyphText.SMALL_FONT, numbers.font());
         assertTrue(line.children().stream().allMatch(c -> JobHudLine.SMALL.equals(c.color())));

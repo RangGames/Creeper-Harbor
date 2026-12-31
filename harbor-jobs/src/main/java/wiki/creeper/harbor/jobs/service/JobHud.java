@@ -208,7 +208,11 @@ public final class JobHud implements Listener {
         }
         View view = hud.view;
         Component title = JobHudLine.title(line, hud.air);
-        if (view != null) title = JobHudLine.badge(view.level(), hud.flash).append(title);
+        if (view != null)
+            title =
+                    Component.empty()
+                            .append(JobHudLine.badge(view.level(), hud.flash))
+                            .append(title);
         hud.bar.setName(PaperAdventure.asVanilla(title));
         if (!hud.added) {
             hud.added = true;

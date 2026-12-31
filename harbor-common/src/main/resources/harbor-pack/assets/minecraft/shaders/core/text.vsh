@@ -367,10 +367,10 @@ void main() {
         } else if (c.rgb == ivec3(254, 253, 246) || c.rgb == ivec3(254, 253, 244)) {
             // JobHudLine: both quads start at the zero-width title origin. Keep
             // their centers on the same integer x as the inside edges of the two bars.
-            float halfWidth = c.b == 246 ? 11.0 : 26.0;
+            float halfWidth = c.b == 246 ? 13.0 : 26.0;
             float dy = mod(p.y - 3.0 + 0.25, 19.0) - 0.25;
-            // The 32 px glow spans one 19 px row plus 13 px. Match its center to the digits.
-            if (c.b == 244) dy = (dy > 6.5 ? 32.0 : 0.0) - 5.0;
+            // A 24 px badge and 32 px glow end 5 and 13 px into the next boss row.
+            dy = c.b == 244 ? (dy > 6.5 ? 32.0 : 0.0) - 5.0 : (dy > 2.5 ? 24.0 : 0.0) - 4.0;
             move = vec2(-halfWidth, guiH - 44.0 + dy - p.y);
             hbWhite = true;
         } else if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {

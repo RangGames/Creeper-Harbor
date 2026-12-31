@@ -50,7 +50,7 @@ final class JobHudLine {
                     default -> 0;
                 };
         char digit = (char) (0xe400 + stage * 100 + level);
-        Component number = Component.text(digit + back(23), TextColor.color(0xFEFDF6)).font(FONT);
+        Component number = Component.text(digit + back(27), TextColor.color(0xFEFDF6)).font(FONT);
         if (frame <= 0 || frame > FLASH_FRAMES) return number;
         char burst = (char) (0xe590 + frame);
         return Component.text((burst + back(53)), TextColor.color(0xFEFDF4))
@@ -67,7 +67,8 @@ final class JobHudLine {
         boolean full = need <= 0;
         int percent = full ? (capped ? 100 : 0) : Math.clamp(exp * 100 / need, 0, 100);
         TextComponent.Builder line = Component.text();
-        Component big = Component.text("EXP " + percent + "%", SMALL);
+        Component big =
+                Component.text("EXP " + percent + "%", SMALL).font(Key.key("minecraft", "default"));
         line.append(big);
         float width = GlyphText.width(big);
         if (!full) {
