@@ -88,7 +88,7 @@ enum TutorialStep {
                     preparation == WEAR || preparation == TOOLS ? preparation : DEPART;
             return new Display(milestone, action);
         }
-        if (milestone != CAST && milestone != SELL) return new Display(milestone, milestone);
+        if (milestone != CAST) return new Display(milestone, milestone);
         TutorialStep hint =
                 switch (fishing) {
                     case CAST, WAITING -> WAIT;

@@ -91,9 +91,11 @@ class TutorialStepTest {
         assertEquals(
                 TutorialStep.CAST,
                 TutorialStep.resolve(null, entry, false, false, SessionState.RESULT).action());
-        assertEquals(
-                new TutorialStep.Display(TutorialStep.SELL, TutorialStep.REEL),
-                TutorialStep.resolve(null, entry, true, false, SessionState.MINIGAME));
+        for (var state : SessionState.values()) {
+            assertEquals(
+                    new TutorialStep.Display(TutorialStep.SELL, TutorialStep.SELL),
+                    TutorialStep.resolve(null, entry, true, false, state));
+        }
     }
 
     @Test
