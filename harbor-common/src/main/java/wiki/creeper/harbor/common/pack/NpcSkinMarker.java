@@ -70,7 +70,9 @@ final class NpcSkinMarker {
                     #else
                     vec4 npcTint = vertexColor;
                     #endif
-                    if (npcTint.a * ColorModulator.a >= 0.99) {
+                    // Keep the invisible-entity pass (alpha 0.15) and fully hidden actors intact.
+                    // Partial tint must not send a visible actor through the player display shader.
+                    if (npcTint.a * ColorModulator.a > 0.16) {
                         ivec2 at = clamp(ivec2(texCoord0 * 64.0), ivec2(0), ivec2(63));
                         vec4 skin = texelFetch(Sampler0, at, 0);
                         if (skin.a < 0.5) discard;

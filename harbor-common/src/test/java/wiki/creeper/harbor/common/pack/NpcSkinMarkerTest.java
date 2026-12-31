@@ -104,6 +104,7 @@ class NpcSkinMarkerTest {
         byte[] patched = NpcSkinMarker.apply(NpcSkinMarker.FRAGMENT, merged, notes);
         String shader = new String(patched, StandardCharsets.UTF_8);
         assertTrue(shader.contains("ivec4(72, 66, " + NpcSkinMarker.LIGHT + ", 255)"));
+        assertTrue(shader.contains("npcTint.a * ColorModulator.a > 0.16"));
         assertTrue(shader.contains("if (skin.a < 0.5) discard;"));
         assertTrue(shader.contains("executeAlphaOnlyPhase(gl_FragCoord.z, 1.0);"));
         assertTrue(shader.contains("sampleColorForAccumulation(npc)"));
