@@ -123,6 +123,24 @@ void main() {
         }
         return;
     }
+    // Fade cloud cover and thunder independently over about three seconds.
+    // Follow the shared page clock, not FPS. Preserve progress across dropped packets.
+    if (slot == META_AMB_WEATHER) {
+        vec2 weather = prev.rg;
+        if (shp.live) {
+            int flags = raw(stripAt(SH_FLAGS, 1));
+            bool rain = (flags & SH_F_RAIN) != 0;
+            vec2 goal = vec2(rain ? 1.0 : 0.0, rain && (flags & SH_F_THUNDER) != 0 ? 1.0 : 0.0);
+            if (raw(prevAt(SH_MAGIC, 1)) != SH_MAGIC_VALUE || prevAt(SH_STALE, 1).r * 255.0 >= 60.0) {
+                weather = goal;
+            } else if (shp.changed) {
+                float stepSize = clamp(ticksBetween(shp.prevArr, now), 0.5, 4.0) / 60.0;
+                weather += clamp(goal - weather, -stepSize, stepSize);
+            }
+        }
+        fragColor = vec4(weather, 0.0, 1.0);
+        return;
+    }
     // Meta row
     if (slot == META_BOSS_CUR) fragColor = vec4(packTime(boss.curArr), 1.0);
     else if (slot == META_BOSS_PREV) fragColor = vec4(packTime(boss.prevArr), 1.0);

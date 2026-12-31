@@ -19,6 +19,8 @@ const int SH_EYE_Y = 10;
 const int SH_EYE_Z = 11;
 const int SH_F_INTENSITY_MASK = 3;
 const int SH_F_UNDERWATER = 4;
+// Local cache only. No change to the server's shared page layout.
+const int META_AMB_WEATHER = 6;
 const int SH_F_RAIN = 8;
 const int SH_F_THUNDER = 16;
 const int SH_F_AMBIENCE = 256;

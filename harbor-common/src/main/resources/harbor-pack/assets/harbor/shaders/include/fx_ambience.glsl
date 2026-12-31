@@ -45,6 +45,8 @@ struct Amb {
     float dusk;       // sunrise / sunset strength 0..1
     float night;      // 0..1
     float skyless;    // styles with their own sky (no sun disc, no sun light)
+    float rain;
+    float thunder;
     vec3 skyTint;
     vec3 fogCol;
     vec3 gradeCol;
@@ -110,6 +112,22 @@ Amb ambRead(sampler2D b, Scene s) {
     int ph = ambU(b, AMB_PHASE);
     a.mist = float((ph >> 8) & 255) / 255.0;
     a.glow = float(ph & 255) / 255.0;
+    // Rain follows the viewer's weather, independent of scripted sea events.
+    // Leave underwater lighting and the three special skies alone.
+    float outdoor = clamp(1.0 - ambW(a, AMB_S_LAVA) - ambW(a, AMB_S_VOID) - ambW(a, AMB_S_TRENCH), 0.0, 1.0);
+    vec2 weather = texelFetch(b, ivec2(META_AMB_WEATHER, ROW_META), 0).rg;
+    weather = smoothstep(vec2(0.0), vec2(1.0), weather) * (s.underwater ? 0.0 : outdoor);
+    a.rain = weather.x;
+    a.thunder = weather.y;
+    if (a.rain > 0.0) {
+        // Replace direct light with diffuse light. Keep a hint of the hour at the horizon.
+        a.lightCol *= 1.0 - 0.94 * a.rain - 0.06 * a.thunder;
+        a.shafts *= 1.0 - a.rain;
+        a.skyTint = mix(a.skyTint, vec3(1.0), a.rain);
+        a.fogCol = mix(a.fogCol, vec3(0.57, 0.62, 0.68), a.rain) * (1.0 - 0.33 * a.thunder);
+        a.waterCol = mix(a.waterCol, vec3(luma(a.waterCol)) * vec3(0.62, 0.85, 1.0), 0.56 * a.rain);
+        a.dusk *= 1.0 - 0.72 * a.rain - 0.20 * a.thunder;
+    }
     return a;
 }
 
@@ -133,6 +151,12 @@ vec3 ambSkyGrad(Amb a, vec3 rd) {
     float band = smoothstep(0.40, 0.08, e) * smoothstep(-0.02, 0.10, e);
     col = mix(col, vec3(0.80, 0.40, 0.62), a.dusk * band * 0.35 * (0.3 + 0.7 * side));
     if (e < 0.0) col = mix(hor, hor * 0.55, smoothstep(0.0, -0.35, e));
+    if (a.rain > 0.0) {
+        vec3 gray = mix(vec3(0.29, 0.35, 0.43), vec3(0.58, 0.63, 0.69), hz);
+        gray += vec3(0.22, 0.10, 0.025) * a.dusk * side * hz;
+        gray *= mix(0.155 - 0.035 * a.thunder, 1.0 - 0.38 * a.thunder, a.dayL);
+        col = mix(col, gray, a.rain);
+    }
     return col;
 }
 
@@ -215,13 +239,24 @@ vec4 ambClouds(Amb a, vec3 rd, float now) {
     col = mix(col, litCol, wisp * (1.0 - dens));
     // Thin out toward the horizon, where the deck is far and detail is gone anyway
     float horizon = smoothstep(0.02, 0.24, rd.y);
-    return vec4(col, (dens + wisp * (1.0 - dens)) * horizon);
+    float opacity = (dens + wisp * (1.0 - dens)) * horizon;
+    if (a.rain > 0.0) {
+        // Reuse the moving cloud field so existing clouds fill in without popping.
+        float mass = smoothstep(-0.40, 0.40, n + n2 * 0.28);
+        float shade = clamp(mass * 0.78 + 0.22 * (1.0 - lit), 0.0, 1.0);
+        vec3 deck = mix(vec3(0.55, 0.60, 0.67), vec3(0.24, 0.29, 0.36), shade);
+        deck += vec3(0.30, 0.10, 0.0) * a.dusk * toSun * (1.0 - shade);
+        deck *= mix(0.17 - 0.045 * a.thunder, 1.0 - 0.46 * a.thunder, a.dayL);
+        col = mix(col, deck, a.rain);
+        opacity = mix(opacity, (0.78 + 0.22 * mass) * horizon, a.rain);
+    }
+    return vec4(col, opacity);
 }
 
 /** The full painted sky of the current styles. */
 vec3 ambSky(Amb a, vec3 rd, float now, float intensity) {
     vec3 col = ambSkyGrad(a, rd);
-    float lit = 1.0 - a.skyless;
+    float lit = (1.0 - a.skyless) * (1.0 - a.rain);
     // Sun: hot disc, tight halo, wide warm glow at dusk
     float sd = dot(rd, a.sun);
     float disc = smoothstep(0.9990, 0.9994, sd);
@@ -235,14 +270,14 @@ vec3 ambSky(Amb a, vec3 rd, float now, float intensity) {
     mdisc *= 1.0 - cut * 0.85;
     float mvis = a.night * smoothstep(-0.05, 0.03, a.moon.y) * lit;
     col += vec3(0.80, 0.88, 1.0) * (mdisc * 1.6 + pow(max(md, 0.0), 400.0) * 0.4 + pow(max(md, 0.0), 16.0) * 0.08) * mvis;
-    col += vec3(0.85, 0.90, 1.0) * ambStars(rd, now, 0.006) * a.night * smoothstep(-0.02, 0.25, rd.y);
+    col += vec3(0.85, 0.90, 1.0) * ambStars(rd, now, 0.006) * (1.0 - a.rain) * a.night * smoothstep(-0.02, 0.25, rd.y);
     vec4 cl = ambClouds(a, rd, now);
     col = mix(col, cl.rgb, cl.a * 0.92 * (1.0 - a.skyless * 0.6));
     vec3 tn = a.skyTint / max(max(a.skyTint.r, a.skyTint.g), max(a.skyTint.b, 0.05));
     col *= mix(vec3(1.0), tn, 0.8);
 
     float wf = ambW(a, AMB_S_FJORD);
-    if (wf > 0.0) col += ambAurora(rd, now, vec3(0.20, 1.0, 0.65), vec3(0.45, 0.30, 1.0)) * wf * a.night * 0.8;
+    if (wf > 0.0) col += ambAurora(rd, now, vec3(0.20, 1.0, 0.65), vec3(0.45, 0.30, 1.0)) * wf * a.night * 0.8 * (1.0 - a.rain);
     float wl = ambW(a, AMB_S_LAVA);
     if (wl > 0.0) {
         // Smoky crimson dome, lit orange from the lava below
@@ -483,6 +518,11 @@ void ambWater(Amb a, Scene s, vec2 origin, inout vec3 color, inout vec3 add) {
     vec3 r = reflect(s.rd, nw);
     float fres = pow(1.0 - max(-s.rd.y, 0.0), 4.0);
     color = mix(color, ambSkyGrad(a, r) * (1.0 - a.skyless * 0.7), fres * 0.45 * (0.4 + 0.6 * a.skyBlend));
+    if (a.rain > 0.0) {
+        // A clouded sky also softens the shallow blue between reflections.
+        vec3 muted = mix(color, vec3(luma(color)), 0.36);
+        color = mix(color, muted * (0.82 - 0.24 * a.thunder), a.rain * a.dayL);
+    }
     // Sun / moon glints and sparkles
     float sp = max(dot(r, a.light), 0.0);
     float spec = pow(sp, 350.0) * 4.0 + pow(sp, 60.0) * 0.35;
