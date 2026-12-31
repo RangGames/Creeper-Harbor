@@ -433,6 +433,7 @@ assets/harbor/textures/font/harbor_market.png
 assets/harbor/textures/font/harbor_social.png
 assets/harbor/textures/font/hud_air.png
 assets/harbor/textures/font/hud_level.png
+assets/harbor/textures/font/hud_level_3.png
 assets/harbor/textures/font/hud_level_fx.png
 assets/harbor/textures/font/inventory/a100_16.png
 assets/harbor/textures/font/inventory/a104_16.png

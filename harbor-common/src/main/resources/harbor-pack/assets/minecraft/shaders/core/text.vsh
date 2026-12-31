@@ -364,10 +364,11 @@ void main() {
                     UV0.y * 64.0 > 12.0 ? 1.0 : 0.0);
             move = vec2(left + 11.0, top + 6.0 + float(c.b)) + corner * 8.0 - p;
             hbWhite = true;
-        } else if (c.rgb == ivec3(254, 253, 246) || c.rgb == ivec3(254, 253, 244)) {
-            // JobHudLine: both quads start at the zero-width title origin. Keep
-            // their centers on the same integer x as the inside edges of the two bars.
-            float halfWidth = c.b == 246 ? 13.0 : 26.0;
+        } else if (c.rgb == ivec3(254, 253, 246) || c.rgb == ivec3(254, 253, 242) || c.rgb == ivec3(254, 253, 244)) {
+            // Both digit sizes have zero advance. Keep only the native one at GUI scale 3.
+            bool triple = abs(ScreenSize.x / screenW - 3.0) < 0.1;
+            if (c.b != 244) hbHideLabel = (c.b == 242) != triple;
+            float halfWidth = c.b == 244 ? 26.0 : 13.0;
             float dy = mod(p.y - 3.0 + 0.25, 19.0) - 0.25;
             // A 24 px badge and 32 px glow end 5 and 13 px into the next boss row.
             dy = c.b == 244 ? (dy > 6.5 ? 32.0 : 0.0) - 5.0 : (dy > 2.5 ? 24.0 : 0.0) - 4.0;
