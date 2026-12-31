@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -28,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.api.event.FurnitureInteractEvent;
@@ -94,7 +94,7 @@ public final class SharedTable implements Listener {
     }
 
     private Component action(String key, String args) {
-        return message(key).clickEvent(ClickEvent.runCommand("/동행 식탁 " + args));
+        return message(key).clickEvent(CommandClicks.run("/동행 식탁 " + args));
     }
 
     private boolean ready(Player p) {

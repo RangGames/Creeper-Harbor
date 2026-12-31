@@ -9,13 +9,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
 import wiki.creeper.harbor.social.SocialPrompt;
@@ -113,7 +113,7 @@ public final class FriendService {
                 social.api()
                         .messages()
                         .get("social_menu.request_notice", Social.name(event.senderName()))
-                        .clickEvent(ClickEvent.runCommand("/친구 받은신청")));
+                        .clickEvent(CommandClicks.run("/친구 받은신청")));
     }
 
     private void changed(UUID a, UUID b, boolean added) {

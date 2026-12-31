@@ -6,7 +6,6 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -15,6 +14,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.fishing.api.CatchSource;
@@ -82,7 +82,7 @@ public final class TeamFishing {
     }
 
     private Component link(String key, String command) {
-        return msg(key).clickEvent(ClickEvent.runCommand("/동행 낚시 " + command));
+        return msg(key).clickEvent(CommandClicks.run("/동행 낚시 " + command));
     }
 
     private boolean available(Player p) {

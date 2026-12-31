@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -14,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -90,7 +90,7 @@ public final class Techniques implements Listener {
                                 Placeholder.unparsed(
                                         "duration", Integer.toString(skill.durationAt(total))),
                                 Placeholder.unparsed("stage", Integer.toString(skill.stage(total))))
-                        .clickEvent(ClickEvent.runCommand("/직업 기술")));
+                        .clickEvent(CommandClicks.run("/직업 기술")));
     }
 
     public static String key(Practice track, String field) {
@@ -212,7 +212,7 @@ public final class Techniques implements Listener {
                                 Placeholder.component(
                                         "name", api.messages().get(key(track, "name"))),
                                 Placeholder.component("use", api.messages().get(key(track, "use"))))
-                        .clickEvent(ClickEvent.runCommand("/직업 기술")));
+                        .clickEvent(CommandClicks.run("/직업 기술")));
     }
 
     private void welcome(UUID id) {

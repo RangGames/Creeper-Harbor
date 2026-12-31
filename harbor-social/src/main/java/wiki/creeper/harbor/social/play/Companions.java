@@ -3,7 +3,6 @@ package wiki.creeper.harbor.social.play;
 import java.util.*;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Particle;
@@ -11,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.CompanionService;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.api.PartyNetwork;
@@ -305,7 +305,7 @@ public final class Companions implements CompanionService, Listener {
         return social.api()
                 .messages()
                 .get("companions." + key)
-                .clickEvent(ClickEvent.runCommand("/동행 " + args));
+                .clickEvent(CommandClicks.run("/동행 " + args));
     }
 
     private Component message(String key, Object... args) {

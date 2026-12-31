@@ -66,3 +66,27 @@ spotless {
         endWithNewline()
     }
 }
+
+// Direct command clicks can open a client permission prompt. Check every production
+// module, including new ones, even when only a plugin jar is built.
+val checkCommandClicks = tasks.register("checkCommandClicks") {
+    val sources = sourceSets.main.get().allJava
+    inputs.files(sources).withPropertyName("productionJava")
+    doLast {
+        val direct = Regex("""\brunCommand\s*\(|::\s*runCommand\b|\bRUN_COMMAND\b|(?i:<click:run_command:[^"])""")
+        val violations = sources.files.filter { it.isFile }.mapNotNull { file ->
+            val text = file.readText()
+            val match = direct.findAll(text).firstOrNull {
+                // Reading a template action to build a dialog is not a client click.
+                !(it.value == "RUN_COMMAND" &&
+                    text.substring(0, it.range.first).endsWith("event.action().equals(ClickEvent.Action."))
+            } ?: return@mapNotNull null
+            file.name + ":" + (1 + text.take(match.range.first).count { it == '\n' })
+        }
+        check(violations.isEmpty()) {
+            "Use CommandClicks.run for trusted player buttons instead of client commands: " +
+                violations.joinToString()
+        }
+    }
+}
+tasks.compileJava { dependsOn(checkCommandClicks) }

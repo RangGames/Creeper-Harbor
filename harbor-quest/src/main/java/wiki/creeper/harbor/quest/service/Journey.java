@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
@@ -19,6 +18,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.RegionCoordinates;
 import wiki.creeper.harbor.core.api.event.CurrencyChangedEvent;
@@ -193,7 +193,7 @@ public final class Journey implements Listener {
     }
 
     void link(Player p, String key, String page, Object... values) {
-        p.sendMessage(line(key, values).clickEvent(ClickEvent.runCommand("/여정 " + page)));
+        p.sendMessage(line(key, values).clickEvent(CommandClicks.run("/여정 " + page)));
     }
 
     /** Merge bursts from a single transaction; first visits outrank generic reminders. */

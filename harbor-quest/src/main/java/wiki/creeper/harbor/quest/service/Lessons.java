@@ -3,6 +3,7 @@ package wiki.creeper.harbor.quest.service;
 import java.util.Comparator;
 import java.util.Optional;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -105,9 +106,7 @@ public final class Lessons {
                                                                                 .NamedTextColor
                                                                                 .AQUA)
                                                                 .clickEvent(
-                                                                        net.kyori.adventure.text
-                                                                                .event.ClickEvent
-                                                                                .runCommand(
-                                                                                        "/오늘")))));
+                                                                        CommandClicks.run(
+                                                                                "/오늘")))));
     }
 }
