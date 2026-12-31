@@ -191,7 +191,7 @@ class GuideFlowTest {
         assertNull(title);
         assertTrue(commands.isEmpty());
         assertEquals(1, chat.size());
-        assertEquals("경매장을 처음 이용하셨어요!\n여기를 클릭해 경매장 가이드를 확인하세요.", plain(chat.getFirst()));
+        assertEquals(" 경매장을 처음 이용하셨어요!\n여기를 클릭해 경매장 가이드를 확인하세요.", plain(chat.getFirst()));
         var link = chat.getFirst().children().getLast();
         assertEquals(ClickEvent.custom(Key.key("harbor:guide/auction")), link.clickEvent());
         assertNotNull(link.hoverEvent());
