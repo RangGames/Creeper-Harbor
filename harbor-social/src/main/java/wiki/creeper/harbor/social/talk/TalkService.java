@@ -27,7 +27,20 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
  * the message appear (and reads it at once); others get a short notice above the hotbar and a
  * sound. Main thread.
  */
-public final class TalkService {
+public final class TalkService implements wiki.creeper.harbor.core.chat.ChatModes.Sora {
+    private wiki.creeper.harbor.core.chat.ChatModes modes() {
+        return social.api().service(wiki.creeper.harbor.core.chat.ChatModes.class).orElseThrow();
+    }
+
+    @Override
+    public boolean active(Player player) {
+        return live.room(player.getUniqueId()) != null;
+    }
+
+    @Override
+    public void silence(Player player) {
+        yieldToFleet(player);
+    }
 
     /** Messages loaded per page of a room. */
     static final int PAGE = 30;
@@ -171,11 +184,20 @@ public final class TalkService {
      * it).
      */
     public void openRoom(Player player, long roomId) {
+        connect(player, roomId, false, modes().beginTalk(player));
+    }
+
+    private void connect(Player player, long roomId, boolean quiet, Object ticket) {
         load(
                 player,
                 roomId,
-                false,
-                (room, header, messages, more) -> liveOn(player, room, header, messages, false));
+                quiet,
+                (room, header, messages, more) ->
+                        modes().enterTalk(
+                                        player,
+                                        ticket,
+                                        () -> liveOn(player, room, header, messages, quiet)),
+                ticket);
     }
 
     /** Opens the full room screen of a room the player is in, at the newest message. */
@@ -196,6 +218,15 @@ public final class TalkService {
 
     /** Loads a room with its newest messages and header; quiet: no message if it is gone. */
     private void load(Player player, long roomId, boolean quiet, Opened then) {
+        load(player, roomId, quiet, then, null);
+    }
+
+    private void load(
+            Player player,
+            long roomId,
+            boolean quiet,
+            Opened then,
+            @org.jspecify.annotations.Nullable Object ticket) {
         UUID self = player.getUniqueId();
         CompletableFuture<Optional<TalkStore.Room>> room = store.room(roomId, self);
         CompletableFuture<List<TalkStore.Msg>> messages =
@@ -204,9 +235,11 @@ public final class TalkService {
                 player,
                 room.thenCombine(messages, Loaded::new),
                 loaded -> {
+                    if (ticket != null && !modes().waiting(player, ticket)) return;
                     Optional<TalkStore.Room> r = loaded.room();
                     List<TalkStore.Msg> m = loaded.messages();
                     if (r.isEmpty()) {
+                        if (ticket != null) modes().cancelTalk(player);
                         if (!quiet) {
                             social.send(player, "social.talk.no_room");
                         }
@@ -251,6 +284,10 @@ public final class TalkService {
     @org.jspecify.annotations.Nullable
     Long chatRoom(UUID self) {
         return live.chatRoom(self);
+    }
+
+    void publicLine(Player player, String body) {
+        modes().publicLine(player, body);
     }
 
     void chatLine(Player player, long room, String text) {
@@ -500,6 +537,7 @@ public final class TalkService {
 
     /** Switches Sora Talk off (the panel goes away, chat goes to the public chat). */
     public void off(Player player) {
+        modes().cancelTalk(player);
         if (live.room(player.getUniqueId()) == null) {
             return;
         }
@@ -508,8 +546,8 @@ public final class TalkService {
     }
 
     /**
-     * F: switches Sora Talk off, or back on with the room that was on last (the menu if there was
-     * none).
+     * The toggle command switches Sora Talk off, or back on with the room that was on last (the
+     * menu if there was none).
      */
     public void toggle(Player player) {
         UUID self = player.getUniqueId();
@@ -522,19 +560,23 @@ public final class TalkService {
             openRoom(player, last);
             return;
         }
+        Object ticket = modes().beginTalk(player);
         social.then(
                 player,
                 live.saved(self),
                 saved -> {
+                    if (!modes().waiting(player, ticket)) return;
                     if (saved.isPresent()) {
-                        openRoom(player, saved.get().room());
+                        connect(player, saved.get().room(), false, ticket);
                     } else {
+                        modes().cancelTalk(player);
                         menu.accept(player);
                     }
                 });
     }
 
-    /** /소라톡 켜기: switches Sora Talk back on (as F does), if it is off. */
+    /** /소라톡 켜기: switches Sora Talk back on, if it is off. */
+    @Override
     public void toggleOn(Player player) {
         if (live.room(player.getUniqueId()) != null) {
             social.send(player, "social.talk.live_already");
@@ -546,24 +588,26 @@ public final class TalkService {
     /** On join: switches the room back on if it was on (on another server too). */
     public void restore(Player player) {
         UUID self = player.getUniqueId();
+        var modes = modes();
+        if (social.api()
+                .flags()
+                .hasPlayer(self, wiki.creeper.harbor.core.api.FleetService.CHAT_FLAG)) return;
+        Object ticket = modes.beginTalk(player);
         social.then(
                 player,
                 live.saved(self),
-                saved ->
-                        saved.ifPresent(
-                                s -> {
-                                    live.remember(self, s.room());
-                                    if (s.on()) {
-                                        load(
-                                                player,
-                                                s.room(),
-                                                true,
-                                                (room, header, messages, more) ->
-                                                        liveOn(
-                                                                player, room, header, messages,
-                                                                true));
-                                    }
-                                }));
+                saved -> {
+                    if (!modes.waiting(player, ticket)) return;
+                    if (saved.isPresent()) {
+                        var state = saved.get();
+                        live.remember(self, state.room());
+                        if (state.on()) {
+                            connect(player, state.room(), true, ticket);
+                            return;
+                        }
+                    }
+                    modes.cancelTalk(player);
+                });
     }
 
     /** /톡 나가기: leaves the room that is on (clears it if it is a 1:1 room). */
@@ -604,6 +648,7 @@ public final class TalkService {
     }
 
     /** Opens the Sora Talk menu. */
+    @Override
     public void openMenu(Player player) {
         menu.accept(player);
     }

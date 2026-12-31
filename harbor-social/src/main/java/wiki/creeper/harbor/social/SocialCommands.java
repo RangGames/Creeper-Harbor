@@ -196,6 +196,7 @@ final class SocialCommands {
                         .requires(SocialCommands::player)
                         .executes(ctx -> run(ctx, talkList::open))
                         .then(Commands.literal("오픈").executes(ctx -> run(ctx, talkList::openChats)))
+                        .then(Commands.literal("전환").executes(ctx -> run(ctx, talk::toggle)))
                         .then(Commands.literal("끄기").executes(ctx -> run(ctx, talk::off)))
                         .then(Commands.literal("켜기").executes(ctx -> run(ctx, talk::toggleOn)))
                         .then(Commands.literal("나가기").executes(ctx -> run(ctx, talk::leaveLive)))

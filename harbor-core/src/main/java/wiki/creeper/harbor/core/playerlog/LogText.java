@@ -51,7 +51,7 @@ final class LogText {
     private static final Set<String> NATIVE_COMMANDS =
             Set.of("tell", "msg", "w", "teammsg", "tm", "me", "say");
     private static final Set<String> PRIVATE_COMMANDS =
-            Set.of("선단채팅", "선단챗", "fc", "귓", "w", "whisper", "답장", "r", "reply");
+            Set.of("선단채팅", "선단챗", "길드채팅", "길드챗", "fc", "귓", "w", "whisper", "답장", "r", "reply");
 
     record NativeLine(ChatChannel channel, String context, String message) {}
 

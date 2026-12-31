@@ -135,6 +135,14 @@ public final class ChatBridge implements Listener {
         parties.chat(player, expected, members -> relay(player, text, "party", members));
     }
 
+    void whisper(Player player, String text, UUID target) {
+        relay(player, text, "whisper", List.of(target));
+    }
+
+    void broadcast(Player player, String text, boolean local) {
+        relay(player, text, local ? "server" : "global", List.of());
+    }
+
     private void relay(Player player, String text, String channel, List<UUID> recipients) {
         var settings = content.get().single(wiki.creeper.harbor.common.content.type.Balance.TYPE);
         boolean audit =
@@ -149,11 +157,15 @@ public final class ChatBridge implements Listener {
                                         channel,
                                         text,
                                         recipients,
-                                        format(
-                                                player,
-                                                channel.equals("party")
-                                                        ? "chat.party_format"
-                                                        : "chat.format"),
+                                        channel.equals("whisper")
+                                                ? null
+                                                : format(
+                                                        player,
+                                                        switch (channel) {
+                                                            case "party" -> "chat.party_format";
+                                                            case "server" -> "chat.server_format";
+                                                            default -> "chat.format";
+                                                        }),
                                         player.hasPermission("harbor.admin"),
                                         audit))
                         .orTimeout(5, java.util.concurrent.TimeUnit.SECONDS)

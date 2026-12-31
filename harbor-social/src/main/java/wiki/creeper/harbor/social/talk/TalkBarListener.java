@@ -9,7 +9,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.core.api.DialogClicks;
@@ -19,8 +18,7 @@ import wiki.creeper.harbor.core.task.Tasks;
 /**
  * The parts of Sora Talk that come through events: clicks on the room screen's button bar in the
  * hotbar row (Core's menu listener only serves the chest slots), giving the player's items back to
- * the client when the room closes, chat lines while a room is on, F (swap hands, without Shift: the
- * emote wheel has Shift+F) to switch Sora Talk on and off, and using the Sora Talk shell.
+ * the client when the room closes, chat lines while a room is on, and using the Sora Talk shell.
  */
 public final class TalkBarListener implements Listener {
 
@@ -81,25 +79,12 @@ public final class TalkBarListener implements Listener {
         if (room == null) return;
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
         if (text.startsWith("#")) {
-            // Change only this event. Resubmitting via Player.chat could capture a different
-            // private message, or interpret a leading slash as a command.
-            String rest = text.substring(1).strip();
-            if (rest.isEmpty()) event.setCancelled(true);
-            else event.message(net.kyori.adventure.text.Component.text(rest));
+            event.setCancelled(true);
+            talk.publicLine(player, text.substring(1).strip());
             return;
         }
         event.setCancelled(true);
         talk.chatLine(player, room, text);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onSwap(PlayerSwapHandItemsEvent event) {
-        Player player = event.getPlayer();
-        if (player.isSneaking()) {
-            return;
-        }
-        event.setCancelled(true);
-        talk.toggle(player);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

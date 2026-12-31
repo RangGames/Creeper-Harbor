@@ -45,6 +45,16 @@ public final class DialogMenu {
         return this;
     }
 
+    /** Center a final close action when the last grid row would otherwise be incomplete. */
+    public void closeButton(Component label, int columns) {
+        boolean footer = separateClose(buttons.size(), columns);
+        buttons.add(new Button(new Dialogs.Choice(label, Component.empty(), footer), () -> {}));
+    }
+
+    static boolean separateClose(int actions, int columns) {
+        return columns > 1 && actions > 0 && actions % columns == 0;
+    }
+
     private boolean available() {
         return player.isOnline()
                 && !api.players().frozen(player.getUniqueId())

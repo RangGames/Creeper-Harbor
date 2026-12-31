@@ -76,6 +76,22 @@ public final class Fleet implements Listener, FleetService {
                         20, 1200, () -> Bukkit.getOnlinePlayers().forEach(p -> active(p, false)));
     }
 
+    public boolean chatSelected(UUID id) {
+        return channel.selected(id);
+    }
+
+    public boolean chatPending(UUID id) {
+        return channel.pending(id);
+    }
+
+    public int enableChat(Player player) {
+        return channel.command(player, "켜기");
+    }
+
+    public void releaseChat(Player player, Runnable next) {
+        channel.release(player, next);
+    }
+
     public void register(Commands registrar) {
         commands.register(registrar);
         channel.register(registrar);

@@ -51,7 +51,7 @@ final class FleetChannel {
     }
 
     void register(io.papermc.paper.command.brigadier.Commands commands) {
-        new GroupCommand("선단채팅", "harbor.social", "선단 전용 채팅", List.of("선단챗", "fc"))
+        new GroupCommand("선단채팅", "harbor.social", "선단 전용 채팅", List.of("선단챗", "길드채팅", "길드챗", "fc"))
                 .register(
                         commands,
                         this::command,
@@ -315,6 +315,32 @@ final class FleetChannel {
             boolean enable,
             FleetStore.@Nullable Crew shown,
             @Nullable FleetDecision decision) {
+        return change(p, old, enable, shown, decision, null);
+    }
+
+    boolean selected(UUID id) {
+        return selected.containsKey(id);
+    }
+
+    boolean pending(UUID id) {
+        var mode = selected.get(id);
+        return mode != null && mode.pending();
+    }
+
+    void release(Player p, Runnable next) {
+        var old = selected.get(p.getUniqueId());
+        if (old == null) next.run();
+        else if (old.pending()) p.sendMessage(line("channel_busy"));
+        else change(p, old, false, null, null, next);
+    }
+
+    private int change(
+            Player p,
+            @Nullable Selection old,
+            boolean enable,
+            FleetStore.@Nullable Crew shown,
+            @Nullable FleetDecision decision,
+            @Nullable Runnable next) {
         UUID id = p.getUniqueId();
         Selection pending = new Selection(null, true);
         selected.put(id, pending);
@@ -365,6 +391,11 @@ final class FleetChannel {
                                 return;
                             }
                             if (crew == null) {
+                                if (next != null) {
+                                    next.run();
+                                    selected.remove(id);
+                                    return;
+                                }
                                 selected.remove(id);
                                 if (decision == null) p.sendMessage(line("channel_off"));
                                 else decision.result(p, line("ui_channel_disabled"), true);

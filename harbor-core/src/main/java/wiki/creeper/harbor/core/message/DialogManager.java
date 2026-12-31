@@ -232,15 +232,14 @@ public final class DialogManager implements Dialogs, Listener {
             if (!choice.tooltip().equals(Component.empty())) builder.tooltip(choice.tooltip());
             buttons.add(builder.width(width).action(action(ticket, index, false)).build());
         }
+        boolean footer = choices.size() > 1 && choices.getLast().footer();
+        var layout =
+                DialogType.multiAction(footer ? buttons.subList(0, buttons.size() - 1) : buttons)
+                        .columns(columns);
+        if (footer) layout.exitAction(buttons.getLast());
         Dialog dialog =
                 Dialog.create(
-                        factory ->
-                                factory.empty()
-                                        .base(base(title, body))
-                                        .type(
-                                                DialogType.multiAction(buttons)
-                                                        .columns(columns)
-                                                        .build()));
+                        factory -> factory.empty().base(base(title, body)).type(layout.build()));
         show(player, dialog, ticket);
     }
 

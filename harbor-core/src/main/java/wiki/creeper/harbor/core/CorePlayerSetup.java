@@ -53,7 +53,11 @@ record CorePlayerSetup(
         AdminLog adminLog,
         Logger log) {
 
-    private record Groups(NetworkRoster roster, PartyCommands commands, Fleet fleets) {}
+    private record Groups(
+            NetworkRoster roster,
+            PartyCommands commands,
+            Fleet fleets,
+            wiki.creeper.harbor.core.chat.ChatModes modes) {}
 
     PackManager register(
             HarborCommand command,
@@ -146,6 +150,7 @@ record CorePlayerSetup(
                             mail.registerCommands(event.registrar());
                             groupCommands.register(event.registrar(), tasks.main());
                             fleets.register(event.registrar());
+                            parties.modes().register(event.registrar());
                             if (infra.role() == ServerRole.LOBBY)
                                 new wiki.creeper.harbor.core.relay.LobbyDocks(
                                                 commandRelay, database, groups)
@@ -227,7 +232,14 @@ record CorePlayerSetup(
                 plugin,
                 org.bukkit.plugin.ServicePriority.Normal);
         pm.registerEvents(fleets, plugin);
-        return new Groups(groups, groupCommands, fleets);
+        var modes = new wiki.creeper.harbor.core.chat.ChatModes(api, tasks, fleets, chat, groups);
+        services.register(
+                wiki.creeper.harbor.core.chat.ChatModes.class,
+                modes,
+                plugin,
+                org.bukkit.plugin.ServicePriority.Normal);
+        pm.registerEvents(modes, plugin);
+        return new Groups(groups, groupCommands, fleets, modes);
     }
 
     private void installWorldSettings(PackManager packManager, TransferWindow transferWindow) {

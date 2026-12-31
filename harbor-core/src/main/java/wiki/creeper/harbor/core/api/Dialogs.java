@@ -60,7 +60,11 @@ public interface Dialogs {
             Consumer<Boolean> result);
 
     /** One option. */
-    record Choice(Component label, Component tooltip) {}
+    record Choice(Component label, Component tooltip, boolean footer) {
+        public Choice(Component label, Component tooltip) {
+            this(label, tooltip, false);
+        }
+    }
 
     /**
      * Screen for choosing one of several options (e.g. choosing a second job branch). The chosen

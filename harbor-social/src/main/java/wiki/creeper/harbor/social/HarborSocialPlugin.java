@@ -114,6 +114,13 @@ public final class HarborSocialPlugin extends HarborModule {
                         social, new BottleStore(api.database(), api.playerLog()), talk, delivery);
         TalkListMenu talkList = new TalkListMenu(talk, bottles);
         talk.menu(talkList::open);
+        getServer()
+                .getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.chat.ChatModes.Sora.class,
+                        talk,
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         FriendMenu friendMenu =
                 new FriendMenu(
                         social,

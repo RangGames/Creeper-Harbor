@@ -200,7 +200,7 @@ final class TalkLive {
                 .thenApply(TalkLive::decode);
     }
 
-    /** Remembers the room that was on, for F on this server. */
+    /** Remembers the room that was on, for the toggle command on this server. */
     void remember(UUID player, long room) {
         last.put(player, room);
     }

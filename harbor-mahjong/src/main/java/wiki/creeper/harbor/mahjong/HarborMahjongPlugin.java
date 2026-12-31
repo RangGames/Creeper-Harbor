@@ -43,6 +43,26 @@ public final class HarborMahjongPlugin extends HarborModule {
         Ranked ranked = new Ranked(api.messages(), records, ctx.tasks().main());
         Tables t = new Tables(api, board, seating, dialog, records, room, ranked);
         tables = t;
+        getServer()
+                .getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.chat.ChatModes.Table.class,
+                        new wiki.creeper.harbor.core.chat.ChatModes.Table() {
+                            @Override
+                            public int seat(java.util.UUID id) {
+                                return t.chatTable(id);
+                            }
+
+                            @Override
+                            public void send(
+                                    Player player,
+                                    int expected,
+                                    net.kyori.adventure.text.Component message) {
+                                t.tableChat(player, expected, message);
+                            }
+                        },
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
         var tracks =
