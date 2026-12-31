@@ -331,8 +331,8 @@
     {
       "type": "bitmap",
       "file": "harbor:font/logo_tab.png",
-      "height": 32,
-      "ascent": 16,
+      "height": 44,
+      "ascent": 10,
       "chars": [
         "\ue350"
       ]

@@ -18,7 +18,7 @@
 
 # 제목은 탭 목록과 같은 로고 (팩 글꼴 harbor:tab의 \uE000). 앞의 harbor:waypoint 공백 30칸(16+8+4+2)은
 # 제목 오른쪽에 붙는 바닐라 경고 버튼(20칸 + 간격 10칸, 팩에서 투명)만큼 밀어 로고를 화면 가운데에 둔다
-title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:quick_menu>\uE350</font>"
+title: "<!shadow><white><font:harbor:quick_menu>\uE350</font>"
 columns: 3
 button_width: 100
 buttons:
