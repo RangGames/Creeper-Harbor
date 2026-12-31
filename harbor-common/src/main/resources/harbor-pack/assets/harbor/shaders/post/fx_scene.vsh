@@ -51,11 +51,18 @@ void main() {
     mat4 inv = inverse(vp);
     ivec3 origin = shOrigin(BusSampler);
     vec3 camRel = vec3(busCamBlock(BusSampler) - origin) - busCamOffset(BusSampler);
+    // The camera and shared page arrive in separate strips. Ignore a torn frame or
+    // a stale origin after a teleport instead of painting the scene from a distant camera.
+    vec3 eye = shPos3(BusSampler, SH_EYE_X);
+    if (distance(camRel, eye) > 32.0) return;
+    // Check the entire viewport uniformly so all triangle vertices agree.
+    float span = abs(inv[0].w) + abs(inv[1].w);
+    if (!(inv[2].w + inv[3].w > span && 0.5 * inv[2].w + inv[3].w > span)) return;
     int flags = shU(BusSampler, SH_FLAGS);
     fxInvVP = inv;
     fxCam = vec4(camRel, 1.0);
     fxMisc = vec4(fade, float(flags & SH_F_INTENSITY_MASK), float(flags), shPos(BusSampler, SH_WATER_Y));
-    fxEye.xyz = shPos3(BusSampler, SH_EYE_X);
+    fxEye.xyz = eye;
     fxNearH = inv * vec4(ndc, 1.0, 1.0);
     fxMidH = inv * vec4(ndc, 0.5, 1.0);
     fxVP = vp * mat4(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -camRel.x, -camRel.y, -camRel.z, 1.0);

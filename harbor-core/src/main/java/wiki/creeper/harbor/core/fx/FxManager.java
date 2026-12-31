@@ -377,7 +377,7 @@ public final class FxManager implements FxService, Listener {
                             ? 0
                             : FxSettings.guiScale(flags, p.getUniqueId()));
             v.page.header(
-                    headerFlags(p, v.intensity),
+                    headerFlags(p, eye, v.intensity),
                     SeaLevel.surface(w, balance.get()),
                     eye.getX(),
                     eye.getY(),
@@ -401,9 +401,21 @@ public final class FxManager implements FxService, Listener {
         return p.getEyeLocation();
     }
 
-    private static int headerFlags(Player p, int intensity) {
+    private static boolean submerged(Player p, Location eye) {
+        if (p.getSpectatorTarget() == null) return p.isUnderWater();
+        // A remote camera can be on the opposite side of the water surface from the player.
+        World world = p.getWorld();
+        if (eye.getBlockY() < world.getMinHeight()
+                || eye.getBlockY() >= world.getMaxHeight()
+                || !world.isChunkLoaded(eye.getBlockX() >> 4, eye.getBlockZ() >> 4)) return false;
+        var fluid = world.getFluidData(eye);
+        return org.bukkit.Fluid.WATER.equals(fluid.getFluidType())
+                && eye.getY() - eye.getBlockY() < fluid.computeHeight(eye);
+    }
+
+    private static int headerFlags(Player p, Location eye, int intensity) {
         int f = Math.clamp(intensity, 0, 2) & FxShared.F_INTENSITY_MASK;
-        if (p.isUnderWater()) {
+        if (submerged(p, eye)) {
             f |= FxShared.F_UNDERWATER;
         }
         WeatherType personal = p.getPlayerWeather();
