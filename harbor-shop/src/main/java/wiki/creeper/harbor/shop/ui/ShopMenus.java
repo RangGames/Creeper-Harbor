@@ -19,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -454,6 +455,14 @@ public final class ShopMenus {
         menu.open(player);
     }
 
+    static boolean awaitingOutfit(java.util.function.Predicate<String> flag) {
+        return flag.test("tutorial/reo_started")
+                && flag.test("tutorial/reo_met")
+                && !flag.test("tutorial/reo_equipped")
+                && !flag.test("tutorial/reo_dressed")
+                && !flag.test("tutorial/reo_supplied");
+    }
+
     /** One type's cosmetics (all types when null), best grade first. */
     private void openWardrobeList(Player player, CosmeticDef.@Nullable Category filter, int page) {
         UUID uuid = player.getUniqueId();
@@ -505,13 +514,22 @@ public final class ShopMenus {
                         if (equipped) {
                             cosmetics.unequip(player, def.category());
                         } else {
+                            // Capture the step before the equip event advances the tutorial.
+                            var flags = rt.api().flags();
+                            boolean handoff =
+                                    rt.api().infra().role() == ServerRole.LOBBY
+                                            && awaitingOutfit(key -> flags.hasPlayer(uuid, key));
                             var _ =
                                     cosmetics.equip(
                                             player,
                                             def.id(),
                                             menu.ifOpen(
                                                     player,
-                                                    () -> openWardrobeList(player, filter, page)));
+                                                    handoff
+                                                            ? player::closeInventory
+                                                            : () ->
+                                                                    openWardrobeList(
+                                                                            player, filter, page)));
                             return;
                         }
                         openWardrobeList(player, filter, page);
