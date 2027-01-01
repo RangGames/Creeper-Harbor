@@ -4,6 +4,7 @@ import static wiki.creeper.harbor.shop.ui.MenuSupport.named;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -14,16 +15,17 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
-import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.season.api.OwnedTitle;
 import wiki.creeper.harbor.season.api.SeasonServices;
@@ -42,6 +44,7 @@ import wiki.creeper.harbor.shop.data.ShopProfile;
 import wiki.creeper.harbor.shop.data.ShopRepository;
 import wiki.creeper.harbor.shop.order.ShopOrders;
 import wiki.creeper.harbor.shop.pass.PassManager;
+import wiki.creeper.harbor.shop.ui.PearlShopMenu.Group;
 import wiki.creeper.harbor.shop.util.UuidV7;
 
 /**
@@ -50,10 +53,10 @@ import wiki.creeper.harbor.shop.util.UuidV7;
  * (UUID v7) created when the screen was drawn as its reference ID, so repeated clicks are processed
  * only once (docs 20 12.4). Only server-side results are trusted. Main thread only.
  *
- * <p>Layout: the paged lists fill the top five rows; the bottom row has the controls between the
- * paging arrows (shop: tabs, the open one framed in gold, and the wallet), the page is in the
- * title. The wardrobe hub shows the owned types in 7 columns with a margin on both sides. Lore
- * lists information first, then an empty line and the click hints.
+ * <p>Layout: the shop reserves row one for categories and four rows for products; the bottom row
+ * has the controls between the paging arrows (shop: tabs, the open one framed in gold, and the
+ * wallet), the page is in the title. The wardrobe hub shows the owned types in 7 columns with a
+ * margin on both sides. Lore lists information first, then an empty line and the click hints.
  */
 public final class ShopMenus {
 
@@ -137,14 +140,15 @@ public final class ShopMenus {
     }
 
     public void openShop(Player player, Tab tab) {
-        openShop(player, tab, 0);
+        openShop(player, tab, Group.ALL, 0);
     }
 
-    private void openShop(Player player, Tab tab, int page) {
-        ui.readWallet(player, view -> showShop(player, tab, page, view));
+    private void openShop(Player player, Tab tab, Group group, int page) {
+        ui.readWallet(player, view -> showShop(player, tab, group, page, view));
     }
 
-    private void showShop(Player player, Tab tab, int page, ShopRepository.WalletView view) {
+    private void showShop(
+            Player player, Tab tab, Group group, int page, ShopRepository.WalletView view) {
         List<Object> items = new ArrayList<>();
         int season = rt.season();
         if (tab == Tab.BUNDLE) {
@@ -169,21 +173,52 @@ public final class ShopMenus {
                                                 c.availability() == CosmeticDef.Availability.SEASON;
                                         case BUNDLE -> false;
                                     })
-                    .sorted(Comparator.comparing(CosmeticDef::category).thenComparing(c -> c.id()))
+                    .sorted(
+                            Comparator.comparing((CosmeticDef c) -> Group.of(c.category()))
+                                    .thenComparing(CosmeticDef::category)
+                                    .thenComparing(c -> c.id()))
                     .forEach(items::add);
         }
         if (tab == Tab.ROTATION) items.add(slime);
         var wallet = view.wallet();
-        int pages = Math.max(1, (items.size() + PER_PAGE - 1) / PER_PAGE);
+        var filtered = items.stream().filter(group::matches).toList();
+        int size = PearlShopMenu.PAGE_SIZE;
+        int pages = Math.max(1, (filtered.size() + size - 1) / size);
         int shown = Math.clamp(page, 0, pages - 1);
-        PearlShopMenu menu = new PearlShopMenu(tab, view.available(), shown, pages);
-        int start = shown * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && start + i < items.size(); i++) {
-            var product = entry(player, items.get(start + i));
-            menu.button(
-                    MenuGrid.slot(i, items.size() - start, 0, 5, 9),
-                    product.icon(),
-                    product.onClick());
+        int start = shown * size;
+        var visible = filtered.subList(start, Math.min(start + size, filtered.size()));
+        BitSet owned = new BitSet();
+        for (int i = 0; i < visible.size(); i++) {
+            if (visible.get(i) instanceof CosmeticDef def
+                    && cosmetics.owns(player.getUniqueId(), def.id())) {
+                owned.set(PearlShopMenu.productSlot(i, visible.size()));
+            }
+        }
+        PearlShopMenu menu =
+                new PearlShopMenu(
+                        tab, view.available(), shown, pages, group, owned, visible.isEmpty());
+        if (tab != Tab.BUNDLE) {
+            for (Group choice : Group.values()) {
+                long count = items.stream().filter(choice::matches).count();
+                var label =
+                        msg().get("shop.catalog.group." + choice.name().toLowerCase(Locale.ROOT));
+                var name =
+                        msg().get(
+                                        choice == group
+                                                ? "shop.catalog.selected"
+                                                : "shop.catalog.filter",
+                                        Placeholder.component("group", label),
+                                        Placeholder.unparsed("count", Long.toString(count)));
+                menu.button(
+                        choice.column,
+                        named(Material.PAPER, name),
+                        choice == group ? null : e -> openShop(player, tab, choice, 0));
+            }
+        }
+        for (int i = 0; i < visible.size(); i++) {
+            int slot = PearlShopMenu.productSlot(i, visible.size());
+            var product = entry(player, visible.get(i), owned.get(slot));
+            menu.button(slot, product.icon(), product.onClick());
         }
         int nav = menu.size() - 9;
         for (Tab t : Tab.values()) {
@@ -214,13 +249,13 @@ public final class ShopMenus {
             menu.button(
                     nav,
                     named(Material.ARROW, msg().get("shop.menu.previous")),
-                    e -> openShop(player, tab, shown - 1));
+                    e -> openShop(player, tab, group, shown - 1));
         }
         if (shown < pages - 1) {
             menu.button(
                     nav + 8,
                     named(Material.ARROW, msg().get("shop.menu.next")),
-                    e -> openShop(player, tab, shown + 1));
+                    e -> openShop(player, tab, group, shown + 1));
         }
         menu.button(
                 nav + PearlShopMenu.WALLET,
@@ -253,26 +288,40 @@ public final class ShopMenus {
         return ui.plain("shop.menu.tab." + tab.name().toLowerCase(Locale.ROOT));
     }
 
-    private PagedMenu.Entry entry(Player player, Object item) {
+    private Component price(int amount) {
+        return msg().get(
+                        "shop.catalog.price",
+                        Placeholder.unparsed("price", String.format(Locale.ROOT, "%,d", amount)));
+    }
+
+    private PagedMenu.Entry entry(Player player, Object item, boolean owned) {
         UUID orderId = UuidV7.next();
         if (item instanceof SlimeBallSale) return slime.entry(player, orderId);
         if (item instanceof BundleDef bundle) {
-            List<Component> lore =
-                    ui.lines(
-                            bundle.lore(),
-                            msg().get(
-                                            "shop.menu.price",
-                                            Placeholder.unparsed(
-                                                    "price", String.valueOf(bundle.price()))),
-                            bundle.accountLimit() > 0
-                                    ? msg().get(
-                                                    "shop.menu.account_limit",
-                                                    Placeholder.unparsed(
-                                                            "limit",
-                                                            String.valueOf(bundle.accountLimit())))
-                                    : null);
+            List<Component> lore = ui.lines(bundle.lore(), null, null);
+            for (var id : bundle.items()) {
+                rt.cosmetic(id)
+                        .ifPresent(
+                                part ->
+                                        lore.add(
+                                                msg().get(
+                                                                "shop.catalog.part",
+                                                                Placeholder.unparsed(
+                                                                        "name", part.name()))));
+            }
+            if (bundle.accountLimit() > 0) {
+                var limit =
+                        msg().get(
+                                        "shop.menu.account_limit",
+                                        Placeholder.unparsed(
+                                                "limit", String.valueOf(bundle.accountLimit())));
+                if (!bundle.lore()
+                        .contains(PlainTextComponentSerializer.plainText().serialize(limit)))
+                    lore.add(limit);
+            }
             lore.add(Component.empty());
-            lore.add(msg().get("shop.menu.buy_hint"));
+            lore.add(price(bundle.price()));
+            lore.add(msg().get("shop.catalog.buy"));
             ItemStack icon =
                     MenuSupport.icon(
                             bundle.icon(),
@@ -295,29 +344,36 @@ public final class ShopMenus {
                                                     orders.buyBundle(player, bundle, orderId))));
         }
         CosmeticDef def = (CosmeticDef) item;
-        boolean owned = cosmetics.owns(player.getUniqueId(), def.id());
-        boolean requirement = orders.meetsRequirement(player.getUniqueId(), def);
+        boolean requirement = owned || orders.meetsRequirement(player.getUniqueId(), def);
         List<Component> info = new ArrayList<>();
-        info.add(
-                owned
-                        ? msg().get("shop.menu.owned")
-                        : msg().get(
-                                        "shop.menu.price",
-                                        Placeholder.unparsed(
-                                                "price", String.valueOf(def.price()))));
+        info.add(Component.empty());
+        info.add(owned ? msg().get("shop.catalog.owned") : price(def.price()));
         if (!requirement) {
-            info.add(msg().get("shop.menu.requirement"));
+            info.add(
+                    def.fishRequirement()
+                            .flatMap(id -> rt.snapshot().get(FishDef.TYPE, id.id()))
+                            .map(
+                                    fish ->
+                                            msg().get(
+                                                            "shop.catalog.catch",
+                                                            Placeholder.unparsed(
+                                                                    "fish", fish.name())))
+                            .orElseGet(() -> msg().get("shop.menu.requirement")));
+        } else if (owned) {
+            info.add(msg().get("shop.catalog.equip"));
+        } else {
+            info.add(msg().get("shop.catalog.buy"));
         }
-        if (def.giftable()) {
-            info.add(msg().get("shop.menu.gift_hint"));
+        ui.addPreviewHint(info, def);
+        if (def.category() == CosmeticDef.Category.EMOTE) {
+            info.add(
+                    msg().get(
+                                    rt.settings().emote().quickKey()
+                                            ? "shop.catalog.quick"
+                                            : "shop.catalog.command"));
         }
-        List<Component> hints = new ArrayList<>();
-        if (!owned) {
-            hints.add(msg().get("shop.menu.buy_hint"));
-        }
-        ui.addPreviewHint(hints, def);
-        ui.equipHint(def, hints);
-        ItemStack icon = ui.cosmeticIcon(def, info, hints);
+        if (def.giftable()) info.add(msg().get("shop.catalog.gift"));
+        ItemStack icon = ui.cosmeticIcon(def, info, List.of());
         return new PagedMenu.Entry(
                 icon,
                 e -> {
@@ -328,6 +384,11 @@ public final class ShopMenus {
                         msg().send(player, "shop.error.owned");
                         return;
                     }
+                    if (!requirement) {
+                        msg().send(player, "shop.error.requirement");
+                        return;
+                    }
+                    if (!e.isLeftClick()) return;
                     ui.confirmShop(
                             player,
                             def.name(),

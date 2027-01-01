@@ -23,17 +23,17 @@
 # ---- 상시·로테이션 (진주 상점)
 - {id: cosmetic/rod_coral, name: "산호 낚싯대", category: rod_skin, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/rod/coral", lore: "분홍빛 산호가 감긴 낚싯대 외형"}
 - {id: cosmetic/rod_creeper, name: "크리퍼 낚싯대", category: rod_skin, grade: epic, price: 1200, availability: rotation, model: "harbor:cosmetic/rod/creeper", lore: "쉿… 소리는 나지 않는다"}
-- {id: cosmetic/rod_starlight, name: "별빛 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: rotation, model: "harbor:cosmetic/rod/starlight"}
-- {id: cosmetic/line_rainbow, name: "무지개 줄", category: line_fx, grade: rare, price: 400, availability: permanent, particle: dust, particle_color: "#ff77ff"}
-- {id: cosmetic/float_flame, name: "불꽃 찌", category: line_fx, grade: epic, price: 600, availability: rotation, particle: flame}
+- {id: cosmetic/rod_starlight, name: "별빛 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: rotation, model: "harbor:cosmetic/rod/starlight", lore: "밤하늘의 별빛을 담은 낚싯대예요."}
+- {id: cosmetic/line_rainbow, name: "무지개 줄", category: line_fx, grade: rare, price: 400, availability: permanent, particle: dust, particle_color: "#ff77ff", lore: "낚싯줄을 따라 무지갯빛이 번져요."}
+- {id: cosmetic/float_flame, name: "불꽃 찌", category: line_fx, grade: epic, price: 600, availability: rotation, particle: flame, lore: "찌가 닿은 물 위에 불꽃이 일어요."}
 - {id: cosmetic/cast_lotus, name: "연꽃 착수", category: line_fx, grade: rare, price: 400, availability: permanent, shader: lotus, lore: "찌가 닿은 물 위로 연꽃이 핀다"}
 - {id: cosmetic/cast_rune, name: "마법진 착수", category: line_fx, grade: epic, price: 700, availability: permanent, shader: rune, lore: "찌 아래로 마법진이 그려진다"}
 - {id: cosmetic/cast_star, name: "별 고리 착수", category: line_fx, grade: rare, price: 400, availability: rotation, shader: star, lore: "물 위에 별이 돌며 반짝인다"}
 - {id: cosmetic/cast_heart, name: "하트 물결", category: line_fx, grade: rare, price: 400, availability: rotation, shader: heart, lore: "하트 모양 물결이 두 번 퍼진다"}
 - {id: cosmetic/cast_neon, name: "네온 동심원", category: line_fx, grade: epic, price: 600, availability: permanent, shader: neon, lore: "색이 바뀌는 고리가 차례로 퍼진다"}
 - {id: cosmetic/cast_frost, name: "서리꽃 착수", category: line_fx, grade: epic, price: 600, availability: rotation, shader: frost, lore: "물 위에 눈꽃 결정이 맺힌다"}
-- {id: cosmetic/catch_fx_aurora, name: "오로라 빛기둥", category: catch_fx, grade: epic, price: 900, availability: permanent, preset: catch_fx/aurora}
-- {id: cosmetic/catch_fx_heart, name: "하트 물보라", category: catch_fx, grade: rare, price: 500, availability: rotation, preset: catch_fx/heart}
+- {id: cosmetic/catch_fx_aurora, name: "오로라 빛기둥", category: catch_fx, grade: epic, price: 900, availability: permanent, preset: catch_fx/aurora, lore: "낚아 올리는 순간 오로라가 솟아올라요."}
+- {id: cosmetic/catch_fx_heart, name: "하트 물보라", category: catch_fx, grade: rare, price: 500, availability: rotation, preset: catch_fx/heart, lore: "물보라 사이로 하트가 피어나요."}
 - {id: cosmetic/catch_fx_sakura, name: "벚꽃 회오리", category: catch_fx, grade: rare, price: 700, availability: permanent, preset: catch_fx/sakura, lore: "분홍 꽃잎이 소용돌이치며 피어오른다"}
 - {id: cosmetic/catch_fx_starfall, name: "별똥별", category: catch_fx, grade: epic, price: 1000, availability: permanent, preset: catch_fx/starfall, lore: "별똥별이 떨어지고 별빛이 반짝인다"}
 - {id: cosmetic/catch_fx_flame, name: "불꽃 고리", category: catch_fx, grade: epic, price: 1000, availability: rotation, preset: catch_fx/flame, lore: "물 위로 불꽃이 둥글게 타오른다"}
@@ -46,15 +46,15 @@
 - {id: cosmetic/card_ice, name: "얼음 숫자", category: card_fx, grade: rare, price: 300, availability: permanent, shader: ice, lore: "결과 카드의 cm 숫자에 서리가 반짝인다"}
 - {id: cosmetic/card_galaxy, name: "은하 숫자", category: card_fx, grade: legendary, price: 800, availability: permanent, shader: galaxy, lore: "결과 카드의 cm 숫자 속에 별이 흐른다"}
 - {id: cosmetic/pet_seagull, name: "갈매기", category: pet, grade: rare, price: 900, availability: permanent, rig: rig/pet/seagull, lore: "따라다니기만 하는 친구"}
-- {id: cosmetic/boat_pirate, name: "해적선 돛", category: boat_skin, grade: epic, price: 1500, availability: rotation, rig: rig/boat/pirate_sail}
-- {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}
-- {id: cosmetic/chat_anchor, name: "닻 채팅 아이콘", category: chat_icon, grade: common, price: 150, availability: permanent, glyph: "⚓"}
-- {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation, emote: big_catch, lore: "든 물고기를 머리 위로 번쩍 들어 올린다"}
-- {id: cosmetic/emote_clap, name: "박수", category: emote, grade: common, price: 150, availability: permanent, emote: clap, lore: "짝짝짝! 남의 대어에 보내는 박수"}
+- {id: cosmetic/boat_pirate, name: "해적선 돛", category: boat_skin, grade: epic, price: 1500, availability: rotation, rig: rig/boat/pirate_sail, lore: "배에 해적선의 돛을 달아요."}
+- {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>", lore: "이름이 하늘색에서 짙은 파랑으로 물들어요."}
+- {id: cosmetic/chat_anchor, name: "닻 채팅 아이콘", category: chat_icon, grade: common, price: 150, availability: permanent, glyph: "⚓", lore: "채팅에 작은 닻 ⚓을 달아요."}
+- {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation, emote: big_catch, lore: "손에 든 물고기를 머리 위로 번쩍 들어 올려요."}
+- {id: cosmetic/emote_clap, name: "박수", category: emote, grade: common, price: 150, availability: permanent, emote: clap, lore: "친구가 대어를 낚았을 때 짝짝짝!"}
 - {id: cosmetic/emote_think, name: "곰곰이", category: emote, grade: common, price: 150, availability: permanent, emote: think, lore: "머리 위 물음표가 느낌표로 바뀐다"}
-- {id: cosmetic/emote_sit, name: "부두에 걸터앉기", category: emote, grade: common, price: 250, availability: permanent, emote: sit, lore: "그 자리에 앉아 바다를 본다. 웅크리면 일어난다"}
-- {id: cosmetic/emote_heart, name: "사랑의 하트", category: emote, grade: rare, price: 400, availability: permanent, emote: heart, lore: "허공에 분홍 하트를 그린다"}
-- {id: cosmetic/emote_nap, name: "꾸벅 낮잠", category: emote, grade: rare, price: 450, availability: permanent, emote: nap, lore: "그대로 드러누워 코를 곤다. 움직이면 깬다"}
+- {id: cosmetic/emote_sit, name: "부두에 걸터앉기", category: emote, grade: common, price: 250, availability: permanent, emote: sit, lore: "그 자리에 앉아 바다를 바라봐요. 웅크리면 일어나요."}
+- {id: cosmetic/emote_heart, name: "사랑의 하트", category: emote, grade: rare, price: 400, availability: permanent, emote: heart, lore: "허공에 분홍빛 하트를 그려요."}
+- {id: cosmetic/emote_nap, name: "꾸벅 낮잠", category: emote, grade: rare, price: 450, availability: permanent, emote: nap, lore: "드러누워 코를 골아요. 움직이면 잠에서 깨요."}
 - {id: cosmetic/emote_dance, name: "항구 춤", category: emote, grade: epic, price: 800, availability: permanent, emote: dance, lore: "뱃노래에 맞춰 들썩들썩"}
 - {id: cosmetic/emote_fart, name: "뿡!", category: emote, grade: common, price: 200, availability: permanent, emote: fart, lore: "살짝 웅크리고… 노란 가스가 뿡"}
 - {id: cosmetic/emote_angry, name: "버럭", category: emote, grade: common, price: 150, availability: permanent, emote: angry, lore: "주먹을 흔들며 씩씩댄다"}
@@ -86,14 +86,14 @@
 - {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}
 - {id: cosmetic/balloon_jellyfish, name: "해파리 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/jellyfish", lore: "촉수를 하늘하늘 늘어뜨린 해파리"}
 - {id: cosmetic/balloon_puppy, name: "데베베가 만든 강아지 풍선", category: balloon, grade: epic, availability: free, giftable: false, dyeable: true, model: "harbor:cosmetic/balloon/puppy"}
-- {id: cosmetic/aquarium_coral_theme, name: "산호초 어항 테마", category: aquarium_theme, grade: rare, price: 800, availability: permanent}
+- {id: cosmetic/aquarium_coral_theme, name: "산호초 어항 테마", category: aquarium_theme, grade: rare, price: 800, availability: permanent, lore: "어항을 산호초가 있는 바다로 꾸며요."}
 
 # ---- 시즌 한정 (시즌 1 동안만)
-- {id: cosmetic/s1_rod_lighthouse, name: "등대지기 낚싯대", category: rod_skin, grade: epic, price: 1100, availability: season, season: 2, model: "harbor:cosmetic/rod/s1_lighthouse"}
+- {id: cosmetic/s1_rod_lighthouse, name: "등대지기 낚싯대", category: rod_skin, grade: epic, price: 1100, availability: season, season: 2, model: "harbor:cosmetic/rod/s1_lighthouse", lore: "등대지기를 테마로 한 낚싯대예요."}
 - {id: cosmetic/s1_emote_shiver, name: "덜덜 바닷바람", category: emote, grade: rare, price: 500, availability: season, season: 2, emote: shiver, lore: "겨울 바닷바람에 온몸이 덜덜 떨린다"}
 
 # ---- 전설 어종 기념 스킨: 그 어종을 직접 잡은 사람만 구매 ('6. BM 기획' 3.3). 샘플은 1구역 신화 어종 (전설 어종이 추가되면 바꾼다)
-- {id: cosmetic/rod_memorial_ghost_captain, name: "유령 선장의 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: permanent, model: "harbor:cosmetic/rod/memorial_ghost_captain", requires: {fish_caught: fish/ghost_captain_goldfish}}
+- {id: cosmetic/rod_memorial_ghost_captain, name: "유령 선장의 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: permanent, model: "harbor:cosmetic/rod/memorial_ghost_captain", requires: {fish_caught: fish/ghost_captain_goldfish}, lore: "유령 선장 금붕어를 낚은 기념으로 장만하는 낚싯대예요."}
 
 # ---- 첫 항해 패키지 구성품 (shop/bundles.yml, 묶음으로만 판매)
 - {id: cosmetic/starter_hat, name: "새내기 어부 모자", category: hat, grade: common, availability: free, giftable: false, model: "harbor:cosmetic/outfit/starter_hat"}

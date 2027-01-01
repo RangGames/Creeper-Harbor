@@ -89,6 +89,62 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/filters.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/empty.png",
+      "height": 14,
+      "ascent": -51,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/owned.png",
+      "height": 6,
+      "ascent": -33,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/owned.png",
+      "height": 6,
+      "ascent": -51,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/owned.png",
+      "height": 6,
+      "ascent": -69,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/owned.png",
+      "height": 6,
+      "ascent": -87,
+      "chars": [
+        ""
+      ]
     }
   ]
 }

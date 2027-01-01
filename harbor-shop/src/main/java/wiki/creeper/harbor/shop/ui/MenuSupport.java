@@ -230,12 +230,9 @@ final class MenuSupport {
         Component title = msg().get("item.name." + def.grade().key(), name);
         List<Component> lore = new ArrayList<>();
         Component category = msg().get("shop.category." + def.category().key());
-        if (def.category() == CosmeticDef.Category.TITLE_FRAME) {
-            category =
-                    category.append(Component.text(" · "))
-                            .append(msg().get("collection.grade." + def.grade().key()));
-        }
-        lore.add(category);
+        lore.add(
+                category.append(Component.text(" · "))
+                        .append(msg().get("collection.grade." + def.grade().key())));
         lore.addAll(lines(def.lore(), null, null));
         lore.addAll(info);
         if (!hints.isEmpty()) {
@@ -243,8 +240,8 @@ final class MenuSupport {
             lore.addAll(hints);
         }
         return icon(
-                def.model() != null ? "minecraft:paper" : defaultIcon(def.category()),
-                def.model(),
+                def.model() != null ? "minecraft:paper" : productIcon(def),
+                def.emote() != null ? "harbor:emote/" + def.emote() : def.model(),
                 title,
                 lore);
     }
@@ -269,6 +266,30 @@ final class MenuSupport {
                 category == CosmeticDef.Category.TITLE_FRAME ? "harbor:ui/wardrobe_laurel" : null,
                 name,
                 lore);
+    }
+
+    private static String productIcon(CosmeticDef def) {
+        return switch (def.id().path()) {
+            case "cosmetic/cast_lotus", "cosmetic/catch_fx_sakura" -> "minecraft:pink_dye";
+            case "cosmetic/cast_rune" -> "minecraft:ender_eye";
+            case "cosmetic/cast_neon", "cosmetic/card_rainbow" -> "minecraft:glow_ink_sac";
+            case "cosmetic/catch_fx_aurora" -> "minecraft:prismarine_crystals";
+            case "cosmetic/catch_fx_starfall", "cosmetic/cast_star" -> "minecraft:nether_star";
+            case "cosmetic/catch_fx_galaxy" -> "minecraft:amethyst_shard";
+            case "cosmetic/catch_fx_heart", "cosmetic/cast_heart" -> "minecraft:heart_of_the_sea";
+            case "cosmetic/catch_fx_flame", "cosmetic/float_flame", "cosmetic/card_fire" ->
+                    "minecraft:fire_charge";
+            case "cosmetic/catch_fx_thunder" -> "minecraft:lightning_rod";
+            case "cosmetic/card_gold" -> "minecraft:gold_ingot";
+            case "cosmetic/card_ice", "cosmetic/cast_frost" -> "minecraft:snowball";
+            case "cosmetic/card_galaxy" -> "minecraft:echo_shard";
+            case "cosmetic/card_neon" -> "minecraft:glowstone_dust";
+            case "cosmetic/pet_seagull" -> "minecraft:feather";
+            case "cosmetic/name_aqua" -> "minecraft:cyan_dye";
+            case "cosmetic/chat_anchor" -> "minecraft:name_tag";
+            case "cosmetic/aquarium_coral_theme" -> "minecraft:tropical_fish_bucket";
+            default -> defaultIcon(def.category());
+        };
     }
 
     private static String defaultIcon(CosmeticDef.Category category) {
