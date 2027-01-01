@@ -104,10 +104,10 @@
 - id: region/lava_lake
   order: 4
   hourly_gold: 2800
-  spawn: {x: 2382.5, y: 30, z: 8.5, yaw: 0}
+  spawn: {x: 2384.256, y: 32, z: 50.698, yaw: 0}
   unlock: {job_tier: 2}                         # 2차 전직 퀘스트
   docks:
-    - {id: lava_lake_pier, kind: pier, x: 2374.5, y: 29, z: 14.5, yaw: -90}
+    - {id: lava_lake_pier, kind: pier, x: 2394.173, y: 28.22620, z: -24.688, yaw: -90}
   areas:
     - {id: basalt_shore, bounds: [[1650, -750], [2400, -750], [2400, 0], [1650, 0]]}
   treasure_sites:

@@ -38,7 +38,7 @@
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 내열 낚싯대와 내열 장화를 챙겨 배로 동쪽 용암 호수까지 항해하기 · /항해 용암}
+    - {key: lava_lake, type: visit, target: region:region/lava_lake, waypoint: "harbor_main,2394.173,28.22620,-24.688", text: 내열 낚싯대와 내열 장화를 챙겨 배로 동쪽 용암 호수까지 항해하기 · /항해 용암}
     - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 6, text: 용암 낚시터에서 고급 이상 6마리 낚고 배로 돌아오기 · /항해 귀항}
   rewards: {gold: 1400, exp: 900}
 
@@ -63,14 +63,14 @@
   type: main
   chapter: 4
   description:
-    - "용암 호수 부두 북쪽, 흑요석 절벽 아래 그을린 함대 깃발이 창고 터를 알려 준다."
+    - "용암 호수 입구(X 2394, Z -25)에서 남쪽으로 가면 화약 창고 터의 주황색 발판(X 2384, Z 50)이 보인다."
     - "화약을 먹고 자란 화약고 메기는 화약 떡밥만 문다. 모자라면 소이의 밀가루 떡밥 5개와 덕수의 화약 2개를 길드 작업대에서 섞자."
     - "돌아가기 전 용암 호수 시즌 도감을 20%까지 채워 석주에게 이곳 물고기들을 보여 주고 싶다."
   requires: {quests: [quest/main/ch4_missing_cargo]}
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: depot, type: visit, target: "point:harbor_main,2382,30,8,8", waypoint: "harbor_main,2382,30,8", text: 화약 떡밥을 챙겨 /항해 용암을 따라간 뒤 부두 북쪽 화약 창고 터에 내리기}
+    - {key: depot, type: visit, target: "point:harbor_main,2384.256,32,50.698,8", waypoint: "harbor_main,2384.256,32,50.698", text: 화약 떡밥을 챙겨 /항해 용암을 따라간 뒤 입구 남쪽 화약 창고 터의 주황색 발판에 내리기}
     - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_main,2382,29,14", text: 화약 떡밥을 미끼로 화약고 메기 1마리 낚기}
     - {key: survey_book, type: collection, target: region:region/lava_lake, count: 20, text: 용암 호수 시즌 도감 20% 채우기 (기존 등록 포함 · 귀항 안내는 /항해 귀항)}
   rewards: {gold: 1600, exp: 1100}
