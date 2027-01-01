@@ -21,9 +21,16 @@ final class MiniGames {
             LiteralCommandNode<CommandSourceStack> tide,
             LiteralCommandNode<CommandSourceStack> rhythm,
             LiteralCommandNode<CommandSourceStack> mahjong,
-            LiteralCommandNode<CommandSourceStack> ox) {
+            LiteralCommandNode<CommandSourceStack> ox,
+            LiteralCommandNode<CommandSourceStack> volleyball) {
         var games =
-                List.of(named("크리퍼부띠끄", boutique), named("밀물[2048]", tide), rhythm, mahjong, ox);
+                List.of(
+                        named("크리퍼부띠끄", boutique),
+                        named("밀물[2048]", tide),
+                        rhythm,
+                        mahjong,
+                        ox,
+                        volleyball);
         var root =
                 Commands.literal("미니게임")
                         .requires(

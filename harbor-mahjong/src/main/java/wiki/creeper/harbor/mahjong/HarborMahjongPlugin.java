@@ -20,6 +20,7 @@ public final class HarborMahjongPlugin extends HarborModule {
     private @Nullable Bakery bakery;
     private @Nullable Rhythm rhythm;
     private @Nullable OxQuiz quiz;
+    private @Nullable VolleyCourt volleyball;
 
     @Override
     public String moduleId() {
@@ -83,10 +84,26 @@ public final class HarborMahjongPlugin extends HarborModule {
         OxQuiz ox = new OxQuiz(ctx, t, seating);
         quiz = ox;
         ctx.listen(ox);
+        VolleyCourt court =
+                new VolleyCourt(
+                        api,
+                        p ->
+                                ox.playing(p)
+                                        || beat.playing(p)
+                                        || tide.playing(p)
+                                        || shops.playing(p)
+                                        || t.seated(p.getUniqueId())
+                                        || seating.pending(p));
+        volleyball = court;
+        ctx.listen(court);
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
                 (Player p, String destination) ->
-                        ox.playing(p) || beat.playing(p) || tide.playing(p) || shops.playing(p)
+                        court.playing(p)
+                                        || ox.playing(p)
+                                        || beat.playing(p)
+                                        || tide.playing(p)
+                                        || shops.playing(p)
                                 ? new HandoffBlocker.Deny("busy")
                                 : t.session(p.getUniqueId()) != null
                                         ? new HandoffBlocker.Deny("mahjong")
@@ -105,7 +122,8 @@ public final class HarborMahjongPlugin extends HarborModule {
                                     tide.register(registry),
                                     beat.register(registry),
                                     commands.register(registry),
-                                    ox.register(registry));
+                                    ox.register(registry),
+                                    court.register(registry));
                         });
         var _ =
                 ctx.tasks()
@@ -118,11 +136,14 @@ public final class HarborMahjongPlugin extends HarborModule {
                                     beat.tick();
                                     shops.tick();
                                     ox.tick();
+                                    court.tick();
                                 });
     }
 
     @Override
     protected void disable() {
+        if (volleyball != null) volleyball.shutdown();
+        volleyball = null;
         if (quiz != null) quiz.shutdown();
         quiz = null;
         if (rhythm != null) rhythm.shutdown();
