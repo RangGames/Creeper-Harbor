@@ -462,42 +462,43 @@ final class PostOffice {
             String state,
             @Nullable Instant expires) {}
 
+    // Read absolute timestamps like MailRows, independent of the JDBC and session zones.
+    static List<Letter> loadLetters(java.sql.Connection c, UUID owner, boolean archive, int page)
+            throws SQLException {
+        List<Letter> rows = new ArrayList<>();
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT id,letter_sender,letter_body,UNIX_TIMESTAMP(created_at)*1000,kind,state,UNIX_TIMESTAMP(expires_at)*1000,source FROM mailbox WHERE uuid=? AND letter_body IS NOT NULL AND read_at IS "
+                                + (archive ? "NOT NULL" : "NULL")
+                                + " ORDER BY id DESC LIMIT 29 OFFSET ?")) {
+            ps.setString(1, owner.toString());
+            ps.setInt(2, page * 28);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    long millis = rs.getLong(7);
+                    Instant expires = rs.wasNull() ? null : Instant.ofEpochMilli(millis);
+                    rows.add(
+                            new Letter(
+                                    rs.getLong(1),
+                                    rs.getString(2),
+                                    rs.getString(3),
+                                    rs.getString(8),
+                                    Instant.ofEpochMilli(rs.getLong(4)),
+                                    rs.getString(5),
+                                    rs.getString(6),
+                                    expires));
+                }
+            }
+        }
+        return rows;
+    }
+
     void letters(Player p, boolean archive, int page) {
         var current = api.dialogs().reserve(p);
         UUID owner = p.getUniqueId();
         finish(
                 p,
-                api.database()
-                        .async(
-                                c -> {
-                                    List<Letter> rows = new ArrayList<>();
-                                    try (var ps =
-                                            c.prepareStatement(
-                                                    "SELECT id,letter_sender,letter_body,created_at,kind,state,expires_at,source FROM mailbox WHERE uuid=? AND letter_body IS NOT NULL AND read_at IS "
-                                                            + (archive ? "NOT NULL" : "NULL")
-                                                            + " ORDER BY id DESC LIMIT 29 OFFSET ?")) {
-                                        ps.setString(1, owner.toString());
-                                        ps.setInt(2, page * 28);
-                                        try (var rs = ps.executeQuery()) {
-                                            while (rs.next()) {
-                                                var expires = rs.getTimestamp(7);
-                                                rows.add(
-                                                        new Letter(
-                                                                rs.getLong(1),
-                                                                rs.getString(2),
-                                                                rs.getString(3),
-                                                                rs.getString(8),
-                                                                rs.getTimestamp(4).toInstant(),
-                                                                rs.getString(5),
-                                                                rs.getString(6),
-                                                                expires == null
-                                                                        ? null
-                                                                        : expires.toInstant()));
-                                            }
-                                        }
-                                    }
-                                    return rows;
-                                }),
+                api.database().async(c -> loadLetters(c, owner, archive, page)),
                 rows -> {
                     if (current.getAsBoolean()) inbox.show(p, rows, archive, page);
                 });

@@ -363,4 +363,46 @@ class PendingMailIT {
                     }
                 });
     }
+
+    @Test
+    void lettersKeepTheirInstantAcrossSessionZones() throws SQLException {
+        var owner = UUID.randomUUID();
+        var created = java.time.Instant.parse("2027-01-01T03:20:00.123Z");
+        var expiry = java.time.Instant.parse("2027-01-01T15:01:00Z");
+        db.txVoid(
+                c -> {
+                    try (var st = c.createStatement()) {
+                        try {
+                            st.execute("SET time_zone='+00:00'");
+                            try (var ps =
+                                    c.prepareStatement(
+                                            "INSERT INTO mailbox(uuid,season,kind,source,state,letter_sender,letter_body,created_at,expires_at) VALUES(?,1,'letter','pearl_receipt','LETTER','sender','body','2027-01-01 03:20:00.123','2027-01-01 15:01:00')")) {
+                                ps.setString(1, owner.toString());
+                                ps.executeUpdate();
+                            }
+                            var seoul = java.time.ZoneId.of("Asia/Seoul");
+                            for (String zone : List.of("+00:00", "+09:00", "-05:00")) {
+                                st.execute("SET time_zone='" + zone + "'");
+                                var letter = PostOffice.loadLetters(c, owner, false, 0).getFirst();
+                                assertEquals(created, letter.date());
+                                assertEquals(expiry, letter.expires());
+                                assertEquals(12, letter.date().atZone(seoul).getHour());
+                                assertEquals(20, letter.date().atZone(seoul).getMinute());
+                                assertEquals(2, expiry.atZone(seoul).getDayOfMonth());
+                            }
+                            try (var ps =
+                                    c.prepareStatement(
+                                            "UPDATE mailbox SET expires_at=NULL,read_at=NOW() WHERE uuid=?")) {
+                                ps.setString(1, owner.toString());
+                                ps.executeUpdate();
+                            }
+                            var archived = PostOffice.loadLetters(c, owner, true, 0).getFirst();
+                            assertEquals(created, archived.date());
+                            assertNull(archived.expires());
+                        } finally {
+                            st.execute("SET time_zone=DEFAULT");
+                        }
+                    }
+                });
+    }
 }
