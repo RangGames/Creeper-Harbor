@@ -70,6 +70,7 @@ public final class ShopMenus {
     private static final int HUB_COLUMNS = 7;
 
     private final ReturnMenu returns;
+    private final SlimeBallSale slime;
 
     public void openReturns(Player player) {
         returns.open(player, 0);
@@ -95,6 +96,7 @@ public final class ShopMenus {
         this.orders = orders;
         this.cosmetics = cosmetics;
         this.ui = new MenuSupport(rt);
+        this.slime = new SlimeBallSale(rt, pearls, ui);
         this.returns = new ReturnMenu(rt, pearls, ui, cosmetics, this);
         this.passMenu = new PassMenu(rt, passes, ui);
         this.chestMenu = new ChestMenu(rt, chests, ui);
@@ -170,6 +172,7 @@ public final class ShopMenus {
                     .sorted(Comparator.comparing(CosmeticDef::category).thenComparing(c -> c.id()))
                     .forEach(items::add);
         }
+        if (tab == Tab.ROTATION) items.add(slime);
         var wallet = view.wallet();
         int pages = Math.max(1, (items.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
@@ -252,6 +255,7 @@ public final class ShopMenus {
 
     private PagedMenu.Entry entry(Player player, Object item) {
         UUID orderId = UuidV7.next();
+        if (item instanceof SlimeBallSale) return slime.entry(player, orderId);
         if (item instanceof BundleDef bundle) {
             List<Component> lore =
                     ui.lines(

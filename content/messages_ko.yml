@@ -3245,6 +3245,9 @@ shop_dialog:
   festival: "<gold>항구 축제"
   no_supporters: "<gray>아직 명판에 이름을 올린 선원이 없어요."
 shop:
+  slime:
+    name: "슬라임볼 1개 (테스트용)"
+    notice: "<gray>구매 즉시 지급합니다. 가방에 자리가 없으면 우편함으로 보냅니다. 구매 후 취소할 수 없습니다."
   returns:
     button: "<aqua>청약철회"
     count: "<gray>사용하지 않은 주문 <white><count>건"

@@ -106,7 +106,7 @@ final class MenuSupport {
                         Placeholder.unparsed("held", Long.toString(view.held())));
     }
 
-    private void confirm(Player player, String name, long price, Component notice, Runnable onYes) {
+    void confirm(Player player, String name, long price, Component notice, Runnable onYes) {
         readWallet(player, view -> showConfirm(player, name, price, notice, onYes, view));
     }
 
