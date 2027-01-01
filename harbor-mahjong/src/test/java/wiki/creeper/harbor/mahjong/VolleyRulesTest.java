@@ -217,4 +217,21 @@ class VolleyRulesTest {
             assertEquals(Fault.NET, b.step(r));
         }
     }
+
+    @Test
+    void smashStaysFlatAndCanBeAimedDown() {
+        var r = new VolleyRules(1, 0, 1, 11);
+        Ball b = new Ball(-48, 105, NET + 3);
+        b.hit(Stroke.SMASH, 180, 0);
+        double peak = b.y;
+        for (int i = 0; i < 12; i++) {
+            assertEquals(Fault.NONE, b.step(r));
+            peak = Math.max(peak, b.y);
+        }
+        assertTrue(peak > 105 && peak < 105.5);
+        assertTrue(b.z < NET);
+        b.hit(Stroke.SMASH, 0, 60);
+        assertTrue(b.vy < 0);
+        assertEquals(1.5 * SPEED, Math.hypot(b.vy, b.vz), 1e-8);
+    }
 }

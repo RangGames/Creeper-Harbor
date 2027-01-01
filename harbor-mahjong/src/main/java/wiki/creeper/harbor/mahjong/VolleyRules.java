@@ -191,7 +191,7 @@ final class VolleyRules {
                         case SERVE -> .585 + .055 * look;
                         case PASS -> .54 + .025 * look;
                         case SHOT -> .54 + .115 * look;
-                        case SMASH -> .35 + .28 * look;
+                        case SMASH -> .16 + .32 * look;
                         case BLOCK -> .16;
                     };
             double v = Math.sqrt(speed * speed - lift * lift);
