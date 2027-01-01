@@ -6,17 +6,13 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.connection.PlayerGameConnection;
-import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -37,7 +33,7 @@ import wiki.creeper.harbor.core.api.event.HarvestCompletedEvent;
 @SuppressWarnings("UnstableApiUsage")
 public final class GuideService implements ContentGuides, Listener {
     static final String MUTED = "guide/muted";
-    private static final String PREFIX = "guide/";
+    private static final String WIKI = "https://www.creeper.wiki/contents/";
     private final HarborApi api;
     private final Executor main;
     private final Logger log;
@@ -100,30 +96,7 @@ public final class GuideService implements ContentGuides, Listener {
                 .append(
                         messages.get("guide_menu.link", name)
                                 .hoverEvent(messages.get("guide_menu.hover", name))
-                                .clickEvent(
-                                        ClickEvent.custom(
-                                                Key.key("harbor", PREFIX + entry.topic().id()))));
-    }
-
-    static Optional<GuideTopic> target(Key key) {
-        if (!key.namespace().equals("harbor") || !key.value().startsWith(PREFIX))
-            return Optional.empty();
-        return GuideTopic.find(key.value().substring(PREFIX.length()));
-    }
-
-    @EventHandler
-    public void click(PlayerCustomClickEvent event) {
-        var topic = target(event.getIdentifier());
-        if (topic.isEmpty() || !(event.getCommonConnection() instanceof PlayerGameConnection game))
-            return;
-        var player = game.getPlayer();
-        // Links remain useful after a server change. Dispatch only the canonical guide ID,
-        // never a command or payload supplied by the client.
-        main.execute(
-                () -> {
-                    if (player.isOnline() && !api.players().frozen(player.getUniqueId()))
-                        player.performCommand("가이드 " + topic.get().id());
-                });
+                                .clickEvent(ClickEvent.openUrl(WIKI + entry.topic().id())));
     }
 
     public void register(Commands commands) {

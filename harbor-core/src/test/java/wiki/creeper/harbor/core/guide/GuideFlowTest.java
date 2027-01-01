@@ -9,7 +9,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -193,7 +192,8 @@ class GuideFlowTest {
         assertEquals(1, chat.size());
         assertEquals(" 경매장을 처음 이용하셨어요!\n여기를 클릭해 경매장 가이드를 확인하세요.", plain(chat.getFirst()));
         var link = chat.getFirst().children().getLast();
-        assertEquals(ClickEvent.custom(Key.key("harbor:guide/auction")), link.clickEvent());
+        assertEquals(
+                ClickEvent.openUrl("https://www.creeper.wiki/contents/auction"), link.clickEvent());
         assertNotNull(link.hoverEvent());
         write.complete(null);
         service.used(player, GuideTopic.PARTY);
@@ -240,20 +240,17 @@ class GuideFlowTest {
     }
 
     @Test
-    void linksOnlyResolveKnownIdsAndNeverInterpretAPayloadAsACommand() {
-        for (GuideTopic topic : GuideTopic.values())
+    void everyFirstVisitLinksDirectlyToItsWikiPage() {
+        for (GuideTopic topic : GuideTopic.values()) {
+            service.used(player, topic);
+            var link = chat.getLast().children().getLast();
             assertEquals(
-                    Optional.of(topic),
-                    GuideService.target(Key.key("harbor", "guide/" + topic.id())));
-        for (String key :
-                List.of(
-                        "other:guide/auction",
-                        "harbor:guide/",
-                        "harbor:game/party",
-                        "harbor:guide/auction/buy",
-                        "harbor:guide/unknown",
-                        "harbor:guide/../party"))
-            assertTrue(GuideService.target(Key.key(key)).isEmpty());
+                    ClickEvent.openUrl("https://www.creeper.wiki/contents/" + topic.id()),
+                    link.clickEvent());
+        }
+        assertEquals(GuideTopic.values().length, chat.size());
+        assertTrue(commands.isEmpty());
+        assertNull(title);
     }
 
     @Test
