@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.api.event.FurnitureSitEvent;
 
 final class VolleyCourt implements Listener {
@@ -38,6 +39,7 @@ final class VolleyCourt implements Listener {
     private int landingTick;
     private final HarborApi api;
     private final Predicate<Player> busy;
+    private final VolleyBoard board;
     private final List<Player> roster = new ArrayList<>();
     private final Set<Player> ready = new HashSet<>();
     private final Set<UUID> insideCourt = new HashSet<>();
@@ -66,9 +68,11 @@ final class VolleyCourt implements Listener {
     private @Nullable ItemDisplay model;
     private @Nullable Interaction target;
 
-    VolleyCourt(HarborApi api, Predicate<Player> busy) {
-        this.api = api;
+    VolleyCourt(ModuleContext ctx, Predicate<Player> busy) {
+        this.api = ctx.api();
         this.busy = busy;
+        board = new VolleyBoard(ctx, p -> !playing(p) && available(p));
+        ctx.listen(board);
         seats.add(new Place(-60, -23));
         seats.add(new Place(-37, -23));
         seats.addAll(perimeter());
@@ -362,6 +366,7 @@ final class VolleyCourt implements Listener {
         int i = roster.indexOf(p);
         if (i < 0) return;
         if (active()) {
+            board.record(rules, roster, i);
             announce(msg("left", p.getName()).append(team(1 - i % 2)).append(msg("forfeit_win")));
             shutdown();
         } else {
@@ -378,7 +383,12 @@ final class VolleyCourt implements Listener {
         }
     }
 
-    void shutdown() {
+    void disable() {
+        board.clearLabel();
+        shutdown();
+    }
+
+    private void shutdown() {
         epoch++;
         phase = Phase.OPEN;
         clearBall();
@@ -655,6 +665,7 @@ final class VolleyCourt implements Listener {
                         .append(msg("point", result.blue(), result.orange()))
                         .append(msg("fault." + fault.name().toLowerCase(Locale.ROOT))));
         if (result.finished()) {
+            board.record(rules, roster, -1);
             int overall = rules.matchWinner();
             announce(
                     overall < 0

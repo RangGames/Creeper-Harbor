@@ -86,7 +86,7 @@ public final class HarborMahjongPlugin extends HarborModule {
         ctx.listen(ox);
         VolleyCourt court =
                 new VolleyCourt(
-                        api,
+                        ctx,
                         p ->
                                 ox.playing(p)
                                         || beat.playing(p)
@@ -142,7 +142,7 @@ public final class HarborMahjongPlugin extends HarborModule {
 
     @Override
     protected void disable() {
-        if (volleyball != null) volleyball.shutdown();
+        if (volleyball != null) volleyball.disable();
         volleyball = null;
         if (quiz != null) quiz.shutdown();
         quiz = null;

@@ -45,6 +45,7 @@ final class VolleyRules {
             boolean finished,
             boolean technical) {}
 
+    final List<VolleyRecords.Score> completed = new ArrayList<>();
     final int size, rounds, target;
     final int[] points = new int[2], sets = new int[2], next = new int[2];
     final boolean[] usedTimeout = new boolean[2];
@@ -160,6 +161,7 @@ final class VolleyRules {
         boolean technical = !done && target == 21 && set() < 3 && sum == 21;
         if (swap) south = 1 - south;
         if (done) {
+            completed.add(new VolleyRecords.Score(a, b));
             sets[winner]++;
             if (set() <= rounds) {
                 serving = set() == 2 ? 1 - first : decider;
