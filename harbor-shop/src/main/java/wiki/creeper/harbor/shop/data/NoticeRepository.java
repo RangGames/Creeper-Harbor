@@ -34,6 +34,19 @@ public final class NoticeRepository {
         }
     }
 
+    // Keep the latest unread state per payment, even for two orders of the same size.
+    public static void replaceWebNotice(
+            Connection c, UUID player, String ref, long amount, String kind) throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "UPDATE shop_notice SET kind=? WHERE uuid=? AND detail=? AND seen_at IS NULL AND kind IN ('PEARLS','WEB_HELD','WEB_RELEASE')")) {
+            ps.setString(1, kind);
+            ps.setString(2, player.toString());
+            ps.setString(3, ref);
+            if (ps.executeUpdate() == 0) insertNotice(c, player, kind, amount, ref);
+        }
+    }
+
     /** Reads unseen notices and marks them seen (one transaction). */
     public static List<Notice> takeNotices(Connection c, UUID player) throws SQLException {
         List<Notice> notices = new ArrayList<>();

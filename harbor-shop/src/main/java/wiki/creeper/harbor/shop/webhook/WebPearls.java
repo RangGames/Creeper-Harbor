@@ -68,7 +68,7 @@ public final class WebPearls {
                 ps.executeUpdate();
             }
             PaymentProcessor.credit(tx, player, count, LedgerReason.TOPUP, ref, ref);
-            NoticeRepository.insertNotice(c, player, "PEARLS", count, "web");
+            NoticeRepository.insertNotice(c, player, "PEARLS", count, ref);
             state = "GRANTED";
         }
         ShopRepository.lockDebt(c, player);
@@ -108,7 +108,18 @@ public final class WebPearls {
                     state = "REFUNDED";
                     left = 0;
                 }
-                held = "hold".equals(action);
+                boolean nextHold = "hold".equals(action);
+                if (held != nextHold) {
+                    NoticeRepository.replaceWebNotice(
+                            c,
+                            player,
+                            ref,
+                            count,
+                            nextHold
+                                    ? "WEB_HELD"
+                                    : "refunded".equals(action) ? "WEB_REFUND" : "WEB_RELEASE");
+                }
+                held = nextHold;
                 try (var ps =
                         c.prepareStatement(
                                 "UPDATE pearl_payment SET refund_hold=? WHERE uuid=? AND payment_ref=?")) {

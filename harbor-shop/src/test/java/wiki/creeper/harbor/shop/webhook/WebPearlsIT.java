@@ -49,6 +49,33 @@ class WebPearlsIT {
     }
 
     @Test
+    void offlineRefundKeepsOtherPayment() throws Exception {
+        var player = UUID.randomUUID();
+        var a = new WebPearls.Request(player, UUID.randomUUID(), "gr_a0000181", 1000);
+        var b = new WebPearls.Request(player, UUID.randomUUID(), "gr_b0000181", 1000);
+        run("grant", a);
+        run("grant", b);
+        run("hold", a);
+        run("release", a);
+        run("hold", a);
+        run("refunded", a);
+        run("refunded", a);
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            var notices = wiki.creeper.harbor.shop.data.NoticeRepository.takeNotices(c, player);
+            assertEquals(2, notices.size());
+            assertEquals("WEB_REFUND", notices.getFirst().kind());
+            assertEquals(a.ref(), notices.getFirst().detail());
+            assertEquals("PEARLS", notices.getLast().kind());
+            assertEquals(b.ref(), notices.getLast().detail());
+            assertTrue(
+                    wiki.creeper.harbor.shop.data.NoticeRepository.takeNotices(c, player)
+                            .isEmpty());
+            c.commit();
+        }
+    }
+
+    @Test
     void duplicateAndConflict() throws Exception {
         var r = new WebPearls.Request(UUID.randomUUID(), UUID.randomUUID(), "payapp:1234", 5000);
         try (var pool = Executors.newFixedThreadPool(2)) {

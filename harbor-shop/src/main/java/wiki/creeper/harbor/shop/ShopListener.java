@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.shop;
 
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -110,7 +112,65 @@ public final class ShopListener implements Listener {
                                     if (player == null) {
                                         return;
                                     }
+                                    boolean legacyShown = false;
                                     for (NoticeRepository.Notice n : notices) {
+                                        // Legacy web credits lack an order reference. Never guess
+                                        // by amount.
+                                        if (n.kind().equals("PEARLS") && "web".equals(n.detail())) {
+                                            if (!legacyShown)
+                                                player.sendMessage(
+                                                        Component.text("[후원] ", NamedTextColor.GOLD)
+                                                                .append(
+                                                                        Component.text(
+                                                                                "지난 결제와 환불 내역은 /우편함에서 확인하세요.",
+                                                                                NamedTextColor
+                                                                                        .WHITE)));
+                                            legacyShown = true;
+                                            continue;
+                                        }
+                                        if (n.kind().startsWith("WEB_")) {
+                                            var title =
+                                                    switch (n.kind()) {
+                                                        case "WEB_HELD" -> "환불 접수";
+                                                        case "WEB_RELEASE" -> "잠금 해제";
+                                                        case "WEB_REFUND" -> "환불 완료";
+                                                        default -> "진주";
+                                                    };
+                                            String change =
+                                                    switch (n.kind()) {
+                                                        case "WEB_HELD" -> " 잠금";
+                                                        case "WEB_RELEASE" -> " 사용 가능";
+                                                        case "WEB_REFUND" -> " 회수";
+                                                        default -> "";
+                                                    };
+                                            player.sendMessage(
+                                                    Component.text(
+                                                                    "[" + title + "] ",
+                                                                    n.kind().equals("WEB_HELD")
+                                                                            ? NamedTextColor.GOLD
+                                                                            : n.kind()
+                                                                                            .equals(
+                                                                                                    "WEB_REFUND")
+                                                                                    ? NamedTextColor
+                                                                                            .RED
+                                                                                    : NamedTextColor
+                                                                                            .AQUA)
+                                                            .append(
+                                                                    Component.text(
+                                                                            "진주 "
+                                                                                    + String.format(
+                                                                                            java
+                                                                                                    .util
+                                                                                                    .Locale
+                                                                                                    .KOREA,
+                                                                                            "%,d",
+                                                                                            n
+                                                                                                    .amount())
+                                                                                    + "개"
+                                                                                    + change,
+                                                                            NamedTextColor.WHITE)));
+                                            continue;
+                                        }
                                         String detail = n.detail() == null ? "" : n.detail();
                                         String from =
                                                 detail.contains("|")

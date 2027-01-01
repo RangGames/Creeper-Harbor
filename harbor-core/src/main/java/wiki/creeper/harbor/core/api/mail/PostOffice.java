@@ -456,6 +456,7 @@ final class PostOffice {
             long id,
             String sender,
             String body,
+            String source,
             Instant date,
             String kind,
             String state,
@@ -472,7 +473,7 @@ final class PostOffice {
                                     List<Letter> rows = new ArrayList<>();
                                     try (var ps =
                                             c.prepareStatement(
-                                                    "SELECT id,letter_sender,letter_body,created_at,kind,state,expires_at FROM mailbox WHERE uuid=? AND letter_body IS NOT NULL AND read_at IS "
+                                                    "SELECT id,letter_sender,letter_body,created_at,kind,state,expires_at,source FROM mailbox WHERE uuid=? AND letter_body IS NOT NULL AND read_at IS "
                                                             + (archive ? "NOT NULL" : "NULL")
                                                             + " ORDER BY id DESC LIMIT 29 OFFSET ?")) {
                                         ps.setString(1, owner.toString());
@@ -485,6 +486,7 @@ final class PostOffice {
                                                                 rs.getLong(1),
                                                                 rs.getString(2),
                                                                 rs.getString(3),
+                                                                rs.getString(8),
                                                                 rs.getTimestamp(4).toInstant(),
                                                                 rs.getString(5),
                                                                 rs.getString(6),

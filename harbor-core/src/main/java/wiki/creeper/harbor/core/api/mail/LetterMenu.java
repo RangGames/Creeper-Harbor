@@ -126,17 +126,18 @@ final class LetterMenu {
 
     private void book(Player p, PostOffice.Letter letter, boolean archive) {
         List<Component> pages = new ArrayList<>();
-        var parts = LetterText.pages(letter.body());
+        String date = PostOffice.date(api, letter.date()).replaceFirst("^..", "");
+        var parts = PearlLetter.render(letter.source(), letter.sender(), letter.body(), date);
+        if (parts.isEmpty()) {
+            for (String body : LetterText.pages(letter.body())) {
+                parts.add(
+                        Component.text(letter.sender() + "\n", NamedTextColor.DARK_BLUE)
+                                .append(Component.text(date + "\n\n", NamedTextColor.DARK_GRAY))
+                                .append(Component.text(body, NamedTextColor.BLACK)));
+            }
+        }
         for (int i = 0; i < parts.size(); i++) {
-            Component page =
-                    Component.text(letter.sender() + "\n", NamedTextColor.DARK_BLUE)
-                            .append(
-                                    Component.text(
-                                            PostOffice.date(api, letter.date())
-                                                            .replaceFirst("^..", "")
-                                                    + "\n\n",
-                                            NamedTextColor.DARK_GRAY))
-                            .append(Component.text(parts.get(i), NamedTextColor.BLACK));
+            Component page = parts.get(i);
             if (i == parts.size() - 1) {
                 page = page.append(Component.newline()).append(Component.newline());
                 if (!archive)

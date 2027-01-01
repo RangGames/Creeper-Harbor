@@ -61,6 +61,7 @@ public final class SiteGrants implements AutoCloseable {
     }
 
     private java.util.function.IntSupplier season = () -> 1;
+    private Consumer<UUID> refundNotice = player -> {};
     private Consumer<UUID> mailNotice = player -> {};
     private boolean connected;
     private final Store db;
@@ -152,6 +153,8 @@ public final class SiteGrants implements AutoCloseable {
                         },
                         msg -> rt.tasks().main().execute(() -> rt.alert("web_grants", msg)));
         sync.season = rt::season;
+        sync.refundNotice =
+                player -> rt.tasks().main().execute(() -> rt.notifyPlayer(player, "WEB_REFUND", 0));
         sync.mailNotice =
                 player ->
                         rt.tasks()
@@ -301,27 +304,27 @@ public final class SiteGrants implements AutoCloseable {
         CREDIT(
                 "pearl_receipt",
                 "크리퍼 랜드 · 진주 지급 완료",
-                "후원해 주셔서 감사합니다!%n결제 금액 %,d원%n진주 %,d개를 지갑에 지급했습니다.%n따로 수령할 필요가 없습니다.%n주문 번호 %s"),
+                "후원해 주셔서 감사합니다!\n결제 금액 %,d원\n진주 %,d개를 지갑에 지급했습니다.\n따로 수령할 필요가 없습니다.\n주문 번호 %s"),
         HOLD(
                 "pearl_hold",
                 "크리퍼 랜드 · 환불 신청 접수",
-                "환불 신청으로 진주를 잠갔습니다.%n결제 금액 %,d원%n잠긴 진주 %,d개는 환불 처리 중 사용할 수 없습니다.%n/진주에서 사용 가능한 수량을 확인하세요.%n주문 번호 %s"),
+                "환불 신청으로 진주를 잠갔습니다.\n결제 금액 %,d원\n잠긴 진주 %,d개는 환불 처리 중 사용할 수 없습니다.\n/진주에서 사용 가능한 수량을 확인하세요.\n주문 번호 %s"),
         REJECTED(
                 "pearl_release",
                 "크리퍼 랜드 · 환불 신청 거절",
-                "관리자가 환불 신청을 거절했습니다.%n거절 사유: %4$s%n결제 금액 %1$,d원%n잠금이 해제되어 진주 %2$,d개를 다시 사용할 수 있습니다.%n주문 번호 %3$s"),
+                "관리자가 환불 신청을 거절했습니다.\n거절 사유: %4$s\n결제 금액 %1$,d원\n잠금이 해제되어 진주 %2$,d개를 다시 사용할 수 있습니다.\n주문 번호 %3$s"),
         WITHDRAWN(
                 "pearl_release",
                 "크리퍼 랜드 · 환불 신청 철회",
-                "요청하신 대로 환불 신청을 철회했습니다.%n결제 금액 %,d원%n잠금이 해제되어 진주 %,d개를 다시 사용할 수 있습니다.%n주문 번호 %s"),
+                "요청하신 대로 환불 신청을 철회했습니다.\n결제 금액 %,d원\n잠금이 해제되어 진주 %,d개를 다시 사용할 수 있습니다.\n주문 번호 %s"),
         RELEASE(
                 "pearl_release",
                 "크리퍼 랜드 · 진주 잠금 해제",
-                "환불 신청으로 잠긴 진주가 해제되었습니다.%n결제 금액 %,d원%n진주 %,d개를 다시 사용할 수 있습니다.%n주문 번호 %s"),
+                "환불 신청으로 잠긴 진주가 해제되었습니다.\n결제 금액 %,d원\n진주 %,d개를 다시 사용할 수 있습니다.\n주문 번호 %s"),
         REFUND(
                 "pearl_refund",
                 "크리퍼 랜드 · 환불 완료",
-                "후원 결제 환불이 완료되었습니다.%n환불 금액 %,d원%n해당 결제 건의 진주 %,d개를 회수했습니다.%n주문 번호 %s");
+                "후원 결제 환불이 완료되었습니다.\n환불 금액 %,d원\n해당 결제 건의 진주 %,d개를 회수했습니다.\n주문 번호 %s");
         final String source, sender, template;
 
         Letter(String source, String sender, String template) {
@@ -435,7 +438,11 @@ public final class SiteGrants implements AutoCloseable {
                                                     tx.connection(), job, type.name(), reason);
                                         return List.of(job.grant());
                                     });
-                    if (!mail.isEmpty()) mailNotice.accept(job.grant().request().player());
+                    if (!mail.isEmpty()) {
+                        var owner = job.grant().request().player();
+                        mailNotice.accept(owner);
+                        refundNotice.accept(owner);
+                    }
                     var response =
                             api.call(
                                     "/"

@@ -7,7 +7,7 @@ final class LetterText {
     private LetterText() {}
 
     static String normalize(String input) {
-        return input.replace("<br>", "\n").strip();
+        return input.replace("\r\n", "\n").replace('\r', '\n').replace("<br>", "\n").strip();
     }
 
     static boolean valid(String body) {
@@ -17,7 +17,7 @@ final class LetterText {
     }
 
     static String preview(String body) {
-        String line = body.replace('\n', ' ');
+        String line = normalize(body).replace('\n', ' ');
         return line.codePointCount(0, line.length()) > 20
                 ? line.substring(0, line.offsetByCodePoints(0, 20)) + "…"
                 : line;
@@ -26,7 +26,7 @@ final class LetterText {
     // Leave space for the header and clickable footer, including wide CJK glyphs.
     static List<String> pages(String body) {
         List<String> lines = new ArrayList<>();
-        for (String line : body.split("\n", -1)) {
+        for (String line : normalize(body).split("\n", -1)) {
             while (line.codePointCount(0, line.length()) > 10) {
                 int end = line.offsetByCodePoints(0, 10);
                 lines.add(line.substring(0, end));
