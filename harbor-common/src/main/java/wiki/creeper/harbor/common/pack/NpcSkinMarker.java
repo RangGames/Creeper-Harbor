@@ -74,6 +74,43 @@ final class NpcSkinMarker {
 
             """;
 
+    static final String HUD = "assets/minecraft/shaders/core/position_tex_color.fsh";
+
+    // Vanilla forces the base skin regions opaque. Accept a unique displaced alpha lane
+    // across the head, torso and all limbs, with multiple missing base alphas and a
+    // transparent outer layer. Never guess when an ordinary alpha lane is plausible.
+    private static final String PLAYER =
+            """
+            int harbor_player_shift() {
+                if (textureSize(Sampler0, 0) != ivec2(64)) return 0;
+                vec4 head = texelFetch(Sampler0, ivec2(10,9), 0);
+                vec4 body = texelFetch(Sampler0, ivec2(24,23), 0);
+                if (head.a == 1.0 && body.a == 1.0) return 0;
+                vec4 arm = texelFetch(Sampler0, ivec2(46,22), 0);
+                vec4 leg = texelFetch(Sampler0, ivec2(6,24), 0);
+                vec4 leftArm = texelFetch(Sampler0, ivec2(38,55), 0);
+                vec4 leftLeg = texelFetch(Sampler0, ivec2(23,55), 0);
+                vec4 base = min(min(head, body), min(min(arm, leg), min(leftArm, leftLeg)));
+                if (max(base.r, max(base.g, base.b)) < 1.0) return 0;
+                if (min(arm.a, leg.a) == 1.0 || min(leftArm.a, leftLeg.a) == 1.0) return 0;
+                if (int(base.r == 1.0) + int(base.g == 1.0) + int(base.b == 1.0) != 1) return 0;
+                int lane = base.r == 1.0 ? 0 : (base.g == 1.0 ? 1 : 2);
+                vec4 outer = min(texelFetch(Sampler0, ivec2(15,42), 0),
+                                 texelFetch(Sampler0, ivec2(51,40), 0));
+                outer = min(outer, texelFetch(Sampler0, ivec2(6,56), 0));
+                return outer[lane] == 0.0 ? lane + 1 : 0;
+            }
+
+            """;
+
+    private static final String PLAYER_SAMPLE =
+            """
+            vec4 harbor_player_sample(vec2 uv, int shift) {
+                if (shift == 0) return texture(Sampler0, uv);
+                return harbor_npc_pixel(clamp(ivec2(uv * 64.0), ivec2(0), ivec2(63)), shift);
+            }
+            """;
+
     private static final String BLOCK =
             """
             // Harbor: NPC skins carry RGB 72, 66, <light> in pixel (0, 0) (Common NpcSkinMarker);
@@ -144,6 +181,18 @@ final class NpcSkinMarker {
 
     /** The file with the marker or shader hook added if it is one of ours, otherwise data. */
     static byte[] apply(String path, byte[] data, List<String> notes) {
+        if (path.equals(HUD)) {
+            String src = new String(data, StandardCharsets.UTF_8);
+            String sample = "vec4 texel = texture(Sampler0, texCoord0);";
+            if (!src.contains("harborFace.z") || !src.contains(sample) || !src.contains(MAIN))
+                return data;
+            return src.replace(MAIN, PLAYER + PIXEL + PLAYER_SAMPLE + MAIN)
+                    .replace(
+                            sample,
+                            "int faceShift = harborFace.z > 0.5 ? harbor_player_shift() : 0;\n"
+                                    + "    vec4 texel = harbor_player_sample(texCoord0, faceShift);")
+                    .getBytes(StandardCharsets.UTF_8);
+        }
         if (path.equals(SHADER)) {
             return patchShader(data, notes);
         }
@@ -160,7 +209,18 @@ final class NpcSkinMarker {
                 notes.add(FRAGMENT + ": NPC 스킨을 처리할 수 없는 셰이더 버전입니다");
                 return data;
             }
-            return src.replace(start, OFFSET + PIXEL + start + "\n" + COVERAGE)
+            String player = "";
+            if (src.contains("texture(Sampler0, uv)")) {
+                player = "layout(location = 10) flat in int harborShift;\n" + PLAYER_SAMPLE;
+                src =
+                        src.replace(
+                                        "texture(Sampler0, uv)",
+                                        "harbor_player_sample(uv, harborShift)")
+                                .replace(
+                                        "texture(Sampler0, texCoord1)",
+                                        "harbor_player_sample(texCoord1, harborShift)");
+            }
+            return src.replace(start, OFFSET + PIXEL + player + start + "\n" + COVERAGE)
                     .getBytes(StandardCharsets.UTF_8);
         }
         if (!NPC_SKIN.matcher(path).matches()) {
@@ -199,6 +259,14 @@ final class NpcSkinMarker {
         String head = SAMPLER0.matcher(src.substring(0, main)).replaceAll("");
         String body =
                 src.substring(main).replace(CALL, "sample_lightmap(Sampler2, " + HOOK + "(UV2))");
+        if (src.contains("MAYBE_PLAYERDISP") && body.contains(MAIN + " {")) {
+            body =
+                    PLAYER
+                            + "layout(location = 10) flat out int harborShift;\n"
+                            + body.replace(
+                                    MAIN + " {",
+                                    MAIN + " {\n    harborShift = harbor_player_shift();");
+        }
         return (head + BLOCK + body).getBytes(StandardCharsets.UTF_8);
     }
 }

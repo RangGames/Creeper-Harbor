@@ -28,6 +28,19 @@ class NpcSkinMarkerTest {
     }
 
     @Test
+    void guardsPlayerSkinRecoveryAndLimitsGuiRecoveryToHudHeads() {
+        var files = FxPack.files();
+        var notes = new ArrayList<String>();
+        byte[] hud = NpcSkinMarker.apply(NpcSkinMarker.HUD, files.get(NpcSkinMarker.HUD), notes);
+        String shader = new String(hud, StandardCharsets.UTF_8);
+        assertTrue(shader.contains("harborFace.z > 0.5 ? harbor_player_shift() : 0"));
+        assertTrue(shader.contains("head.a == 1.0 && body.a == 1.0"));
+        assertTrue(shader.contains("harbor_player_sample(texCoord0, faceShift)"));
+        assertSame(hud, NpcSkinMarker.apply(NpcSkinMarker.HUD, hud, notes));
+        assertTrue(notes.isEmpty());
+    }
+
+    @Test
     void stampsNpcSkins() throws IOException {
         List<String> notes = new ArrayList<>();
         byte[] out = NpcSkinMarker.apply(SKIN, skin(), notes);
