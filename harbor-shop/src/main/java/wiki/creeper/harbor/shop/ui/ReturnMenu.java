@@ -89,7 +89,7 @@ public final class ReturnMenu {
     void button(Player player, Menu menu) {
         UUID id = player.getUniqueId();
         menu.button(
-                46,
+                PearlShopMenu.RETURNS_SLOT,
                 MenuSupport.named(Material.WRITABLE_BOOK, text("button")),
                 e -> open(player, 0));
         var _ =
@@ -102,7 +102,7 @@ public final class ReturnMenu {
                                     }
                                     if (page != null && menu.showing(player))
                                         menu.button(
-                                                46,
+                                                PearlShopMenu.RETURNS_SLOT,
                                                 MenuSupport.icon(
                                                         "minecraft:writable_book",
                                                         null,

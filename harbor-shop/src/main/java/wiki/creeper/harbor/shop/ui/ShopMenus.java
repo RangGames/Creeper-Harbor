@@ -23,6 +23,7 @@ import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.season.api.OwnedTitle;
 import wiki.creeper.harbor.season.api.SeasonServices;
@@ -50,7 +51,7 @@ import wiki.creeper.harbor.shop.util.UuidV7;
  * only once (docs 20 12.4). Only server-side results are trusted. Main thread only.
  *
  * <p>Layout: the paged lists fill the top five rows; the bottom row has the controls between the
- * paging arrows (shop: tabs, the open one glinting with "▶", and the wallet), the page is in the
+ * paging arrows (shop: tabs, the open one framed in gold, and the wallet), the page is in the
  * title. The wardrobe hub shows the owned types in 7 columns with a margin on both sides. Lore
  * lists information first, then an empty line and the click hints.
  */
@@ -172,23 +173,16 @@ public final class ShopMenus {
         var wallet = view.wallet();
         int pages = Math.max(1, (items.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
-        PagedMenu<Object> menu =
-                new PagedMenu<>(
-                        msg().get(
-                                        "shop.menu.title",
-                                        Placeholder.unparsed("tab", tabName(tab)),
-                                        Placeholder.unparsed(
-                                                "pearls", String.valueOf(view.available())),
-                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
-                                        Placeholder.unparsed("pages", String.valueOf(pages))),
-                        6,
-                        items,
-                        o -> entry(player, o),
-                        named(Material.ARROW, msg().get("shop.menu.previous")),
-                        named(Material.ARROW, msg().get("shop.menu.next")));
-
+        PearlShopMenu menu = new PearlShopMenu(tab, view.available(), shown, pages);
+        int start = shown * PER_PAGE;
+        for (int i = 0; i < PER_PAGE && start + i < items.size(); i++) {
+            var product = entry(player, items.get(start + i));
+            menu.button(
+                    MenuGrid.slot(i, items.size() - start, 0, 5, 9),
+                    product.icon(),
+                    product.onClick());
+        }
         int nav = menu.size() - 9;
-        int slot = 2;
         for (Tab t : Tab.values()) {
             boolean selected = t == tab;
             ItemStack icon =
@@ -201,19 +195,18 @@ public final class ShopMenus {
                                                     : "shop.menu.tab_unselected",
                                             Placeholder.unparsed("name", tabName(t))),
                             selected ? List.of() : List.of(msg().get("shop.menu.tab_hint")));
-            if (selected) {
-                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-            }
-            if (selected) menu.caption(nav + slot, "active");
-            menu.extra(
-                    slot++,
+            menu.button(
+                    nav + PearlShopMenu.tabColumn(t),
                     icon,
                     e -> {
                         if (!selected) openShop(player, t);
                     });
         }
-        menu.show(player, shown);
-        returns.button(player, menu);
+        menu.button(
+                nav + PearlShopMenu.WARDROBE,
+                named(Material.CHEST, msg().get("shop.wardrobe.hub_title")),
+                e -> menu.afterClick(player, () -> openWardrobe(player, null)));
+
         if (shown > 0) {
             menu.button(
                     nav,
@@ -227,7 +220,7 @@ public final class ShopMenus {
                     e -> openShop(player, tab, shown + 1));
         }
         menu.button(
-                nav + 7,
+                nav + PearlShopMenu.WALLET,
                 MenuSupport.icon(
                         "minecraft:heart_of_the_sea",
                         null,
@@ -240,6 +233,8 @@ public final class ShopMenus {
                                                 "free", String.valueOf(wallet.free()))),
                         List.of(ui.availability(view))),
                 e -> player.performCommand("진주"));
+        menu.open(player);
+        returns.button(player, menu);
     }
 
     private static String tabIcon(Tab tab) {

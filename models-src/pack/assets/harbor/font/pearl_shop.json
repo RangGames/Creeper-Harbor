@@ -1,0 +1,94 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/digits.png",
+      "height": 5,
+      "ascent": 7,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/digits.png",
+      "height": 5,
+      "ascent": -116,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/0.png",
+      "height": 116,
+      "ascent": 23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/1.png",
+      "height": 116,
+      "ascent": 23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/2.png",
+      "height": 116,
+      "ascent": -93,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/3.png",
+      "height": 116,
+      "ascent": -93,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/active.png",
+      "height": 18,
+      "ascent": -94,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/5.png",
+      "height": 10,
+      "ascent": 9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/6.png",
+      "height": 10,
+      "ascent": 9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/pearl_shop/7.png",
+      "height": 8,
+      "ascent": -114,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}
