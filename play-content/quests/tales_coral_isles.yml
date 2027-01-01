@@ -35,7 +35,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: home, type: talk, target: npc/coral_cook, count: 1, text: 소라에게 돌아가 이야기 나누기, waypoint: npc/coral_cook}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -72,7 +72,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 뚜껑 홈에 손잡이 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 뚜껑 홈에 손잡이 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 조종석에 둘 자리 묻기, waypoint: npc/coral_pilot}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -147,7 +147,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 출발 전 도시락 챙겨 주기, waypoint: npc/coral_pilot}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -263,7 +263,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: home, type: talk, target: npc/coral_cook, count: 1, text: 소라에게 돌아가 이야기 나누기, waypoint: npc/coral_cook}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -473,7 +473,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
     - {key: home, type: talk, target: npc/coral_artisan, count: 1, text: 태오에게 돌아가 이야기 나누기, waypoint: npc/coral_artisan}
   rewards: {gold: 305, exp: 22, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
@@ -610,7 +610,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 굵은 철사를 말아 연습 고리 만들기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 굵은 철사를 말아 연습 고리 만들기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 연습 고리 크기 묻기, waypoint: npc/coral_tackle}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -667,7 +667,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: home, type: talk, target: npc/coral_cook, count: 1, text: 소라에게 돌아가 이야기 나누기, waypoint: npc/coral_cook}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -722,7 +722,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
-    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: home, type: talk, target: npc/coral_tackle, count: 1, text: 단비에게 돌아가 이야기 나누기, waypoint: npc/coral_tackle}
   rewards: {gold: 305, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
   repeat: none
@@ -837,7 +837,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 고글 콧등에 가는 틈 내기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 고글 콧등에 가는 틈 내기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 고글 씌워 보기, waypoint: npc/coral_pilot}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -876,7 +876,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 고글에 김 서리는지 묻기, waypoint: npc/coral_pilot}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -1009,7 +1009,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 눈금 막대에 쓸 못 부탁하기 (웅크리고 대화), waypoint: npc/coral_smith}
-    - {key: step2, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 막대에 눈금 새기고 못 박기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 막대에 눈금 새기고 못 박기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,7.5,36,2023.5'}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
 
@@ -1065,7 +1065,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 넓은 접시 빌리기, waypoint: npc/coral_trade}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -1235,7 +1235,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 문종 안에 얇은 쇳조각 달기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 문종 안에 얇은 쇳조각 달기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 문에 달린 종소리 확인하기 (웅크리고 대화), waypoint: npc/coral_smith}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -1291,7 +1291,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: eat, target: item/food/island_sashimi, count: 1, text: 군도식 전갱이회 먹기}
     - {key: home, type: talk, target: npc/coral_cook, count: 1, text: 소라에게 돌아가 이야기 나누기, waypoint: npc/coral_cook}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
@@ -1331,7 +1331,7 @@
   objectives:
     - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 접시 밑에 수건 깔기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 옆자리에 앉아 야식 권하기 (웅크리고 대화), waypoint: npc/coral_smith}
   rewards: {gold: 190, exp: 40, reputation: 6, affinity: [{npc: npc/coral_cook, value: 6}]}
   repeat: none
@@ -1370,7 +1370,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 불씨 옮겨 달라고 하기 (웅크리고 대화), waypoint: npc/coral_smith}
   rewards: {gold: 298, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -1485,7 +1485,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 깃대 축에 둥근 고리 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 태오의 작업대 · 깃대 축에 둥근 고리 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 조종석에서 방향 보이는지 묻기, waypoint: npc/coral_pilot}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -1505,7 +1505,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 불 끄고 저녁 먹자고 하기 (웅크리고 대화), waypoint: npc/coral_smith}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -1602,7 +1602,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 선반 아래 가로대 덧대기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 선반 아래 가로대 덧대기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 선반에 올릴 짐 무게 묻기, waypoint: npc/coral_trade}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none
@@ -1658,7 +1658,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
-    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 비행선에 소식 왔는지 묻기, waypoint: npc/coral_pilot}
   rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -1809,7 +1809,7 @@
   end_npc: npc/coral_cook
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기 · 열대 전갱이 1마리, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step1, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기 · 열대 전갱이 1마리, waypoint: 'harbor_main,-0.5,36,2016.5'}
     - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 칼집 낸 모습 보여 주기, waypoint: npc/coral_auction}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
   repeat: none
@@ -1828,7 +1828,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 도장에 물고기 윤곽 파기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 태오의 작업대 · 도장에 물고기 윤곽 파기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,7.5,36,2023.5'}
     - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 도장 손잡이 고르기 (웅크리고 대화), waypoint: npc/coral_smith}
   rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
   repeat: none

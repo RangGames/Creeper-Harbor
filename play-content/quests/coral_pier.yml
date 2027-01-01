@@ -101,7 +101,7 @@
   name: 물속의 주황 줄무늬
   type: region
   description:
-  - 광대 산호어는 말미잘 근처를 좀처럼 떠나지 않아. 선착장 끝에서 찌를 띄워 녀석이 줄을 어떻게 당기는지 느껴 봐.
+  - 광대 산호어는 말미잘 근처를 좀처럼 떠나지 않아. 산호초에서 찌를 띄워 녀석이 줄을 어떻게 당기는지 느껴 봐.
   requires:
     flags:
     - visited/coral_isles
@@ -113,7 +113,8 @@
     type: catch
     target: fish/clown_coralfish
     count: 1
-    text: 산호 군도에서 광대 산호어 1마리 낚기
+    text: 산호초에서 광대 산호어 1마리 낚기
+    waypoint: harbor_main,265.470,29,1906.522
   rewards:
     gold: 120
     exp: 35

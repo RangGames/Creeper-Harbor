@@ -77,16 +77,16 @@
 - id: region/coral_isles
   order: 3
   hourly_gold: 1800
-  spawn: {x: 0.5, y: 30, z: 2000.5, yaw: 0}
+  spawn: {x: 1.547, y: 37, z: 2021.215, yaw: 0}
   areas:
-    - {id: reef, bounds: [[-300, 1800], [300, 1800], [300, 2200], [-300, 2200]], y_range: [20, 70]}
+    - {id: reef, bounds: [[65.470, 1706.522], [465.470, 1706.522], [465.470, 2106.522], [65.470, 2106.522]], y_range: [10, 70]}
     - {id: wreck, bounds: [[400, 2300], [650, 2300], [650, 2550], [400, 2550]]}
     - {id: open_sea, bounds: [[-700, 1400], [700, 1400], [700, 1500], [-700, 1500]]}
   docks:
-    - {id: coral_airship, kind: airship, x: 0.5, y: 30, z: 2000.5, yaw: 0}
+    - {id: coral_airship, kind: airship, x: 1.547, y: 37, z: 2021.215, yaw: 0}
   treasure_sites:
     - {id: palm_island, x: -420, y: 30, z: 1700, type: beach}
-    - {id: lagoon_floor, x: 120, y: 17, z: 2050, type: shoal}
+    - {id: lagoon_floor, x: 265.470, y: 17, z: 1906.522, type: shoal}
     - {id: wreck_hold, x: 520, y: 17, z: 2420, type: ruin}
     - {id: lonely_isle, x: 600, y: 31, z: 1550, type: beach}
     - {id: coral_arch, x: -250, y: 17, z: 2400, type: cliff}

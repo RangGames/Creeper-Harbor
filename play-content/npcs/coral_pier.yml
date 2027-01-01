@@ -5,10 +5,10 @@
   role: region
   location:
     world: harbor_main
-    x: 9.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: -0.5
+    y: 36
+    z: 2017.5
+    yaw: 0
   skin:
     texture: harbor:entity/npc/coral_cook
     model: slim
@@ -20,10 +20,10 @@
   role: region
   location:
     world: harbor_main
-    x: 6.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: 1.5
+    y: 36
+    z: 2017.5
+    yaw: 0
   skin: harbor:entity/npc/coral_trade
   dialog: dialog/coral_trade
   shop: shop/fish_market
@@ -35,9 +35,9 @@
   location:
     world: harbor_main
     x: 3.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    y: 36
+    z: 2017.5
+    yaw: 0
   skin:
     texture: harbor:entity/npc/coral_auction
     model: slim
@@ -49,10 +49,10 @@
   role: region
   location:
     world: harbor_main
-    x: 0.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: 5.5
+    y: 36
+    z: 2019.5
+    yaw: 90
   skin: harbor:entity/npc/coral_pilot
   dialog: dialog/coral_pilot
 - id: npc/coral_tackle
@@ -62,10 +62,10 @@
   role: region
   location:
     world: harbor_main
-    x: -2.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: 6.5
+    y: 36
+    z: 2021.5
+    yaw: 90
   skin:
     texture: harbor:entity/npc/coral_tackle
     model: slim
@@ -78,10 +78,10 @@
   role: region
   location:
     world: harbor_main
-    x: -5.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: 6.5
+    y: 36
+    z: 2023.5
+    yaw: 90
   skin: harbor:entity/npc/coral_artisan
   dialog: dialog/coral_artisan
 - id: npc/coral_smith
@@ -91,10 +91,10 @@
   role: region
   location:
     world: harbor_main
-    x: -8.5
-    y: 30
-    z: 2005.5
-    yaw: 180
+    x: 6.5
+    y: 36
+    z: 2025.5
+    yaw: 90
   skin:
     texture: harbor:entity/npc/coral_smith
     model: slim

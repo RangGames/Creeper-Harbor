@@ -247,7 +247,7 @@
   start_npc: npc/hansol
   end_npc: npc/coral
   objectives:
-    - {key: coral, type: visit, target: region:region/coral_isles, waypoint: "harbor_main,0,30,2000", text: 남쪽 산호 군도 해역에 들어간다}
+    - {key: coral, type: visit, target: region:region/coral_isles, waypoint: "harbor_main,1.547,37,2021.215", text: 남쪽 산호 군도 해역에 들어간다}
     - {key: survey, type: catch, target: region:region/coral_isles, count: 6, text: 산호 군도에서 낚싯대로 물고기 6마리 낚기}
     - {key: chief, type: talk, target: npc/coral, waypoint: npc/coral, text: 항구로 돌아와 족장 해란에게 인사한다}
   rewards: {gold: 800, exp: 300}
@@ -263,9 +263,9 @@
   start_npc: npc/coral
   end_npc: npc/coral
   objectives:
-    - {key: landing, type: visit, target: "point:harbor_main,9,30,2006,8", waypoint: "harbor_main,9,30,2006", text: 산호 군도 잔교에서 출발점 확인 · X 9 / Z 2006}
+    - {key: landing, type: visit, target: "point:harbor_main,1.547,37,2021.215,8", waypoint: "harbor_main,1.547,37,2021.215", text: 산호 군도 잔교에서 출발점 확인 · X 1 / Z 2021}
     - {key: spyglass, type: use_item, target: item/tool/telescope, text: 소이의 망원경을 주 손에 들고 우클릭해 건너편 살피기}
-    - {key: reef, type: visit, target: "point:harbor_main,120,29,2050,12", waypoint: "harbor_main,120,29,2050", text: 산호초 수면에서 두 번째 지점 확인 · X 120 / Z 2050}
+    - {key: reef, type: visit, target: "point:harbor_main,265.470,29,1906.522,12", waypoint: "harbor_main,265.470,29,1906.522", text: 산호초 수면에서 두 번째 지점 확인 · X 265 / Z 1906}
     - {key: answer, type: talk, target: npc/coral, node: reef_course, waypoint: npc/coral, text: 항구 해란에게 거꾸로 든 해도의 항로 짚어 주기}
   rewards: {gold: 550}
 
