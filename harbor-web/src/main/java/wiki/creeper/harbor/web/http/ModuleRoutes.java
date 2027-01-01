@@ -18,10 +18,12 @@ import wiki.creeper.harbor.collection.api.RecordService;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.economy.api.AuctionListingInfo;
 import wiki.creeper.harbor.economy.api.AuctionPage;
 import wiki.creeper.harbor.economy.api.AuctionService;
 import wiki.creeper.harbor.economy.api.PriceService;
+import wiki.creeper.harbor.jobs.api.JobsService;
 import wiki.creeper.harbor.quest.api.QuestRecord;
 import wiki.creeper.harbor.quest.api.QuestService;
 import wiki.creeper.harbor.season.api.League;
@@ -53,6 +55,12 @@ public final class ModuleRoutes {
     // ------------------------------------------------------------------ Economy
 
     public static void economy(Router router, Calls calls) {
+        router.get("market/quote", "길이별 품질 1~5 한 마리 견적", r -> quote(calls, r));
+        router.get(
+                "market/forecast/{uuid}",
+                "이번 시즌 시세 예측",
+                "market_forecast",
+                r -> forecast(calls, r.param("uuid")));
         router.get("market", "어종 시세와 품질별 한 마리 판매가 (개인 보너스 제외)", r -> market(calls));
         router.get(
                 "auctions",
@@ -75,24 +83,109 @@ public final class ModuleRoutes {
                 () -> {
                     List<Map<String, Object>> out = new ArrayList<>();
                     for (FishDef f : fish) {
-                        Map<String, Object> m = new LinkedHashMap<>();
-                        m.put("fish", f.id().id().toString());
-                        m.put("name", f.name());
-                        m.put("coefficient", round(prices.coefficient(f.id())));
-                        List<Long> standard = prices.standardPrices(f.id());
-                        m.put("base_price", f.basePrice());
-                        m.put("sellable", !standard.isEmpty());
-                        m.put("prices_by_quality", standard);
-                        prices.previousCoefficient(f.id())
-                                .ifPresent(value -> m.put("coefficient_24h_ago", round(value)));
-                        var next = prices.nextCoefficient(f.id());
-                        if (next.isPresent()) {
-                            m.put("next", round(next.getAsDouble()));
-                        }
-                        out.add(m);
+                        out.add(marketRow(prices, f, (f.sizeMin() + f.sizeMax()) / 2));
                     }
                     return out;
                 });
+    }
+
+    static double trophyMax(FishDef f) {
+        return f.sizeMax() > f.sizeMin() ? Math.floor(f.sizeMax() * 1.20 * 10) / 10 : f.sizeMax();
+    }
+
+    static Map<String, Object> marketRow(PriceService prices, FishDef f, double size) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("fish", f.id().toString());
+        m.put("no", f.no());
+        m.put("name", f.name());
+        m.put("grade", f.grade().key());
+        m.put("region", f.region().id().toString());
+        m.put("size_min_cm", f.sizeMin());
+        m.put("size_max_cm", f.sizeMax());
+        m.put("trophy_max_cm", trophyMax(f));
+        m.put("size_cm", size);
+        m.put("coefficient", round(prices.coefficient(f.id())));
+        m.put("base_price", f.basePrice());
+        List<Long> cents = prices.referenceCents(f, size);
+        m.put("sellable", f.sellable() && !f.releaseOnly());
+        m.put("prices_by_quality", cents.stream().map(v -> v / 100).toList());
+        m.put("prices_by_quality_cents", cents);
+        prices.marketHour(f.id()).ifPresent(hour -> m.put("market_hour", hour.toString()));
+        prices.previousCoefficient(f.id())
+                .ifPresent(value -> m.put("coefficient_24h_ago", round(value)));
+        return m;
+    }
+
+    static double parseSize(String raw, double min, double max) throws Router.ApiException {
+        if (raw.matches("[0-9]{1,9}([.][0-9])?")) {
+            double value = Double.parseDouble(raw);
+            if (value >= min && value <= max) return value;
+        }
+        throw Router.ApiException.badParameter(
+                "size_cm", min + "~" + max + " cm, 0.1 cm 단위", List.of());
+    }
+
+    private static Object quote(Calls calls, Router.Request r) throws Router.ApiException {
+        var id =
+                HarborId.tryParse(r.query("fish", ""))
+                        .orElseThrow(
+                                () ->
+                                        Router.ApiException.badParameter(
+                                                "fish", "어종 ID가 필요합니다", List.of()));
+        FishDef fish =
+                calls.api()
+                        .content()
+                        .snapshot()
+                        .get(FishDef.TYPE, id)
+                        .orElseThrow(
+                                () -> new Router.ApiException(404, "not_found", "등록되지 않은 어종입니다"));
+        double size = parseSize(r.query("size_cm", ""), fish.sizeMin(), trophyMax(fish));
+        PriceService prices = service(calls, PriceService.class);
+        return calls.main(() -> marketRow(prices, fish, size));
+    }
+
+    private static Object forecast(Calls calls, String raw) throws Router.ApiException {
+        UUID player;
+        try {
+            player = UUID.fromString(raw);
+            if (!player.toString().equalsIgnoreCase(raw)) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) {
+            throw Router.ApiException.badParameter("uuid", "UUID 형식이 올바르지 않습니다", List.of());
+        }
+        if (!CoreRoutes.enabled("Harbor-Jobs")) {
+            throw new Router.ApiException(503, "unavailable", "직업 서비스가 없습니다");
+        }
+        var jobs = service(calls, JobsService.class);
+        var skill = SkillId.parse("skill/economy_3/market_forecast");
+        int rank = calls.await(calls.main(() -> jobs.storedRank(player, skill)));
+        PriceService prices = service(calls, PriceService.class);
+        return calls.main(
+                () ->
+                        forecastRows(
+                                rank,
+                                prices,
+                                calls.api().content().snapshot().all(FishDef.TYPE).values()));
+    }
+
+    static Map<String, Object> forecastRows(int rank, PriceService prices, Iterable<FishDef> fish) {
+        if (rank < 1) return Map.of("can_forecast", false);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (FishDef f : fish) {
+            if (!f.sellable() || f.releaseOnly()) continue;
+            var next = prices.nextCoefficient(f.id());
+            var hour = prices.marketHour(f.id());
+            if (next.isPresent() && hour.isPresent()) {
+                rows.add(
+                        Map.of(
+                                "fish",
+                                f.id().toString(),
+                                "next",
+                                round(next.getAsDouble()),
+                                "market_hour",
+                                hour.get().toString()));
+            }
+        }
+        return Map.of("can_forecast", true, "items", rows);
     }
 
     /**

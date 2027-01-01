@@ -507,6 +507,13 @@ public final class JobsManager implements JobsService, Listener {
     }
 
     @Override
+    public CompletableFuture<Integer> storedRank(UUID player, SkillId node) {
+        if (skillNode(node).isEmpty()) return CompletableFuture.completedFuture(0);
+        var season = api.infra().season();
+        return api.database().async(c -> JobsRepository.rank(c, player, season, node));
+    }
+
+    @Override
     public Map<SkillId, Integer> skills(UUID player) {
         return api.players().get(player).map(hp -> Map.copyOf(data(hp).skills())).orElse(Map.of());
     }

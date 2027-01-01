@@ -91,6 +91,14 @@ class MarketMathTest {
         var q = wiki.creeper.harbor.common.model.Quality.of(1);
         assertEquals(375, MarketMath.unitCents(f, q, 10, 1, 1, BALANCE).orElseThrow());
         assertEquals(500, MarketMath.unitCents(f, q, 15, 1, 1, BALANCE).orElseThrow());
+        var cents = MarketMath.referenceCents(f, 15.1, 1, BALANCE);
+        assertEquals(5, cents.size());
+        assertEquals(503L, cents.getFirst());
+        assertEquals(
+                MarketMath.prices(f, 1, 1, BALANCE),
+                MarketMath.referenceCents(f, 15, 1, BALANCE).stream().map(v -> v / 100).toList());
+        assertTrue(
+                MarketMath.referenceCents(fish("m", Grade.MYTHIC, 100), 15, 1, BALANCE).isEmpty());
         assertEquals(503, MarketMath.unitCents(f, q, 15.1, 1, 1, BALANCE).orElseThrow());
         assertEquals(625, MarketMath.unitCents(f, q, 20, 1, 1, BALANCE).orElseThrow());
         assertEquals(750, MarketMath.unitCents(f, q, 24, 1, 1, BALANCE).orElseThrow());
@@ -125,7 +133,7 @@ class MarketMathTest {
                 null,
                 10,
                 20,
-                5,
+                grade == Grade.MYTHIC ? 0 : 5,
                 weight,
                 false,
                 "harbor:fish/x",

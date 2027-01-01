@@ -156,6 +156,9 @@ public final class ApiServer {
                 return;
             }
             Optional<String> scope = router.scope(path);
+            if (scope.isPresent()) {
+                ex.getResponseHeaders().set("Cache-Control", "private, no-store");
+            }
             if (scope.isPresent() && !token.get().scopes().contains(scope.get())) {
                 write(
                         ex,

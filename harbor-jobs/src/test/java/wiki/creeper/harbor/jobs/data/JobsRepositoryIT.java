@@ -192,6 +192,9 @@ class JobsRepositoryIT {
                 assertThrows(
                         SQLException.class,
                         () -> JobsRepository.setRank(c, uuid, season, skill, 2, 6));
+                assertEquals(2, JobsRepository.rank(c, uuid, season, skill));
+                assertEquals(0, JobsRepository.rank(c, uuid, new SeasonId(2), skill));
+                assertEquals(0, JobsRepository.rank(c, UUID.randomUUID(), season, skill));
                 assertEquals(10L, JobsRepository.load(c, uuid, season).invested().get(skill));
                 JobsRepository.useFreeReset(c, uuid, season);
                 assertThrows(

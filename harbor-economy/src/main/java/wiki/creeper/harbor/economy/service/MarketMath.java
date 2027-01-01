@@ -71,6 +71,17 @@ public final class MarketMath {
                         .longValueExact());
     }
 
+    public static List<Long> referenceCents(
+            FishDef fish, double sizeCm, double coef, EconomyBalance balance) {
+        List<Long> result = new ArrayList<>(Quality.MAX);
+        for (int stars = Quality.MIN; stars <= Quality.MAX; stars++) {
+            var amount = unitCents(fish, Quality.of(stars), sizeCm, coef, 1, balance);
+            if (amount.isEmpty()) return List.of();
+            result.add(amount.getAsLong());
+        }
+        return List.copyOf(result);
+    }
+
     public static List<Long> prices(
             FishDef fish, double coef, double multiplier, EconomyBalance b) {
         List<Long> prices = new ArrayList<>(Quality.MAX);

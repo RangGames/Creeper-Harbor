@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     compileOnly(project(":harbor-economy"))
+    compileOnly(project(":harbor-jobs"))
     compileOnly(project(":harbor-collection"))
     compileOnly(project(":harbor-season"))
     compileOnly(project(":harbor-quest"))

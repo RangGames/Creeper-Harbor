@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.UUID;
+import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborItem;
 
@@ -34,6 +35,12 @@ public interface PriceService {
      * unsellable fish.
      */
     List<Long> standardPrices(FishId fish);
+
+    /** One ordinary fish, no personal or bulk modifiers. Values in hundredths of G. */
+    List<Long> referenceCents(FishDef fish, double sizeCm);
+
+    /** Hour of the actual cached observation, absent during initial loading. */
+    java.util.Optional<java.time.Instant> marketHour(FishId fish);
 
     /** Factor exactly 24 hours before the current quote, if recorded. */
     OptionalDouble previousCoefficient(FishId fish);

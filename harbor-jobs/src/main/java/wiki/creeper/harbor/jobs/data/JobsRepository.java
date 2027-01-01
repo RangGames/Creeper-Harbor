@@ -26,6 +26,20 @@ public final class JobsRepository {
 
     private JobsRepository() {}
 
+    public static int rank(Connection c, UUID player, SeasonId season, SkillId node)
+            throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "SELECT `rank` FROM skill_alloc WHERE uuid = ? AND season = ? AND node_id = ?")) {
+            ps.setString(1, player.toString());
+            ps.setInt(2, season.value());
+            ps.setString(3, node.toString());
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     public static JobsData load(Connection c, UUID uuid, SeasonId season) throws SQLException {
         Map<SkillId, Integer> skills = new HashMap<>();
         Map<SkillId, Long> paid = new HashMap<>();

@@ -73,6 +73,9 @@ public interface JobsService {
     /** Ranks of the nodes an online player has invested in (empty if not loaded). */
     Map<SkillId, Integer> skills(UUID player);
 
+    /** Current season persisted rank, including players not connected to this server. */
+    CompletableFuture<Integer> storedRank(UUID player, SkillId node);
+
     /** Investment points available (the player's mulbineul balance; 0 if not loaded). */
     long skillPoints(UUID player);
 

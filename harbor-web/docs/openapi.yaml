@@ -487,8 +487,8 @@ paths:
       operationId: getMarket
       summary: 어종 시세 계수 (Harbor-Economy 필요)
       description: |
-        모든 어종(도감 번호순)의 현재 시세 계수와 다음 시간 예측. 계수 1.0 = 기준가. 소수 셋째 자리로 반올림.
-        시세를 한 번도 계산하지 않은 어종은 coefficient 1.0이고 next가 없다.
+        모든 어종(도감 번호순)의 현재 시세 계수와 일반 길이 중간값의 판매가. 계수 1.0 = 기준가. 소수 셋째 자리로 반올림.
+        시세를 한 번도 계산하지 않은 어종은 coefficient 1.0이고 market_hour가 없다.
       responses:
         "200":
           description: 시세 목록
@@ -506,11 +506,73 @@ paths:
               example:
                 ok: true
                 data:
-                  - {fish: "harbor:fish/harbor_mackerel", name: "항구 고등어", coefficient: 0.874, next: 0.902, base_price: 5, sellable: true, prices_by_quality: [4, 5, 6, 10, 21], coefficient_24h_ago: 0.82}
-                  - {fish: "harbor:fish/silver_anchovy", name: "은빛 멸치", coefficient: 1.0, base_price: 5, sellable: true, prices_by_quality: [5, 6, 7, 12, 25]}
+                  - {fish: "harbor:fish/harbor_mackerel", name: "항구 고등어", coefficient: 0.874, prices_by_quality_cents: [437, 524, 656, 1093, 2185], base_price: 5, sellable: true, prices_by_quality: [4, 5, 6, 10, 21], coefficient_24h_ago: 0.82}
+                  - {fish: "harbor:fish/silver_anchovy", name: "은빛 멸치", coefficient: 1.0, prices_by_quality_cents: [500, 600, 750, 1250, 2500], base_price: 5, sellable: true, prices_by_quality: [5, 6, 7, 12, 25]}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/Internal"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /market/quote:
+    get:
+      tags: [economy]
+      operationId: getMarketQuote
+      summary: 길이별 한 마리 가격
+      parameters:
+        - {name: fish, in: query, required: true, schema: {type: string}}
+        - {name: size_cm, in: query, required: true, schema: {type: number, multipleOf: 0.1}}
+      responses:
+        "200":
+          description: 입력 길이 기준 견적
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/OkEnvelope"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: {$ref: "#/components/schemas/MarketEntry"}
+        "400": {$ref: "#/components/responses/BadParameter"}
+        "404": {description: 미등록 어종}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /market/forecast/{uuid}:
+    get:
+      tags: [economy]
+      operationId: getMarketForecast
+      summary: 위키 백엔드 전용. market_forecast 권한과 현재 시즌 시세 예측 스킬 확인
+      parameters:
+        - {name: uuid, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: 스킬 미습득 시 items 생략. 공용 캐시 금지.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/OkEnvelope"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [can_forecast]
+                        properties:
+                          can_forecast: {type: boolean}
+                          items:
+                            type: array
+                            items:
+                              type: object
+                              required: [fish, market_hour, next]
+                              properties:
+                                fish: {type: string}
+                                market_hour: {type: string, format: date-time}
+                                next: {type: number}
+        "400": {$ref: "#/components/responses/BadParameter"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: market_forecast 권한 필요}
+        "429": {$ref: "#/components/responses/RateLimited"}
         "503": {$ref: "#/components/responses/Unavailable"}
   /auctions:
     get:
@@ -1139,7 +1201,7 @@ components:
           $ref: "#/components/schemas/HarborId"
     MarketEntry:
       type: object
-      required: [fish, name, coefficient, base_price, sellable, prices_by_quality]
+      required: [fish, name, coefficient, base_price, sellable, prices_by_quality, prices_by_quality_cents]
       properties:
         fish: {$ref: "#/components/schemas/HarborId"}
         name: {type: string}
@@ -1158,9 +1220,21 @@ components:
         coefficient:
           type: number
           description: 현재 시세 계수 M (1.0 = 기준가, 소수 셋째 자리)
-        next:
-          type: number
-          description: 다음 시간 예측 계수. 아직 계산한 적 없으면 키가 없다.
+        no: {type: integer}
+        grade: {type: string}
+        region: {type: string}
+        market_hour: {type: string, format: date-time}
+        size_cm: {type: number}
+        size_min_cm: {type: number}
+        size_max_cm: {type: number}
+        trophy_max_cm: {type: number}
+        prices_by_quality_cents:
+          type: array
+          description: ★1~5 한 마리 가격(0.01G 단위). 개인·윤슬·대량 보정 제외.
+          items: {type: integer, format: int64, minimum: 0}
+          oneOf:
+            - {maxItems: 0}
+            - {minItems: 5, maxItems: 5}
     AuctionPage:
       type: object
       required: [items]

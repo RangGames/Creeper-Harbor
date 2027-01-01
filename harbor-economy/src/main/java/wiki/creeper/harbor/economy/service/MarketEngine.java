@@ -238,6 +238,16 @@ public final class MarketEngine implements PriceService {
                 .orElseGet(List::of);
     }
 
+    @Override
+    public List<Long> referenceCents(FishDef fish, double sizeCm) {
+        return MarketMath.referenceCents(fish, sizeCm, coefficient(fish.id()), balance());
+    }
+
+    @Override
+    public Optional<Instant> marketHour(FishId fish) {
+        return Optional.ofNullable(stats.get(fish)).map(Stat::hour);
+    }
+
     // ------------------------------------------------------------------ Sales volume
 
     /** The same transaction that credits the seller also accounts for that sale. */

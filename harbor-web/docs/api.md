@@ -173,7 +173,9 @@ Access-Control-Allow-Methods: GET, OPTIONS
 | `GET /v1/players/{id}/quests` | 플레이어 퀘스트 | Quest | `getPlayerQuests` |
 | `GET /v1/events` | 최근 외부 이벤트 (커서) | – | `getRecentEvents` |
 | `GET /v1/content/fish` | 어종 목록 | – | `listFish` |
-| `GET /v1/market` | 어종 시세 계수 | Economy | `getMarket` |
+| `GET /v1/market` | 어종 시세와 중간 길이 기준가 | Economy | `getMarket` |
+| `GET /v1/market/quote` | 한 마리 길이별 견적 | Economy | `getMarketQuote` |
+| `GET /v1/market/forecast/{uuid}` | 이번 시즌 예측 스킬 확인 | Economy + Jobs | `getMarketForecast` |
 | `GET /v1/auctions` | 진행 중인 경매 | Economy | `listAuctions` |
 | `GET /v1/records` | 어종별 서버 최대어 기록 | Collection | `getRecords` |
 | `GET /v1/rankings` | 랭킹 보드 목록 | Season | `listRankingBoards` |
@@ -354,12 +356,24 @@ curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/content/fish
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/market
-# {"ok":true,"data":[{"fish":"harbor:fish/harbor_mackerel","name":"항구 고등어","coefficient":0.874,"base_price":5,"sellable":true,"prices_by_quality":[4,5,6,10,21],"coefficient_24h_ago":0.82,"next":0.902}, …]}
+# {"ok":true,"data":[{"fish":"harbor:fish/harbor_mackerel","name":"항구 고등어","coefficient":0.874,"base_price":5,"sellable":true,"prices_by_quality":[4,5,6,10,21],"coefficient_24h_ago":0.82,"prices_by_quality_cents":[437,524,656,1093,2185]}, …]}
 ```
 
-- 모든 어종을 `no` 순으로. `coefficient`는 현재 시세 계수(1.0 = 기준가), `next`는 다음 시간 예측(아직 없으면 키 없음). 소수 셋째 자리.
-- `base_price`는 어종 기본 가격(G). `sellable`이 참이면 `prices_by_quality`는 ★1~★5 순서의 한 마리 판매가(G)다. 판매 불가 어종은 빈 배열이다. 품질, 시세, 지역 보정, 소수점 버림과 전설 상한을 서버에서 반영한다. 개인 보너스와 대량 판매 보정은 제외한다. 표시할 때 계수로 다시 계산하지 않는다.
+- 도감 번호순. `no`, `grade`, `region`은 필터에 사용한다. `coefficient`는 기준가 대비 계수이며 소수 셋째 자리까지 제공한다. 공용 응답에서 예전 `next`를 제거했으므로 위키 캐시와 기존 HTML을 함께 갱신한다.
+- `size_min_cm`, `size_max_cm`은 일반 길이 범위, `trophy_max_cm`은 초대어 포함 상한이다. 목록의 `size_cm`은 일반 범위의 중간값이다. `market_hour`는 실제 시세 기준 시각(UTC)이며 미집계 시 생략한다.
+- `prices_by_quality_cents`는 ★1~5 순 한 마리 가격이다. 503은 5.03G다. 품질·길이·시세·지역·전설 상한을 적용했다. 개인 효과, 윤슬 및 대량 판매 보정은 제외한다. 계수로 다시 계산하지 않는다. `prices_by_quality`는 호환용 정수 G다. 판매 불가 시 두 배열이 비어 있다.
 - `coefficient_24h_ago`는 현재 시세 시점의 24시간 전 계수다. 기록이 없으면 키를 생략한다. 시세를 퍼센트로 표시할 때 두 계수 차이에 100을 곱하면 %p 단위 변동폭이다. 시세 갱신은 이벤트 `economy.market_updated`로 알 수 있다.
+
+### GET /v1/market/quote?fish=harbor:fish/harbor_mackerel&size_cm=32.4
+
+어종 ID와 해당 어종 범위 안의 0.1cm 단위 길이를 보낸다. data는 입력 길이로 계산한 market 한 행이다. 잘못된 길이는 400, 미등록 어종은 404다. 견적 조회는 판매나 잔액을 변경하지 않는다.
+
+### GET /v1/market/forecast/{uuid}
+
+위키 백엔드 전용 토큰에만 `market_forecast` scope를 부여한다. UUID는 위키의 Minecraft 로그인 세션에서만 가져온다. 클라이언트에는 UUID를 받지 않는 본인 전용 경로를 제공한다. 토큰 권한이 없으면 403, Jobs가 없으면 503이다. 게임 접속 여부와 관계없이 현재 시즌의 저장된 스킬을 조회한다.
+
+- 미습득 시 data는 `{"can_forecast":false}`다. 습득 시 `{"can_forecast":true,"items":[{"fish":"harbor:fish/harbor_mackerel","market_hour":"2027-01-01T01:00:00Z","next":0.902}]}` 형태다.
+- 위키에서도 `Cache-Control: private, no-store`를 적용한다. 어종 ID와 기준 시각이 모두 같은 행만 합친다. 계정 전환·로그아웃·오류 시 예측 데이터를 지운다.
 
 ### GET /v1/auctions
 
