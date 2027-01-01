@@ -14,6 +14,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.*;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
@@ -63,6 +64,7 @@ final class VolleyCourt implements Listener {
     private int clock, deadline, epoch, nextInvite;
     private Ball ball = new Ball(0, 0, 0);
     private @Nullable ItemDisplay model;
+    private @Nullable Interaction target;
 
     VolleyCourt(HarborApi api, Predicate<Player> busy) {
         this.api = api;
@@ -561,6 +563,18 @@ final class VolleyCourt implements Listener {
                                         e.setPersistent(false);
                                         e.setTeleportDuration(1);
                                     });
+            // Displays provide no target for an empty-hand use packet.
+            target =
+                    server.getWorld()
+                            .spawn(
+                                    new Location(
+                                            server.getWorld(), ball.x, ball.y - RADIUS, ball.z),
+                                    Interaction.class,
+                                    e -> {
+                                        e.setInteractionWidth((float) (2 * RADIUS));
+                                        e.setInteractionHeight((float) (2 * RADIUS));
+                                        e.setPersistent(false);
+                                    });
             server.getWorld().playSound(server.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1, 1.5f);
         }
         if (phase == Phase.SERVE) {
@@ -594,6 +608,8 @@ final class VolleyCourt implements Listener {
             return;
         }
         display.teleport(displayAt(server.getWorld()));
+        if (target != null)
+            target.teleport(new Location(server.getWorld(), ball.x, ball.y - RADIUS, ball.z));
     }
 
     private void attach(Player p) {
@@ -627,6 +643,8 @@ final class VolleyCourt implements Listener {
         landing = null;
         if (model != null) model.remove();
         model = null;
+        if (target != null) target.remove();
+        target = null;
     }
 
     private void point(int winner, Fault fault) {
@@ -672,8 +690,7 @@ final class VolleyCourt implements Listener {
     public void click(PlayerInteractEvent event) {
         if (!player(event.getPlayer())) return;
         event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND && event.getAction().isRightClick())
-            hit(event.getPlayer(), true);
+        if (event.getAction().isRightClick()) hit(event.getPlayer(), true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -759,7 +776,7 @@ final class VolleyCourt implements Listener {
                             && Math.abs(l.getZ() - NET) < 2
                             && ball.y > NET_TOP
                             && rules.last % 2 != side;
-            stroke = stroke(p.isSneaking() || (!block && right), block, ball.vy);
+            stroke = stroke(right, p.isSneaking(), block);
         }
         hits.put(p, clock);
         Fault fault = rules.touch(slot, stroke, ball.y);

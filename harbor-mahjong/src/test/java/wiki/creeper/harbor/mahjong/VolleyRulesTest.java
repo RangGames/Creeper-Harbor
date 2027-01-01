@@ -100,12 +100,17 @@ class VolleyRulesTest {
 
     @Test
     void strokes() {
-        assertEquals(Stroke.PASS, stroke(true, true, .2));
-        assertEquals(Stroke.BLOCK, stroke(false, true, .2));
-        assertEquals(Stroke.SMASH, stroke(false, false, .2));
-        assertEquals(Stroke.SHOT, stroke(false, false, -.2));
+        for (boolean atNet : new boolean[] {false, true}) {
+            assertEquals(Stroke.SMASH, stroke(true, false, atNet));
+            assertEquals(Stroke.SHOT, stroke(false, false, atNet));
+            assertEquals(Stroke.PASS, stroke(false, true, atNet));
+        }
+        assertEquals(Stroke.BLOCK, stroke(true, true, true));
+        assertEquals(Stroke.PASS, stroke(true, true, false));
         Ball b = new Ball(-48, 102, -15);
         b.hit(Stroke.SMASH, 35, -30);
+        assertEquals(SPEED * .75, b.vy, 1e-8);
+        assertEquals(35, Math.toDegrees(Math.atan2(-b.vx, b.vz)), 1e-8);
         assertEquals(SPEED * 1.5, Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz), 1e-8);
     }
 
@@ -223,15 +228,14 @@ class VolleyRulesTest {
         var r = new VolleyRules(1, 0, 1, 11);
         Ball b = new Ball(-48, 105, NET + 3);
         b.hit(Stroke.SMASH, 180, 0);
-        double peak = b.y;
+        assertEquals(0, b.vy, 1e-8);
         for (int i = 0; i < 12; i++) {
             assertEquals(Fault.NONE, b.step(r));
-            peak = Math.max(peak, b.y);
         }
-        assertTrue(peak > 105 && peak < 105.5);
+        assertEquals(105 - .288, b.y, 1e-8);
         assertTrue(b.z < NET);
         b.hit(Stroke.SMASH, 0, 60);
-        assertTrue(b.vy < 0);
+        assertEquals(-1.5 * SPEED * Math.sin(Math.toRadians(60)), b.vy, 1e-8);
         assertEquals(1.5 * SPEED, Math.hypot(b.vy, b.vz), 1e-8);
     }
 

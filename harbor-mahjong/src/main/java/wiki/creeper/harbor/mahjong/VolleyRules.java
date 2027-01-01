@@ -173,10 +173,9 @@ final class VolleyRules {
         return new Point(winner, a, b, swap, done, done && set() > rounds, technical);
     }
 
-    static Stroke stroke(boolean pass, boolean intercept, double vertical) {
-        if (pass) return Stroke.PASS;
-        if (intercept) return Stroke.BLOCK;
-        return vertical > 0 ? Stroke.SMASH : Stroke.SHOT;
+    static Stroke stroke(boolean right, boolean sneaking, boolean intercept) {
+        if (!sneaking) return right ? Stroke.SMASH : Stroke.SHOT;
+        return right && intercept ? Stroke.BLOCK : Stroke.PASS;
     }
 
     record Landing(double x, double z, int ticks, boolean inBounds) {}
@@ -184,6 +183,7 @@ final class VolleyRules {
     static final class Ball {
         double x, y, z, vx, vy, vz;
         boolean smash;
+        private int flatTicks;
 
         Ball(double x, double y, double z) {
             this.x = x;
@@ -205,7 +205,7 @@ final class VolleyRules {
                         case SERVE -> .585 + .055 * look;
                         case PASS -> .54 + .025 * look;
                         case SHOT -> .54 + .115 * look;
-                        case SMASH -> .16 + .32 * look;
+                        case SMASH -> speed * Math.sin(Math.toRadians(-pitch));
                         case BLOCK -> .16;
                     };
             double v = Math.sqrt(speed * speed - lift * lift);
@@ -213,6 +213,8 @@ final class VolleyRules {
             vx = -Math.sin(Math.toRadians(yaw)) * v;
             vz = Math.cos(Math.toRadians(yaw)) * v;
             smash = s == Stroke.SMASH;
+            // Keep the shot straight across the court, then let high misses fall normally.
+            flatTicks = smash ? 16 : 0;
         }
 
         // The flight is deterministic between contacts, including rebounds off the mesh.
@@ -222,6 +224,7 @@ final class VolleyRules {
             copy.vy = vy;
             copy.vz = vz;
             copy.smash = smash;
+            copy.flatTicks = flatTicks;
             for (int ticks = 1; ticks <= 100; ticks++) {
                 Fault result = copy.step(rules);
                 if (result == Fault.NONE) continue;
@@ -239,8 +242,10 @@ final class VolleyRules {
             x += vx;
             z += vz;
             double oldY = y;
-            y += vy - GRAVITY / 2;
-            vy -= GRAVITY;
+            double gravity = flatTicks > 0 ? .004 : GRAVITY;
+            if (flatTicks > 0) flatTicks--;
+            y += vy - gravity / 2;
+            vy -= gravity;
             // Sweep the full 9-pixel cube across the mesh, including a smash that
             // enters and exits the slab in a single tick. The display interpolates linearly.
             if (Math.min(oldZ, z) <= NET + RADIUS && Math.max(oldZ, z) >= NET - RADIUS) {
@@ -265,6 +270,7 @@ final class VolleyRules {
                     vx *= .5;
                     vy *= .4;
                     smash = false;
+                    flatTicks = 0;
                 } else if (rules.attackOnServe
                         && ((oldZ < NET && z >= NET) || (oldZ > NET && z <= NET))) {
                     return Fault.SERVICE_ATTACK;
