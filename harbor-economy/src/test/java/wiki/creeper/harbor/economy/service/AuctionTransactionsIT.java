@@ -159,6 +159,7 @@ class AuctionTransactionsIT {
                 item,
                 amount,
                 ITEM,
+                "",
                 price,
                 AuctionMath.listFee(price, listRate),
                 saleRate,
@@ -294,6 +295,33 @@ class AuctionTransactionsIT {
         assertNotNull(buy(row, buyers.get(winner)));
         assertEquals(START + 9400, balance(seller));
         assertEquals("1", value("SELECT COUNT(*) FROM mailbox WHERE ref_id=?", ref));
+    }
+
+    @Test
+    void publicHistoryOnlyIncludesMatchingSoldStacks() throws Exception {
+        UUID seller = player(START);
+        Candidate item =
+                new Candidate(
+                        "harbor:item/bait/trades", "bait", "bait", Grade.COMMON, 100, null, false);
+        var ids = java.util.Set.of(item.itemId());
+        Row active = list(seller, item, 2, 500, 0, 0);
+        Row sold = list(seller, item, 3, 1000, 0, .05);
+        assertNull(buy(sold, player(START)));
+        var result = db.tx(c -> AuctionTradeQuery.read(c, active.id(), 7, ids)).orElseThrow();
+        assertEquals(1, result.sales().size());
+        assertEquals(1000L, result.sales().getFirst().price());
+        assertEquals(3, result.series().getFirst().volume());
+        assertEquals(33333L, result.series().getFirst().minUnitCents());
+        assertTrue(db.tx(c -> AuctionTradeQuery.read(c, sold.id(), 7, ids)).isEmpty());
+        assertTrue(
+                db.tx(c -> AuctionTradeQuery.read(c, active.id(), 7, java.util.Set.of()))
+                        .isEmpty());
+        update("UPDATE auction_listing SET trade_variant='other' WHERE id=?", sold.id());
+        assertTrue(
+                db.tx(c -> AuctionTradeQuery.read(c, active.id(), 30, ids))
+                        .orElseThrow()
+                        .sales()
+                        .isEmpty());
     }
 
     @Test

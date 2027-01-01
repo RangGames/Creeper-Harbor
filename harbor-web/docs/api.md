@@ -177,11 +177,12 @@ Access-Control-Allow-Methods: GET, OPTIONS
 | `GET /v1/market/quote` | 한 마리 길이별 견적 | Economy | `getMarketQuote` |
 | `GET /v1/market/forecast/{uuid}` | 이번 시즌 예측 스킬 확인 | Economy + Jobs | `getMarketForecast` |
 | `GET /v1/auctions` | 진행 중인 경매 | Economy | `listAuctions` |
+| `GET /v1/auctions/trades` | 매물별 거래 이력과 통계 | Economy | `getAuctionTrades` |
 | `GET /v1/records` | 어종별 서버 최대어 기록 | Collection | `getRecords` |
 | `GET /v1/rankings` | 랭킹 보드 목록 | Season | `listRankingBoards` |
 | `GET /v1/rankings/{board}` | 랭킹 순위표 | Season | `getRankingBoard` |
 
-총 15개. 아래 예시의 `$HARBOR`는 `https://harbor-api.example.com` 같은 앞단 주소, `$TOKEN`은 토큰이다.
+총 18개. 아래 예시의 `$HARBOR`는 `https://harbor-api.example.com` 같은 앞단 주소, `$TOKEN`은 토큰이다.
 
 ## 8. 경로별 설명
 
@@ -401,6 +402,17 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/auctions?category=fish&lim
 - 만료되지 않은 진행 중 목록, 최신순(listing id 내림차순). `price`는 묶음 전체 골드.
 - **페이지:** `next`가 있으면 그 값을 다음 요청의 `cursor`로 넣는다. `next`가 없으면 마지막 페이지다. 키셋 방식이라 페이지 사이에 새 등록이 생겨도 겹치거나 빠지지 않는다 (그 사이 팔리거나 만료된 경매는 빠진다). `cursor`는 불투명한 문자열로 다룬다.
 - Economy api `AuctionService.activePage`로 읽는다 (모듈이 DB에서 읽기 전용으로, 캐시 없음). 게임 경매 화면의 45개 페이지와 무관하다.
+
+### GET /v1/auctions/trades
+
+위키가 활성 매물 번호로 조회한다. 예를 들어 `/v1/auctions/trades?listing_id=5120&days=7`로 호출한다.
+`listing_id`는 필수 양의 정수, `days`는 7(기본) 또는 30이다. 잘못된 입력은 400, 종료·만료·비공개 매물은 404다.
+
+- `data.item_id`는 요청한 매물의 물품 ID다. 현재 시즌의 `auction_sale`과 `auction_listing`에서 같은 물품과 조건으로 완료된 거래를 읽는다. 보류 판정을 받은 거래는 제외한다. 계정 식별자와 직렬화된 물품은 반환하지 않는다.
+- 물고기는 품질, 0.1cm 단위 길이, 윤슬, 통발 여부가 일치해야 한다. 장비는 개인 외형을 제거하고 수량을 1로 맞춘 보관본의 직렬화 결과로 구분한다. 이전 물고기·장비 매물처럼 조건을 모르면 `comparable=false`와 빈 배열을 준다. 소모품인 선박 수리 키트와 일반 재료 등은 물품 ID로 비교한다.
+- `lore`는 현재 매물의 공개용 설명 줄 배열이다. 최대 24줄, 줄당 160자다. 비교 불가·체결 0건이어도 독립적으로 제공한다. 구버전은 필드를 생략할 수 있다. 플레이어 자유 입력, 낚은 사람과 시각, 원본 NBT, 컴포넌트 이벤트는 공개하지 않는다.
+- `as_of`는 DB 기준 시각이다. `items`에는 직전 `days × 24시간` 안의 최근 체결 최대 20건을 담는다. `sold_at`은 체결 시각, `amount`는 수량, `price`는 수수료 차감 전 묶음 전체 금액(G)이다.
+- `series`는 동일 기간 전체 체결의 24시간 단위 집계다. `days_ago=0`은 (기준 시각 − 24시간, 기준 시각]이다. 빈 구간은 생략한다. 전체 평균 단가는 `sum(total_price) / sum(volume)` G다. `trade_count`는 거래 횟수다. 구간별 최저·최고 단가만 0.01 G 정수인 `min_unit_cents`와 `max_unit_cents`로 제공한다.
 
 ### GET /v1/records
 

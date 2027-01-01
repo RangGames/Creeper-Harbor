@@ -30,6 +30,9 @@ public interface AuctionService {
     CompletableFuture<AuctionPage> activePage(
             @org.jspecify.annotations.Nullable String category, long cursor, int limit);
 
+    /** Anonymous completed sales for an active public listing, in rolling 24-hour buckets. */
+    CompletableFuture<Optional<AuctionTrades>> trades(long listingId, int days);
+
     /** Lowest active price for this item (species) ID. */
     CompletableFuture<OptionalLong> lowestPrice(String itemId);
 

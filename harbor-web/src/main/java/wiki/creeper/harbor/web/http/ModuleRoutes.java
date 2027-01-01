@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.economy.api.AuctionListingInfo;
 import wiki.creeper.harbor.economy.api.AuctionPage;
 import wiki.creeper.harbor.economy.api.AuctionService;
+import wiki.creeper.harbor.economy.api.AuctionTrades;
 import wiki.creeper.harbor.economy.api.PriceService;
 import wiki.creeper.harbor.jobs.api.JobsService;
 import wiki.creeper.harbor.quest.api.QuestRecord;
@@ -62,6 +63,26 @@ public final class ModuleRoutes {
                 "market_forecast",
                 r -> forecast(calls, r.param("uuid")));
         router.get("market", "어종 시세와 품질별 한 마리 판매가 (개인 보너스 제외)", r -> market(calls));
+        router.get(
+                "auctions/trades",
+                "진행 중인 매물과 같은 조건의 체결 내역과 통계 (?listing_id=…&days=7|30)",
+                r -> {
+                    long id = r.queryLong("listing_id", 0, 0, Long.MAX_VALUE);
+                    if (id < 1)
+                        throw Router.ApiException.badParameter(
+                                "listing_id", "매물 번호가 필요해요", List.of());
+                    int days = Integer.parseInt(r.queryChoice("days", "7", List.of("7", "30")));
+                    AuctionService auctions = service(calls, AuctionService.class);
+                    var trades =
+                            calls.await(auctions.trades(id, days))
+                                    .orElseThrow(
+                                            () ->
+                                                    new Router.ApiException(
+                                                            404,
+                                                            "listing_not_found",
+                                                            "진행 중인 매물이 없어요"));
+                    return auctionTrades(trades);
+                });
         router.get(
                 "auctions",
                 "경매 진행 중 목록, 최신순 (?category=all|fish|gear|bait|material|food|other&limit=50&cursor=<next>)",
@@ -199,6 +220,45 @@ public final class ModuleRoutes {
         AuctionService auctions = service(calls, AuctionService.class);
         AuctionPage page = calls.await(auctions.activePage(category, cursor, limit));
         return auctionPage(page);
+    }
+
+    static Map<String, Object> auctionTrades(AuctionTrades data) {
+        return Map.of(
+                "item_id", data.itemId(),
+                "as_of", data.asOf().toString(),
+                "days", data.days(),
+                "comparable", data.comparable(),
+                "lore", data.lore(),
+                "items",
+                        data.sales().stream()
+                                .map(
+                                        s ->
+                                                Map.of(
+                                                        "sold_at",
+                                                        s.soldAt().toString(),
+                                                        "amount",
+                                                        s.amount(),
+                                                        "price",
+                                                        s.price()))
+                                .toList(),
+                "series",
+                        data.series().stream()
+                                .map(
+                                        b ->
+                                                Map.of(
+                                                        "days_ago",
+                                                        b.daysAgo(),
+                                                        "trade_count",
+                                                        b.trades(),
+                                                        "volume",
+                                                        b.volume(),
+                                                        "total_price",
+                                                        b.total(),
+                                                        "min_unit_cents",
+                                                        b.minUnitCents(),
+                                                        "max_unit_cents",
+                                                        b.maxUnitCents()))
+                                .toList());
     }
 
     static Map<String, Object> auctionPage(AuctionPage page) {

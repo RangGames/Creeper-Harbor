@@ -25,6 +25,7 @@ final class AuctionPosting implements SqlConsumer {
     private final Candidate cand;
     private final int amount;
     private final byte[] data;
+    private final String variant;
     private final long price;
     private final long fee;
     private final double saleRate;
@@ -42,6 +43,7 @@ final class AuctionPosting implements SqlConsumer {
             Candidate cand,
             int amount,
             byte[] data,
+            String variant,
             long price,
             long fee,
             double saleRate,
@@ -54,6 +56,7 @@ final class AuctionPosting implements SqlConsumer {
         this.cand = cand;
         this.amount = amount;
         this.data = data;
+        this.variant = variant;
         this.price = price;
         this.fee = fee;
         this.saleRate = saleRate;
@@ -121,8 +124,8 @@ final class AuctionPosting implements SqlConsumer {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT INTO auction_listing (seller, seller_name, item_uuid, item_id, item_name, category, grade,"
-                                + " trap_src, item_data, amount, price, ref_price, fee, sale_fee_rate, server, expires_at)"
-                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TIMESTAMPADD(HOUR, ?, CURRENT_TIMESTAMP(3)))",
+                                + " trap_src, item_data, amount, price, ref_price, fee, sale_fee_rate, server, expires_at, trade_variant)"
+                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TIMESTAMPADD(HOUR, ?, CURRENT_TIMESTAMP(3)), NULLIF(?, ''))",
                         Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, name);
@@ -140,6 +143,7 @@ final class AuctionPosting implements SqlConsumer {
             ps.setDouble(14, saleRate);
             ps.setString(15, server);
             ps.setInt(16, durationHours);
+            ps.setString(17, variant);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (!keys.next() || keys.getLong(1) <= 0) {

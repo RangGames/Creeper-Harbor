@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -24,6 +25,7 @@ import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.AuctionListingInfo;
 import wiki.creeper.harbor.economy.api.AuctionPage;
 import wiki.creeper.harbor.economy.api.AuctionService;
+import wiki.creeper.harbor.economy.api.AuctionTrades;
 import wiki.creeper.harbor.economy.api.TradeResult;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
 import wiki.creeper.harbor.economy.content.StationDef;
@@ -343,6 +345,47 @@ public final class AuctionHouse implements AuctionService {
                                             .toList(),
                                     result.refreshAt());
                         },
+                        tasks.main());
+    }
+
+    @Override
+    public CompletableFuture<Optional<AuctionTrades>> trades(long listingId, int days) {
+        var snapshot = api.content().snapshot();
+        var ids = new java.util.HashSet<String>();
+        snapshot.ids("fish").forEach(id -> ids.add(id.toString()));
+        snapshot.all(ItemDef.TYPE)
+                .forEach(
+                        (id, def) -> {
+                            if (def.tradeable()) ids.add(id.toString());
+                        });
+        record Detail(AuctionTrades trades, Row row) {}
+        return api.database()
+                .async(
+                        c -> {
+                            var trades = AuctionTradeQuery.read(c, listingId, days, ids);
+                            if (trades.isEmpty()) return Optional.<Detail>empty();
+                            var data = trades.get();
+                            return AuctionListings.active(c, listingId, false)
+                                    .filter(row -> row.itemId().equals(data.itemId()))
+                                    .map(row -> new Detail(data, row));
+                        })
+                .thenApplyAsync(
+                        result ->
+                                result.map(
+                                        detail -> {
+                                            try {
+                                                return detail.trades()
+                                                        .withLore(
+                                                                AuctionLore.read(
+                                                                        api,
+                                                                        snapshot,
+                                                                        detail.row()));
+                                            } catch (RuntimeException ignored) {
+                                                // A legacy escrow stack may not decode. Keep the
+                                                // sale statistics usable.
+                                                return detail.trades();
+                                            }
+                                        }),
                         tasks.main());
     }
 

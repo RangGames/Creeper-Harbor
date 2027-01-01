@@ -7,8 +7,32 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.economy.api.AuctionListingInfo;
 import wiki.creeper.harbor.economy.api.AuctionPage;
+import wiki.creeper.harbor.economy.api.AuctionTrades;
 
 class AuctionPageTest {
+    @Test
+    void publicTradesContainOnlyPriceQuantityAndTime() {
+        var result =
+                ModuleRoutes.auctionTrades(
+                        new AuctionTrades(
+                                        "harbor:item/bait/test",
+                                        Instant.EPOCH,
+                                        7,
+                                        true,
+                                        List.of(new AuctionTrades.Sale(Instant.EPOCH, 3, 1000)),
+                                        List.of(
+                                                new AuctionTrades.Bucket(
+                                                        0, 1, 3, 1000, 33333, 33333)))
+                                .withLore(List.of("품질 ★3", "크기 32.4cm")));
+        assertEquals(List.of("품질 ★3", "크기 32.4cm"), result.get("lore"));
+        assertEquals(
+                Set.of("item_id", "days", "as_of", "comparable", "lore", "items", "series"),
+                result.keySet());
+        assertEquals(
+                List.of(Map.of("sold_at", Instant.EPOCH.toString(), "amount", 3, "price", 1000L)),
+                result.get("items"));
+    }
+
     @Test
     void optionalAppearanceIsPerListing() {
         var seller = new UUID(0, 1);

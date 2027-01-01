@@ -643,6 +643,37 @@ paths:
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/Internal"}
         "503": {$ref: "#/components/responses/Unavailable"}
+  /auctions/trades:
+    get:
+      tags: [economy]
+      operationId: getAuctionTrades
+      summary: 공개 매물과 같은 조건으로 체결된 판매 기록
+      parameters:
+        - name: listing_id
+          in: query
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: days
+          in: query
+          schema: {type: integer, enum: [7, 30], default: 7}
+      responses:
+        "200":
+          description: 수수료 차감 전 묶음 가격과 24시간 단위 집계
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/OkEnvelope"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: {$ref: "#/components/schemas/AuctionTrades"}
+        "400": {$ref: "#/components/responses/BadParameter"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: 매물 만료, 비공개 또는 종료}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "500": {$ref: "#/components/responses/Internal"}
+        "503": {$ref: "#/components/responses/Unavailable"}
   /records:
     get:
       tags: [collection]
@@ -1243,6 +1274,42 @@ components:
           oneOf:
             - {maxItems: 0}
             - {minItems: 5, maxItems: 5}
+    AuctionTrades:
+      type: object
+      required: [item_id, as_of, days, comparable, items, series]
+      properties:
+        item_id: {type: string}
+        as_of: {type: string, format: date-time}
+        days: {type: integer, enum: [7, 30]}
+        comparable: {type: boolean, description: 이전 물고기와 장비에 비교 조건이 저장되지 않았으면 false}
+        lore:
+          type: array
+          description: 매물의 공개 설명과 허용된 성능만 담은 일반 텍스트. 한 줄당 최대 160자. 표시할 내용이 없으면 빈 배열.
+          maxItems: 24
+          items: {type: string, maxLength: 160}
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [sold_at, amount, price]
+            properties:
+              sold_at: {type: string, format: date-time}
+              amount: {type: integer, minimum: 1}
+              price: {type: integer, format: int64, description: 묶음 전체 구매 금액(G)}
+        series:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            required: [days_ago, trade_count, volume, total_price, min_unit_cents, max_unit_cents]
+            properties:
+              days_ago: {type: integer, minimum: 0, maximum: 29, description: 0이 최신 24시간}
+              trade_count: {type: integer, format: int64}
+              volume: {type: integer, format: int64}
+              total_price: {type: integer, format: int64, description: 거래 총액(G)}
+              min_unit_cents: {type: integer, format: int64}
+              max_unit_cents: {type: integer, format: int64}
     AuctionPage:
       type: object
       required: [items]

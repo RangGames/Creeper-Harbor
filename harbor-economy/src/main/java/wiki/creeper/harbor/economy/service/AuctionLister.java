@@ -176,6 +176,33 @@ final class AuctionLister {
         };
     }
 
+    // Fish ownership, UUID and catch time never affect the comparison. Equipment compares the
+    // actual single escrow unit (attachments, enchants, wear) after cosmetic removal.
+    private String tradeVariant(Candidate candidate, ItemStack custody) {
+        if (candidate.category().equals("fish")) {
+            if (api.items().read(custody).orElse(null) instanceof HarborItem.Fish fish) {
+                return "f1:"
+                        + fish.quality().stars()
+                        + ":"
+                        + Math.round(fish.sizeCm() * 10)
+                        + ":"
+                        + fish.yoonseul()
+                        + ":"
+                        + candidate.trap();
+            }
+            return "";
+        }
+        if (!AuctionTradeQuery.requiresVariant(candidate.itemId(), candidate.category())) return "";
+        try {
+            var hash = java.security.MessageDigest.getInstance("SHA-256");
+            return "g1:"
+                    + java.util.HexFormat.of()
+                            .formatHex(hash.digest(custody.asOne().serializeAsBytes()));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private int slots(UUID player) {
         int tier = api.service(ReputationService.class).map(r -> r.tier(player)).orElse(1);
         return AuctionMath.slots(
@@ -469,6 +496,7 @@ final class AuctionLister {
         // including any skin which is stripped from the item sent to the auction.
         ItemStack custody = p.snapshot().clone();
         CosmeticBridge.stripSkin(custody);
+        String variant = tradeVariant(cand, custody);
         AuctionPosting posting =
                 new AuctionPosting(
                         uuid,
@@ -477,6 +505,7 @@ final class AuctionLister {
                         cand,
                         p.amount(),
                         custody.serializeAsBytes(),
+                        variant,
                         price,
                         fee,
                         p.saleRate(),
