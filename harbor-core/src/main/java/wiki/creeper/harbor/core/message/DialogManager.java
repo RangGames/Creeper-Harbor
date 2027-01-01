@@ -17,6 +17,7 @@ import java.util.function.Predicate;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -230,7 +231,13 @@ public final class DialogManager implements Dialogs, Listener {
                     ActionButton.builder(
                             DecisionButton.choice(DialogStyle.button(choice.label()), width));
             if (!choice.tooltip().equals(Component.empty())) builder.tooltip(choice.tooltip());
-            buttons.add(builder.width(width).action(action(ticket, index, false)).build());
+            // The client can open a URL directly from a button, without a server round trip.
+            var click = choice.label().clickEvent();
+            var action =
+                    click != null && click.action().equals(ClickEvent.Action.OPEN_URL)
+                            ? DialogAction.staticAction(click)
+                            : action(ticket, index, false);
+            buttons.add(builder.width(width).action(action).build());
         }
         boolean footer = choices.size() > 1 && choices.getLast().footer();
         var layout =

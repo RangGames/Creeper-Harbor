@@ -1,9 +1,7 @@
 package wiki.creeper.harbor.core.guide;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -11,7 +9,6 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.GuideBook;
 import wiki.creeper.harbor.common.content.type.GuideBook.Entry;
 import wiki.creeper.harbor.common.content.type.GuideBook.Section;
-import wiki.creeper.harbor.common.content.type.GuideTopic;
 import wiki.creeper.harbor.core.api.DialogMenu;
 import wiki.creeper.harbor.core.api.DialogPage;
 import wiki.creeper.harbor.core.api.FlagService.Scope;
@@ -26,15 +23,13 @@ final class GuideMenu {
     private final Player player;
     private final MessageService messages;
     private final GuideBook book;
-    private final Predicate<String> permitted;
     private final Executor main;
 
-    GuideMenu(HarborApi api, Player player, Predicate<String> permitted, Executor main) {
+    GuideMenu(HarborApi api, Player player, Executor main) {
         this.api = api;
         this.player = player;
         this.messages = api.messages();
         this.book = api.content().snapshot().single(GuideBook.TYPE);
-        this.permitted = permitted;
         this.main = main;
     }
 
@@ -50,19 +45,9 @@ final class GuideMenu {
         } else if (valid(query)) {
             book.exact(query)
                     .ifPresentOrElse(
-                            entry -> detail(entry, entry.startPage(query), category(entry)),
+                            entry -> player.sendMessage(GuideService.link(messages, entry)),
                             () -> results(query, 0));
         } else home(0);
-    }
-
-    private Runnable category(Entry entry) {
-        for (int i = 0; i < book.sections().size(); i++) {
-            var section = book.sections().get(i);
-            int index = section.entries().indexOf(entry);
-            int parent = i / PAGE_SIZE;
-            if (index >= 0) return () -> section(section, index / PAGE_SIZE, parent);
-        }
-        return () -> home(0);
     }
 
     private Component label(String key) {
@@ -94,7 +79,6 @@ final class GuideMenu {
     private void section(Section section, int requested, int parent) {
         list(
                 section.entries(),
-                "",
                 requested,
                 Component.text(section.title(), NamedTextColor.GOLD),
                 label("all"),
@@ -131,7 +115,6 @@ final class GuideMenu {
         }
         list(
                 book.search(query),
-                query,
                 0,
                 messages.get("help_menu.results", Placeholder.unparsed("query", query)),
                 label("search"),
@@ -140,77 +123,26 @@ final class GuideMenu {
 
     private void list(
             List<Entry> entries,
-            String query,
             int requested,
             Component title,
             Component backLabel,
             Runnable back) {
         var page = DialogPage.of(entries, requested, PAGE_SIZE);
         var menu = new DialogMenu(api, player);
-        Runnable here = () -> list(entries, query, page.index(), title, backLabel, back);
         for (var entry : page.items()) {
-            String topics =
-                    String.join(" · ", entry.pages().stream().map(GuideBook.Page::title).toList());
+            var link = GuideService.link(messages, entry);
             menu.add(
-                    Component.text(entry.name()),
-                    Component.text(topics),
-                    () -> detail(entry, entry.startPage(query), here));
+                    Component.text(entry.name()).clickEvent(link.clickEvent()),
+                    GuideService.destination(entry),
+                    () -> player.sendMessage(link));
         }
-        page.navigation(
-                menu, messages, index -> list(entries, query, index, title, backLabel, back));
+        page.navigation(menu, messages, index -> list(entries, index, title, backLabel, back));
         menu.add(backLabel, back);
         close(menu);
         menu.show(
                 page.title(messages, title),
                 List.of(label(entries.isEmpty() ? "empty" : "pick")),
                 2);
-    }
-
-    private Component openLabel(Entry entry, String command) {
-        if (entry.topic() == GuideTopic.TRAPS) return label("traps");
-        if (entry.topic() == GuideTopic.GATHERING) return label("gathering");
-        var target =
-                command.contains(" ") || entry.topic() == GuideTopic.SHIPS ? command : entry.name();
-        return messages.get("guide_menu.open", Placeholder.unparsed("name", target));
-    }
-
-    private void detail(Entry entry, int index, Runnable back) {
-        var page = entry.pages().get(index);
-        var name = Placeholder.unparsed("name", entry.name());
-        var title =
-                messages.get(
-                        "guide_menu.heading", name, Placeholder.unparsed("page", page.title()));
-        List<Component> lines = new ArrayList<>();
-        for (String step : page.steps()) {
-            lines.add(
-                    messages.get(
-                            "guide_menu.step",
-                            Placeholder.unparsed("number", Integer.toString(lines.size() + 1)),
-                            Placeholder.unparsed("line", step)));
-        }
-        lines.add(Component.empty());
-        lines.add(messages.get("guide_menu.tip", Placeholder.unparsed("line", page.tip())));
-        var menu = new DialogMenu(api, player);
-        entry.topic()
-                .command()
-                .filter(permitted)
-                .ifPresent(
-                        command ->
-                                menu.add(
-                                        openLabel(entry, command),
-                                        Component.text("/" + command),
-                                        () -> {
-                                            if (permitted.test(command))
-                                                player.performCommand(command);
-                                            else detail(entry, index, back);
-                                        }));
-        if (entry.pages().size() == 2) {
-            var other = entry.pages().get(1 - index);
-            menu.add(Component.text(other.title()), () -> detail(entry, 1 - index, back));
-        }
-        menu.add(label("list"), back);
-        close(menu);
-        menu.show(title, lines, 2);
     }
 
     private void settings(int parent) {

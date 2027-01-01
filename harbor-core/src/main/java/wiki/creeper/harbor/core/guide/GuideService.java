@@ -3,7 +3,6 @@ package wiki.creeper.harbor.core.guide;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.EnumSet;
@@ -15,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -90,13 +90,19 @@ public final class GuideService implements ContentGuides, Listener {
     }
 
     static Component hint(MessageService messages, GuideBook.Entry entry) {
-        var name = Placeholder.unparsed("name", entry.name());
         return messages.get("guide_menu.hint", Placeholder.unparsed("first", entry.first()))
                 .appendNewline()
-                .append(
-                        messages.get("guide_menu.link", name)
-                                .hoverEvent(messages.get("guide_menu.hover", name))
-                                .clickEvent(ClickEvent.openUrl(WIKI + entry.topic().id())));
+                .append(link(messages, entry));
+    }
+
+    static Component link(MessageService messages, GuideBook.Entry entry) {
+        return messages.get("guide_menu.link", Placeholder.unparsed("name", entry.name()))
+                .hoverEvent(destination(entry))
+                .clickEvent(ClickEvent.openUrl(WIKI + entry.topic().id()));
+    }
+
+    static Component destination(GuideBook.Entry entry) {
+        return Component.text(WIKI + entry.topic().id(), NamedTextColor.AQUA);
     }
 
     public void register(Commands commands) {
@@ -123,19 +129,7 @@ public final class GuideService implements ContentGuides, Listener {
             return 0;
         }
         if (!player.isOnline() || api.players().frozen(player.getUniqueId())) return 0;
-        var root = ctx.getRootNode();
-        new GuideMenu(api, player, line -> allowed(root, source, line), main).open(query.strip());
+        new GuideMenu(api, player, main).open(query.strip());
         return Command.SINGLE_SUCCESS;
-    }
-
-    private static boolean allowed(
-            CommandNode<CommandSourceStack> root, CommandSourceStack source, String command) {
-        var current = root;
-        for (String part : command.split(" ", -1)) {
-            var node = current.getChild(part);
-            if (node == null || !node.canUse(source)) return false;
-            current = node;
-        }
-        return true;
     }
 }

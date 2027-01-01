@@ -162,7 +162,6 @@ guide_menu:
   pick: "<gray>이용 방법이 궁금한 콘텐츠를 고르세요."
   hint: "<white><font:harbor:status><!shadow>\ue355</font></white> <gold><first>"
   link: "<aqua><underlined>여기를 클릭해 <name> 가이드를 확인하세요."
-  hover: "<white>다시 보기  <aqua>/가이드 <name>"
   heading: "<gold><name>  ·  <page>"
   step: "<aqua><number>   <white><line>"
   tip: "<yellow>확인  <white><line>"

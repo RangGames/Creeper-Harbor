@@ -36,12 +36,11 @@ class GuideFlowTest {
     private UUID viewer = first;
     private boolean online = true;
     private boolean frozen;
-    private boolean permitted = true;
     private boolean current = true;
     private CompletableFuture<Void> write = CompletableFuture.completedFuture(null);
     private String title;
     private List<String> labels;
-    private List<String> body;
+    private List<Dialogs.Choice> choices;
     private Consumer<Integer> select;
     private Consumer<String> input;
     private Runnable shown;
@@ -137,16 +136,11 @@ class GuideFlowTest {
                                     case "reserve" -> (BooleanSupplier) () -> current;
                                     case "choose" -> {
                                         title = plain((Component) args[1]);
-                                        body =
-                                                ((List<Component>) args[2])
-                                                        .stream()
-                                                                .map(GuideFlowTest::plain)
-                                                                .toList();
+                                        choices = (List<Dialogs.Choice>) args[3];
                                         labels =
-                                                ((List<Dialogs.Choice>) args[3])
-                                                        .stream()
-                                                                .map(c -> plain(c.label()))
-                                                                .toList();
+                                                choices.stream()
+                                                        .map(c -> plain(c.label()))
+                                                        .toList();
                                         select = (Consumer<Integer>) args[args.length - 1];
                                         yield null;
                                     }
@@ -173,7 +167,7 @@ class GuideFlowTest {
                                     default -> throw new AssertionError(method);
                                 });
         service = new GuideService(api, Runnable::run, LoggerFactory.getLogger("GuideFlowTest"));
-        menu = new GuideMenu(api, player, _ -> permitted, Runnable::run);
+        menu = new GuideMenu(api, player, Runnable::run);
     }
 
     private void choose(String label) {
@@ -194,7 +188,9 @@ class GuideFlowTest {
         var link = chat.getFirst().children().getLast();
         assertEquals(
                 ClickEvent.openUrl("https://www.creeper.wiki/contents/auction"), link.clickEvent());
-        assertNotNull(link.hoverEvent());
+        assertEquals(
+                "https://www.creeper.wiki/contents/auction",
+                plain((Component) link.hoverEvent().value()));
         write.complete(null);
         service.used(player, GuideTopic.PARTY);
         viewer = second;
@@ -254,71 +250,68 @@ class GuideFlowTest {
     }
 
     @Test
-    void openingAndReadingTheGuideDoNotRunTheActivityOrConsumeTheFirstVisit() {
+    void categoryButtonsOpenWikiWithoutConsumingFirstVisit() {
         menu.open("");
-        assertEquals("콘텐츠 가이드", title);
-        choose("시장과 제작");
-        String market = title;
-        choose("경매장");
-        assertEquals("경매장  ·  물건 팔기", title);
-        assertTrue(body.stream().anyMatch(line -> line.contains("묶음 전체 가격")));
-        choose("구매와 주문");
-        assertEquals("경매장  ·  구매와 주문", title);
-        choose("목록으로");
-        assertEquals(market, title);
+        choose("수집과 기록");
+        assertWikiButton("물고기 도감", "collection");
         choose("전체 가이드");
+        choose("시장과 제작");
+        assertWikiButton("경매장", "auction");
         assertTrue(commands.isEmpty());
         assertTrue(chat.isEmpty());
         assertTrue(saved.isEmpty());
-        menu.open("auction");
-        choose("경매장 열기");
-        assertEquals(List.of("경매"), commands);
     }
 
     @Test
-    void specificQueriesGoDirectlyToTheMatchingPageWithoutRunningTheCommand() {
+    void everyCategoryPageUsesCanonicalWikiUrls() {
+        var seen = EnumSet.noneOf(GuideTopic.class);
+        for (var section : snapshot.single(GuideBook.TYPE).sections()) {
+            menu.open("");
+            choose(section.title());
+            for (var entry : section.entries()) {
+                if (!labels.contains(entry.name())) choose("다음 페이지");
+                assertWikiButton(entry.name(), entry.topic().id());
+                seen.add(entry.topic());
+            }
+        }
+        assertEquals(EnumSet.allOf(GuideTopic.class), seen);
+        assertTrue(saved.isEmpty());
+    }
+
+    private void assertWikiButton(String name, String id) {
+        var button = choices.get(labels.indexOf(name));
+        String url = "https://www.creeper.wiki/contents/" + id;
+        assertEquals(ClickEvent.openUrl(url), button.label().clickEvent());
+        assertEquals(url, plain(button.tooltip()));
+    }
+
+    @Test
+    void exactQueriesAndAliasesSendOnlyTheWikiLink() {
+        menu.open("물고기 도감");
         menu.open("큰손");
-        assertTrue(title.endsWith("큰손 거래"));
         menu.open("/설정");
-        assertTrue(title.startsWith("화면과 소리 설정"));
-        menu.open("검색 파티 채팅");
-        choose("파티");
-        assertTrue(title.endsWith("역할과 대화"));
-        choose("목록으로");
-        assertTrue(title.contains("파티 채팅"));
-        menu.open("낚시");
-        assertTrue(labels.contains("낚시 설정 열기"));
-        menu.open("골드");
-        assertTrue(labels.contains("골드 순위 열기"));
+        menu.open("auction");
+        assertEquals(4, chat.size());
+        int i = 0;
+        for (String id : List.of("collection", "capstone", "settings", "auction")) {
+            var link = chat.get(i++);
+            String url = "https://www.creeper.wiki/contents/" + id;
+            assertEquals(ClickEvent.openUrl(url), link.clickEvent());
+            assertEquals(url, plain((Component) link.hoverEvent().value()));
+        }
+        assertNull(title);
         assertTrue(commands.isEmpty());
         assertTrue(saved.isEmpty());
     }
 
     @Test
-    void directAccessAndLaunchRecheckVisibilityWhenPermissionsChange() {
-        menu.open("경매");
-        permitted = false;
-        choose("경매장 열기");
-        assertFalse(labels.contains("경매장 열기"));
-        assertTrue(commands.isEmpty());
-        menu.open(" /파티 ".strip());
-        assertTrue(title.startsWith("파티"));
-        assertFalse(labels.contains("파티 열기"));
-        choose("목록으로");
-        assertTrue(title.startsWith("파티와 교류"));
-    }
-
-    @Test
-    void searchPreservesTheExactResultPageAndDoesNotDispatchTheQuery() {
+    void searchResultsUseWikiButtonsAndPreserveNavigation() {
+        menu.open("검색 파티 채팅");
+        assertWikiButton("파티", "party");
         menu.open("검색");
         input.accept("가");
         choose("다음 페이지");
-        var page = List.copyOf(labels);
-        String heading = title;
-        choose(page.getFirst());
-        choose("목록으로");
-        assertEquals(page, labels);
-        assertEquals(heading, title);
+        assertNotNull(choices.getFirst().label().clickEvent());
         choose("가이드 검색");
         input.accept("<red>없는검색어");
         assertTrue(title.contains("<red>없는검색어"));
@@ -346,9 +339,10 @@ class GuideFlowTest {
         menu.open("설정");
         choose("안내 끄기");
         current = false;
-        menu.open("파티");
+        menu.open("");
+        choose("파티와 교류");
         write.complete(null);
-        assertTrue(title.startsWith("파티"));
+        assertTrue(title.startsWith("파티와 교류"));
         assertTrue(chat.isEmpty());
     }
 }
