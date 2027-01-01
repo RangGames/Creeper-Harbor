@@ -198,6 +198,10 @@ public final class ModuleRoutes {
             throws Router.ApiException {
         AuctionService auctions = service(calls, AuctionService.class);
         AuctionPage page = calls.await(auctions.activePage(category, cursor, limit));
+        return auctionPage(page);
+    }
+
+    static Map<String, Object> auctionPage(AuctionPage page) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (AuctionListingInfo l : page.items()) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -206,6 +210,7 @@ public final class ModuleRoutes {
             m.put("seller_name", l.sellerName());
             m.put("item_id", l.itemId());
             m.put("item_name", l.itemName());
+            if (l.iconKey() != null) m.put("icon_key", l.iconKey());
             m.put("category", l.category());
             m.put("amount", l.amount());
             m.put("price", l.price());

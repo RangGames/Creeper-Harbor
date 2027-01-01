@@ -1265,6 +1265,12 @@ components:
         item_id:
           type: string
           description: "어종 ID(`harbor:fish/…`) 또는 아이템 ID(`harbor:item/…`)"
+        icon_key:
+          type: string
+          maxLength: 160
+          pattern: '^[a-z0-9_-]+([.][a-z0-9_-]+)*:[a-z0-9_-]+([./][a-z0-9_-]+)*$'
+          description: 등록 당시 대체 외형의 모델 키. 기본 외형이거나 모델 정보가 없으면 생략한다.
+          example: "harbor:fish/yoonseul/harbor_mackerel"
         item_name: {type: string}
         category:
           type: string

@@ -395,6 +395,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/auctions?category=fish&lim
   "category":"fish","amount":1,"price":4200,"created_at":"2026-11-20T11:00:00Z","expires_at":"2026-11-22T11:00:00Z"}]}}
 ```
 
+- 선택 필드 `icon_key`는 등록 당시 보관한 물품의 대체 모델 키다. 기본 외형과 모델을 알 수 없는 이전 매물에는 생략한다. 위키는 `icon_key` → `item_id` → 공개 어종 그림 → 분류 아이콘 순서로 찾는다.
 - 만료되지 않은 진행 중 목록, 최신순(listing id 내림차순). `price`는 묶음 전체 골드.
 - **페이지:** `next`가 있으면 그 값을 다음 요청의 `cursor`로 넣는다. `next`가 없으면 마지막 페이지다. 키셋 방식이라 페이지 사이에 새 등록이 생겨도 겹치거나 빠지지 않는다 (그 사이 팔리거나 만료된 경매는 빠진다). `cursor`는 불투명한 문자열로 다룬다.
 - Economy api `AuctionService.activePage`로 읽는다 (모듈이 DB에서 읽기 전용으로, 캐시 없음). 게임 경매 화면의 45개 페이지와 무관하다.

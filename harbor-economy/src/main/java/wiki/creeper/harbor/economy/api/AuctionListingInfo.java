@@ -2,6 +2,7 @@ package wiki.creeper.harbor.economy.api;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A single auction listing (for queries).
@@ -21,4 +22,31 @@ public record AuctionListingInfo(
         int amount,
         long price,
         Instant expiresAt,
-        Instant createdAt) {}
+        Instant createdAt,
+        @Nullable String iconKey) {
+    /** Preserve the original constructor for existing plugins. */
+    public AuctionListingInfo(
+            long id,
+            UUID seller,
+            String sellerName,
+            String itemId,
+            String itemName,
+            String category,
+            int amount,
+            long price,
+            Instant expiresAt,
+            Instant createdAt) {
+        this(
+                id,
+                seller,
+                sellerName,
+                itemId,
+                itemName,
+                category,
+                amount,
+                price,
+                expiresAt,
+                createdAt,
+                null);
+    }
+}

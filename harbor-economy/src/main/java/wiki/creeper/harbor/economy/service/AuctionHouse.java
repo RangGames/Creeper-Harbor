@@ -82,6 +82,27 @@ public final class AuctionHouse implements AuctionService {
         }
 
         AuctionListingInfo info() {
+            return info(null);
+        }
+
+        AuctionListingInfo withIcon() {
+            // Only these families have alternative inventory models. Inspect the escrow copy,
+            // after the seller's personal cosmetic has been removed, never their live inventory.
+            if (!(itemId.startsWith("harbor:fish/") && itemUuid != null)
+                    && !itemId.startsWith("harbor:item/rod/")) return info();
+            try {
+                var model =
+                        item().getData(
+                                        io.papermc.paper.datacomponent.DataComponentTypes
+                                                .ITEM_MODEL);
+                return info(model == null ? null : variantKey(itemId, model.asString()));
+            } catch (RuntimeException ignored) {
+                // Unsupported legacy stacks must not hide the remaining page.
+                return info();
+            }
+        }
+
+        private AuctionListingInfo info(@Nullable String iconKey) {
             return new AuctionListingInfo(
                     id,
                     seller,
@@ -92,8 +113,25 @@ public final class AuctionHouse implements AuctionService {
                     amount,
                     price,
                     expiresAt,
-                    createdAt);
+                    createdAt,
+                    iconKey);
         }
+    }
+
+    static @Nullable String variantKey(String itemId, String model) {
+        if (model.length() > 160) return null;
+        String prefix;
+        if (itemId.startsWith("harbor:fish/")) prefix = "harbor:fish/yoonseul/";
+        else if (itemId.startsWith("harbor:item/rod/")) prefix = "harbor:cosmetic/rod/";
+        else return null;
+        if (!model.startsWith(prefix)) return null;
+        String suffix = model.substring(prefix.length());
+        return suffix.matches("[a-z0-9_-]+([./][a-z0-9_-]+)*")
+                        && !suffix.endsWith(".png")
+                        && !suffix.endsWith(".webp")
+                        && !suffix.endsWith(".json")
+                ? model
+                : null;
     }
 
     /** Category (button order on the bottom row of the menu). */
@@ -283,17 +321,18 @@ public final class AuctionHouse implements AuctionService {
             @Nullable String category, long cursor, int limit) {
         int size = Math.clamp(limit, 1, AuctionPage.MAX_LIMIT);
         return listings.after(category == null ? "all" : category, cursor, size + 1)
-                .thenApply(
+                .thenApplyAsync(
                         rows -> {
                             // one extra row tells whether more follow
                             List<AuctionListingInfo> items =
-                                    rows.stream().limit(size).map(Row::info).toList();
+                                    rows.stream().limit(size).map(Row::withIcon).toList();
                             return new AuctionPage(
                                     items,
                                     rows.size() > size
                                             ? OptionalLong.of(items.getLast().id())
                                             : OptionalLong.empty());
-                        });
+                        },
+                        tasks.main());
     }
 
     @Override
