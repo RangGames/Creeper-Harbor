@@ -261,11 +261,14 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/players/Steve/ledger?curre
 
 ```json
 {"ok":true,"data":[
-  {"id":99812,"currency":"gold","delta":1520,"balance_after":125400,"reason":"fish_sell","ref_id":"sell:4f1c2a","created_at":"2026-11-20T11:57:41.302Z"}]}
+  {"id":99812,"currency":"gold","delta":1520,"balance_after":125400,"reason":"fish_sell","reason_label":"물고기 판매 대금","reason_detail":"물고기 판매 대금 · 골드 1,520 지급","ref_id":"sell:4f1c2a","created_at":"2026-11-20T11:57:41.302Z"}]}
 ```
 
 - 원장 id 내림차순(최신순). 시즌 구분 없이 전 기간이다. 페이지 없음, 최대 200행 (배열).
 - `currency`·`reason`은 소문자 키다. `reason`은 `LedgerReason` 이름의 소문자이고 이벤트 `economy.currency_changed`의 `reason`과 같은 값이다. 예전 사유가 남아 있을 수 있으니 모르는 값도 처리한다. `ref_id`는 없으면 키가 없다.
+- 웹 목록에는 `reason_detail`을 일반 텍스트로 표시한다. 금액을 별도로 표시하는 짧은 제목에는 `reason_label`을 사용한다. 예전 응답은 `reason`으로 대체한다.
+- 레벨, 도감 어종, 지역, 퀘스트, 거래 번호 등은 참조값으로 확인할 수 있을 때만 표시한다. 현재 콘텐츠에서 이름을 찾을 수 없으면 해당 정보는 생략한다.
+- 관리자 `GET /v1/ledger`도 두 필드를 반환한다. `/v1/ledger/summary?group=reason`은 `reason_label`을 추가로 제공한다. 골드 조회와 합계는 소수점 둘째 자리까지 반영한다.
 - 진주(PEARL)는 이 경로로 볼 수 없다.
 - players 행이 없는 플레이어는 UUID로 불러도 404 `player_not_found`.
 

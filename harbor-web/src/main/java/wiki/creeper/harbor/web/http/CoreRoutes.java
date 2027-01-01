@@ -267,14 +267,16 @@ public final class CoreRoutes {
         List<LedgerRecord> rows =
                 calls.await(calls.api().currency().history(uuid, currency, limit));
         List<Map<String, Object>> out = new ArrayList<>();
+        var snapshot = calls.api().content().snapshot();
         for (LedgerRecord r : rows) {
-            out.add(ledgerRow(r));
+            out.add(ledgerRow(r, snapshot));
         }
         return out;
     }
 
     /** LedgerRecord → snake_case row (currency and reason as lowercase keys). */
-    static Map<String, Object> ledgerRow(LedgerRecord r) {
+    static Map<String, Object> ledgerRow(
+            LedgerRecord r, wiki.creeper.harbor.common.content.ContentSnapshot snapshot) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.id());
         m.put("currency", r.currency().key());
@@ -287,6 +289,7 @@ public final class CoreRoutes {
                                 r.balanceAfter(), r.balanceCents()));
         m.put("reason", r.reason().toLowerCase(Locale.ROOT));
         String ref = r.refId();
+        LedgerDescriptions.add(m, snapshot, r.currency().key(), r.exactDelta(), r.reason(), ref);
         if (ref != null) {
             m.put("ref_id", ref);
         }

@@ -166,12 +166,12 @@ public final class LedgerRoutes {
         StringBuilder sql =
                 new StringBuilder(
                         "SELECT l.id, l.uuid, COALESCE(p.name, ''), l.currency, l.delta, l.balance_after, "
-                                + "l.reason, l.ref_id, UNIX_TIMESTAMP(l.created_at) FROM ledger l "
+                                + "l.reason, l.ref_id, UNIX_TIMESTAMP(l.created_at),l.cent_delta,l.balance_cents FROM ledger l "
                                 + "LEFT JOIN players p ON p.uuid = l.uuid WHERE 1 = 1");
         List<Object> args = new ArrayList<>();
         filters(sql, args, uuid, currency, reasons, since, until);
         if (minAbs > 0) {
-            sql.append(" AND ABS(l.delta) >= ?");
+            sql.append(" AND ABS(l.delta + l.cent_delta / 100.00) >= ?");
             args.add(minAbs);
         }
         if (beforeId > 0) {
@@ -180,6 +180,7 @@ public final class LedgerRoutes {
         }
         sql.append(" ORDER BY l.id DESC LIMIT ?");
         args.add(limit);
+        var snapshot = calls.api().content().snapshot();
         List<Map<String, Object>> items =
                 calls.db(
                         c -> {
@@ -192,10 +193,25 @@ public final class LedgerRoutes {
                                     m.put("uuid", rs.getString(2));
                                     m.put("name", rs.getString(3));
                                     m.put("currency", rs.getString(4).toLowerCase(Locale.ROOT));
-                                    m.put("delta", rs.getLong(5));
-                                    m.put("balance_after", rs.getLong(6));
+                                    var delta =
+                                            wiki.creeper.harbor.common.ledger.Gold.decimal(
+                                                    rs.getLong(5), rs.getInt(10));
+                                    m.put("delta", rs.getInt(10) == 0 ? rs.getLong(5) : delta);
+                                    m.put(
+                                            "balance_after",
+                                            rs.getInt(11) == 0
+                                                    ? rs.getLong(6)
+                                                    : wiki.creeper.harbor.common.ledger.Gold
+                                                            .decimal(rs.getLong(6), rs.getInt(11)));
                                     m.put("reason", rs.getString(7).toLowerCase(Locale.ROOT));
                                     String ref = rs.getString(8);
+                                    LedgerDescriptions.add(
+                                            m,
+                                            snapshot,
+                                            rs.getString(4),
+                                            delta,
+                                            rs.getString(7),
+                                            ref);
                                     if (ref != null) {
                                         m.put("ref_id", ref);
                                     }
@@ -230,9 +246,9 @@ public final class LedgerRoutes {
                                 ? "SELECT l.uuid, COALESCE(p.name, ''), "
                                 : "SELECT l.reason, '', ");
         sql.append(
-                "SUM(CASE WHEN l.delta > 0 THEN l.delta ELSE 0 END), "
-                        + "SUM(CASE WHEN l.delta < 0 THEN -l.delta ELSE 0 END), "
-                        + "SUM(l.delta), COUNT(*), UNIX_TIMESTAMP(MAX(l.created_at)) FROM ledger l "
+                "SUM(GREATEST(l.delta + l.cent_delta / 100.00, 0)), "
+                        + "SUM(GREATEST(-l.delta - l.cent_delta / 100.00, 0)), "
+                        + "SUM(l.delta + l.cent_delta / 100.00), COUNT(*), UNIX_TIMESTAMP(MAX(l.created_at)) FROM ledger l "
                         + "LEFT JOIN players p ON p.uuid = l.uuid WHERE 1 = 1");
         List<Object> args = new ArrayList<>();
         filters(sql, args, null, currency, reasons, since, until);
@@ -259,10 +275,13 @@ public final class LedgerRoutes {
                                         m.put("name", rs.getString(2));
                                     } else {
                                         m.put("reason", rs.getString(1).toLowerCase(Locale.ROOT));
+                                        m.put(
+                                                "reason_label",
+                                                LedgerDescriptions.label(rs.getString(1)));
                                     }
-                                    m.put("gained", rs.getLong(3));
-                                    m.put("spent", rs.getLong(4));
-                                    m.put("net", rs.getLong(5));
+                                    m.put("gained", rs.getBigDecimal(3).setScale(2));
+                                    m.put("spent", rs.getBigDecimal(4).setScale(2));
+                                    m.put("net", rs.getBigDecimal(5).setScale(2));
                                     m.put("count", rs.getLong(6));
                                     java.math.BigDecimal last = rs.getBigDecimal(7);
                                     if (last != null) {

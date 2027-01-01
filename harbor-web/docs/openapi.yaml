@@ -250,6 +250,8 @@ paths:
                     delta: 1520
                     balance_after: 125400
                     reason: fish_sell
+                    reason_label: 물고기 판매 대금
+                    reason_detail: 물고기 판매 대금 · 골드 1,520 지급
                     ref_id: "sell:4f1c2a"
                     created_at: "2026-11-20T11:57:41.302Z"
                   - id: 99790
@@ -257,6 +259,8 @@ paths:
                     delta: -300
                     balance_after: 123880
                     reason: shop_buy
+                    reason_label: 상점 상품 구매
+                    reason_detail: 상점 상품 구매 · 골드 300 차감
                     created_at: "2026-11-20T11:40:02Z"
         "400": {$ref: "#/components/responses/BadIdOrParameter"}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -1040,18 +1044,22 @@ components:
           type: string
           enum: [gold, mulbineul]
         delta:
-          type: integer
-          format: int64
+          type: number
           description: 증감 (지급 +, 차감 −)
         balance_after:
-          type: integer
-          format: int64
+          type: number
           description: 처리 후 잔액
         reason:
           type: string
           description: |
             LedgerReason 이름의 소문자 키 (예 fish_sell, quest_reward). 이벤트 economy.currency_changed의 reason과 같은 값이다.
             예전에 enum에서 빠진 사유도 글로 남아 있을 수 있으므로 열린 문자열로 다룬다. 현재 목록은 harbor-common LedgerReason.java.
+        reason_label:
+          type: string
+          description: 목록에 표시할 한국어 사유 제목
+        reason_detail:
+          type: string
+          description: 확인 가능한 거래 정보와 재화별 증감액이 포함된 한국어 상세 사유
         ref_id:
           type: string
           description: 참조 ID (중복 지급 차단용). 없으면 키가 없다.
