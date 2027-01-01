@@ -3,7 +3,7 @@
     {
       "type": "bitmap",
       "file": "harbor:font/pearl_shop/digits.png",
-      "height": 5,
+      "height": 7,
       "ascent": 7,
       "chars": [
         ""
@@ -12,7 +12,7 @@
     {
       "type": "bitmap",
       "file": "harbor:font/pearl_shop/digits.png",
-      "height": 5,
+      "height": 7,
       "ascent": -116,
       "chars": [
         ""
