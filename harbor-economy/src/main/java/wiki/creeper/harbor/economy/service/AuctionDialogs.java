@@ -58,9 +58,14 @@ final class AuctionDialogs {
                         back);
     }
 
+    static String gold(long amount) {
+        return wiki.creeper.harbor.common.ledger.Gold.format(amount, 0);
+    }
+
     /** Both the command's hard limit and the current stack's market bounds apply. */
     static OptionalLong parse(String raw, AuctionMath.Bounds bounds) {
         String value = raw.strip();
+        if (value.matches("[0-9]{1,3}(,[0-9]{3}){1,3}")) value = value.replace(",", "");
         if (!value.matches("[0-9]{1,10}")) return OptionalLong.empty();
         long price = Long.parseLong(value);
         return price >= 1 && price <= MAX_PRICE && bounds.contains(price)
@@ -93,18 +98,18 @@ final class AuctionDialogs {
         body.add(
                 msg.get(
                         "auction_ui.range",
-                        Placeholder.unparsed("min", Long.toString(bounds.min())),
+                        Placeholder.unparsed("min", AuctionDialogs.gold(bounds.min())),
                         Placeholder.unparsed(
-                                "max", Long.toString(Math.min(MAX_PRICE, bounds.max())))));
+                                "max", AuctionDialogs.gold(Math.min(MAX_PRICE, bounds.max())))));
         if (retry != null) body.add(msg.get("auction_ui.invalid_price"));
-        String initial = retry == null || retry.length() > 10 ? "" : retry;
+        String initial = retry == null || retry.length() > 13 ? "" : retry;
         dialogs.input(
                 p,
                 msg.get("economy.auction.list_title"),
                 body,
                 msg.get("auction_ui.price"),
                 initial,
-                10,
+                13,
                 false,
                 msg.get("auction_ui.preview"),
                 msg.get("economy.auction.no"),

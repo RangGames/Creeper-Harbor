@@ -162,11 +162,11 @@ public final class AuctionHouse implements AuctionService {
                                                                                 n.itemName()),
                                                                         Placeholder.unparsed(
                                                                                 "price",
-                                                                                String.valueOf(
+                                                                                AuctionDialogs.gold(
                                                                                         n.price())),
                                                                         Placeholder.unparsed(
                                                                                 "net",
-                                                                                String.valueOf(
+                                                                                AuctionDialogs.gold(
                                                                                         n.net())));
                                                     }
                                                 }));

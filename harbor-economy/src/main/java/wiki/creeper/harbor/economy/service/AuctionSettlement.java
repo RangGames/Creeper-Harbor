@@ -214,7 +214,7 @@ final class AuctionSettlement {
                             player,
                             "economy.auction.bought",
                             Placeholder.unparsed("name", row.itemName()),
-                            Placeholder.unparsed("price", String.valueOf(row.price())));
+                            Placeholder.unparsed("price", AuctionDialogs.gold(row.price())));
             mail.autoClaim(player, MailManager.SOURCE_AUCTION_WON, ref);
         }
         return new TradeResult(TradeResult.Status.OK, row.price(), row.amount(), row.id());

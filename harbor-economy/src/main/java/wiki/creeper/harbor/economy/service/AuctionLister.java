@@ -256,8 +256,8 @@ final class AuctionLister {
                     player,
                     back,
                     "economy.auction.price_range",
-                    Placeholder.unparsed("min", String.valueOf(bounds.min())),
-                    Placeholder.unparsed("max", String.valueOf(bounds.max())));
+                    Placeholder.unparsed("min", AuctionDialogs.gold(bounds.min())),
+                    Placeholder.unparsed("max", AuctionDialogs.gold(bounds.max())));
             return new Check(null, TradeResult.Status.PRICE_RANGE);
         }
         int slots = slots(uuid);
@@ -375,10 +375,11 @@ final class AuctionLister {
                                 "economy.auction.list_body",
                                 Placeholder.unparsed("name", cand.name()),
                                 Placeholder.unparsed("amount", String.valueOf(amount)),
-                                Placeholder.unparsed("price", String.valueOf(price)),
-                                Placeholder.unparsed("fee", String.valueOf(fee)),
-                                Placeholder.unparsed("sale_fee", String.valueOf(settle.fee())),
-                                Placeholder.unparsed("net", String.valueOf(settle.sellerNet())),
+                                Placeholder.unparsed("price", AuctionDialogs.gold(price)),
+                                Placeholder.unparsed("fee", AuctionDialogs.gold(fee)),
+                                Placeholder.unparsed("sale_fee", AuctionDialogs.gold(settle.fee())),
+                                Placeholder.unparsed(
+                                        "net", AuctionDialogs.gold(settle.sellerNet())),
                                 Placeholder.unparsed(
                                         "hours", String.valueOf(b.auctionDurationHours()))));
         long unit = price / Math.max(1, amount);
@@ -386,7 +387,7 @@ final class AuctionLister {
                 api.messages()
                         .get(
                                 "economy.auction.price_ref.mine",
-                                Placeholder.unparsed("unit", String.valueOf(unit))));
+                                Placeholder.unparsed("unit", AuctionDialogs.gold(unit))));
         body.add(
                 info.lowestUnit().isPresent()
                         ? api.messages()
@@ -394,7 +395,7 @@ final class AuctionLister {
                                         "economy.auction.price_ref.lowest",
                                         Placeholder.unparsed(
                                                 "unit",
-                                                String.valueOf(info.lowestUnit().getAsLong())))
+                                                AuctionDialogs.gold(info.lowestUnit().getAsLong())))
                         : api.messages().get("economy.auction.price_ref.no_listing"));
         body.add(
                 info.averageUnit().isPresent()
@@ -403,7 +404,8 @@ final class AuctionLister {
                                         "economy.auction.price_ref.average",
                                         Placeholder.unparsed(
                                                 "unit",
-                                                String.valueOf(info.averageUnit().getAsLong())),
+                                                AuctionDialogs.gold(
+                                                        info.averageUnit().getAsLong())),
                                         Placeholder.unparsed("count", String.valueOf(info.sold())),
                                         Placeholder.unparsed("days", String.valueOf(info.days())))
                         : api.messages()
@@ -540,7 +542,8 @@ final class AuctionLister {
                                                         "economy.auction.listed",
                                                         Placeholder.unparsed("name", cand.name()),
                                                         Placeholder.unparsed(
-                                                                "price", String.valueOf(price)));
+                                                                "price",
+                                                                AuctionDialogs.gold(price)));
                                     }
                                     return new TradeResult(
                                             TradeResult.Status.OK,

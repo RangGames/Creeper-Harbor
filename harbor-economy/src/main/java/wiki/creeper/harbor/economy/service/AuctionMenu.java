@@ -222,7 +222,7 @@ final class AuctionMenu {
             Row row = rows.get(i);
             menu.button(
                     9 + i,
-                    icon(row, view.mine()),
+                    icon(row, view.mine() || row.seller().equals(player.getUniqueId())),
                     viewOnly.getAsBoolean()
                             ? null
                             : e -> menu.afterClick(player, () -> clicked(player, row, view)));
@@ -432,9 +432,9 @@ final class AuctionMenu {
             TagResolver[] tags = {
                 Placeholder.unparsed("name", row.itemName()),
                 Placeholder.unparsed("amount", String.valueOf(row.amount())),
-                Placeholder.unparsed("price", String.valueOf(row.price())),
-                Placeholder.unparsed("fee", String.valueOf(row.fee())),
-                Placeholder.unparsed("net", String.valueOf(row.price() - row.fee())),
+                Placeholder.unparsed("price", AuctionDialogs.gold(row.price())),
+                Placeholder.unparsed("fee", AuctionDialogs.gold(row.fee())),
+                Placeholder.unparsed("net", AuctionDialogs.gold(row.price() - row.fee())),
                 Placeholder.unparsed("time", AuctionHouse.formatTime(api, row.soldAt()))
             };
             List<Component> lore = new ArrayList<>();
@@ -475,42 +475,50 @@ final class AuctionMenu {
                         Optional.ofNullable(icon.getData(DataComponentTypes.LORE))
                                 .map(ItemLore::lines)
                                 .orElse(List.of()));
-        Duration left = Duration.between(Instant.now(), row.expiresAt());
-        TagResolver[] tags = {
-            Placeholder.unparsed("price", String.valueOf(row.price())),
-            Placeholder.unparsed("unit", String.valueOf(row.price() / Math.max(1, row.amount()))),
-            Placeholder.unparsed("seller", row.sellerName()),
-            Placeholder.unparsed("hours", String.valueOf(Math.max(0, left.toHours()))),
-            Placeholder.unparsed("minutes", String.valueOf(Math.max(0, left.toMinutesPart()))),
-            Placeholder.unparsed("ref", String.valueOf(row.refPrice()))
-        };
-        if (!lore.isEmpty()) {
-            lore.add(Component.empty());
-        }
-        lore.add(api.messages().get("economy.auction.lore.price", tags));
-        if (row.amount() > 1) {
-            lore.add(api.messages().get("economy.auction.lore.unit", tags));
-        }
-        lore.add(api.messages().get("economy.auction.lore.seller", tags));
-        lore.add(
-                api.messages()
-                        .get(
-                                left.isNegative()
-                                        ? "economy.auction.lore.expired"
-                                        : "economy.auction.lore.left",
-                                tags));
-        lore.add(Component.empty());
-        lore.add(
-                api.messages()
-                        .get(
-                                viewOnly.getAsBoolean()
-                                        ? "economy.auction.browse_hint"
-                                        : mine
-                                                ? "economy.auction.lore.cancel"
-                                                : "economy.auction.lore.buy",
-                                tags));
+        if (!lore.isEmpty()) lore.add(Component.empty());
+        lore.addAll(listingLore(api.messages(), row, mine, viewOnly.getAsBoolean(), Instant.now()));
         icon.setData(DataComponentTypes.LORE, ItemLore.lore(plain(lore)));
         return icon;
+    }
+
+    static List<Component> listingLore(
+            wiki.creeper.harbor.core.api.MessageService messages,
+            Row row,
+            boolean mine,
+            boolean browse,
+            Instant now) {
+        Duration left = Duration.between(now, row.expiresAt());
+        TagResolver[] tags = {
+            Placeholder.unparsed("price", AuctionDialogs.gold(row.price())),
+            Placeholder.unparsed("amount", Integer.toString(row.amount())),
+            Placeholder.unparsed(
+                    "unit", AuctionDialogs.gold(row.price() / Math.max(1, row.amount()))),
+            Placeholder.unparsed("seller", row.sellerName()),
+            Placeholder.unparsed("hours", Long.toString(left.toHours())),
+            Placeholder.unparsed("minutes", Integer.toString(left.toMinutesPart()))
+        };
+        List<Component> lines = new ArrayList<>();
+        lines.add(messages.get("economy.auction.lore.price", tags));
+        if (row.amount() > 1) lines.add(messages.get("economy.auction.lore.unit", tags));
+        lines.add(messages.get("economy.auction.lore.seller", tags));
+        if (!left.isPositive()) {
+            lines.add(messages.get("economy.auction.lore.expired", tags));
+            return lines;
+        }
+        lines.add(
+                messages.get(
+                        left.toMinutes() == 0
+                                ? "economy.auction.lore.soon"
+                                : "economy.auction.lore.left",
+                        tags));
+        lines.add(Component.empty());
+        lines.add(
+                messages.get(
+                        browse
+                                ? "economy.auction.browse_hint"
+                                : mine ? "economy.auction.lore.cancel" : "economy.auction.lore.buy",
+                        tags));
+        return lines;
     }
 
     private static List<Component> plain(List<Component> lines) {
@@ -564,10 +572,14 @@ final class AuctionMenu {
     private void clicked(Player player, Row row, View view) {
         if (viewOnly.getAsBoolean() || !AuctionDialogs.available(api, player)) return;
         player.closeInventory();
+        if (!row.expiresAt().isAfter(Instant.now())) {
+            api.messages().send(player, "economy.auction.gone");
+            return;
+        }
         TagResolver[] tags = {
             Placeholder.unparsed("name", row.itemName()),
             Placeholder.unparsed("amount", String.valueOf(row.amount())),
-            Placeholder.unparsed("price", String.valueOf(row.price())),
+            Placeholder.unparsed("price", AuctionDialogs.gold(row.price())),
             Placeholder.unparsed("seller", row.sellerName())
         };
         boolean mine = view.mine() || row.seller().equals(player.getUniqueId());

@@ -5,14 +5,86 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.type.CoreContent;
+import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.message.MessageManager;
 import wiki.creeper.harbor.economy.content.EconomyContent;
 import wiki.creeper.harbor.fishing.content.FishingContent;
 
 class AuctionDialogsTest {
+    @Test
+    void listingLoreSeparatesStackPriceAndActions() {
+        var loader = new ContentLoader();
+        loader.register(Messages.TYPE);
+        var snapshot = loader.load(Path.of("../content")).orThrow();
+        var messages =
+                new MessageManager(
+                        () -> snapshot.single(Messages.TYPE),
+                        TagResolver::empty,
+                        LoggerFactory.getLogger(AuctionDialogsTest.class));
+        var end = Instant.parse("2027-01-03T04:33:57Z");
+        var row =
+                new AuctionHouse.Row(
+                        1,
+                        UUID.randomUUID(),
+                        "seller",
+                        null,
+                        "item/boat/repair_kit",
+                        "선박 수리 키트",
+                        "gear",
+                        "common",
+                        false,
+                        "",
+                        2,
+                        24000,
+                        12000,
+                        0.05,
+                        end,
+                        end.minusSeconds(3600));
+        var plain = PlainTextComponentSerializer.plainText();
+        var buyer =
+                AuctionMenu.listingLore(messages, row, false, false, end.minusSeconds(60)).stream()
+                        .map(plain::serialize)
+                        .toList();
+        assertEquals("총 구매가  24,000G · 2개", buyer.getFirst());
+        assertEquals("개당 가격  12,000G", buyer.get(1));
+        assertTrue(buyer.getLast().contains("구매 확인"));
+        var owner = AuctionMenu.listingLore(messages, row, true, false, end.minusSeconds(1));
+        assertTrue(plain.serialize(owner.getLast()).contains("등록 취소"));
+        assertTrue(plain.serialize(owner.get(3)).contains("1분 미만"));
+        assertTrue(
+                plain.serialize(
+                                AuctionMenu.listingLore(
+                                                messages, row, true, true, end.minusSeconds(1))
+                                        .getLast())
+                        .contains("매물 조회"));
+        assertTrue(
+                plain.serialize(AuctionMenu.listingLore(messages, row, false, false, end).getLast())
+                        .contains("판매 종료"));
+    }
+
+    @Test
+    void displayedGoldRoundTripsWithoutChangingTheAmount() {
+        var range = new AuctionMath.Bounds(1, AuctionDialogs.MAX_PRICE);
+        assertEquals("1,000", AuctionDialogs.gold(1000));
+        assertEquals("1,000,000,000", AuctionDialogs.gold(AuctionDialogs.MAX_PRICE));
+        for (long value : List.of(1L, 999L, 1000L, 1234567L, AuctionDialogs.MAX_PRICE)) {
+            assertEquals(
+                    value, AuctionDialogs.parse(AuctionDialogs.gold(value), range).orElseThrow());
+        }
+        for (var invalid : List.of("1,,000", "10,00", "1,000,", ",123", "1,000,000,001")) {
+            assertTrue(AuctionDialogs.parse(invalid, range).isEmpty());
+        }
+    }
+
     @Test
     void listingAndCancellationAreLimitedToThePlayHarborMarketOrStaff() {
         double missing = Double.POSITIVE_INFINITY;
