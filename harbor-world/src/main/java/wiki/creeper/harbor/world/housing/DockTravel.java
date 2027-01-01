@@ -20,14 +20,16 @@ final class DockTravel {
     private final DockSafety safety;
     private final HousingReturn returns;
     private final ServerRouter router;
-    final DockRequests requests = new DockRequests(System::nanoTime);
+    final DockRequests requests;
 
     DockTravel(
             WorldKit kit,
             PlotStore store,
             DockSafety safety,
             HousingReturn returns,
-            ServerRouter router) {
+            ServerRouter router,
+            DockRequests requests) {
+        this.requests = requests;
         this.kit = kit;
         this.store = store;
         this.safety = safety;
@@ -163,9 +165,23 @@ final class DockTravel {
             return false;
         }
         if (plot.theme().equals("default")) {
-            if (plot.owner().equals(player.getUniqueId()))
-                IslandStyle.choose(kit, store, player, plot, requests, this::go);
-            else kit.send(player, "world.housing.closed");
+            if (!plot.owner().equals(player.getUniqueId())) {
+                kit.send(player, "world.housing.closed");
+                return false;
+            }
+            if (!HousingWorld.hostedHere(kit)) {
+                returns.remember(player);
+                return router.send(
+                        player,
+                        returns.entry(plot),
+                        kit.balance().b().string("world.housing.server").orElse(null),
+                        "dock_choice");
+            }
+            if (!safety.enterWaiting(player) && kit.api().infra().serverId().equals("island")) {
+                kit.send(player, "world.route.failed");
+                return false;
+            }
+            IslandStyle.choose(kit, store, player, plot, requests, this::go);
             return false;
         }
         World here = WorldKit.loc(player).getWorld();

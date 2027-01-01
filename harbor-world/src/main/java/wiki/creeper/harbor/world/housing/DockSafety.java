@@ -1,10 +1,12 @@
 package wiki.creeper.harbor.world.housing;
 
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
@@ -12,14 +14,21 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExhaustionEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
@@ -27,11 +36,13 @@ import wiki.creeper.harbor.world.api.PlotInfo;
 /** Keep a death on the dock server from falling through to its flat transfer world. */
 final class DockSafety implements Listener {
     private final WorldKit kit;
+    private final DockRequests requests;
     private final PlotStore store;
     private final HousingReturn returns;
     private final Map<UUID, Long> deaths = new HashMap<>();
 
-    DockSafety(WorldKit kit, PlotStore store, HousingReturn returns) {
+    DockSafety(WorldKit kit, PlotStore store, HousingReturn returns, DockRequests requests) {
+        this.requests = requests;
         this.kit = kit;
         this.store = store;
         this.returns = returns;
@@ -43,6 +54,89 @@ final class DockSafety implements Listener {
                                 && world.getKey()
                                         .equals(org.bukkit.NamespacedKey.minecraft("overworld"))))
                 && HousingWorld.hostedHere(kit);
+    }
+
+    private @Nullable Location waiting;
+
+    // Reserve one sealed, unlit cell above the transfer flat. Never edit a housing plot.
+    static boolean shell(int x, int y, int z) {
+        return Math.max(Math.max(Math.abs(x), Math.abs(z)), Math.abs(y)) == 7;
+    }
+
+    @Nullable Location prepareWaiting(World world) {
+        if (!staging(world)) return null;
+        Location center = new Location(world, 8.5, 248, 8.5);
+        var pending = new java.util.LinkedHashMap<org.bukkit.block.Block, Material>();
+        for (int x = -7; x <= 7; x++)
+            for (int y = -7; y <= 7; y++)
+                for (int z = -7; z <= 7; z++) {
+                    Material type =
+                            shell(x, y, z)
+                                    ? Material.BLACK_CONCRETE
+                                    : y == -1 && Math.abs(x) <= 1 && Math.abs(z) <= 1
+                                            ? Material.BARRIER
+                                            : Material.AIR;
+                    var block = world.getBlockAt(8 + x, 248 + y, 8 + z);
+                    if (block.getType() != type) {
+                        if (!block.getType().isAir())
+                            throw new IllegalStateException("Occupied dock waiting cell: " + block);
+                        if (type != Material.AIR) pending.put(block, type);
+                    }
+                }
+        pending.forEach((block, type) -> block.setType(type, false));
+        waiting = center;
+        return center.clone();
+    }
+
+    boolean enterWaiting(Player player) {
+        Location target = waiting;
+        if (target == null) return false;
+        Location at = WorldKit.loc(player);
+        if (target.getWorld().equals(at.getWorld()) && target.distanceSquared(at) < 0.01)
+            return true;
+        return player.teleport(target.clone());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTrack(PlayerTrackEntityEvent event) {
+        if (waiting != null && event.getEntity().getWorld().equals(waiting.getWorld()))
+            event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (staging(event.getEntity().getWorld())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player p && staging(p.getWorld()))
+            event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (staging(event.getPlayer().getWorld())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (staging(event.getBlock().getWorld())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (staging(event.getBlock().getWorld())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onWaitingMove(PlayerMoveEvent event) {
+        Location target = waiting;
+        if (target == null
+                || event instanceof PlayerTeleportEvent
+                || !event.hasChangedPosition()
+                || !target.getWorld().equals(event.getTo().getWorld())) return;
+        if (target.distanceSquared(event.getTo()) > 0.04) event.setCancelled(true);
     }
 
     void feed(Player p) {
@@ -250,7 +344,8 @@ final class DockSafety implements Listener {
 
     private void checkWaiting(Player player) {
         if (!player.isOnline() || !staging(player.getWorld())) return;
-        if (wiki.creeper.harbor.core.gui.Menu.anyOpen(player)) {
+        if (wiki.creeper.harbor.core.gui.Menu.anyOpen(player)
+                || requests.busy(player.getUniqueId())) {
             var _ = kit.tasks().later(200, () -> checkWaiting(player));
         } else returns.leave(player);
     }
@@ -265,10 +360,7 @@ final class DockSafety implements Listener {
                                 1,
                                 () -> {
                                     if (!p.isOnline() || p.isDead()) return;
-                                    if (staging(p.getWorld()) && !safe(WorldKit.loc(p))) {
-                                        Location next = surface(p.getWorld());
-                                        if (next != null) p.teleport(next);
-                                    }
+                                    if (staging(p.getWorld())) enterWaiting(p);
                                     feed(p);
                                 });
     }

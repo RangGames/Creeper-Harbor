@@ -45,13 +45,17 @@ public final class ServerRouter implements Listener {
 
     private java.util.function.BiConsumer<Player, DockArrival> lobbyDock = (p, arrival) -> {};
 
+    private java.util.function.Consumer<Player> chooseDock = p -> {};
+
     public void docks(
             java.util.function.BiConsumer<Player, DockArrival> fromLobby,
+            java.util.function.Consumer<Player> choose,
             @Nullable Location waiting,
             java.util.function.BiFunction<
                             Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
                     prepare) {
         lobbyDock = fromLobby;
+        chooseDock = choose;
         dockWaiting = waiting;
         prepareDock = prepare;
     }
@@ -182,6 +186,7 @@ public final class ServerRouter implements Listener {
         UUID uuid = player.getUniqueId();
         JsonObject json = new JsonObject();
         json.addProperty("request", UUID.randomUUID().toString());
+        if (reason.equals("dock_choice")) json.addProperty("dockChoice", true);
         json.addProperty("world", to.world());
         json.addProperty("x", to.x());
         json.addProperty("y", to.y());
@@ -258,6 +263,16 @@ public final class ServerRouter implements Listener {
                                     try {
                                         JsonObject json =
                                                 JsonParser.parseString(raw).getAsJsonObject();
+                                        if (json.has("dockChoice")) {
+                                            // Keep the Play return point. Re-read ownership on the
+                                            // host before opening the menu.
+                                            curtain().reveal(player);
+                                            if (dockWaiting != null
+                                                    && player.hasPermission("harbor.world.housing"))
+                                                chooseDock.accept(player);
+                                            else kit.send(player, "world.route.failed");
+                                            return;
+                                        }
                                         if (json.has("dockHome")) {
                                             if (dockWaiting != null) {
                                                 DockArrival.read(json, kit.api().infra().serverId())

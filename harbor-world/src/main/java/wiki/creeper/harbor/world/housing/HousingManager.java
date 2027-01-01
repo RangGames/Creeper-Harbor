@@ -116,9 +116,10 @@ public final class HousingManager implements HousingService, Listener {
         this.bestTier = bestTier;
         this.store = store;
         this.returns = new HousingReturn(kit, router);
-        this.safety = new DockSafety(kit, store, returns);
+        var requests = new DockRequests(System::nanoTime);
+        this.safety = new DockSafety(kit, store, returns, requests);
         this.modes = new DockModes(kit, store);
-        this.travel = new DockTravel(kit, store, safety, returns, router);
+        this.travel = new DockTravel(kit, store, safety, returns, router, requests);
         this.presence = new PlotPresence(kit, store, returns);
         this.actions = new PlotActions(kit, store, presence);
         this.protection = new PlotProtection(kit, store);
@@ -199,10 +200,7 @@ public final class HousingManager implements HousingService, Listener {
     public void start() {
         HousingWorld.ensure(kit);
         World first = Bukkit.getWorlds().getFirst();
-        router.docks(
-                returns::fromLobby,
-                safety.staging(first) ? first.getSpawnLocation() : null,
-                travel::prepare);
+        router.docks(returns::fromLobby, this::home, safety.prepareWaiting(first), travel::prepare);
         travel.register();
         Bukkit.getPluginManager().registerEvents(modes, kit.plugin());
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
