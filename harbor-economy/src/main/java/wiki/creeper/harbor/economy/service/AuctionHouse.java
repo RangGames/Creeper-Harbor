@@ -322,7 +322,8 @@ public final class AuctionHouse implements AuctionService {
         int size = Math.clamp(limit, 1, AuctionPage.MAX_LIMIT);
         return listings.after(category == null ? "all" : category, cursor, size + 1)
                 .thenApplyAsync(
-                        rows -> {
+                        result -> {
+                            var rows = result.rows();
                             // one extra row tells whether more follow
                             List<AuctionListingInfo> items =
                                     rows.stream().limit(size).map(Row::withIcon).toList();
@@ -330,7 +331,17 @@ public final class AuctionHouse implements AuctionService {
                                     items,
                                     rows.size() > size
                                             ? OptionalLong.of(items.getLast().id())
-                                            : OptionalLong.empty());
+                                            : OptionalLong.empty(),
+                                    result.featured().stream()
+                                            .map(
+                                                    r ->
+                                                            new AuctionPage.Featured(
+                                                                    r.withIcon(),
+                                                                    result.picks()
+                                                                            .getOrDefault(
+                                                                                    r.id(), 0)))
+                                            .toList(),
+                                    result.refreshAt());
                         },
                         tasks.main());
     }

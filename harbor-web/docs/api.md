@@ -395,6 +395,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HARBOR/v1/auctions?category=fish&lim
   "category":"fish","amount":1,"price":4200,"created_at":"2026-11-20T11:00:00Z","expires_at":"2026-11-22T11:00:00Z"}]}}
 ```
 
+- 첫 페이지의 `featured`는 해당 분류에서 판매자당 한 건씩 프리미엄+ 3건, 프리미엄 3건까지 담는다. 각 매물의 `featured_tier`는 `premium_plus` 또는 `premium`이다. `featured_refresh_at`(UTC)마다 첫 페이지를 다시 조회한다. 추천은 5분 단위로 순환하며 판매자 수가 적어도 다른 등급에 자리를 넘기지 않는다.
+- 기본 정렬은 추천을 먼저 표시하고 전체 `items`에서 같은 `id`를 한 번만 표시한다. 다음 페이지까지 중복을 제거한다. 가격순에서는 추천을 무시하고 전체 `items`를 정렬한다. 추천은 `limit`과 `next` 계산에 포함되지 않는다.
 - 선택 필드 `icon_key`는 등록 당시 보관한 물품의 대체 모델 키다. 기본 외형과 모델을 알 수 없는 이전 매물에는 생략한다. 위키는 `icon_key` → `item_id` → 공개 어종 그림 → 분류 아이콘 순서로 찾는다.
 - 만료되지 않은 진행 중 목록, 최신순(listing id 내림차순). `price`는 묶음 전체 골드.
 - **페이지:** `next`가 있으면 그 값을 다음 요청의 `cursor`로 넣는다. `next`가 없으면 마지막 페이지다. 키셋 방식이라 페이지 사이에 새 등록이 생겨도 겹치거나 빠지지 않는다 (그 사이 팔리거나 만료된 경매는 빠진다). `cursor`는 불투명한 문자열로 다룬다.

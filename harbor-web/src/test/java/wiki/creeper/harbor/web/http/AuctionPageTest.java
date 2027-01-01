@@ -36,6 +36,23 @@ class AuctionPageTest {
         listings.add(plain);
         var page = ModuleRoutes.auctionPage(new AuctionPage(listings, OptionalLong.of(1)));
         assertEquals("1", page.get("next"));
+        assertFalse(page.containsKey("featured"));
+        var first =
+                ModuleRoutes.auctionPage(
+                        new AuctionPage(
+                                listings,
+                                OptionalLong.of(1),
+                                List.of(
+                                        new AuctionPage.Featured(listings.getFirst(), 2),
+                                        new AuctionPage.Featured(plain, 1)),
+                                300));
+        assertEquals(page.get("items"), first.get("items"));
+        assertEquals(page.get("next"), first.get("next"));
+        assertEquals("1970-01-01T00:05:00Z", first.get("featured_refresh_at"));
+        var featured = (List<?>) first.get("featured");
+        assertEquals("premium_plus", ((Map<?, ?>) featured.getFirst()).get("featured_tier"));
+        assertEquals(skins.getFirst(), ((Map<?, ?>) featured.getFirst()).get("icon_key"));
+        assertEquals("premium", ((Map<?, ?>) featured.getLast()).get("featured_tier"));
         var rows = (List<?>) page.get("items");
         assertEquals(3, rows.size());
         for (int i = 0; i < rows.size(); i++) {

@@ -1247,6 +1247,21 @@ components:
       type: object
       required: [items]
       properties:
+        featured_refresh_at:
+          type: string
+          format: date-time
+          description: 첫 페이지 추천 순환 시각 (UTC). 5분마다 갱신.
+        featured:
+          type: array
+          maxItems: 6
+          description: 첫 페이지에서 등급별 최대 3건, 판매자당 1건. 최신순에서만 앞에 두고 items와 id 중복 제거.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/AuctionListing"
+              - type: object
+                required: [featured_tier]
+                properties:
+                  featured_tier: {type: string, enum: [premium_plus, premium]}
         items:
           type: array
           items: {$ref: "#/components/schemas/AuctionListing"}

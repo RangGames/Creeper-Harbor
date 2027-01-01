@@ -115,7 +115,8 @@ final class AuctionMenu {
                                                 player,
                                                 view.with(result.page()),
                                                 result.rows(),
-                                                result.pages());
+                                                result.pages(),
+                                                result.picks());
                                 })
                         .exceptionally(
                                 e -> {
@@ -126,8 +127,8 @@ final class AuctionMenu {
 
     private static final class AuctionPanel extends Menu
             implements wiki.creeper.harbor.core.api.BareScreen {
-        AuctionPanel(int tab, int page, int pages) {
-            super(AuctionMenu.panel(tab, page, pages), 6);
+        AuctionPanel(int tab, int page, int pages, Component borders) {
+            super(AuctionMenu.panel(tab, page, pages).append(borders), 6);
         }
 
         @Override
@@ -169,7 +170,32 @@ final class AuctionMenu {
                 .append(Component.text(GlyphText.space(-left - width)).font(GlyphText.SPACE_FONT));
     }
 
-    private void show(Player player, View view, List<Row> rows, int pages) {
+    static Component borders(List<Row> rows, java.util.Map<Long, Integer> picks) {
+        var layer =
+                Component.text()
+                        .font(Key.key("harbor:story_panels"))
+                        .color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                        .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        for (int i = 0; i < Math.min(6, rows.size()); i++) {
+            int tier = picks.getOrDefault(rows.get(i).id(), 0);
+            if (tier == 0) continue;
+            // Each 18px socket uses the pack's paired column advances to return the pen to zero.
+            layer.append(
+                    Component.text(
+                            ""
+                                    + (char) (0xe010 + i)
+                                    + (char) (tier == 2 ? 0xe204 : 0xe203)
+                                    + (char) (0xe020 + i)));
+        }
+        return layer.build();
+    }
+
+    private void show(
+            Player player,
+            View view,
+            List<Row> rows,
+            int pages,
+            java.util.Map<Long, Integer> picks) {
         if (!player.isOnline()) {
             return;
         }
@@ -177,7 +203,7 @@ final class AuctionMenu {
                 view.mine()
                         ? MAX_CATEGORY_TABS
                         : Math.max(0, AuctionHouse.CATEGORIES.indexOf(view.category()));
-        Menu menu = new AuctionPanel(selectedTab, view.page(), pages);
+        Menu menu = new AuctionPanel(selectedTab, view.page(), pages, borders(rows, picks));
         // Top row: category tabs · my auctions
         int categories = Math.min(AuctionHouse.CATEGORIES.size(), MAX_CATEGORY_TABS);
         for (int i = 0; i < categories; i++) {
@@ -222,7 +248,10 @@ final class AuctionMenu {
             Row row = rows.get(i);
             menu.button(
                     9 + i,
-                    icon(row, view.mine() || row.seller().equals(player.getUniqueId())),
+                    icon(
+                            row,
+                            view.mine() || row.seller().equals(player.getUniqueId()),
+                            picks.getOrDefault(row.id(), 0)),
                     viewOnly.getAsBoolean()
                             ? null
                             : e -> menu.afterClick(player, () -> clicked(player, row, view)));
@@ -468,7 +497,7 @@ final class AuctionMenu {
 
     // ------------------------------------------------------------------ Icons
 
-    private ItemStack icon(Row row, boolean mine) {
+    private ItemStack icon(Row row, boolean mine, int tier) {
         ItemStack icon = row.item();
         List<Component> lore =
                 new ArrayList<>(
@@ -476,6 +505,13 @@ final class AuctionMenu {
                                 .map(ItemLore::lines)
                                 .orElse(List.of()));
         if (!lore.isEmpty()) lore.add(Component.empty());
+        if (tier > 0)
+            lore.add(
+                    api.messages()
+                            .get(
+                                    tier == 2
+                                            ? "economy.auction.featured_plus"
+                                            : "economy.auction.featured_premium"));
         lore.addAll(listingLore(api.messages(), row, mine, viewOnly.getAsBoolean(), Instant.now()));
         icon.setData(DataComponentTypes.LORE, ItemLore.lore(plain(lore)));
         return icon;

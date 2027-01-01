@@ -260,12 +260,19 @@ final class AuctionLister {
                     Placeholder.unparsed("max", AuctionDialogs.gold(bounds.max())));
             return new Check(null, TradeResult.Status.PRICE_RANGE);
         }
-        int slots = slots(uuid);
+        int tier = AuctionPass.online(uuid);
+        if (tier < 0) {
+            AuctionDialogs.declined(api, player, back, "economy.auction.pass_pending");
+            return new Check(null, TradeResult.Status.BUSY);
+        }
         double listRate =
                 AuctionMath.clampRate(api.modifiers().apply(uuid, LIST_FEE, b.auctionListFee()));
         double saleRate =
                 AuctionMath.clampRate(api.modifiers().apply(uuid, SALE_FEE, b.auctionSaleFee()));
-        long fee = AuctionMath.listFee(price, listRate);
+        var benefits = AuctionPass.apply(tier, slots(uuid), listRate, saleRate);
+        int slots = benefits.slots();
+        saleRate = benefits.saleRate();
+        long fee = AuctionMath.listFee(price, benefits.listingRate());
         AuctionMath.Settlement settle = AuctionMath.settle(price, saleRate);
         return new Check(
                 new Prepared(

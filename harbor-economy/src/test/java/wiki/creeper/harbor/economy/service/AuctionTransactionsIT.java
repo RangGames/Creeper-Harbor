@@ -304,6 +304,76 @@ class AuctionTransactionsIT {
         checkFees(101, .005, .04, 1, 4);
     }
 
+    @Test
+    void passFeesAndSlotsRespectExistingModifiers() throws SQLException {
+        var free = AuctionPass.apply(0, 7, .005, .03);
+        var premium = AuctionPass.apply(1, 7, .005, .03);
+        var plus = AuctionPass.apply(2, 7, .005, .03);
+        assertEquals(7, free.slots());
+        assertEquals(10, premium.slots());
+        assertEquals(12, plus.slots());
+        checkFees(10000, free.listingRate(), free.saleRate(), 50, 300);
+        checkFees(10000, premium.listingRate(), premium.saleRate(), 0, 150);
+        checkFees(10000, plus.listingRate(), plus.saleRate(), 0, 0);
+        var standard = AuctionPass.apply(1, 5, .01, .05);
+        checkFees(10000, standard.listingRate(), standard.saleRate(), 0, 250);
+    }
+
+    @Test
+    void onlyCurrentPassHoldersRotateInTheirCategory() throws SQLException {
+        db.txVoid(
+                c -> {
+                    try (var stmt = c.createStatement()) {
+                        stmt.execute(
+                                "CREATE TABLE season_pass(uuid UUID NOT NULL, season INT NOT NULL, premium TINYINT NOT NULL, PRIMARY KEY(uuid,season))");
+                    }
+                });
+        UUID a = player(START), b = player(START), old = player(START);
+        update("INSERT INTO season_pass VALUES (?,1,2)", a);
+        update("INSERT INTO season_pass VALUES (?,1,1)", b);
+        update("INSERT INTO season_pass VALUES (?,2,2)", old);
+        var one = list(a, BAIT, 1, 100, 0, 0);
+        var two = list(a, BAIT, 1, 100, 0, 0);
+        var third = list(b, BAIT, 1, 100, 0, 0);
+        list(old, BAIT, 1, 100, 0, 0);
+        String filter =
+                " FROM auction_listing WHERE state='ACTIVE' AND expires_at>CURRENT_TIMESTAMP(3) AND category=?";
+        var picks = db.tx(c -> AuctionPass.select(c, 1, filter, List.of("bait"), 0));
+        assertEquals(List.of(two.id(), third.id()), List.copyOf(picks.keySet()));
+        assertEquals(List.of(2, 1), List.copyOf(picks.values()));
+        assertEquals(
+                List.of(one.id(), third.id()),
+                List.copyOf(
+                        db.tx(c -> AuctionPass.select(c, 1, filter, List.of("bait"), 1)).keySet()));
+        assertTrue(db.tx(c -> AuctionPass.select(c, 1, filter, List.of("fish"), 1)).isEmpty());
+        assertEquals(
+                Long.toString(two.id()),
+                value(
+                        "SELECT id"
+                                + filter
+                                + " ORDER BY "
+                                + AuctionPass.order(picks)
+                                + " id DESC LIMIT 1",
+                        "bait"));
+        assertTrue(cancel(two, a));
+        assertEquals(
+                List.of(one.id(), third.id()),
+                List.copyOf(
+                        db.tx(c -> AuctionPass.select(c, 1, filter, List.of("bait"), 0)).keySet()));
+    }
+
+    @Test
+    void rotationIsCappedAndStable() {
+        var rows = new ArrayList<AuctionPass.Candidate>();
+        for (int i = 0; i < 10; i++)
+            rows.add(new AuctionPass.Candidate(i, "seller" + i, i < 5 ? 1 : 2));
+        var picks = AuctionPass.rotate(rows, 0);
+        assertEquals(List.of(5L, 6L, 7L, 0L, 1L, 2L), List.copyOf(picks.keySet()));
+        assertEquals(
+                List.of(8L, 9L, 5L, 3L, 4L, 0L), List.copyOf(AuctionPass.rotate(rows, 1).keySet()));
+        assertEquals("", AuctionPass.order(Map.of()));
+    }
+
     private static void checkFees(
             long price, double listingRate, double saleRate, long listingFee, long saleFee)
             throws SQLException {

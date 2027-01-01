@@ -202,29 +202,46 @@ public final class ModuleRoutes {
     }
 
     static Map<String, Object> auctionPage(AuctionPage page) {
-        List<Map<String, Object>> rows = new ArrayList<>();
-        for (AuctionListingInfo l : page.items()) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", l.id());
-            m.put("seller", l.seller().toString());
-            m.put("seller_name", l.sellerName());
-            m.put("item_id", l.itemId());
-            m.put("item_name", l.itemName());
-            if (l.iconKey() != null) m.put("icon_key", l.iconKey());
-            m.put("category", l.category());
-            m.put("amount", l.amount());
-            m.put("price", l.price());
-            m.put("created_at", l.createdAt().toString());
-            m.put("expires_at", l.expiresAt().toString());
-            rows.add(m);
-        }
         Map<String, Object> out = new LinkedHashMap<>();
         OptionalLong next = page.next();
         if (next.isPresent()) {
             out.put("next", String.valueOf(next.getAsLong()));
         }
-        out.put("items", rows);
+        out.put("items", page.items().stream().map(ModuleRoutes::auctionRow).toList());
+        if (page.refreshAt() > 0) {
+            out.put(
+                    "featured",
+                    page.featured().stream()
+                            .map(
+                                    pick -> {
+                                        var row = auctionRow(pick.listing());
+                                        row.put(
+                                                "featured_tier",
+                                                pick.tier() == 2 ? "premium_plus" : "premium");
+                                        return row;
+                                    })
+                            .toList());
+            out.put(
+                    "featured_refresh_at",
+                    java.time.Instant.ofEpochSecond(page.refreshAt()).toString());
+        }
         return out;
+    }
+
+    private static Map<String, Object> auctionRow(AuctionListingInfo l) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", l.id());
+        m.put("seller", l.seller().toString());
+        m.put("seller_name", l.sellerName());
+        m.put("item_id", l.itemId());
+        m.put("item_name", l.itemName());
+        if (l.iconKey() != null) m.put("icon_key", l.iconKey());
+        m.put("category", l.category());
+        m.put("amount", l.amount());
+        m.put("price", l.price());
+        m.put("created_at", l.createdAt().toString());
+        m.put("expires_at", l.expiresAt().toString());
+        return m;
     }
 
     // ------------------------------------------------------------------ Collection

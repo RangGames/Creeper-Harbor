@@ -407,6 +407,14 @@ final class PassMenu {
                                                 : "shop.pass.nothing");
         menu.caption(slot, label);
         var lore = new ArrayList<>(details);
+        lore.add(ui.msg().get(plus ? "shop.pass.auction_plus" : "shop.pass.auction_premium"));
+        lore.add(
+                ui.msg()
+                        .get(
+                                plus
+                                        ? "shop.pass.auction_plus_fees"
+                                        : "shop.pass.auction_premium_fees"));
+        lore.add(ui.msg().get("shop.pass.auction_rotation"));
         if (offer.price() > 0) lore.add(ui.msg().get("shop.menu.buy_hint"));
         var item =
                 MenuIcons.of(

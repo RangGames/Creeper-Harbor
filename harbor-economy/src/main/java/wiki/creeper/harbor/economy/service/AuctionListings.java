@@ -122,7 +122,7 @@ final class AuctionListings {
                 .thenApply(ListingPage::rows);
     }
 
-    record ListingPage(List<Row> rows, int page, int pages) {}
+    record ListingPage(List<Row> rows, int page, int pages, Map<Long, Integer> picks) {}
 
     /**
      * A list with a given sort and page size. Only the first page with newest-first order and the
@@ -148,12 +148,15 @@ final class AuctionListings {
             CachedPage cached = cache.get(category);
             Instant now = Instant.now();
             if (cached != null
+                    && cached.at().getEpochSecond() / AuctionPass.SECONDS
+                            == now.getEpochSecond() / AuctionPass.SECONDS
                     && cached.page().rows().stream().allMatch(r -> r.expiresAt().isAfter(now))
                     && Duration.between(cached.at(), now).toSeconds()
                             < house.balance().auctionCacheSeconds()) {
                 return CompletableFuture.completedFuture(cached.page());
             }
         }
+        int season = api.infra().season().value();
         StringBuilder sql = new StringBuilder(" FROM auction_listing WHERE state = 'ACTIVE'");
         List<String> args = new ArrayList<>();
         if (seller == null) {
@@ -190,11 +193,22 @@ final class AuctionListings {
                                     }
                                 }
                             }
+                            var picks =
+                                    seller == null && sort == AuctionSort.LATEST
+                                            ? AuctionPass.select(
+                                                    c,
+                                                    season,
+                                                    sql.toString(),
+                                                    args,
+                                                    Instant.now().getEpochSecond()
+                                                            / AuctionPass.SECONDS)
+                                            : Map.<Long, Integer>of();
                             String query =
                                     "SELECT "
                                             + COLUMNS
                                             + sql
                                             + " ORDER BY "
+                                            + AuctionPass.order(picks)
                                             + sort.orderBy()
                                             + " LIMIT ? OFFSET ?";
                             List<Row> rows = new ArrayList<>();
@@ -207,7 +221,7 @@ final class AuctionListings {
                                     while (rs.next()) rows.add(row(rs));
                                 }
                             }
-                            return new ListingPage(List.copyOf(rows), shown, pages);
+                            return new ListingPage(List.copyOf(rows), shown, pages, picks);
                         })
                 .thenApplyAsync(
                         result -> {
@@ -218,53 +232,82 @@ final class AuctionListings {
                         tasks.main());
     }
 
-    /**
-     * Keyset page of active, unexpired listings, newest first (id descending), not cached (read on
-     * a virtual thread, completed on the main thread).
-     *
-     * @param cursor only listings with a smaller id (0 = from the newest)
-     * @param limit rows to read
-     */
-    CompletableFuture<List<Row>> after(String category, long cursor, int limit) {
-        StringBuilder sql =
+    record WebRows(List<Row> rows, List<Row> featured, Map<Long, Integer> picks, long refreshAt) {}
+
+    // Keep the regular keyset independent of the rotation so a new window cannot skip a listing.
+    CompletableFuture<WebRows> after(String category, long cursor, int limit) {
+        var filter =
                 new StringBuilder(
-                        "SELECT "
-                                + COLUMNS
-                                + " FROM auction_listing WHERE state = 'ACTIVE'"
-                                + " AND expires_at > CURRENT_TIMESTAMP(3)");
-        List<String> publicIds = new ArrayList<>();
-        publicFish(sql, publicIds);
-        boolean byCategory = !category.equals("all");
-        if (byCategory) {
-            sql.append(" AND category = ?");
+                        " FROM auction_listing WHERE state = 'ACTIVE' AND expires_at > CURRENT_TIMESTAMP(3)");
+        var args = new ArrayList<String>();
+        publicFish(filter, args);
+        if (!category.equals("all")) {
+            filter.append(" AND category = ?");
+            args.add(category);
         }
-        if (cursor > 0) {
-            sql.append(" AND id < ?");
-        }
-        sql.append(" ORDER BY id DESC LIMIT ?");
+        int season = api.infra().season().value();
         return api.database()
                 .async(
                         c -> {
-                            List<Row> rows = new ArrayList<>();
-                            try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
-                                int i = 1;
-                                for (String id : publicIds) ps.setString(i++, id);
-                                if (byCategory) {
-                                    ps.setString(i++, category);
-                                }
-                                if (cursor > 0) {
-                                    ps.setLong(i++, cursor);
-                                }
-                                ps.setInt(i, Math.max(1, limit));
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    while (rs.next()) {
-                                        rows.add(row(rs));
-                                    }
-                                }
+                            long window = Instant.now().getEpochSecond() / AuctionPass.SECONDS;
+                            var picks =
+                                    cursor == 0
+                                            ? AuctionPass.select(
+                                                    c, season, filter.toString(), args, window)
+                                            : Map.<Long, Integer>of();
+                            String sql = "SELECT " + COLUMNS + filter;
+                            List<Row> featured = List.of();
+                            if (!picks.isEmpty()) {
+                                String ids =
+                                        String.join(
+                                                ",",
+                                                picks.keySet().stream()
+                                                        .map(String::valueOf)
+                                                        .toList());
+                                featured =
+                                        readRows(
+                                                c,
+                                                sql
+                                                        + " AND id IN ("
+                                                        + ids
+                                                        + ") ORDER BY FIELD(id,"
+                                                        + ids
+                                                        + ")",
+                                                args,
+                                                0,
+                                                6);
                             }
-                            return List.copyOf(rows);
-                        })
-                .thenApplyAsync(v -> v, tasks.main());
+                            var rows =
+                                    readRows(
+                                            c,
+                                            sql
+                                                    + (cursor > 0 ? " AND id < ?" : "")
+                                                    + " ORDER BY id DESC",
+                                            args,
+                                            cursor,
+                                            limit);
+                            return new WebRows(
+                                    rows,
+                                    featured,
+                                    picks,
+                                    cursor == 0 ? (window + 1) * AuctionPass.SECONDS : 0);
+                        });
+    }
+
+    private static List<Row> readRows(
+            Connection c, String query, List<String> args, long cursor, int limit)
+            throws SQLException {
+        var rows = new ArrayList<Row>();
+        try (var ps = c.prepareStatement(query + " LIMIT ?")) {
+            int i = 1;
+            for (String arg : args) ps.setString(i++, arg);
+            if (cursor > 0) ps.setLong(i++, cursor);
+            ps.setInt(i, limit);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) rows.add(row(rs));
+            }
+        }
+        return List.copyOf(rows);
     }
 
     /** One active, unexpired listing by ID (read on a virtual thread, completed on main). */
