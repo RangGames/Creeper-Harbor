@@ -6,6 +6,7 @@ import java.util.List;
 /** One court. Even slots are blue, odd slots are orange. Clock values are server ticks. */
 final class VolleyRules {
     static final double NET = -22.5;
+    static final double NET_TOP = 104;
     static final double FLOOR = 100;
     static final double GRAVITY = 0.03;
     static final double RADIUS = 9.0 / 32;
@@ -43,14 +44,18 @@ final class VolleyRules {
             boolean finished,
             boolean technical) {}
 
-    final int size;
+    final int size, rounds, target;
     final int[] points = new int[2], sets = new int[2], next = new int[2];
     final boolean[] usedTimeout = new boolean[2];
     int serving, south, contacts, last = -1;
     boolean served, blocked, attackOnServe;
     final int first;
 
-    VolleyRules(int size, int first) {
+    VolleyRules(int size, int first, int rounds, int target) {
+        if (rounds < 1 || rounds > 3 || (target != 11 && target != 21))
+            throw new IllegalArgumentException();
+        this.rounds = rounds;
+        this.target = target;
         if ((size != 1 && size != 2) || first < 0 || first > 1)
             throw new IllegalArgumentException();
         this.size = size;
@@ -75,7 +80,11 @@ final class VolleyRules {
     }
 
     int goal() {
-        return set() == 3 ? 15 : 21;
+        return target;
+    }
+
+    int matchWinner() {
+        return sets[0] == sets[1] ? -1 : sets[0] > sets[1] ? 0 : 1;
     }
 
     static boolean inside(double x, double z) {
@@ -121,7 +130,7 @@ final class VolleyRules {
         if (slot == last && !blocked && size == 2) return Fault.DOUBLE;
         if (last % 2 != slot % 2) contacts = 0;
         if (++contacts > 3) return Fault.FOUR;
-        attackOnServe = served && height - RADIUS > 103;
+        attackOnServe = served && height - RADIUS > NET_TOP;
         served = false;
         blocked = stroke == Stroke.BLOCK;
         last = slot;
@@ -136,11 +145,11 @@ final class VolleyRules {
         int a = points[0], b = points[1], sum = a + b;
         boolean done = points[winner] >= goal() && points[winner] - points[1 - winner] >= 2;
         boolean swap = !done && sum % (set() == 3 ? 5 : 7) == 0;
-        boolean technical = !done && set() < 3 && sum == 21;
+        boolean technical = !done && target == 21 && set() < 3 && sum == 21;
         if (swap) south = 1 - south;
         if (done) {
             sets[winner]++;
-            if (sets[winner] < 2) {
+            if (set() <= rounds) {
                 serving = set() == 2 ? 1 - first : decider;
                 south = 1 - south;
                 points[0] = points[1] = 0;
@@ -149,7 +158,7 @@ final class VolleyRules {
             }
         }
         resetRally();
-        return new Point(winner, a, b, swap, done, sets[winner] == 2, technical);
+        return new Point(winner, a, b, swap, done, done && set() > rounds, technical);
     }
 
     static Stroke stroke(boolean pass, boolean intercept, double vertical) {
@@ -172,17 +181,17 @@ final class VolleyRules {
             double look = Math.clamp(-pitch / 90, -1, 1);
             double speed =
                     switch (s) {
-                        case PASS -> .49;
+                        case PASS -> .57;
                         case SMASH -> 1.5 * SPEED;
                         case BLOCK -> .41;
                         case SERVE, SHOT -> SPEED;
                     };
             double lift =
                     switch (s) {
-                        case SERVE -> .51 + .09 * look;
-                        case PASS -> .455 + .03 * look;
-                        case SHOT -> .435 + .14 * look;
-                        case SMASH -> .30 + .28 * look;
+                        case SERVE -> .585 + .055 * look;
+                        case PASS -> .54 + .025 * look;
+                        case SHOT -> .54 + .115 * look;
+                        case SMASH -> .35 + .28 * look;
                         case BLOCK -> .16;
                     };
             double v = Math.sqrt(speed * speed - lift * lift);
@@ -200,19 +209,34 @@ final class VolleyRules {
             double oldY = y;
             y += vy - GRAVITY / 2;
             vy -= GRAVITY;
-            if ((oldZ < NET && z >= NET) || (oldZ > NET && z <= NET)) {
-                double t = (NET - oldZ) / (z - oldZ);
-                double cross = oldX + t * vx;
-                if (cross < -58 || cross >= -38) return Fault.OUT;
-                if (oldY + (y - oldY) * t <= 103) {
-                    if (rules.served || rules.contacts >= 3 || oldY + (y - oldY) * t < 102)
-                        return Fault.NET;
-                    z = NET + Math.copySign(.08, oldZ - NET);
-                    vz *= -.22;
+            // Sweep the full 9-pixel cube across the mesh, including a smash that
+            // enters and exits the slab in a single tick. The display interpolates linearly.
+            if (Math.min(oldZ, z) <= NET + RADIUS && Math.max(oldZ, z) >= NET - RADIUS) {
+                double enter = 0, exit = 1;
+                if (vz != 0) {
+                    double extent = Math.copySign(RADIUS, vz);
+                    enter = Math.max(0, (NET - extent - oldZ) / vz);
+                    exit = Math.min(1, (NET + extent - oldZ) / vz);
+                }
+                double lowest = oldY + (y - oldY) * (y >= oldY ? enter : exit);
+                double left = Math.min(oldX + vx * enter, oldX + vx * exit) - RADIUS;
+                double right = Math.max(oldX + vx * enter, oldX + vx * exit) + RADIUS;
+                if (left < -58 || right > -38) return Fault.OUT;
+                if (lowest - RADIUS <= NET_TOP) {
+                    if (rules.served || rules.contacts >= 3 || lowest < 102) return Fault.NET;
+                    double side =
+                            rules.last < 0
+                                    ? Math.copySign(1, oldZ - NET)
+                                    : rules.side(rules.last % 2);
+                    z = NET + side * (RADIUS + .01);
+                    vz = side * Math.abs(vz) * .22;
                     vx *= .5;
                     vy *= .4;
                     smash = false;
-                } else if (rules.attackOnServe) return Fault.SERVICE_ATTACK;
+                } else if (rules.attackOnServe
+                        && ((oldZ < NET && z >= NET) || (oldZ > NET && z <= NET))) {
+                    return Fault.SERVICE_ATTACK;
+                }
             }
             if (y <= FLOOR + RADIUS) {
                 double t = Math.clamp((oldY - FLOOR - RADIUS) / (oldY - y), 0, 1);

@@ -34,11 +34,15 @@ final class VolleyCourt implements Listener {
     private final Set<Player> ready = new HashSet<>();
     private final Set<UUID> insideCourt = new HashSet<>();
     private final Map<Player, ItemDisplay> viewers = new HashMap<>();
+    private final Map<Player, Integer> lastJump = new HashMap<>();
+    private final Map<Player, org.bukkit.util.Vector> jumps = new HashMap<>();
+    private final Set<Player> waitingScreens = new HashSet<>();
+    private boolean refreshPending;
     private final Map<Player, Integer> hits = new HashMap<>();
     private final List<Place> seats = new ArrayList<>();
     private final BossBar bar =
             BossBar.bossBar(Component.empty(), 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
-    private VolleyRules rules = new VolleyRules(1, 0);
+    private VolleyRules rules = new VolleyRules(1, 0, 3, 21);
 
     private enum Phase {
         OPEN,
@@ -72,6 +76,22 @@ final class VolleyCourt implements Listener {
                                 })
                         .build();
         commands.register(node, "비치발리볼", List.of("배구"));
+        var giveUp =
+                Commands.literal("기권")
+                        .requires(s -> s.getExecutor() instanceof Player)
+                        .executes(
+                                c -> {
+                                    if (!(c.getSource().getExecutor() instanceof Player p))
+                                        return 0;
+                                    if (!player(p)) {
+                                        p.sendMessage(msg("not_playing"));
+                                        return 0;
+                                    }
+                                    leave(p);
+                                    return 1;
+                                })
+                        .build();
+        commands.register(giveUp, "비치발리볼 기권", List.of());
         return node;
     }
 
@@ -171,17 +191,18 @@ final class VolleyCourt implements Listener {
                             }
                             var modes = new DialogMenu(api, p);
                             for (int n : List.of(1, 2))
-                                modes.add(msg("mode", n), () -> join(p, n, token));
+                                modes.add(msg("mode", n), () -> settings(p, n, token));
                             modes.show(msg("title"), List.of(msg("rules")), 2);
                         });
             } else if (phase == Phase.WAIT && roster.size() < 2 * rules.size) {
                 menu.add(
                         msg("join", rules.size, roster.size(), rules.size * 2),
-                        () -> join(p, rules.size, token));
+                        () -> join(p, rules.size, token, rules.rounds, rules.target));
             }
             menu.add(msg("watch"), () -> watch(p));
         }
         if (active()) body.add(bar.name());
+        if (phase != Phase.OPEN) body.add(msg("format", rules.rounds, rules.target));
         if (phase == Phase.WAIT) {
             for (int i = 0; i < roster.size(); i++) {
                 Player q = roster.get(i);
@@ -195,11 +216,30 @@ final class VolleyCourt implements Listener {
         }
         body.add(msg("controls"));
         body.add(msg("help"));
-        menu.closeButton(api.messages().get("dialog_menu.close"), 2);
+        if (phase == Phase.WAIT && roster.contains(p)) {
+            waitingScreens.add(p);
+            menu.add(api.messages().get("dialog_menu.close"), () -> waitingScreens.remove(p));
+        } else menu.closeButton(api.messages().get("dialog_menu.close"), 2);
         menu.show(msg("title"), body, 2);
     }
 
-    private void join(Player p, int n, int token) {
+    private void settings(Player p, int n, int token) {
+        if (!available(p) || playing(p)) return;
+        if (token != epoch || phase != Phase.OPEN) {
+            menu(p);
+            return;
+        }
+        var options = new DialogMenu(api, p);
+        for (int rounds : List.of(1, 2, 3)) {
+            for (int target : List.of(11, 21)) {
+                options.add(msg("format", rounds, target), () -> join(p, n, token, rounds, target));
+            }
+        }
+        options.closeButton(api.messages().get("dialog_menu.close"), 2);
+        options.show(msg("mode", n), List.of(msg("rules")), 2);
+    }
+
+    private void join(Player p, int n, int token, int rounds, int target) {
         if (playing(p) || !available(p)) return;
         if (token != epoch || active() || roster.size() >= 2 * n) {
             menu(p);
@@ -207,7 +247,7 @@ final class VolleyCourt implements Listener {
         }
         boolean first = phase == Phase.OPEN;
         if (first) {
-            rules = new VolleyRules(n, coin());
+            rules = new VolleyRules(n, coin(), rounds, target);
             phase = Phase.WAIT;
             epoch++;
             deadline = clock + 3600;
@@ -219,14 +259,14 @@ final class VolleyCourt implements Listener {
             for (Player other : p.getWorld().getPlayers()) {
                 if (!playing(other))
                     other.sendMessage(
-                            msg("invite", p.getName(), n)
+                            msg("invite", p.getName(), n, rounds, target)
                                     .clickEvent(
                                             wiki.creeper.harbor.core.api.CommandClicks.run(
                                                     "/비치발리볼")));
             }
         }
+        waitingScreens.add(p);
         status();
-        menu(p);
     }
 
     private static int coin() {
@@ -234,6 +274,8 @@ final class VolleyCourt implements Listener {
     }
 
     private void status() {
+        // Coalesce simultaneous replies before replacing their single-use dialog tickets.
+        refreshPending = true;
         announce(
                 msg("count", roster.size(), rules.size * 2, ready.size())
                         .clickEvent(wiki.creeper.harbor.core.api.CommandClicks.run("/비치발리볼")));
@@ -315,6 +357,7 @@ final class VolleyCourt implements Listener {
             shutdown();
         } else {
             roster.remove(p);
+            waitingScreens.remove(p);
             ready.clear();
             epoch++;
             if (roster.isEmpty()) {
@@ -334,6 +377,9 @@ final class VolleyCourt implements Listener {
         roster.clear();
         ready.clear();
         hits.clear();
+        waitingScreens.clear();
+        lastJump.clear();
+        jumps.clear();
         for (Player p : players) exit(p);
         for (Player p : List.copyOf(viewers.keySet())) unseat(p);
     }
@@ -346,12 +392,14 @@ final class VolleyCourt implements Listener {
     }
 
     private void start() {
+        waitingScreens.clear();
         epoch++;
         phase = Phase.BREAK;
         deadline = clock + 100;
         updateScore();
         for (int i = 0; i < roster.size(); i++) {
             Player p = roster.get(i);
+            var _ = api.dialogs().reserve(p);
             p.closeDialog();
             p.showBossBar(bar);
             p.sendMessage(team(i % 2).append(msg("controls")));
@@ -385,13 +433,29 @@ final class VolleyCourt implements Listener {
                         rules.points[0],
                         rules.points[1],
                         rules.sets[1],
-                        roster.get(rules.server()).getName()));
+                        roster.get(rules.server()).getName(),
+                        rules.rounds,
+                        rules.target));
         bar.progress(
                 Math.min(1f, (float) Math.max(rules.points[0], rules.points[1]) / rules.goal()));
     }
 
     void tick() {
         clock++;
+        if (refreshPending) {
+            refreshPending = false;
+            if (phase == Phase.WAIT) for (Player p : List.copyOf(waitingScreens)) menu(p);
+        }
+        if (!jumps.isEmpty()) {
+            jumps.forEach(
+                    (p, v) -> {
+                        if (player(p) && available(p)) {
+                            p.setFallDistance(0);
+                            p.setVelocity(v);
+                        }
+                    });
+            jumps.clear();
+        }
         for (Player p : List.copyOf(viewers.keySet())) {
             if (!p.isOnline()
                     || !Objects.equals(p.getVehicle(), viewers.get(p))
@@ -434,6 +498,8 @@ final class VolleyCourt implements Listener {
         if (phase == Phase.WAIT) {
             if (left <= 0) {
                 announce(msg("expired"));
+                for (Player p : waitingScreens) p.closeDialog();
+                waitingScreens.clear();
                 roster.clear();
                 ready.clear();
                 phase = Phase.OPEN;
@@ -466,6 +532,8 @@ final class VolleyCourt implements Listener {
                                     displayAt(server.getWorld()),
                                     ItemDisplay.class,
                                     e -> {
+                                        e.setItemDisplayTransform(
+                                                ItemDisplay.ItemDisplayTransform.NONE);
                                         e.setItemStack(item);
                                         e.setPersistent(false);
                                         e.setTeleportDuration(1);
@@ -524,22 +592,23 @@ final class VolleyCourt implements Listener {
                 team(winner)
                         .append(msg("point", result.blue(), result.orange()))
                         .append(msg("fault." + fault.name().toLowerCase(Locale.ROOT))));
-        if (result.setDone())
-            announce(
-                    team(winner)
-                            .append(
-                                    msg(
-                                            result.finished() ? "win" : "set",
-                                            rules.sets[0],
-                                            rules.sets[1])));
         if (result.finished()) {
+            int overall = rules.matchWinner();
+            announce(
+                    overall < 0
+                            ? msg("draw")
+                            : team(overall).append(msg("win", rules.sets[0], rules.sets[1])));
             shutdown();
             return;
         }
+        if (result.setDone())
+            announce(team(winner).append(msg("set", rules.sets[0], rules.sets[1])));
         if (result.swapped()) announce(msg("swap"));
         if (result.technical()) announce(msg("technical"));
         phase = Phase.BREAK;
         deadline = clock + (result.setDone() ? 1200 : result.technical() ? 600 : 80);
+        jumps.clear();
+        lastJump.clear();
         hits.clear();
         updateScore();
         position();
@@ -607,9 +676,16 @@ final class VolleyCourt implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void jump(com.destroystokyo.paper.event.player.PlayerJumpEvent event) {
-        if (player(event.getPlayer()) && event.getPlayer().isSneaking()) event.setCancelled(true);
+        Player p = event.getPlayer();
+        if (!player(p) || !p.isSneaking() || !p.getCurrentInput().isJump()) return;
+        // Suppress the LobbySuperJump listener and restore takeoff after Paper rolls back movement.
+        event.setCancelled(true);
+        if (clock - lastJump.getOrDefault(p, -8) < 8) return;
+        lastJump.put(p, clock);
+        var velocity = p.getVelocity().setY(.42);
+        jumps.put(p, velocity.add(event.getTo().getDirection().multiply(.9)));
     }
 
     @EventHandler
@@ -645,7 +721,7 @@ final class VolleyCourt implements Listener {
                     right
                             && l.getY() > 101.9
                             && Math.abs(l.getZ() - NET) < 2
-                            && ball.y > 103
+                            && ball.y > NET_TOP
                             && rules.last % 2 != side;
             stroke = stroke(p.isSneaking() || (!block && right), block, ball.vy);
         }

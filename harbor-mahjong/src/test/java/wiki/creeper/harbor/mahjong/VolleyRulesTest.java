@@ -18,14 +18,14 @@ class VolleyRulesTest {
 
     @Test
     void solo() {
-        var r = new VolleyRules(1, 0);
+        var r = new VolleyRules(1, 0, 3, 21);
         for (int i = 0; i < 3; i++) assertEquals(Fault.NONE, r.touch(0, Stroke.PASS, 102));
         assertEquals(Fault.FOUR, r.touch(0, Stroke.SMASH, 103));
     }
 
     @Test
     void pairs() {
-        var r = new VolleyRules(2, 1);
+        var r = new VolleyRules(2, 1, 3, 21);
         r.touch(1, Stroke.SERVE, 102);
         assertEquals(Fault.SERVICE_BLOCK, r.touch(0, Stroke.BLOCK, 104));
         r.touch(0, Stroke.PASS, 102);
@@ -39,7 +39,7 @@ class VolleyRulesTest {
 
     @Test
     void serviceAndRotation() {
-        var r = new VolleyRules(2, 0);
+        var r = new VolleyRules(2, 0, 3, 21);
         assertEquals(0, r.server());
         r.score(1, 0);
         assertEquals(3, r.server());
@@ -57,7 +57,7 @@ class VolleyRulesTest {
 
     @Test
     void deuceAndDecider() {
-        var r = new VolleyRules(1, 0);
+        var r = new VolleyRules(1, 0, 3, 21);
         for (int i = 0; i < 20; i++) {
             assertEquals(i == 10, r.score(0, 1).technical());
             r.score(1, 1);
@@ -68,26 +68,26 @@ class VolleyRulesTest {
         assertEquals(2, r.set());
         for (int i = 0; i < 21; i++) r.score(1, 1);
         assertEquals(3, r.set());
-        assertEquals(15, r.goal());
-        for (int i = 1; i <= 14; i++) assertEquals(i % 5 == 0, r.score(1, 0).swapped());
+        assertEquals(21, r.goal());
+        for (int i = 1; i <= 20; i++) assertEquals(i % 5 == 0, r.score(1, 0).swapped());
         assertTrue(r.score(1, 0).finished());
     }
 
     @Test
     void clearance() {
-        for (double h : new double[] {103, 103.001}) {
-            var r = new VolleyRules(1, 0);
+        for (double h : new double[] {103.001, 104, 104.28125, 104.28126}) {
+            var r = new VolleyRules(1, 0, 3, 21);
             r.touch(0, Stroke.SERVE, 102);
             Ball b = new Ball(-48, h, NET + .2);
             b.vz = -.4;
             b.vy = GRAVITY / 2;
-            assertEquals(h > 103 ? Fault.NONE : Fault.NET, b.step(r));
+            assertEquals(h > 104.28125 ? Fault.NONE : Fault.NET, b.step(r));
         }
     }
 
     @Test
     void playableServe() {
-        var r = new VolleyRules(1, 0);
+        var r = new VolleyRules(1, 0, 3, 21);
         for (int sign : new int[] {1, -1}) {
             Ball b = new Ball(-48, 101.97, NET + sign * 13.25);
             b.hit(Stroke.SERVE, sign > 0 ? 180 : 0, 0);
@@ -111,10 +111,10 @@ class VolleyRulesTest {
 
     @Test
     void cannotAttackHighServeDirectly() {
-        var r = new VolleyRules(2, 0);
+        var r = new VolleyRules(2, 0, 3, 21);
         r.touch(0, Stroke.SERVE, 102);
-        r.touch(1, Stroke.SHOT, 104);
-        Ball b = new Ball(-48, 104, NET - .25);
+        r.touch(1, Stroke.SHOT, 105);
+        Ball b = new Ball(-48, 105, NET - .25);
         b.vz = .5;
         assertEquals(Fault.SERVICE_ATTACK, b.step(r));
         r.touch(3, Stroke.SHOT, 104);
@@ -123,7 +123,7 @@ class VolleyRulesTest {
 
     @Test
     void netCanBeRecoveredBeforeThirdContact() {
-        var r = new VolleyRules(1, 0);
+        var r = new VolleyRules(1, 0, 3, 21);
         r.touch(0, Stroke.PASS, 102);
         Ball b = new Ball(-48, 102.8, NET + .1);
         b.vz = -.4;
@@ -141,9 +141,80 @@ class VolleyRulesTest {
         assertFalse(inside(-38, -23));
         assertFalse(inside(-48, -9));
         assertTrue(inside(-48, -9.01));
-        var r = new VolleyRules(1, 0);
+        var r = new VolleyRules(1, 0, 3, 21);
         Ball b = new Ball(-58.2, 105, NET - .2);
         b.vz = .4;
         assertEquals(Fault.OUT, b.step(r));
+    }
+
+    @Test
+    void everyRoundIsPlayedEvenAfterTwoWins() {
+        for (int rounds = 1; rounds <= 3; rounds++)
+            for (int target : new int[] {11, 21}) {
+                var r = new VolleyRules(2, 0, rounds, target);
+                for (int i = 1; i <= rounds; i++) {
+                    assertEquals(i, r.set());
+                    assertEquals(target, r.goal());
+                    int winner = i == 3 ? 1 : 0;
+                    for (int j = 1; j < target; j++) assertFalse(r.score(winner, 0).setDone());
+                    Point point = r.score(winner, 0);
+                    assertTrue(point.setDone());
+                    assertEquals(i == rounds, point.finished());
+                }
+                assertEquals(0, r.matchWinner());
+            }
+    }
+
+    @Test
+    void twoRoundsMayDrawAfterDeuce() {
+        var r = new VolleyRules(1, 0, 2, 11);
+        for (int i = 0; i < 11; i++) r.score(1, 0);
+        for (int i = 0; i < 10; i++) {
+            r.score(0, 0);
+            r.score(1, 0);
+        }
+        assertFalse(r.score(0, 0).finished());
+        assertTrue(r.score(0, 0).finished());
+        assertEquals(-1, r.matchWinner());
+    }
+
+    @Test
+    void higherArcsStayPlayable() {
+        var r = new VolleyRules(1, 0, 1, 11);
+        for (var stroke : new Stroke[] {Stroke.SHOT, Stroke.SERVE, Stroke.PASS}) {
+            Ball b = new Ball(-48, 102, -15);
+            b.hit(stroke, 180, 0);
+            double peak = b.y;
+            for (int i = 0; i < 60; i++) {
+                if (b.step(r) != Fault.NONE) break;
+                peak = Math.max(peak, b.y);
+            }
+            assertTrue(peak > 106.7);
+        }
+    }
+
+    @Test
+    void fastSmashCannotTunnelThroughNetInEitherDirection() {
+        for (int sign : new int[] {-1, 1}) {
+            var r = new VolleyRules(1, 0, 1, 11);
+            r.touch(r.team(NET + sign), Stroke.SMASH, 103.8);
+            Ball b = new Ball(-48, 103.8, NET + sign * .5);
+            b.vz = -sign * 1.07;
+            assertEquals(Fault.NONE, b.step(r));
+            assertTrue((b.z - NET) * sign > RADIUS);
+            assertTrue(b.vz * sign > 0);
+        }
+    }
+
+    @Test
+    void frontAndBackCornersMustBothClearMesh() {
+        for (int sign : new int[] {-1, 1}) {
+            var r = new VolleyRules(1, 0, 1, 11);
+            r.touch(0, Stroke.SERVE, 102);
+            Ball b = new Ball(-48, 104.32 - sign * .2, NET + .5);
+            b.vz = -1;
+            b.vy = sign * .4 + GRAVITY / 2;
+            assertEquals(Fault.NET, b.step(r));
+        }
     }
 }
