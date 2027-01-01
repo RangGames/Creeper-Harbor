@@ -14,6 +14,19 @@ import wiki.creeper.harbor.fishing.content.FishingContent;
 
 class AuctionDialogsTest {
     @Test
+    void listingAndCancellationAreLimitedToThePlayHarborMarketOrStaff() {
+        double missing = Double.POSITIVE_INFINITY;
+        assertTrue(AuctionHouse.tradingArea("play", 8, 64, false));
+        assertFalse(AuctionHouse.tradingArea("play", 8, 64.01, false));
+        assertTrue(AuctionHouse.tradingArea("play", 8, missing, true));
+        assertFalse(AuctionHouse.tradingArea("play", 8, missing, false));
+        assertFalse(AuctionHouse.tradingArea("play", 6, 49, false));
+        for (var server : List.of("lobby", "island", "instance")) {
+            assertFalse(AuctionHouse.tradingArea(server, 8, 0, true));
+        }
+    }
+
+    @Test
     void listingInputHonorsBothTheStackRangeAndTheCommandLimit() {
         var stack = new AuctionMath.Bounds(13, 451);
         for (int price : List.of(13, 222, 451)) {

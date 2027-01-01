@@ -1,5 +1,5 @@
 # 제작 스테이션·경매 게시판 (추가 제안, docs 20 7.4). 좌표에 Interaction 엔티티를 두고, 누르면 그 장소의 레시피(경매 게시판은 경매장)를 연다.
-# type: workshop · cooking · shipyard · auction · market_board. 경매 등록·취소는 auction 게시판 반경 economy.auction.board_radius 안에서만.
+# type: workshop · cooking · shipyard · auction · market_board. 경매 등록·취소는 Play 항구 시세판·덕수·명진 반경 economy.auction.board_radius 안에서만.
 # market_board: 어시장 시세 게시판. 위에 현재 시세 Text Display를 띄우고(매시 갱신), 누르면 시세판 화면을 연다 (docs 20 7.4, 추가 제안).
 # 좌표는 실제 항구 맵에 맞췄다: 작업대·경매·시세 게시판은 석주·덕수가 있는 어시장 광장(사람 y52), 화로는 여관 앞 광장, 조선소 작업대는 태석 옆.
 

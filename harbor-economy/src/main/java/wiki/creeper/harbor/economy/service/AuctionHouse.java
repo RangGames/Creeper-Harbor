@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.mail.MailManager;
@@ -197,16 +198,28 @@ public final class AuctionHouse implements AuctionService {
 
     // ------------------------------------------------------------------ Listing
 
-    /**
-     * Whether within an auction board's radius. Anywhere if the content has no boards (dev server).
-     */
+    private static final HarborId MARKET = HarborId.parse("station/market_board");
+
+    /** The harbor market stays usable without the removed auction interaction entity. */
     boolean nearBoard(Player player) {
-        if (!stations.anyOf(StationDef.Kind.AUCTION)) {
-            return true;
-        }
         double radius = balance().auctionBoardRadius();
-        return stations.nearest(player, StationDef.Kind.AUCTION, radius).isPresent()
-                || stations.nearbyStaff(player, radius, "npc/auctioneer").isPresent();
+        var at = java.util.Objects.requireNonNull(player.getLocation());
+        double marketDistanceSquared =
+                stations.get(MARKET)
+                        .filter(s -> s.kind() == StationDef.Kind.MARKET_BOARD)
+                        .flatMap(stations::location)
+                        .filter(loc -> player.getWorld().equals(loc.getWorld()))
+                        .map(at::distanceSquared)
+                        .orElse(Double.POSITIVE_INFINITY);
+        boolean nearStaff =
+                stations.nearbyStaff(player, radius, "npc/fish_market", "npc/auctioneer")
+                        .isPresent();
+        return tradingArea(api.infra().serverId(), radius, marketDistanceSquared, nearStaff);
+    }
+
+    static boolean tradingArea(
+            String serverId, double radius, double marketDistanceSquared, boolean nearStaff) {
+        return serverId.equals("play") && (nearStaff || marketDistanceSquared <= radius * radius);
     }
 
     private boolean viewOnly;
@@ -364,7 +377,7 @@ public final class AuctionHouse implements AuctionService {
 
     // ------------------------------------------------------------------ Cancellation and expiry
 
-    /** Cancellation by the seller (within the board radius, listing fee not refunded). */
+    /** Cancellation by the seller (within the harbor trading area, listing fee not refunded). */
     void cancel(Player player, long id) {
         if (refuse(player)) {
             return;

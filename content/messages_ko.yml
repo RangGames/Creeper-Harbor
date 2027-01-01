@@ -1735,7 +1735,7 @@ economy:
       buy: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>구매"
       cancel: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>등록 취소 (등록비는 돌려받지 못합니다)"
     hold_item: "<gray>등록할 아이템을 손에 들고 <white>/경매 등록 [가격]</white>을 쓰세요."
-    board_only: "<red>경매 등록·취소는 어시장 경매 게시판 근처에서만 할 수 있습니다."
+    board_only: "<red>플레이 서버에서 <yellow>항구 어시장 시세판 (X 0, Z -41), 상인 덕수, 경매사 명진 (X 8, Z -18)</yellow> 중 한 곳으로 가세요. 8블록 안에서 등록·취소할 수 있어요."
     new_account: "<red>플레이 <hours>시간이 지나야 경매에 등록할 수 있습니다. (구매는 가능)"
     not_tradeable: "<red>경매에 올릴 수 없는 아이템입니다."
     price_range: "<red>등록가는 <min>G ~ <max>G 사이여야 합니다."
@@ -6382,7 +6382,7 @@ cast:
 auction_ui:
   list: "<gold>손에 든 물건 판매"
   hold: "<yellow>판매할 물건을 손에 들고 경매장을 다시 열어 주세요."
-  list_tip: "<gray>경매 게시판 근처에서 묶음 전체의 가격을 정해요. 등록 전에 수수료를 확인할 수 있어요."
+  list_tip: "<gray>항구 어시장 시세판·덕수 또는 경매사 명진 8블록 안에서 묶음 가격을 정해요."
   stack: "<white><name> <gold>×<amount> <gray>· 손에 든 묶음을 전부 올려요."
   range: "<gray>묶음 가격은 <white><min>~<max>G</white> 사이로 정해 주세요."
   price: "묶음 전체 가격 (G)"
