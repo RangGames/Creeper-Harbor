@@ -28,6 +28,13 @@ import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.event.FurnitureSitEvent;
 
 final class VolleyCourt implements Listener {
+    private static final Particle.DustOptions IN =
+            new Particle.DustOptions(Color.fromRGB(0x24F5FC), 1.05f);
+    private static final Particle.DustOptions OUT =
+            new Particle.DustOptions(Color.fromRGB(0xFF553C), 1.05f);
+    private static final Particle.DustOptions CENTER = new Particle.DustOptions(Color.WHITE, 1.25f);
+    private @Nullable Landing landing;
+    private int landingTick;
     private final HarborApi api;
     private final Predicate<Player> busy;
     private final List<Player> roster = new ArrayList<>();
@@ -413,7 +420,7 @@ final class VolleyCourt implements Listener {
             Player p = roster.get(i);
             int sign = rules.side(i % 2);
             double x = rules.size == 1 ? -48 : i < 2 ? -52 : -44;
-            double z = i == rules.server() ? NET + 14 * sign : NET + 7 * sign;
+            double z = rules.startZ(i);
             if (p.isFlying()) p.setFlying(false);
             p.setVelocity(new org.bukkit.util.Vector());
             if (!p.teleport(new Location(p.getWorld(), x, FLOOR, z, sign > 0 ? 180 : 0, 0))) {
@@ -422,6 +429,21 @@ final class VolleyCourt implements Listener {
                 return;
             }
         }
+    }
+
+    private boolean ensurePositions() {
+        for (int slot = 0; slot < roster.size(); slot++) {
+            var at = roster.get(slot).getEyeLocation();
+            if (!rules.positioned(slot, at.getX(), at.getZ())) {
+                // Repair a stale move or teleport before starting the service clock.
+                clearBall();
+                phase = Phase.BREAK;
+                deadline = clock + 40;
+                position();
+                return false;
+            }
+        }
+        return true;
     }
 
     private void updateScore() {
@@ -517,6 +539,7 @@ final class VolleyCourt implements Listener {
                         p.sendActionBar(msg("next", server.getName(), left / 20));
                 return;
             }
+            if (!ensurePositions()) return;
             phase = Phase.SERVE;
             deadline = clock + 100;
             ItemStack item = ItemStack.of(Material.PAPER);
@@ -541,6 +564,7 @@ final class VolleyCourt implements Listener {
             server.getWorld().playSound(server.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1, 1.5f);
         }
         if (phase == Phase.SERVE) {
+            if (!ensurePositions()) return;
             if (clock >= deadline) {
                 point(1 - rules.serving, Fault.LATE);
                 return;
@@ -554,6 +578,7 @@ final class VolleyCourt implements Listener {
                 point(1 - loser, fault);
                 return;
             }
+            if ((landingTick - clock) % 3 == 0) markLanding();
             if (ball.smash)
                 server.getWorld()
                         .spawnParticle(Particle.FLAME, ball.x, ball.y, ball.z, 3, .07, .07, .07, 0);
@@ -580,7 +605,26 @@ final class VolleyCourt implements Listener {
         return new Location(w, ball.x, ball.y + 3.5 / 16, ball.z);
     }
 
+    private void markLanding() {
+        Landing target = landing;
+        if (target == null) return;
+        // Keep the center fixed and tighten the ring as the ball approaches the floor.
+        double radius = .42 + .5 * Math.clamp((landingTick - clock) / 24.0, 0, 1);
+        Particle.DustOptions color = target.inBounds() ? IN : OUT;
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6;
+            double x = target.x() + radius * Math.cos(angle);
+            double z = target.z() + radius * Math.sin(angle);
+            for (Player p : roster)
+                p.spawnParticle(Particle.DUST, x, FLOOR + .08, z, 1, 0, 0, 0, 0, color);
+        }
+        for (Player p : roster)
+            p.spawnParticle(
+                    Particle.DUST, target.x(), FLOOR + .1, target.z(), 1, 0, 0, 0, 0, CENTER);
+    }
+
     private void clearBall() {
+        landing = null;
         if (model != null) model.remove();
         model = null;
     }
@@ -662,17 +706,12 @@ final class VolleyCourt implements Listener {
             event.setCancelled(true);
             return;
         }
-        if (phase == Phase.BREAK
+        // Never score or teleport inside a cancelled move: Paper restores the old position
+        // after the handler returns, potentially undoing a side change for just this player.
+        if ((phase == Phase.BREAK || phase == Phase.SERVE)
                 && roster.get(rules.server()).equals(p)
                 && !serveZone(to.getX(), to.getZ(), side)) {
             event.setCancelled(true);
-            return;
-        }
-        if (phase == Phase.SERVE
-                && roster.get(rules.server()).equals(p)
-                && !serveZone(to.getX(), to.getZ(), side)) {
-            event.setCancelled(true);
-            point(1 - rules.serving, Fault.FOOT);
         }
     }
 
@@ -706,10 +745,7 @@ final class VolleyCourt implements Listener {
         Stroke stroke;
         if (phase == Phase.SERVE) {
             if (right || slot != rules.server()) return;
-            if (!serveZone(l.getX(), l.getZ(), rules.side(side))) {
-                point(1 - side, Fault.FOOT);
-                return;
-            }
+            if (!ensurePositions()) return;
             attach(p);
             stroke = Stroke.SERVE;
         } else {
@@ -733,6 +769,11 @@ final class VolleyCourt implements Listener {
         }
         phase = Phase.LIVE;
         ball.hit(stroke, l.getYaw(), l.getPitch());
+        landing = ball.predict(rules).orElse(null);
+        if (landing != null) {
+            landingTick = clock + landing.ticks();
+            markLanding();
+        }
         p.getWorld()
                 .playSound(
                         p.getLocation(),

@@ -234,4 +234,57 @@ class VolleyRulesTest {
         assertTrue(b.vy < 0);
         assertEquals(1.5 * SPEED, Math.hypot(b.vy, b.vz), 1e-8);
     }
+
+    @Test
+    void predictionFollowsRealFlightWithoutMovingTheBall() {
+        for (int sign : new int[] {-1, 1})
+            for (Stroke stroke : Stroke.values()) {
+                var r = new VolleyRules(1, 0, 1, 11);
+                r.touch(r.team(NET + sign), stroke, 105);
+                Ball b = new Ball(-48, 105, NET + sign * 6);
+                b.hit(stroke, sign > 0 ? 180 : 0, 0);
+                var mark = b.predict(r).orElseThrow();
+                assertEquals(105, b.y);
+                assertEquals(NET + sign * 6, b.z);
+                for (int i = 1; i < mark.ticks(); i++) assertEquals(Fault.NONE, b.step(r));
+                assertEquals(mark.inBounds() ? Fault.GROUND : Fault.OUT, b.step(r));
+                assertEquals(mark.x(), b.x);
+                assertEquals(mark.z(), b.z);
+            }
+    }
+
+    @Test
+    void predictionChangesWithNextHitAndDistinguishesNetFaults() {
+        var r = new VolleyRules(1, 0, 1, 11);
+        Ball b = new Ball(-48, 103, NET + 1);
+        r.touch(0, Stroke.SERVE, 103);
+        b.vz = -.9;
+        assertTrue(b.predict(r).isEmpty());
+        r.resetRally();
+        r.touch(0, Stroke.PASS, 103);
+        var rebound = b.predict(r).orElseThrow();
+        assertTrue(rebound.z() > NET);
+        b.hit(Stroke.SHOT, 90, 0);
+        var wide = b.predict(r).orElseThrow();
+        assertFalse(wide.inBounds());
+        assertTrue(wide.x() < -58);
+    }
+
+    @Test
+    void swappedCourtRejectsOldSideWithoutAwardingAnotherPoint() {
+        for (int size : new int[] {1, 2}) {
+            var r = new VolleyRules(size, 0, 1, 11);
+            for (int i = 0; i < 8; i++) r.score(0, 1);
+            for (int i = 0; i < 5; i++) r.score(1, 1);
+            int previous = r.side(0);
+            assertTrue(r.score(0, 1).swapped());
+            assertEquals(-previous, r.side(0));
+            for (int i = 0; i < size * 2; i++) {
+                assertTrue(r.positioned(i, -48, r.startZ(i)));
+                assertFalse(r.positioned(i, -48, 2 * NET - r.startZ(i)));
+            }
+            assertFalse(r.positioned(r.server(), -48, NET + 7 * r.side(0)));
+            assertArrayEquals(new int[] {9, 5}, r.points);
+        }
+    }
 }

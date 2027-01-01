@@ -2,6 +2,7 @@ package wiki.creeper.harbor.mahjong;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** One court. Even slots are blue, odd slots are orange. Clock values are server ticks. */
 final class VolleyRules {
@@ -95,6 +96,17 @@ final class VolleyRules {
         return x >= -58 && x < -38 && (side > 0 ? z >= -9 && z < -7 : z < -36 && z >= -38);
     }
 
+    double startZ(int slot) {
+        return NET + (slot == server() ? 14 : 7) * side(slot % 2);
+    }
+
+    boolean positioned(int slot, double x, double z) {
+        int sign = side(slot % 2);
+        return slot == server()
+                ? serveZone(x, z, sign)
+                : (z - NET) * sign >= .32 && x >= -59 && x <= -37 && z >= -38 && z <= -7;
+    }
+
     static List<Place> perimeter() {
         List<Place> seats = new ArrayList<>();
         for (int i = 0; i <= 14; i++) {
@@ -167,6 +179,8 @@ final class VolleyRules {
         return vertical > 0 ? Stroke.SMASH : Stroke.SHOT;
     }
 
+    record Landing(double x, double z, int ticks, boolean inBounds) {}
+
     static final class Ball {
         double x, y, z, vx, vy, vz;
         boolean smash;
@@ -199,6 +213,24 @@ final class VolleyRules {
             vx = -Math.sin(Math.toRadians(yaw)) * v;
             vz = Math.cos(Math.toRadians(yaw)) * v;
             smash = s == Stroke.SMASH;
+        }
+
+        // The flight is deterministic between contacts, including rebounds off the mesh.
+        Optional<Landing> predict(VolleyRules rules) {
+            Ball copy = new Ball(x, y, z);
+            copy.vx = vx;
+            copy.vy = vy;
+            copy.vz = vz;
+            copy.smash = smash;
+            for (int ticks = 1; ticks <= 100; ticks++) {
+                Fault result = copy.step(rules);
+                if (result == Fault.NONE) continue;
+                if (result == Fault.GROUND || (result == Fault.OUT && copy.y <= FLOOR + RADIUS)) {
+                    return Optional.of(new Landing(copy.x, copy.z, ticks, result == Fault.GROUND));
+                }
+                break;
+            }
+            return Optional.empty();
         }
 
         Fault step(VolleyRules rules) {
