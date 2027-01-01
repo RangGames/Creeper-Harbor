@@ -141,3 +141,46 @@
 - {id: furniture/purple_happy_ghast_hot_air_balloon_sprite, name: 보라 가스트 열기구 그림, model: "harbor:decor/balloon/purple_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
 - {id: furniture/brown_hot_air_balloon_sprite, name: 갈색 열기구 그림, model: "harbor:decor/balloon/brown_hot_air_balloon_sprite", width: 0.7, height: 0.95}
 - {id: furniture/brown_happy_ghast_hot_air_balloon_sprite, name: 갈색 가스트 열기구 그림, model: "harbor:decor/balloon/brown_happy_ghast_hot_air_balloon_sprite", width: 0.7, height: 0.95}
+
+# Summer, vintage and artist collections
+- {id: furniture/summer_beach_ball, name: "여름 비치볼", model: "harbor:decor/summer/beach_ball", width: 0.53, height: 0.53, rotation: 4, offset_y: 0.5156}
+- {id: furniture/summer_beach_chair, name: "해변 등받이 의자", model: "harbor:decor/summer/beach_chair", width: 1.41, height: 1.29, rotation: 4, seat: 0.48, solid: true, yaw: 180, offset_y: 0.5144}
+- {id: furniture/summer_anchor, name: "해변 닻 장식", model: "harbor:decor/summer/anchor", width: 1.18, height: 1.35, rotation: 4, offset_y: 0.5464}
+- {id: furniture/summer_beach_towel, name: "해변 수건", model: "harbor:decor/summer/beach_towel", width: 2.0, height: 0.12, rotation: 4}
+- {id: furniture/summer_beach_bucket, name: "모래놀이 양동이", model: "harbor:decor/summer/beach_bucket", width: 0.65, height: 1.03, rotation: 4}
+- {id: furniture/summer_beach_table, name: "해변 테이블", model: "harbor:decor/summer/beach_table", width: 1.0, height: 1.08, rotation: 4, solid: true, offset_y: 0.553}
+- {id: furniture/summer_beach_stall, name: "해변 가판대", model: "harbor:decor/summer/beach_stall", width: 2.63, height: 2.82, rotation: 4, span: 3, yaw: 180, offset_y: 1.5}
+- {id: furniture/summer_beach_umbrella, name: "해변 파라솔", model: "harbor:decor/summer/beach_umbrella", width: 2.8, height: 3.5, rotation: 4, scale: 1.6, offset_y: 2.0}
+- {id: furniture/summer_beach_shell, name: "해변 조개껍데기", model: "harbor:decor/summer/beach_shell", width: 0.75, height: 0.51, rotation: 4}
+- {id: furniture/summer_beach_stool, name: "해변 스툴", model: "harbor:decor/summer/beach_stool", width: 0.88, height: 0.75, rotation: 4, seat: 0.75, solid: true, offset_y: 0.5626}
+- {id: furniture/summer_coconut, name: "코코넛 음료", model: "harbor:decor/summer/coconut", width: 0.79, height: 0.77, rotation: 4}
+- {id: furniture/summer_cooler, name: "해변 아이스박스", model: "harbor:decor/summer/cooler", width: 1.82, height: 1.0, rotation: 4, span: 2, solid: true}
+- {id: furniture/summer_drift_bottle, name: "유리병 편지", model: "harbor:decor/summer/drift_bottle", width: 1.0, height: 0.44, rotation: 4}
+- {id: furniture/summer_fish_net, name: "그물 장식", model: "harbor:decor/summer/fish_net", width: 2.35, height: 2.0, rotation: 4, span: 3}
+- {id: furniture/summer_hermit_crab_plushie, name: "소라게 인형", model: "harbor:decor/summer/hermit_crab_plushie", width: 0.85, height: 0.63, rotation: 4, offset_y: 0.5577}
+- {id: furniture/summer_large_sand_castle, name: "커다란 모래성", model: "harbor:decor/summer/large_sand_castle", width: 1.5, height: 1.25, rotation: 4, solid: true, offset_y: 0.5003}
+- {id: furniture/summer_small_sand_castle, name: "작은 모래성", model: "harbor:decor/summer/small_sand_castle", width: 0.66, height: 1.12, rotation: 4, solid: true}
+- {id: furniture/summer_life_ring, name: "여름 구명튜브", model: "harbor:decor/summer/life_ring", width: 0.94, height: 0.38, rotation: 4, offset_y: 0.4938}
+- {id: furniture/summer_mermaid_statue, name: "인어 조각상", model: "harbor:decor/summer/mermaid_statue", width: 1.47, height: 2.19, rotation: 4, solid: true, offset_y: 0.6875}
+- {id: furniture/summer_octopus_plushie, name: "문어 인형", model: "harbor:decor/summer/octopus_plushie", width: 1.31, height: 1.28, rotation: 4, offset_y: 0.5003}
+- {id: furniture/summer_parfait, name: "여름 파르페", model: "harbor:decor/summer/parfait", width: 0.67, height: 1.26, rotation: 4}
+- {id: furniture/summer_potted_palm_tree, name: "야자수 화분", model: "harbor:decor/summer/potted_palm_tree", width: 2.85, height: 3.1, rotation: 4, offset_y: 1.4994}
+- {id: furniture/summer_soda, name: "여름 소다", model: "harbor:decor/summer/soda", width: 0.74, height: 1.07, rotation: 4}
+- {id: furniture/summer_starfish, name: "불가사리 장식", model: "harbor:decor/summer/starfish", width: 0.88, height: 0.19, rotation: 4, offset_y: 0.5003}
+- {id: furniture/summer_surfboard, name: "서핑보드", model: "harbor:decor/summer/surfboard", width: 0.88, height: 2.75, rotation: 4, solid: true, offset_y: 1.25}
+- {id: furniture/ice_cream_tray, name: "아이스크림 진열대", model: "harbor:decor/ice_cream/ice_cream_tray", width: 2.01, height: 1.05, rotation: 4, span: 2, solid: true}
+- {id: furniture/ice_cream_signage, name: "아이스크림 입간판", model: "harbor:decor/ice_cream/ice_cream_signage", width: 2.69, height: 1.88, rotation: 4, offset_y: 0.875}
+- {id: furniture/ice_cream_truck, name: "아이스크림 트럭", model: "harbor:decor/ice_cream/ice_cream_truck", width: 4, height: 3.0, rotation: 4, footprint: 3, solid: true, scale: 2, offset_y: 1.0}
+- {id: furniture/vintage_candles, name: "빈티지 양초", model: "harbor:decor/vintage/vintage_candles", width: 0.38, height: 0.56, rotation: 4, light: 12, yaw: 180}
+- {id: furniture/vintage_candle_stick_1, name: "빈티지 촛대", model: "harbor:decor/vintage/vintage_candle_stick_1", width: 0.3, height: 1.38, rotation: 4, light: 12, yaw: 180}
+- {id: furniture/vintage_candle_stick_2, name: "빈티지 다중 촛대", model: "harbor:decor/vintage/vintage_candle_stick_2", width: 0.81, height: 1.38, rotation: 4, light: 12, yaw: 180}
+- {id: furniture/vintage_chair, name: "빈티지 의자", model: "harbor:decor/vintage/vintage_chair", width: 1.0, height: 1.88, rotation: 4, seat: 0.5, solid: true, yaw: 180}
+- {id: furniture/vintage_closet, name: "빈티지 옷장", model: "harbor:decor/vintage/vintage_closet", width: 1.38, height: 2.38, rotation: 4, solid: true, yaw: 180, offset_y: 0.875}
+- {id: furniture/vintage_double_sofa, name: "빈티지 2인 소파", model: "harbor:decor/vintage/vintage_double_sofa", width: 1.88, height: 1.69, rotation: 4, seat: 0.5, span: 2, seats: 2, seat_spacing: 0.78, solid: true, yaw: 180}
+- {id: furniture/vintage_dressing_table, name: "빈티지 화장대", model: "harbor:decor/vintage/vintage_dressing_table", width: 1.5, height: 2.0, rotation: 4, span: 2, solid: true, yaw: 180}
+- {id: furniture/vintage_flower_pot, name: "빈티지 꽃병", model: "harbor:decor/vintage/vintage_flower_pot", width: 0.44, height: 0.88, rotation: 4, yaw: 180}
+- {id: furniture/vintage_grandfather_clock, name: "빈티지 괘종시계", model: "harbor:decor/vintage/vintage_grandfather_clock", width: 0.75, height: 2.0, rotation: 4, solid: true, yaw: 180}
+- {id: furniture/vintage_night_stand, name: "빈티지 협탁", model: "harbor:decor/vintage/vintage_night_stand", width: 1.25, height: 1.0, rotation: 4, solid: true, yaw: 180}
+- {id: furniture/vintage_piano, name: "빈티지 피아노", model: "harbor:decor/vintage/vintage_piano", width: 1.75, height: 1.94, rotation: 4, span: 2, solid: true, yaw: 180}
+- {id: furniture/vintage_stool_1, name: "빈티지 쿠션 스툴", model: "harbor:decor/vintage/vintage_stool_1", width: 0.88, height: 0.62, rotation: 4, seat: 0.625, solid: true, yaw: 180}
+- {id: furniture/vintage_stool_2, name: "빈티지 원목 스툴", model: "harbor:decor/vintage/vintage_stool_2", width: 0.62, height: 0.5, rotation: 4, seat: 0.5, solid: true, yaw: 180}

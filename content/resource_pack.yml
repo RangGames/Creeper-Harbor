@@ -3064,6 +3064,54 @@ models:
   - modelengine:pond_fish_4/bone
   - modelengine:pond_fish_4/bone2
   - modelengine:pond_fish_4/root
+  - harbor:cosmetic/hat/artist/deadmau5_helmet
+  - harbor:cosmetic/hat/artist/guy_helmet
+  - harbor:cosmetic/hat/artist/hairstyle_hatsune_miku
+  - harbor:cosmetic/hat/artist/hairstyle_oliver_tree
+  - harbor:cosmetic/hat/artist/hairstyle_the_weeknd
+  - harbor:cosmetic/hat/artist/marshmello_helmet
+  - harbor:cosmetic/hat/artist/thomas_helmet
+  - harbor:decor/ice_cream/ice_cream_signage
+  - harbor:decor/ice_cream/ice_cream_tray
+  - harbor:decor/ice_cream/ice_cream_truck
+  - harbor:decor/summer/anchor
+  - harbor:decor/summer/beach_ball
+  - harbor:decor/summer/beach_bucket
+  - harbor:decor/summer/beach_chair
+  - harbor:decor/summer/beach_shell
+  - harbor:decor/summer/beach_stall
+  - harbor:decor/summer/beach_stool
+  - harbor:decor/summer/beach_table
+  - harbor:decor/summer/beach_towel
+  - harbor:decor/summer/beach_umbrella
+  - harbor:decor/summer/coconut
+  - harbor:decor/summer/cooler
+  - harbor:decor/summer/drift_bottle
+  - harbor:decor/summer/fish_net
+  - harbor:decor/summer/hermit_crab_plushie
+  - harbor:decor/summer/large_sand_castle
+  - harbor:decor/summer/life_ring
+  - harbor:decor/summer/mermaid_statue
+  - harbor:decor/summer/octopus_plushie
+  - harbor:decor/summer/parfait
+  - harbor:decor/summer/potted_palm_tree
+  - harbor:decor/summer/small_sand_castle
+  - harbor:decor/summer/soda
+  - harbor:decor/summer/starfish
+  - harbor:decor/summer/surfboard
+  - harbor:decor/vintage/vintage_candle_stick_1
+  - harbor:decor/vintage/vintage_candle_stick_2
+  - harbor:decor/vintage/vintage_candles
+  - harbor:decor/vintage/vintage_chair
+  - harbor:decor/vintage/vintage_closet
+  - harbor:decor/vintage/vintage_double_sofa
+  - harbor:decor/vintage/vintage_dressing_table
+  - harbor:decor/vintage/vintage_flower_pot
+  - harbor:decor/vintage/vintage_grandfather_clock
+  - harbor:decor/vintage/vintage_night_stand
+  - harbor:decor/vintage/vintage_piano
+  - harbor:decor/vintage/vintage_stool_1
+  - harbor:decor/vintage/vintage_stool_2
 sounds:
   - harbor:ambient.coral
   - harbor:ambient.fjord
