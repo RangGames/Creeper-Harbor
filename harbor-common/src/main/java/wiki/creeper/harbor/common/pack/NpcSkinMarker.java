@@ -38,6 +38,42 @@ final class NpcSkinMarker {
     private static final String MAIN = "void main()";
     private static final String CALL = "sample_lightmap(Sampler2, UV2)";
     private static final String HOOK = "harbor_npc_light";
+    // Some client uploads start an RGBA texture up to three bytes before the skin data. The
+    // original four-byte signature still spans the first two texels. Only accept the whole tag,
+    // never a skin colour or an alpha value alone. Use the same offset for light and coverage.
+    private static final String OFFSET =
+            """
+            int harbor_npc_offset() {
+                if (textureSize(Sampler0, 0) != ivec2(64)) return -1;
+                ivec4 first = ivec4(round(texelFetch(Sampler0, ivec2(0), 0) * 255.0));
+                const ivec4 marker = ivec4(72, 66, %d, 255);
+                if (first == marker) return 0;
+                if (first.g != 72 && first.b != 72 && first.a != 72) return -1;
+                ivec4 second = ivec4(round(texelFetch(Sampler0, ivec2(1, 0), 0) * 255.0));
+                if (ivec4(first.gba, second.r) == marker) return 1;
+                if (ivec4(first.ba, second.rg) == marker) return 2;
+                if (ivec4(first.a, second.rgb) == marker) return 3;
+                return -1;
+            }
+
+            """
+                    .formatted(LIGHT);
+
+    private static final String PIXEL =
+            """
+            vec4 harbor_npc_pixel(ivec2 at, int shift) {
+                vec4 current = texelFetch(Sampler0, at, 0);
+                if (shift == 0) return current;
+                // A displaced pixel can straddle rows. The last texel is transparent padding.
+                ivec2 adjacent = at.x == 63 ? ivec2(0, at.y + 1) : at + ivec2(1, 0);
+                vec4 following = adjacent.y < 64 ? texelFetch(Sampler0, adjacent, 0) : vec4(0.0);
+                if (shift == 1) return vec4(current.gba, following.r);
+                if (shift == 2) return vec4(current.ba, following.rg);
+                return vec4(current.a, following.rgb);
+            }
+
+            """;
+
     private static final String BLOCK =
             """
             // Harbor: NPC skins carry RGB 72, 66, <light> in pixel (0, 0) (Common NpcSkinMarker);
@@ -45,16 +81,19 @@ final class NpcSkinMarker {
             uniform sampler2D Sampler0;
 
             #if !defined(EMISSIVE) && !defined(OIT_ALPHA_ONLY)
+            """
+                    + OFFSET
+                    + """
             ivec2 harbor_npc_light(ivec2 uv2) {
-                ivec4 marker = ivec4(round(texelFetch(Sampler0, ivec2(0), 0) * 255.0));
-                if (marker.r == 72 && marker.g == 66 && marker.a == 255 && marker.b <= 15) {
-                    uv2.x = max(uv2.x, marker.b * 16);
+                if (harbor_npc_offset() >= 0) {
+                    uv2.x = max(uv2.x, %d * 16);
                 }
                 return uv2;
             }
             #endif
 
-            """;
+            """
+                            .formatted(LIGHT);
 
     // Read marked mannequin skins identically in all three transparency passes. Transparent
     // sleeve/hat texels must not write depth or absorb light. Solid texels keep their original
@@ -63,8 +102,8 @@ final class NpcSkinMarker {
     private static final String COVERAGE =
             """
                 #if !defined(EMISSIVE) && !defined(GLINT) && !defined(DISSOLVE) && !defined(OIT_ADDITIVE) && !defined(APPLY_TEXTURE_MATRIX)
-                if (textureSize(Sampler0, 0) == ivec2(64) &&
-                    ivec4(round(texelFetch(Sampler0, ivec2(0), 0) * 255.0)) == ivec4(72, 66, 15, 255)) {
+                int npcShift = harbor_npc_offset();
+                if (npcShift >= 0) {
                     #ifdef PER_FACE_LIGHTING
                     vec4 npcTint = gl_FrontFacing ? vertexPerFaceColorFront : vertexPerFaceColorBack;
                     #else
@@ -74,7 +113,7 @@ final class NpcSkinMarker {
                     // Partial tint must not send a visible actor through the player display shader.
                     if (npcTint.a * ColorModulator.a > 0.16) {
                         ivec2 at = clamp(ivec2(texCoord0 * 64.0), ivec2(0), ivec2(63));
-                        vec4 skin = texelFetch(Sampler0, at, 0);
+                        vec4 skin = harbor_npc_pixel(at, npcShift);
                         if (skin.a < 0.5) discard;
                         #ifdef OIT_ALPHA_ONLY
                         executeAlphaOnlyPhase(gl_FragCoord.z, 1.0);
@@ -121,7 +160,8 @@ final class NpcSkinMarker {
                 notes.add(FRAGMENT + ": NPC 스킨을 처리할 수 없는 셰이더 버전입니다");
                 return data;
             }
-            return src.replace(start, start + "\n" + COVERAGE).getBytes(StandardCharsets.UTF_8);
+            return src.replace(start, OFFSET + PIXEL + start + "\n" + COVERAGE)
+                    .getBytes(StandardCharsets.UTF_8);
         }
         if (!NPC_SKIN.matcher(path).matches()) {
             return data;

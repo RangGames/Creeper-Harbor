@@ -116,6 +116,45 @@ class NpcSkinMarkerTest {
         assertEquals(1, notes.size());
     }
 
+    @Test
+    void detectsTheSameCompleteMarkerInBothStagesAndReadsAcrossRows() {
+        String vertex = patch(FxPack.files().get(NpcSkinMarker.SHADER));
+        String input =
+                """
+                #define MAYBE_PLAYERDISP 1
+                void main() {
+                    executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+                    fragColor = sampleColorForAccumulation(texture(Sampler0, texCoord0) * lightMapColor);
+                }
+                """;
+        String fragment =
+                new String(
+                        NpcSkinMarker.apply(
+                                NpcSkinMarker.FRAGMENT,
+                                input.getBytes(StandardCharsets.UTF_8),
+                                new ArrayList<>()),
+                        StandardCharsets.UTF_8);
+        for (String stage : List.of(vertex, fragment)) {
+            assertEquals(1, count(stage, "int harbor_npc_offset()"));
+            assertTrue(stage.contains("textureSize(Sampler0, 0) != ivec2(64)"));
+            assertTrue(stage.contains("if (first == marker) return 0;"));
+            assertTrue(stage.contains("ivec4(first.gba, second.r) == marker) return 1;"));
+            assertTrue(stage.contains("ivec4(first.ba, second.rg) == marker) return 2;"));
+            assertTrue(stage.contains("ivec4(first.a, second.rgb) == marker) return 3;"));
+        }
+        assertTrue(vertex.contains("if (harbor_npc_offset() >= 0)"));
+        assertTrue(fragment.contains("if (shift == 0) return current;"));
+        assertTrue(fragment.contains("at.x == 63 ? ivec2(0, at.y + 1)"));
+        assertTrue(fragment.contains("adjacent.y < 64 ? texelFetch"));
+        assertTrue(fragment.contains("vec4(current.gba, following.r)"));
+        assertTrue(fragment.contains("vec4(current.ba, following.rg)"));
+        assertTrue(fragment.contains("vec4(current.a, following.rgb)"));
+        assertTrue(fragment.indexOf("vec4 skin = harbor_npc_pixel(at, npcShift);") > 0);
+        assertTrue(
+                fragment.indexOf("vec4 skin = harbor_npc_pixel(at, npcShift);")
+                        < fragment.indexOf("if (skin.a < 0.5) discard;"));
+    }
+
     private static String patch(byte[] data) {
         List<String> notes = new ArrayList<>();
         String out =
