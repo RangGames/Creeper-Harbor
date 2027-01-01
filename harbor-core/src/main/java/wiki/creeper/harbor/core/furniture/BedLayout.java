@@ -44,6 +44,9 @@ final class BedLayout {
     }
 
     static List<Location> positions(Location center, int span, boolean legacy) {
+        if (!legacy && center.getYaw() % 90 != 0) {
+            return FurniturePlacement.diagonal(center, span, 3);
+        }
         double yaw = Math.toRadians(center.getYaw());
         long x = Math.round(Math.cos(yaw));
         long z = Math.round(Math.sin(yaw));

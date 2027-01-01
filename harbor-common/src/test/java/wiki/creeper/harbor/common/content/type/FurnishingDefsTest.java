@@ -34,6 +34,27 @@ class FurnishingDefsTest {
     }
 
     @Test
+    void diagonalSpansAndShelvesAreValidWithoutReducingFinerRotation() {
+        var errors = new ValidationErrors();
+        for (String option : List.of("span: 5", "wall_offset: 0.25")) {
+            for (int rotation : List.of(4, 8, 16)) {
+                var def =
+                        FurnitureDef.parse(
+                                node(
+                                        "{id: furniture/x, name: X, model: 'harbor:f/x', "
+                                                + option
+                                                + ", rotation: "
+                                                + rotation
+                                                + "}",
+                                        errors),
+                                new ParseContext());
+                assertEquals(Math.max(8, rotation), def.rotation());
+            }
+        }
+        assertTrue(errors.isEmpty(), errors.format());
+    }
+
+    @Test
     void parsesBlockShapes() {
         ValidationErrors errors = new ValidationErrors();
         CustomBlockDef tile =
@@ -118,6 +139,7 @@ class FurnishingDefsTest {
                                 "{id: furniture/lamp, name: 등, model: \"harbor:f/lamp\", light: 12, rotation: 4}",
                                 errors),
                         new ParseContext());
+        assertEquals(8, lamp.rotation());
         assertNull(lamp.seat());
         assertEquals(0, lamp.solidCells());
         assertEquals(1, lamp.seats());

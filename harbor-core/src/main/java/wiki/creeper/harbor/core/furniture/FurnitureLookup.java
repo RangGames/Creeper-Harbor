@@ -114,7 +114,9 @@ final class FurnitureLookup {
         if (at.getWorld() == null) {
             return Optional.empty();
         }
-        return hitboxIn(at.getBlock()).flatMap(FurnitureLookup::placed);
+        Block block = at.getBlock();
+        // Prefer the owner of an actual barrier over a nearby wide interaction box.
+        return boxOfBarrier(block).or(() -> hitboxIn(block)).flatMap(FurnitureLookup::placed);
     }
 
     /** Furniture of a hitbox, model display or seat entity. */

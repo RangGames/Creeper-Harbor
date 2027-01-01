@@ -109,12 +109,21 @@ final class FurnitureVisuals {
         }
     }
 
-    /** The model display's transformation from its definition: scale and model yaw. */
-    static Transformation modelTransform(FurnitureDef def) {
+    /** Offset of the model along its local Z axis. */
+    static float wallShift(FurnitureDef def, float yaw) {
+        if (def.wallOffset() == 0 || yaw % 90 == 0) return (float) def.wallOffset();
+        // At an angle the leading corner reaches the wall before the centre of the back edge.
+        double angle = Math.toRadians(Math.abs(Location.normalizeYaw(yaw)) % 90);
+        double major = Math.max(Math.cos(angle), Math.sin(angle));
+        double minor = Math.min(Math.cos(angle), Math.sin(angle));
+        return (float) (def.wallOffset() + (0.5 - minor * def.width() / 2) / major - 0.5);
+    }
+
+    static Transformation modelTransform(FurnitureDef def, float yaw) {
         float scale = (float) def.scale();
         return new Transformation(
                 // The display faces away from the placer. Local +Z points into the wall.
-                new Vector3f(0f, 0f, (float) def.wallOffset()),
+                new Vector3f(0f, 0f, wallShift(def, yaw)),
                 new AxisAngle4f((float) Math.toRadians(def.yaw()), 0f, 1f, 0f),
                 new Vector3f(scale, scale, scale),
                 new AxisAngle4f());
@@ -131,7 +140,7 @@ final class FurnitureVisuals {
             return;
         }
         Optional<FurnitureDef> def = FurnitureManager.furnitureOf(display).flatMap(furniture::def);
-        def.map(FurnitureVisuals::modelTransform)
+        def.map(d -> modelTransform(d, display.getLocation().getYaw()))
                 .filter(t -> !t.equals(display.getTransformation()))
                 .ifPresent(display::setTransformation);
         if (def.filter(FurnitureVisuals::lively).isPresent()) {

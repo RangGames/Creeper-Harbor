@@ -79,7 +79,7 @@ final class FurniturePlacement {
                                 .getRelative(BlockFace.UP, Math.max(1, def.solidCells()));
         Block light =
                 def.light() > 0 && topCell == null
-                        ? target.getRelative(BlockFace.UP, def.solidCells())
+                        ? center.getBlock().getRelative(BlockFace.UP, def.solidCells())
                         : null;
         List<Block> needed = new ArrayList<>(cells);
         for (Block extra : new Block[] {light, topCell}) {
@@ -144,7 +144,7 @@ final class FurniturePlacement {
                             if (scale != 1f || modelYaw != 0f || def.wallOffset() > 0) {
                                 // Model yaw (proposed): turns the model within the piece, for
                                 // models drawn facing sideways
-                                e.setTransformation(FurnitureVisuals.modelTransform(def));
+                                e.setTransformation(FurnitureVisuals.modelTransform(def, yaw));
                             }
                             e.getPersistentDataContainer()
                                     .set(FurnitureManager.ID, PersistentDataType.STRING, id);
@@ -221,44 +221,84 @@ final class FurniturePlacement {
         if (shift == 0) {
             return base.clone();
         }
-        if (solid && shift % 1.0 != 0) {
-            shift -= 0.01;
-        }
         double yaw = Math.toRadians(base.getYaw());
-        // Facing (-sin, cos) toward the placer; the placer's right is (cos, sin)
-        return base.clone()
-                .add(Math.round(Math.cos(yaw)) * shift, 0, Math.round(Math.sin(yaw)) * shift);
+        // Preserve the original axis-aligned placement, including the even-span nudge.
+        if (base.getYaw() % 90 == 0) {
+            if (solid && shift % 1.0 != 0) shift -= 0.01;
+            return base.clone()
+                    .add(Math.round(Math.cos(yaw)) * shift, 0, Math.round(Math.sin(yaw)) * shift);
+        }
+        // A diagonal model and its seats are still one block apart per unit of span.
+        return base.clone().add(Math.cos(yaw) * shift, 0, Math.sin(yaw) * shift);
     }
 
-    /** The blocks a piece centred at {@code center} stands in, from the placed block rightward. */
+    /** All consumers use the persisted centre and facing, including after a chunk reload. */
     static List<Block> columns(Location center, FurnitureDef def) {
+        return positions(center, def).stream().map(Location::getBlock).toList();
+    }
+
+    static List<Location> positions(Location center, FurnitureDef def) {
         if (def.lie() != null && def.solid()) {
-            return BedLayout.columns(center, def.span(), false);
+            return BedLayout.positions(center, def.span(), false);
         }
         if (def.footprint() > 1) {
-            // A square footprint (proposed) centred on the placed block, whatever the facing
+            // Explicit square footprints are world-aligned, including pre-existing balloons.
             int r = def.footprint() / 2;
-            List<Block> square = new ArrayList<>();
+            List<Location> square = new ArrayList<>();
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    square.add(center.clone().add(dx, 0, dz).getBlock());
+                    square.add(center.clone().add(dx, 0, dz));
                 }
             }
             return square;
         }
+        if (def.span() == 1) return List.of(center);
+        if (center.getYaw() % 90 != 0) return diagonal(center, def.span(), 1);
         double yaw = Math.toRadians(center.getYaw());
         double rx = Math.round(Math.cos(yaw));
         double rz = Math.round(Math.sin(yaw));
         double first = -def.spanShift();
-        if (def.solid() && def.spanShift() % 1.0 != 0) {
-            first += 0.01; // undo the nudge of spanCenter
-        }
-        List<Block> out = new ArrayList<>();
+        if (def.solid() && def.spanShift() % 1.0 != 0) first += 0.01;
+        List<Location> out = new ArrayList<>();
         for (int j = 0; j < def.span(); j++) {
             double d = first + j;
-            out.add(center.clone().add(rx * d, 0, rz * d).getBlock());
+            out.add(center.clone().add(rx * d, 0, rz * d));
         }
         return out;
+    }
+
+    /**
+     * Test block centres in the piece's own axes. Rounding each rotated step separately would
+     * stretch long spans or leave checkerboard gaps in double beds.
+     */
+    static List<Location> diagonal(Location center, int span, int depth) {
+        double yaw = Math.toRadians(center.getYaw());
+        double cos = Math.cos(yaw), sin = Math.sin(yaw);
+        int radius = (int) Math.ceil(Math.hypot(span, depth) / 2);
+        List<Location> cells = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double x = center.getBlockX() + dx + .5;
+                double z = center.getBlockZ() + dz + .5;
+                double u = x - center.getX(), v = z - center.getZ();
+                if (Math.abs(u * cos + v * sin) < span * .5
+                        && Math.abs(v * cos - u * sin) < depth * .5) {
+                    Location cell = center.clone();
+                    cell.setX(x);
+                    cell.setZ(z);
+                    cells.add(cell);
+                }
+            }
+        }
+        return cells;
+    }
+
+    /** A shelf can point straight out or toward either adjacent diagonal, never into its wall. */
+    static float shelfYaw(BlockFace face, float facing, int steps) {
+        float wall = wallYaw(face, facing);
+        float snapped = snap(facing, steps);
+        float delta = Math.abs(Location.normalizeYaw(snapped - wall));
+        return delta <= 45 ? snapped : wall;
     }
 
     static float wallYaw(BlockFace face, float fallback) {
@@ -271,7 +311,7 @@ final class FurniturePlacement {
         };
     }
 
-    /** Snaps the player's facing to the rotation step (rotation 4 = 90 degrees). */
+    /** Snaps the facing to a rotation step. */
     static float snap(float yaw, int steps) {
         float step = 360f / steps;
         float snapped = Math.round(yaw / step) * step;

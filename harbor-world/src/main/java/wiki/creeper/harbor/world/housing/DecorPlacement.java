@@ -402,7 +402,7 @@ public final class DecorPlacement implements Listener {
         }
         World world = target.getWorld();
         Location at = target.getLocation().add(0.5, 0, 0.5);
-        at.setYaw(Math.round(WorldKit.loc(player).getYaw() / 90f) * 90f + 180f);
+        at.setYaw(Math.round(WorldKit.loc(player).getYaw() / 45f) * 45f + 180f);
         String model = d.get().model();
         ItemStack look = ItemStack.of(Material.PAPER);
         ItemModels.apply(look, model);

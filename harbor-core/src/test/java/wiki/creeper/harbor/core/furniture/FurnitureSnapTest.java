@@ -2,6 +2,7 @@ package wiki.creeper.harbor.core.furniture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,21 @@ class FurnitureSnapTest {
         assertEquals(180f, FurnitureManager.wallYaw(BlockFace.NORTH, 42f));
         assertEquals(270f, FurnitureManager.wallYaw(BlockFace.EAST, 42f));
         assertEquals(42f, FurnitureManager.wallYaw(BlockFace.UP, 42f));
+    }
+
+    @Test
+    void shelvesCanFaceBothAdjacentDiagonalsButNotIntoTheWall() {
+        for (var face : List.of(BlockFace.SOUTH, BlockFace.WEST, BlockFace.NORTH, BlockFace.EAST)) {
+            float normal = FurniturePlacement.wallYaw(face, 0);
+            for (int sign : new int[] {-1, 1}) {
+                assertEquals(
+                        (normal + sign * 45 + 360) % 360,
+                        FurniturePlacement.shelfYaw(face, normal + sign * 43, 8));
+                assertEquals(normal, FurniturePlacement.shelfYaw(face, normal + sign * 82, 8));
+                assertEquals(normal, FurniturePlacement.shelfYaw(face, normal + sign * 15, 8));
+            }
+        }
+        assertEquals(315, FurniturePlacement.shelfYaw(BlockFace.UP, -50, 8));
     }
 
     @Test

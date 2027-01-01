@@ -25,7 +25,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param seat sitting height (feet position, from the block floor). null means it cannot be sat on
  * @param solid whether it collides (fills barrier blocks up to the hitbox height; one block wide)
  * @param light brightness 0~15 (light block; if solid, the block right above the furniture)
- * @param rotation rotation steps (4 = 90 degrees, 8 = 45 degrees, 16 = 22.5 degrees)
+ * @param rotation rotation steps (legacy 4 is read as 8, 8 = 45 degrees, 16 = 22.5 degrees)
  * @param scale model scale factor (0.1~8; up to 8 so wide signs can exceed the 48-unit model range,
  *     proposed)
  * @param offsetY model height (from the block floor; the center of the item model sits at this
@@ -40,7 +40,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param glow whether the model ignores world light (full brightness at night, proposed)
  * @param span blocks the piece covers side by side (1~5, proposed): the placed block and the blocks
  *     to the placer's right; the model, hitbox and seats sit centred on them, solid fills them all.
- *     Only with rotation 4
+ *     A diagonal span uses the same physical length as an axis-aligned one.
  * @param topBlock real block set on top of the piece when it is placed (proposed), such as {@code
  *     minecraft:lantern}: the block above the hitbox (the light block's place, which it replaces)
  *     must be free to place the piece; it cannot be broken on its own (breaking it picks the piece
@@ -207,13 +207,10 @@ public record FurnitureDef(
         if (footprint > 1 && span > 1) {
             node.error("footprint와 span은 함께 쓸 수 없습니다");
         }
-        if (span > 1 && rotation != 4) {
-            node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
-        }
+        // Older server catalogues use 4 for a grid-aligned piece. All furniture now supports
+        // diagonals without rewriting saved worlds or replacing per-server catalogues.
+        if (rotation == 4) rotation = 8;
         double wallOffset = range(node, "wall_offset", 0, 0, 0.5);
-        if (wallOffset > 0 && rotation != 4) {
-            node.error("wall_offset은 rotation: 4와 함께 써야 합니다");
-        }
         return new FurnitureDef(
                 id,
                 node.string("name"),

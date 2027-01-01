@@ -246,7 +246,7 @@ public final class FurnitureManager implements Listener {
         }
         float yaw = feet(player).getYaw() + 180f;
         if (def.get().wallOffset() > 0 && !clicked.isReplaceable()) {
-            yaw = wallYaw(event.getBlockFace(), yaw);
+            yaw = FurniturePlacement.shelfYaw(event.getBlockFace(), yaw, def.get().rotation());
         }
         PlaceResult result =
                 place(player, hand, def.get(), clicked, target, yaw, player.getUniqueId());
