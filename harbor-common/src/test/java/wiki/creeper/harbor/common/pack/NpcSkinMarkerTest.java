@@ -37,6 +37,10 @@ class NpcSkinMarkerTest {
         assertTrue(shader.contains("head.a == 1.0 && body.a == 1.0"));
         assertTrue(shader.contains("harbor_player_sample(texCoord0, faceShift)"));
         assertSame(hud, NpcSkinMarker.apply(NpcSkinMarker.HUD, hud, notes));
+        byte[] text = NpcSkinMarker.apply(NpcSkinMarker.TEXT, files.get(NpcSkinMarker.TEXT), notes);
+        String glyph = new String(text, StandardCharsets.UTF_8);
+        assertTrue(glyph.contains("harbor_player_sample(sampleUV, faceShift)"));
+        assertSame(text, NpcSkinMarker.apply(NpcSkinMarker.TEXT, text, notes));
         assertTrue(notes.isEmpty());
     }
 

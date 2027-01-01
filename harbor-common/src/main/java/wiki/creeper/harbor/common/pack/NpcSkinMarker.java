@@ -74,6 +74,7 @@ final class NpcSkinMarker {
 
             """;
 
+    static final String TEXT = "assets/minecraft/shaders/core/text.fsh";
     static final String HUD = "assets/minecraft/shaders/core/position_tex_color.fsh";
 
     // Vanilla forces the base skin regions opaque. Accept a unique displaced alpha lane
@@ -181,16 +182,23 @@ final class NpcSkinMarker {
 
     /** The file with the marker or shader hook added if it is one of ours, otherwise data. */
     static byte[] apply(String path, byte[] data, List<String> notes) {
-        if (path.equals(HUD)) {
+        if (path.equals(HUD) || path.equals(TEXT)) {
             String src = new String(data, StandardCharsets.UTF_8);
-            String sample = "vec4 texel = texture(Sampler0, texCoord0);";
+            // Player head objects may be emitted by the text glyph or GUI blit pipeline.
+            String uv = path.equals(TEXT) ? "sampleUV" : "texCoord0";
+            String result = path.equals(TEXT) ? "texColor" : "texel";
+            String sample = "vec4 " + result + " = texture(Sampler0, " + uv + ");";
             if (!src.contains("harborFace.z") || !src.contains(sample) || !src.contains(MAIN))
                 return data;
             return src.replace(MAIN, PLAYER + PIXEL + PLAYER_SAMPLE + MAIN)
                     .replace(
                             sample,
                             "int faceShift = harborFace.z > 0.5 ? harbor_player_shift() : 0;\n"
-                                    + "    vec4 texel = harbor_player_sample(texCoord0, faceShift);")
+                                    + "    vec4 "
+                                    + result
+                                    + " = harbor_player_sample("
+                                    + uv
+                                    + ", faceShift);")
                     .getBytes(StandardCharsets.UTF_8);
         }
         if (path.equals(SHADER)) {
