@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.core.furniture;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.FurnitureDef;
+import wiki.creeper.harbor.common.pack.FurnitureTint;
 import wiki.creeper.harbor.core.api.FurnitureService.PlaceResult;
 import wiki.creeper.harbor.core.api.event.FurniturePlaceEvent;
 
@@ -118,6 +120,10 @@ final class FurniturePlacement {
             return PlaceResult.CANCELLED;
         }
         ItemStack look = furniture.look(def);
+        if (FurnitureTint.supports(def.model())) {
+            var dye = stored.getData(DataComponentTypes.DYED_COLOR);
+            if (dye != null) look.setData(DataComponentTypes.DYED_COLOR, dye);
+        }
         String id = def.id().toString();
         float scale = (float) def.scale();
         float modelYaw = (float) Math.toRadians(def.yaw());

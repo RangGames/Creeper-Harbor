@@ -11,6 +11,7 @@ import io.papermc.paper.command.brigadier.MessageComponentSerializer;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,16 +21,23 @@ import java.util.function.Function;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.CustomBlockDef;
 import wiki.creeper.harbor.common.content.type.FurnitureDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.pack.FurnitureTint;
 import wiki.creeper.harbor.core.admin.AdminLog;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 
 /**
@@ -207,6 +215,14 @@ public final class FurnishingCommand {
                                                                     .apply(def, 1)
                                                                     .getMaxStackSize()
                                                             : 1;
+                                            if (!allowed(player, kind)) return;
+                                            if (e.isRightClick()
+                                                    && dyeable(def)
+                                                    && e.getInventory().getHolder(false)
+                                                            instanceof Menu source) {
+                                                startDye(player, kind, def, amount, source);
+                                                return;
+                                            }
                                             deliver(player, player, kind, def, amount);
                                         }),
                         named(Material.ARROW, "furniture.admin.menu_previous"),
@@ -226,9 +242,75 @@ public final class FurnishingCommand {
                 messages.get(
                         "furniture.admin.menu_id",
                         Placeholder.unparsed("id", kind.id().apply(def).toString())));
-        lore.add(messages.get("furniture.admin.menu_hint"));
+        if (dyeable(def)) {
+            lore.add(messages.get("furniture.admin.default_hint"));
+            lore.add(messages.get("furniture.admin.dye_hint"));
+        } else lore.add(messages.get("furniture.admin.menu_hint"));
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         return stack;
+    }
+
+    private static boolean dyeable(Object def) {
+        return def instanceof FurnitureDef furniture && FurnitureTint.supports(furniture.model());
+    }
+
+    private static boolean allowed(Player player, Kind<?> kind) {
+        return player.hasPermission("harbor.admin")
+                && player.hasPermission("harbor.admin." + kind.literal());
+    }
+
+    private <T> void startDye(Player player, Kind<T> kind, T def, int amount, Menu source) {
+        // Leave the inventory click transaction before opening the shared input dialog.
+        Bukkit.getScheduler()
+                .runTask(
+                        JavaPlugin.getProvidingPlugin(FurnishingCommand.class),
+                        () -> {
+                            if (!source.showing(player) || !allowed(player, kind)) return;
+                            player.closeInventory();
+                            dye(player, kind, def, amount, source, false);
+                        });
+    }
+
+    private <T> void dye(
+            Player player, Kind<T> kind, T def, int amount, Menu source, boolean retry) {
+        Runnable back =
+                () -> {
+                    if (player.isOnline() && allowed(player, kind)) source.open(player);
+                };
+        Harbor.api()
+                .dialogs()
+                .afterRegistration()
+                .input(
+                        player,
+                        messages.get(
+                                "furniture.admin.dye_title",
+                                Placeholder.unparsed("name", kind.name().apply(def))),
+                        List.of(
+                                messages.get(
+                                        retry
+                                                ? "furniture.admin.dye_invalid"
+                                                : "furniture.admin.dye_help")),
+                        messages.get("furniture.admin.dye_label"),
+                        "",
+                        32,
+                        false,
+                        messages.get(
+                                "furniture.admin.dye_take",
+                                Placeholder.unparsed("amount", Integer.toString(amount))),
+                        messages.get("furniture.admin.dye_cancel"),
+                        value -> {
+                            if (!player.isOnline() || !allowed(player, kind)) return;
+                            var match = kind.find().apply(kind.id().apply(def));
+                            if (match.isEmpty() || !def.equals(match.get())) return;
+                            int rgb = FurnitureColor.parse(value);
+                            if (rgb < 0) {
+                                dye(player, kind, def, amount, source, true);
+                                return;
+                            }
+                            deliver(player, player, kind, def, amount, Color.fromRGB(rgb));
+                            back.run();
+                        },
+                        back);
     }
 
     private ItemStack named(Material material, String key) {
@@ -257,24 +339,37 @@ public final class FurnishingCommand {
 
     /** Puts the items in the target's inventory (the rest drops at their feet) and logs it. */
     private <T> void deliver(CommandSender sender, Player target, Kind<T> kind, T def, int amount) {
+        deliver(sender, target, kind, def, amount, null);
+    }
+
+    private <T> void deliver(
+            CommandSender sender,
+            Player target,
+            Kind<T> kind,
+            T def,
+            int amount,
+            @Nullable Color dye) {
         int left = amount;
         while (left > 0) {
             ItemStack stack = kind.item().apply(def, Math.min(left, 64));
+            if (dye != null)
+                stack.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(dye));
             left -= stack.getAmount();
             for (ItemStack rest : ItemReceipt.withDrop(messages, target, stack).values()) {
                 target.getWorld().dropItem(target.getLocation(), rest);
             }
         }
+        String suffix = dye == null ? "" : String.format(Locale.ROOT, " #%06X", dye.asRGB());
         adminLog.record(
                 sender,
                 kind.literal() + ".give",
                 target.getUniqueId().toString(),
-                kind.id().apply(def) + " x" + amount);
+                kind.id().apply(def) + " x" + amount + suffix);
         messages.send(
                 sender,
                 "furniture.admin.given",
                 Placeholder.unparsed("target", target.getName()),
-                Placeholder.unparsed("name", kind.name().apply(def)),
+                Placeholder.unparsed("name", kind.name().apply(def) + suffix),
                 Placeholder.unparsed("amount", String.valueOf(amount)));
     }
 }
