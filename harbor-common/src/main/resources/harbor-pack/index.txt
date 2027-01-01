@@ -138,6 +138,7 @@ assets/harbor/items/boat/icebreaker.json
 assets/harbor/items/boat/ocean_explorer.json
 assets/harbor/items/boat/repair_kit.json
 assets/harbor/items/boat/rowboat.json
+assets/harbor/items/decor/referee_chair.json
 assets/harbor/items/emote/angry.json
 assets/harbor/items/emote/big_catch.json
 assets/harbor/items/emote/bow.json
@@ -248,6 +249,7 @@ assets/harbor/items/ui/wardrobe_laurel.json
 assets/harbor/items/ui/wardrobe_laurel_on.json
 assets/harbor/items/ui/wardrobe_tide.json
 assets/harbor/items/ui/wardrobe_tide_on.json
+assets/harbor/models/item/decor/referee_chair.json
 assets/harbor/models/item/emote/angry.json
 assets/harbor/models/item/emote/big_catch.json
 assets/harbor/models/item/emote/bow.json
@@ -1027,6 +1029,7 @@ assets/harbor/textures/gui/sprites/tooltip/uncommon_background.png
 assets/harbor/textures/gui/sprites/tooltip/uncommon_background.png.mcmeta
 assets/harbor/textures/gui/sprites/tooltip/uncommon_frame.png
 assets/harbor/textures/gui/sprites/tooltip/uncommon_frame.png.mcmeta
+assets/harbor/textures/item/decor/ex/referee_chair_0.png
 assets/harbor/textures/item/emote/angry.png
 assets/harbor/textures/item/emote/big_catch.png
 assets/harbor/textures/item/emote/bow.png

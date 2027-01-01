@@ -168,10 +168,11 @@ public record FurnitureDef(
             node.error("base_item은 'minecraft:paper' 같은 키여야 합니다: '" + baseItem + "'");
         }
         double width = range(node, "width", 1.0, 0.1, 4.0);
-        double height = range(node, "height", 1.0, 0.1, 4.0);
+        boolean chair = node.has("seat") && !node.has("lie");
+        double height = range(node, "height", 1.0, 0.1, chair ? 7.0 : 4.0);
         Double seat = null;
         if (node.has("seat")) {
-            seat = range(node, "seat", 0.5, -0.5, 3.0);
+            seat = range(node, "seat", 0.5, -0.5, chair ? Math.max(3.0, height) : 3.0);
         }
         Lie lie = null;
         if (node.has("lie")) {

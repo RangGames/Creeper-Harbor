@@ -92,6 +92,9 @@ final class FurnitureSeats implements Listener {
     /** Furniture (Interaction) UUID → seat entity UUID per seat index (null = free). */
     private final Map<UUID, @Nullable UUID[]> seats = new HashMap<>();
 
+    // Store the boarding position only for high seats, keyed by the temporary seat entity.
+    private final Map<UUID, Location> landings = new HashMap<>();
+
     /** Lying player → their Mannequin. */
     private final Map<UUID, UUID> lying = new HashMap<>();
 
@@ -147,9 +150,19 @@ final class FurnitureSeats implements Listener {
         if (!new FurnitureSitEvent(player, base, def.id()).callEvent()) {
             return;
         }
+        if (height > 3.0) {
+            for (int y = def.solidCells(); y < Math.ceil(height + 2); y++) {
+                Location check = base.clone().add(0, y, 0);
+                if (check.getBlockY() >= player.getWorld().getMaxHeight()
+                        || !check.getBlock().isPassable()) {
+                    return;
+                }
+            }
+        }
         UUID stale = taken[index];
         Entity old = stale == null ? null : Bukkit.getEntity(stale);
         if (old != null) {
+            landings.remove(old.getUniqueId());
             old.remove();
         }
         FurnitureDef.Lie lie = def.lie();
@@ -181,7 +194,14 @@ final class FurnitureSeats implements Listener {
             Location look = feet(player);
             player.setRotation(look.getYaw() + 180f, look.getPitch());
         }
-        seat.addPassenger(player);
+        if (!seat.addPassenger(player)) {
+            free(seat.getUniqueId());
+            seat.remove();
+            return;
+        }
+        if (height > 3.0) {
+            landings.put(seat.getUniqueId(), from);
+        }
         if (lie != null && seat.getPassengers().contains(player)) {
             Location body = spot.clone();
             body.setY(base.getY() + height + LIE_BODY);
@@ -288,6 +308,7 @@ final class FurnitureSeats implements Listener {
         if (boxId == null) {
             return;
         }
+        Location landing = landings.remove(seat.getUniqueId());
         free(seat.getUniqueId());
         Location seatAt = feet(seat);
         Optional<Interaction> box =
@@ -309,6 +330,26 @@ final class FurnitureSeats implements Listener {
                     seat.remove();
                     if (event.getEntity() instanceof Player player && player.isOnline()) {
                         Location up = feet(player);
+                        if (landing != null) {
+                            if (!Objects.equals(up.getWorld(), seatAt.getWorld())
+                                    || up.distanceSquared(seatAt) > 9
+                                    || player.isInsideVehicle()) {
+                                return;
+                            }
+                            if (Objects.equals(landing.getWorld(), up.getWorld())
+                                    && landing.getBlock().isPassable()
+                                    && landing.clone().add(0, 1, 0).getBlock().isPassable()
+                                    && landing.clone()
+                                            .subtract(0, 0.25, 0)
+                                            .getBlock()
+                                            .getType()
+                                            .isSolid()) {
+                                landing.setYaw(up.getYaw());
+                                landing.setPitch(up.getPitch());
+                                var _ = player.teleportAsync(landing);
+                                return;
+                            }
+                        }
                         up.setY(Math.max(up.getY(), floor + cells));
                         var _ = player.teleportAsync(up);
                     }
@@ -362,6 +403,7 @@ final class FurnitureSeats implements Listener {
             }
         }
         seats.clear();
+        landings.clear();
         for (UUID playerId : List.copyOf(lying.keySet())) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {

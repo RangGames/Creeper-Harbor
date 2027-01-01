@@ -25,6 +25,7 @@
 # 모델은 models-src/decor/decorstyle.py가 만든다 (조타륜·통 탁자·부두 벤치는 decorhand.py: 손으로 고친 가구의 치수·색 규칙): 손으로 다시 만든 4종(ref/: 닻 조각상·낚시 의자·부두 가로등·부표)은 그대로 넣고, 나머지는 그 텍스처에서 잘라 낸 재질로 같은 스타일로 만든다 (텍스처 1픽셀 = 모델 1단위 = 블록과 같은 크기). 조타륜은 손으로 고친 모양(ref/ship_wheel.bbmodel)에 칠만 새로 하고, 보물 상자는 이전 decorgen.py 모델을 그대로 쓴다.
 # 앞(+z)이 놓은 사람 쪽을 본다. 크기·빛·가격은 제안값.
 
+- {id: furniture/referee_chair, name: 심판 의자, model: "harbor:decor/referee_chair", width: 1.15, height: 7, seat: 6.5, solid: true, rotation: 4, scale: 3.7005, offset_y: 1.85025}
 - {id: furniture/fishing_chair, name: 낚시 의자, model: "harbor:decor/fishing_chair", width: 0.9, seat: 0.45, solid: true, rotation: 8}
 - {id: furniture/net_wall, name: 그물 걸이, model: "harbor:decor/net_wall", height: 1.4, rotation: 4}
 - {id: furniture/anchor_statue, name: 닻 조각상, model: "harbor:decor/anchor_statue", height: 2.0, solid: true}

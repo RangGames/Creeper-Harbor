@@ -86,6 +86,7 @@ models:
   - harbor:decor/fishbowl_seaweed_aquarium_large_placed
   - harbor:decor/fishbowl_seaweed_aquarium_placed
   - harbor:decor/fishing_chair
+  - harbor:decor/referee_chair
   - harbor:decor/flower_box
   - harbor:decor/flowerpot
   - harbor:decor/fortune_shell

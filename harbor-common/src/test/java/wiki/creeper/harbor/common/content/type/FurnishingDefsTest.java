@@ -81,6 +81,26 @@ class FurnishingDefsTest {
     }
 
     @Test
+    void highChairCanSeatInSeventhCell() {
+        ValidationErrors errors = new ValidationErrors();
+        FurnitureDef chair =
+                FurnitureDef.parse(
+                        node(
+                                "{id: furniture/referee_chair, name: Chair, model: 'harbor:decor/referee_chair', height: 7, seat: 6.5, solid: true}",
+                                errors),
+                        new ParseContext());
+        assertTrue(errors.isEmpty(), errors.format());
+        assertEquals(6.5, chair.seat());
+        assertEquals(7, chair.solidCells());
+        FurnitureDef.parse(
+                node(
+                        "{id: furniture/tall, name: Chair, model: 'harbor:decor/referee_chair', height: 7, seat: 8}",
+                        errors),
+                new ParseContext());
+        assertFalse(errors.isEmpty());
+    }
+
+    @Test
     void parsesFurniture() {
         ValidationErrors errors = new ValidationErrors();
         FurnitureDef chair =

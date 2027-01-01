@@ -31,8 +31,8 @@ final class FurnitureLookup {
     private static final double OCCUPIED_RADIUS = 0.45;
 
     /**
-     * Furniture whose barrier this block is: the hitbox standing in this block or up to three
-     * blocks below whose solid cells reach it.
+     * Furniture whose barrier this block is: the hitbox standing in this block or up to six blocks
+     * below whose solid cells reach it.
      */
     Optional<Interaction> boxOfBarrier(Block block) {
         if (block.getType() != Material.BARRIER) {
@@ -45,7 +45,7 @@ final class FurnitureLookup {
                         .getNearbyEntities(
                                 at,
                                 3.0,
-                                4.5,
+                                7.5,
                                 3.0,
                                 e -> e instanceof Interaction && FurnitureManager.isFurniture(e))) {
             Interaction box = (Interaction) e;
@@ -72,13 +72,13 @@ final class FurnitureLookup {
     }
 
     /**
-     * Furniture whose top block (proposed) this block is: a hitbox one to four blocks below whose
+     * Furniture whose top block (proposed) this block is: a hitbox one to seven blocks below whose
      * top block sits exactly here. The hitbox is found by its box, which for a tall piece reaches
      * up into the blocks above its feet, so the height is counted from its feet, not from the block
      * it was found in.
      */
     Optional<Interaction> boxOfTop(Block block) {
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= 7; i++) {
             Optional<Interaction> box = hitboxIn(block.getRelative(BlockFace.DOWN, i));
             if (box.isPresent()) {
                 Optional<FurnitureDef> def =
