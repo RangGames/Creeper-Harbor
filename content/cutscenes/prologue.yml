@@ -169,7 +169,11 @@
     - {t: 1249, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 94, fade_out: 20}
   sounds:
     - {t: 0, sound: 'minecraft:ambient.underwater.exit', volume: 0.5, pitch: 0.6}
+    - {t: 5, sound: 'harbor_cinema:surf', volume: 0.54, pitch: 0.91}
     - {t: 14, sound: 'minecraft:block.water.ambient', volume: 0.8}
+    - {t: 121, sound: 'harbor_cinema:timber', volume: 0.63, pitch: 0.83}
+    - {t: 220, sound: 'harbor_cinema:canvas', volume: 0.3, pitch: 1.14}
+    - {t: 343, sound: 'harbor_cinema:lapping', volume: 0.35, pitch: 1.1}
     - {t: 405, sound: 'minecraft:block.wood.step', volume: 0.4, pitch: 0.93}
     - {t: 418, sound: 'minecraft:block.wood.step', volume: 0.24, pitch: 1.05}
     - {t: 430, sound: 'minecraft:block.wood.step', volume: 0.264, pitch: 0.94}
@@ -182,8 +186,10 @@
     - {t: 511, sound: 'minecraft:entity.player.breath', volume: 0.8, pitch: 0.8}
     - {t: 520, sound: 'minecraft:entity.player.hurt_drown', volume: 0.4, pitch: 0.7}
     - {t: 756, sound: 'minecraft:block.bell.use', volume: 0.5, pitch: 0.8}
+    - {t: 916, sound: 'harbor_cinema:canvas', volume: 0.43, pitch: 0.79}
     - {t: 1121, sound: 'minecraft:block.water.ambient', volume: 0.6}
     - {t: 1124, sound: 'minecraft:entity.boat.paddle_water', volume: 0.29, pitch: 0.8}
+    - {t: 1160, sound: 'harbor_cinema:paper', volume: 0.33, pitch: 0.95}
     - {t: 1249, sound: 'minecraft:block.bell.resonate', volume: 0.6, pitch: 0.9}
   duration: 1404
   end: {return: origin}

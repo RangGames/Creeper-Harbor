@@ -253,6 +253,18 @@ final class QuestLifecycle {
     }
 
     boolean track(Player player, QuestId quest) {
+        return track(engine, player, quest, false);
+    }
+
+    // The tutorial has already selected a local quest and has its own HUD guidance.
+    static void trackTutorial(QuestEngine engine, Player player, QuestId quest) {
+        if (engine.def(quest).filter(engine::runsHere).isEmpty()) return;
+        engine.tracker().offers.remove(player.getUniqueId());
+        track(engine, player, quest, true);
+    }
+
+    private static boolean track(
+            QuestEngine engine, Player player, QuestId quest, boolean automatic) {
         HarborPlayer hp = engine.api.players().get(player);
         QuestEntry e = hp.get(QuestEngine.COMPONENT).entries().get(quest);
         if (e == null || !e.state().open()) {
@@ -262,7 +274,7 @@ final class QuestLifecycle {
         engine.def(quest)
                 .ifPresent(
                         d -> {
-                            engine.notifier().tracking(player, d);
+                            engine.notifier().tracking(player, d, automatic);
                             engine.startCutsceneObjective(player, d);
                         });
         return true;

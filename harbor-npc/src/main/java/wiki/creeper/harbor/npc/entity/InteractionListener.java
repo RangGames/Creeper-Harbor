@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.DialogClicks;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.Worlds;
@@ -102,7 +103,40 @@ public final class InteractionListener implements Listener {
         speaker.ifPresent(id -> advance(player, id));
     }
 
+    // The private speech hitbox can be in front of a second resident. Honor the actual aim
+    // even when the client reports that hitbox or only sends the trailing hand-use event.
+    private Optional<NpcId> aimedNpc(Player player) {
+        Location eye = player.getEyeLocation();
+        var hit =
+                player.getWorld()
+                        .rayTraceEntities(
+                                eye,
+                                eye.getDirection(),
+                                npcs.balance().optionDistance(),
+                                e ->
+                                        e instanceof Interaction
+                                                && NpcKeys.get(e, NpcKeys.NPC) != null);
+        return hit == null
+                ? Optional.empty()
+                : Optional.ofNullable(hit.getHitEntity()).flatMap(npcs::npcOf);
+    }
+
+    private boolean blocked(Player player, NpcId speaker, Optional<NpcId> target) {
+        if (target.isEmpty() || target.get().equals(speaker)) return false;
+        if (clicks.reject(player.getUniqueId(), Bukkit.getCurrentTick())
+                && !player.isDead()
+                && api.fx().enabled(player, FxOption.CAMERA)) {
+            // Client-only tilt, with no damage, knockback or position change.
+            player.sendHurtAnimation(90f);
+        }
+        return true;
+    }
+
     private void advance(Player player, NpcId id) {
+        if (!blocked(player, id, aimedNpc(player))) turnPage(player, id);
+    }
+
+    private void turnPage(Player player, NpcId id) {
         if (!clicks.turn(player.getUniqueId(), Bukkit.getCurrentTick())
                 || player.isDead()
                 || api.players().frozen(player.getUniqueId())
@@ -117,7 +151,8 @@ public final class InteractionListener implements Listener {
         if (speaker.isPresent()) {
             event.setCancelled(true);
             clicks.markUse(attacker.getUniqueId(), Bukkit.getCurrentTick());
-            advance(attacker, speaker.get());
+            var target = npcs.npcOf(event.getAttacked()).or(() -> aimedNpc(attacker));
+            if (!blocked(attacker, speaker.get(), target)) turnPage(attacker, speaker.get());
             return;
         }
         Optional<NpcId> npc = npcs.npcOf(event.getAttacked());
@@ -138,8 +173,9 @@ public final class InteractionListener implements Listener {
         Player p = event.getPlayer();
         if (dialogs.speaking(p).isEmpty()) return;
         event.setCancelled(true);
-        int delta = Math.floorMod(event.getNewSlot() - event.getPreviousSlot(), 9);
-        if (delta != 0) dialogs.scroll(p, delta <= 4 ? 1 : -1);
+        if (p.isDead() || api.players().frozen(p.getUniqueId()) || npcs.busyReason(p).isPresent())
+            return;
+        dialogs.held(p, event.getPreviousSlot(), event.getNewSlot());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -173,8 +209,9 @@ public final class InteractionListener implements Listener {
         if (def.isEmpty()) {
             return;
         }
-        if (right && dialogs.speaking(player).filter(id::equals).isPresent()) {
-            advance(player, id);
+        var speaker = dialogs.speaking(player);
+        if (speaker.isPresent()) {
+            if (!blocked(player, speaker.get(), Optional.of(id))) turnPage(player, id);
             return;
         }
         if (player.isDead()

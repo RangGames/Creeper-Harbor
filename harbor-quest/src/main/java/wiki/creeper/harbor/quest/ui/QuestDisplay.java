@@ -47,6 +47,14 @@ record QuestDisplay(
         boolean local,
         boolean tracked) {
 
+    static Component heading(QuestDef def, Component title) {
+        var icon =
+                Component.text(def.main() ? "\ue354" : "\ue355", NamedTextColor.WHITE)
+                        .font(net.kyori.adventure.key.Key.key("harbor:status"))
+                        .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        return Component.textOfChildren(icon, Component.space(), title);
+    }
+
     static QuestDisplay capture(
             HarborApi api, QuestServices q, Player player, QuestDef def, QuestState state) {
         var hp = api.players().get(player);

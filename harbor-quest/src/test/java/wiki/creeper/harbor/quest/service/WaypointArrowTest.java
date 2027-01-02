@@ -31,6 +31,20 @@ class WaypointArrowTest {
     }
 
     @Test
+    void mouseInstructionsSurvivePagingWithoutDoublingTheLabel() {
+        for (String side : List.of("우", "좌", "좌·우")) {
+            String text = "주민에게 " + side + "클릭으로 말을 거세요.";
+            var row = ClickHints.decorate(Component.text(text));
+            assertEquals(text, QuestEngine.plain(row));
+            String longText = (text + " ").repeat(5).strip();
+            var pages = QuestLines.pages(ClickHints.decorate(Component.text(longText)));
+            assertTrue(pages.size() > 1);
+            assertEquals(
+                    longText, String.join(" ", pages.stream().map(QuestEngine::plain).toList()));
+        }
+    }
+
+    @Test
     void measuresDefaultFont() {
         // Pretendard at GUI scale 2: Hangul 6, space 1.5, '1' 3, '2' 4, 'm' 6
         assertEquals(6 * 3 + 1.5f + 3 + 4 + 6, GlyphText.width(Component.text("바위섬 12m")));

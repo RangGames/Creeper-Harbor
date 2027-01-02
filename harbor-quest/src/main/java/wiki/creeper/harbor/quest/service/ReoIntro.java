@@ -26,7 +26,7 @@ import wiki.creeper.harbor.quest.content.QuestDef;
 final class ReoIntro {
     static final NpcId REO = NpcId.parse("npc/reo");
     private static final QuestId MEET = QuestId.parse("quest/region/reo_meet");
-    private static final QuestId WEAR = QuestId.parse("quest/region/reo_wear");
+    static final QuestId WEAR = QuestId.parse("quest/region/reo_wear");
     private static final QuestId TOOLS = QuestId.parse("quest/region/reo_tools");
     private static final ItemId ROD = StarterTools.ROD;
     private static final ItemId NET = StarterTools.NET;
@@ -169,7 +169,7 @@ final class ReoIntro {
         } else if (state == QuestState.ACTIVE
                 && engine.tracker().guides.autoTrack(id, quest, engine.data(id).tracked())
                 && engine.tracked(id).filter(quest::equals).isEmpty()) {
-            engine.track(p, quest);
+            QuestLifecycle.trackTutorial(engine, p, quest);
         }
     }
 

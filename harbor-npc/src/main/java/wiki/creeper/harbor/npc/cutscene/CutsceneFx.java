@@ -10,6 +10,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.api.StoryFx;
 import wiki.creeper.harbor.npc.api.event.CutsceneCueEvent;
+import wiki.creeper.harbor.npc.content.CutsceneDef;
 import wiki.creeper.harbor.npc.content.CutsceneLook;
 import wiki.creeper.harbor.npc.content.Spot;
 import wiki.creeper.harbor.npc.logic.CameraPlan;
@@ -91,6 +92,19 @@ final class CutsceneFx {
         Player player = pb.player;
         if (!player.isOnline()) {
             return;
+        }
+        // Stop only our own foley on skips, disconnects or cancellation.
+        if (pb.tick <= pb.def.duration()) {
+            pb.def.sounds().stream()
+                    .limit(pb.soundIndex)
+                    .map(CutsceneDef.SoundCue::sound)
+                    .filter(key -> key.startsWith("harbor_cinema:"))
+                    .distinct()
+                    .forEach(
+                            key ->
+                                    player.stopSound(
+                                            net.kyori.adventure.sound.SoundStop.named(
+                                                    net.kyori.adventure.key.Key.key(key))));
         }
         FxService.View v = api.fx().view(player, FxOption.STORY);
         if (v == null) {

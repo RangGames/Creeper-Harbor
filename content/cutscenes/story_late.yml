@@ -124,14 +124,21 @@
     - {t: 864, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 68}
   sounds:
     - {t: 0, sound: 'minecraft:block.amethyst_block.chime', volume: 0.6, pitch: 0.6}
+    - {t: 15, sound: 'harbor_cinema:canvas', volume: 0.32, pitch: 0.85}
     - {t: 54, sound: 'minecraft:block.snow.step', volume: 0.5}
+    - {t: 68, sound: 'harbor_cinema:ice', volume: 0.34, pitch: 1.43}
     - {t: 108, sound: 'minecraft:block.snow.step', volume: 0.5}
+    - {t: 197, sound: 'harbor_cinema:ice', volume: 0.59, pitch: 0.81}
     - {t: 203, sound: 'minecraft:block.amethyst_block.resonate', volume: 0.5, pitch: 0.7}
     - {t: 364, sound: 'minecraft:block.powder_snow.step', volume: 0.6}
+    - {t: 397, sound: 'harbor_cinema:call', volume: 0.29, pitch: 1.18}
+    - {t: 542, sound: 'harbor_cinema:ice', volume: 0.46, pitch: 0.71}
     - {t: 580, sound: 'minecraft:block.beacon.ambient', volume: 0.5, pitch: 1.4}
     - {t: 601, sound: 'minecraft:block.amethyst_cluster.hit', volume: 0.7, pitch: 1.2}
+    - {t: 639, sound: 'minecraft:block.amethyst_cluster.hit', volume: 0.37, pitch: 1.23}
     - {t: 648, sound: 'minecraft:block.amethyst_cluster.hit', volume: 0.5, pitch: 1.4}
     - {t: 649, sound: 'minecraft:block.amethyst_block.chime', volume: 0.47, pitch: 1.24}
+    - {t: 857, sound: 'harbor_cinema:canvas', volume: 0.31, pitch: 0.79}
   duration: 986
   end: {return: origin}
   # 셰이더 연출: 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
@@ -263,12 +270,18 @@
     - {t: 128, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 65, fade_in: 10, fade_out: 8}
   sounds:
     - {t: 0, sound: 'minecraft:ambient.underwater.loop', volume: 0.8}
+    - {t: 22, sound: 'harbor_cinema:lapping', volume: 0.38, pitch: 0.76}
+    - {t: 166, sound: 'harbor_cinema:latch', volume: 0.43, pitch: 0.78}
     - {t: 203, sound: 'minecraft:block.sand.step', volume: 0.5, pitch: 0.7}
+    - {t: 320, sound: 'harbor_cinema:paper', volume: 0.48, pitch: 0.83}
     - {t: 364, sound: 'minecraft:block.enchantment_table.use', volume: 0.5, pitch: 0.6}
+    - {t: 569, sound: 'minecraft:item.armor.equip_chain', volume: 0.4, pitch: 0.75}
     - {t: 594, sound: 'minecraft:item.armor.equip_gold', volume: 0.6, pitch: 0.7}
     - {t: 607, sound: 'minecraft:entity.elder_guardian.curse', volume: 0.5, pitch: 0.6}
     - {t: 618, sound: 'minecraft:entity.warden.heartbeat', volume: 0.8, pitch: 0.6}
+    - {t: 669, sound: 'harbor_cinema:call', volume: 0.53, pitch: 0.67}
     - {t: 702, sound: 'minecraft:entity.warden.roar', volume: 0.4, pitch: 0.5}
+    - {t: 842, sound: 'harbor_cinema:lapping', volume: 0.46, pitch: 1.17}
   duration: 972
   end: {return: origin}
   # 셰이더 연출: 깊은 바다의 어두운 남색, 군주가 깨어나는 순간 섬광 · 임팩트 프레임
@@ -387,12 +400,19 @@
     - {t: 1156, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 62, fade_in: 14, fade_out: 14}
   sounds:
     - {t: 0, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.6, pitch: 0.5}
+    - {t: 8, sound: 'harbor_cinema:call', volume: 0.61, pitch: 0.8}
+    - {t: 217, sound: 'harbor_cinema:surf', volume: 0.58, pitch: 0.73}
     - {t: 244, sound: 'minecraft:weather.rain', volume: 0.9}
     - {t: 256, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.6, pitch: 0.8}
+    - {t: 416, sound: 'harbor_cinema:canvas', volume: 0.31, pitch: 0.75}
     - {t: 446, sound: 'minecraft:block.beacon.ambient', volume: 0.6, pitch: 1.6}
+    - {t: 577, sound: 'harbor_cinema:call', volume: 0.39, pitch: 1.13}
+    - {t: 777, sound: 'harbor_cinema:surf', volume: 0.64, pitch: 0.76}
     - {t: 810, sound: 'minecraft:entity.generic.explode', volume: 0.9, pitch: 0.6}
     - {t: 814, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.7, pitch: 0.7}
+    - {t: 829, sound: 'harbor_cinema:lapping', volume: 0.36, pitch: 0.85}
     - {t: 906, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.5, pitch: 0.6}
+    - {t: 1036, sound: 'harbor_cinema:call', volume: 0.42, pitch: 0.79}
     - {t: 1156, sound: 'minecraft:block.amethyst_block.resonate', volume: 0.32, pitch: 0.65}
   duration: 1274
   end: {return: origin}

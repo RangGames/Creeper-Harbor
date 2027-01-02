@@ -19,7 +19,9 @@ final class DialogueLayout {
     private static final TextColor WHITE = TextColor.color(0xffffff);
     private static final TextColor AQUA = TextColor.color(0x7ff5fc);
     private static final TextColor GOLD = TextColor.color(0xffdf91);
-    private static final int VISIBLE = 6;
+    static final int VISIBLE = 6;
+    private static final int CHOICE_WIDTH = 94;
+    private static final TextColor DIM = TextColor.color(0x848a94);
     private static final float MAX = 262;
     private static final TextColor COMMAND = TextColor.color(0x75D8FF);
     private static final java.util.regex.Pattern TOKEN =
@@ -120,7 +122,7 @@ final class DialogueLayout {
     private static List<String> choiceNotes(Dialogs.Choice choice) {
         String label = plain(choice.label()).replace('\n', ' ');
         String note = plain(choice.tooltip()).replace('\n', ' ');
-        if (width(label, 8) > 103) {
+        if (width(label, 8) > CHOICE_WIDTH) {
             if (note.isBlank() || label.equals(note)) return wrap(label, MAX);
             String both = label + " · " + note;
             if (width(both, 8) <= MAX) return List.of(both);
@@ -223,6 +225,20 @@ final class DialogueLayout {
         return selected;
     }
 
+    boolean numbered() {
+        return last() && !nextOnly && !closeOnly && !labels.isEmpty();
+    }
+
+    private int menuStart() {
+        return Math.max(0, Math.min(selected - 2, labels.size() - VISIBLE));
+    }
+
+    // Numbers belong to visible rows, not the underlying (possibly much longer) list.
+    int choiceAt(int slot) {
+        if (!numbered() || slot < 0 || slot >= Math.min(VISIBLE, labels.size())) return -1;
+        return menuStart() + slot;
+    }
+
     boolean forward() {
         if (last()) return false;
         page++;
@@ -298,11 +314,13 @@ final class DialogueLayout {
     }
 
     private static Component art(int glyph, float left, int advance) {
+        return art(glyph, left, advance, glyph == 0xe100 || glyph == 0xe110 ? GRADIENT : WHITE);
+    }
+
+    private static Component art(int glyph, float left, int advance, TextColor tint) {
         return move(left)
                 .append(
-                        Component.text(
-                                        Character.toString(glyph),
-                                        glyph == 0xe100 || glyph == 0xe110 ? GRADIENT : WHITE)
+                        Component.text(Character.toString(glyph), tint)
                                 .font(ART)
                                 .shadowColor(ShadowColor.none()))
                 .append(move(-left - advance));
@@ -384,6 +402,10 @@ final class DialogueLayout {
     }
 
     Component render() {
+        return render(false);
+    }
+
+    Component render(boolean dimClose) {
         var out = Component.text();
         // Tile at native GUI resolution. Keep icons ahead of all variable-width text.
         for (int tile = -504; tile < 504; tile += 252) {
@@ -391,14 +413,9 @@ final class DialogueLayout {
             out.append(art(0xe110, tile, 253));
         }
         boolean many = last() && labels.size() > 1;
-        boolean menu =
-                many
-                        || (last()
-                                && !nextOnly
-                                && labels.size() == 1
-                                && width(labels.getFirst(), 7) > 46);
+        boolean menu = numbered();
         int visible = Math.min(VISIBLE, labels.size());
-        int start = Math.max(0, Math.min(selected - 2, labels.size() - visible));
+        int start = menuStart();
         int first = MENU_ROWS.length - visible;
         boolean header = menu && !menuTitle.isBlank();
         int rows = visible + (header ? 1 : 0);
@@ -409,7 +426,8 @@ final class DialogueLayout {
             out.append(menuOffset(rows, true));
         }
         var controls = hints(many, menu);
-        for (Hint h : controls) out.append(art(h.icon, h.left, h.advance));
+        for (Hint h : controls)
+            out.append(art(h.icon, h.left, h.advance, dimClose && h.icon == 0xeba3 ? DIM : WHITE));
         String heading = title.isBlank() ? name : title + " " + name;
         if (!heading.isBlank()) {
             boolean wide = width(heading, 9) > 54;
@@ -439,19 +457,16 @@ final class DialogueLayout {
             for (int i = start; i < start + visible; i++) {
                 String label = labels.get(i);
                 if (header) label = label.replaceFirst("^[?!◀] +", "");
-                String value = fit(label, 8, 103);
-                if (i == selected) {
-                    out.append(
-                            art(
-                                    0xe140 + first + i - start,
-                                    CENTER - Math.round(width(value, 8) / 2) - 5,
-                                    4));
-                }
+                int slot = i - start;
+                int panelRow = first + slot;
+                int key = 0xe160 + (panelRow - 1) * VISIBLE + slot;
+                if (i == selected) out.append(art(0xe140 + panelRow, LEFT + 4, 4));
+                out.append(art(key, LEFT + 9, 9));
                 out.append(
                         row(
-                                MENU_ROWS[first + i - start],
-                                CENTER,
-                                value,
+                                MENU_ROWS[panelRow],
+                                CENTER + 7,
+                                fit(label, 8, CHOICE_WIDTH),
                                 i == selected ? AQUA : WHITE));
             }
             out.append(menuOffset(rows, true));

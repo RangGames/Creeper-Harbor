@@ -110,15 +110,28 @@ final class QuestNotifier {
         send(player, def, Kind.FAILED, Kind.FAILED.chatKey, List.of());
     }
 
-    void tracking(Player player, QuestDef def) {
-        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
+    void tracking(Player player, QuestDef def, boolean automatic) {
+        if (!engine.tracker().guides.announceTracking(player.getUniqueId(), def.id(), automatic))
+            return;
         send(player, def, Kind.TRACKING, Kind.TRACKING.chatKey, List.of());
     }
 
     private void send(
             Player player, QuestDef def, Kind kind, String chatKey, List<TagResolver> extra) {
         List<TagResolver> resolvers = new ArrayList<>(extra);
-        resolvers.add(Placeholder.unparsed("name", def.name()));
+        if (kind == Kind.TRACKING && def.id().equals(ReoIntro.WEAR)) {
+            var goal =
+                    engine.api
+                            .messages()
+                            .get(
+                                    "quest.tracking_wear",
+                                    Placeholder.unparsed("name", def.name()),
+                                    Placeholder.component(
+                                            "goal", engine.api.messages().get("voyage.goal.wear")));
+            resolvers.add(Placeholder.component("name", goal));
+        } else {
+            resolvers.add(Placeholder.unparsed("name", def.name()));
+        }
         resolvers.add(
                 Placeholder.unparsed(
                         "type",

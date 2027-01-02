@@ -36,6 +36,9 @@ final class QuestTexts {
         // String-only destinations cannot carry the harbor:mouse font.
         return PlainTextComponentSerializer.plainText()
                 .serialize(c)
+                .replace("\ueba0\ueba1 좌·우클릭", "좌·우클릭")
+                .replace("\ueba0 좌클릭", "좌클릭")
+                .replace("\ueba1 우클릭", "우클릭")
                 .replace("\ueba0\ueba1", "좌·우클릭")
                 .replace("\ueba0", "좌클릭")
                 .replace("\ueba1", "우클릭");

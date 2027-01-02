@@ -140,6 +140,14 @@ public record NpcBalance(Balance balance) {
 
     // ------------------------------------------------------------------ dialog and entities
 
+    public float voiceVolume() {
+        return (float) Math.clamp(balance.number("npc.dialog.voice_volume", .46), 0, 1);
+    }
+
+    public float dialogCue(float volume) {
+        return (float) Math.clamp(balance.number("npc.dialog.cue_multiplier", 1.6) * volume, 0, 1);
+    }
+
     /** Dialog session lifetime (5 minutes). */
     public int dialogTimeoutSeconds() {
         return balance.integer("npc.dialog.timeout_seconds", 300);

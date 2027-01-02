@@ -171,6 +171,48 @@ class DialogueLayoutTest {
     }
 
     @Test
+    void visibleNumbersMapToActionsAtEveryScrollPosition() {
+        for (int count : new int[] {1, 2, 5, 6, 7, 17}) {
+            var d = layout("말", count);
+            for (int cursor = 0; cursor < count; cursor++) {
+                assertTrue(d.numbered());
+                String text = DialogueLayout.plain(d.render());
+                int visible = Math.min(6, count);
+                int start = Math.max(0, Math.min(cursor - 2, count - 6));
+                assertEquals(
+                        visible, text.chars().filter(cp -> cp >= 0xe160 && cp < 0xe184).count());
+                for (int i = 0; i < visible; i++) {
+                    assertEquals(start + i, d.choiceAt(i));
+                    assertTrue(
+                            text.contains(Character.toString(0xe160 + (6 - visible + i) * 6 + i)));
+                }
+                assertEquals(-1, d.choiceAt(-1));
+                assertEquals(-1, d.choiceAt(visible));
+                assertEquals(-1, d.choiceAt(8));
+                d.rotate(1);
+            }
+        }
+    }
+
+    @Test
+    void onlyVisibleActionsAreNumberedAndBlinkDoesNotAdvanceTextOrSound() {
+        var d = layout("하나\n둘\n셋", 1);
+        assertEquals(-1, d.choiceAt(0));
+        assertFalse(d.numbered());
+        assertTrue(d.takePitch() > 0);
+        assertNotEquals(d.render(), d.render(true));
+        assertEquals(DialogueLayout.plain(d.render()), DialogueLayout.plain(d.render(true)));
+        assertEquals(0f, d.takePitch());
+        assertTrue(d.typing());
+        assertTrue(d.forward());
+        assertEquals(0, d.choiceAt(0));
+        d.prepare(true, s -> false);
+        assertEquals(-1, d.choiceAt(0));
+        assertFalse(d.numbered());
+        assertFalse(layout("", 0).numbered());
+    }
+
+    @Test
     void pointerFollowsHighlightedRowThroughScrollAndWrap() {
         var d = layout("말", 8);
         for (int row : new int[] {1, 2, 3, 3, 3, 4, 5, 6, 1}) {
@@ -365,6 +407,7 @@ class DialogueLayoutTest {
         if (cp >= 0xe151 && cp <= 0xe153) return (cp - 0xe150) / 8f;
         if (cp >= 0xe121 && cp <= 0xe136) return 121;
         if (cp >= 0xe141 && cp <= 0xe146) return 4;
+        if (cp >= 0xe160 && cp < 0xe184) return 9;
         return switch (cp) {
             case 0xe100, 0xe110 -> 253;
             case 0xe101 -> 61;

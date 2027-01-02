@@ -95,6 +95,17 @@ class VoyageGuidesTest {
     }
 
     @Test
+    void explicitlyTrackingTheOutfitStillConfirmsDuringTheFirstVoyage() {
+        assertTrue(guides.announceTracking(player, WEAR, true));
+        guides.start(player, true);
+        assertFalse(guides.announceTracking(player, WEAR, true));
+        assertTrue(guides.announceTracking(player, WEAR, false));
+        guides.start(player, false);
+        assertTrue(guides.announceTracking(player, WEAR, false));
+        assertTrue(guides.announceTracking(player, NEXT, true));
+    }
+
+    @Test
     void pauseRestoresNormalTrackingAndInvalidatesDelayedStart() {
         var pending = guides.start(player, true);
         guides.remove(player);

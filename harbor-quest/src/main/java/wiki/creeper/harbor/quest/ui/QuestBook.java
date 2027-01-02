@@ -344,8 +344,13 @@ public final class QuestBook {
                     player.closeInventory();
                     var _ = engine().turnIn(player, def.id());
                 } else if (state != QuestState.COMPLETING) {
-                    engine().track(player, def.id());
-                    open(player, tab, page);
+                    if (engine().track(player, def.id()) && def.lobby()) {
+                        // Lobby objectives often have no waypoint. Reveal the action bar
+                        // immediately.
+                        player.closeInventory();
+                    } else {
+                        open(player, tab, page);
+                    }
                 }
             }
             case AVAILABLE -> {

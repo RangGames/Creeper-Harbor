@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
@@ -41,6 +42,7 @@ import wiki.creeper.harbor.npc.content.DialogDef;
 import wiki.creeper.harbor.npc.content.DialogRef;
 import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.NpcDef;
+import wiki.creeper.harbor.npc.content.ResidentDef;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Button;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Choose;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.CloseButton;
@@ -149,13 +151,7 @@ public final class DialogManager implements DialogService, Listener {
                 .flatMap(id -> api.content().snapshot().get(DialogDef.TYPE, id))
                 .map(
                         tree ->
-                                api.content()
-                                                .snapshot()
-                                                .get(
-                                                        wiki.creeper.harbor.npc.content.ResidentDef
-                                                                .TYPE,
-                                                        npc.id())
-                                                .isPresent()
+                                api.content().snapshot().get(ResidentDef.TYPE, npc.id()).isPresent()
                                         ? ResidentOptions.attach(tree)
                                         : tree);
     }
@@ -166,11 +162,7 @@ public final class DialogManager implements DialogService, Listener {
             end(previous, DialogEndReason.REPLACED);
             ActiveSession reopened = sessions.get(player.getUniqueId());
             if (reopened != null) {
-                end(
-                        reopened,
-                        DialogEndReason
-                                .REPLACED); // A session opened again while handling the previous
-                // result
+                end(reopened, DialogEndReason.REPLACED);
             }
         }
         // A new conversation also supersedes any short-lived reply or pending epilogue.
@@ -194,9 +186,13 @@ public final class DialogManager implements DialogService, Listener {
         return true;
     }
 
-    public void scroll(Player player, int delta) {
+    public void held(Player player, int previous, int slot) {
         ActiveSession s = sessions.get(player.getUniqueId());
         if (s == null || s.busy || expired(player, s)) return;
+        if (presenters.shortcut(player, slot)) return;
+        int delta = Math.floorMod(slot - previous, 9);
+        if (delta != 1 && delta != 8) return;
+        if (delta == 8) delta = -1;
         if (presenters.scroll(player, delta))
             s.touch(Instant.now(), balance().dialogTimeoutSeconds());
         else if (delta < 0 && s.speech != null && s.page > 0)
@@ -582,7 +578,7 @@ public final class DialogManager implements DialogService, Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         ActiveSession s = sessions.get(event.getPlayer().getUniqueId());
         if (s != null) {

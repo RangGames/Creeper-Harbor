@@ -17,6 +17,21 @@ class ConversationClicksTest {
     private final UUID viewer = UUID.randomUUID();
 
     @Test
+    void rejectedNpcConsumesBothHandsWithoutAdvancingTheSpeakerOrRepeatingTheTilt() {
+        assertTrue(clicks.reject(viewer, 10));
+        assertTrue(clicks.captureUse(viewer, 10, true));
+        assertFalse(clicks.turn(viewer, 10));
+        assertFalse(clicks.reject(viewer, 11));
+        assertFalse(clicks.turn(viewer, 12));
+        assertTrue(clicks.turn(viewer, 13));
+        assertTrue(clicks.reject(UUID.randomUUID(), 14));
+        assertFalse(clicks.reject(viewer, 17));
+        assertTrue(clicks.reject(viewer, 18));
+        clicks.forget(viewer);
+        assertTrue(clicks.reject(viewer, 19));
+    }
+
+    @Test
     void openingAndBothHandsAdvanceOnlyOnePage() {
         assertFalse(clicks.duplicate(viewer, 10, 10));
         assertFalse(clicks.turn(viewer, 10));

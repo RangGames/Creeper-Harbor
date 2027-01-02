@@ -7,7 +7,7 @@
   requires: {flags: [tutorial/reo_started, "!tutorial/reo_met", "!tutorial/reo_supplied"]}
   end_npc: npc/reo
   description:
-    - "앗, 발밑에 종이배 조심! …휴, 다행이다. 오늘 아침에 접은 마지막 한 척이거든요."
+    - "앗, 발밑에 종이배 조심하세요! …휴, 다행이네요. 오늘 아침에 접은 마지막 한 척이거든요."
     - "반가워요, 전 레오예요. 바닷바람에 모자가 날아갈까 봐 끈을 하나 더 달아 뒀어요."
     - "가방이랑 깃발도 준비했어요. /보관함에서 하나만 골라 장착하고 저한테 보여 주세요!"
   objectives:

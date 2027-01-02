@@ -3,6 +3,7 @@ package wiki.creeper.harbor.core.api;
 import java.util.regex.Pattern;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentIteratorType;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -13,7 +14,8 @@ import net.kyori.adventure.text.format.TextDecoration;
  */
 public final class ClickHints {
     public static final Key FONT = Key.key("harbor:mouse");
-    private static final Pattern CLICK = Pattern.compile("(좌·우|좌|우)클릭(하세요|하면|하고|한 뒤|해요|해서|해)?");
+    private static final Pattern CLICK =
+            Pattern.compile("(좌·우|좌|우)클릭([ \t]+(?:[하해][가-힣]*|한 뒤|할 때|할 수)|[가-힣]*)");
     private static final String LEFT = "\ueba0";
     private static final String RIGHT = "\ueba1";
     private static final TextReplacementConfig LEGACY =
@@ -30,7 +32,9 @@ public final class ClickHints {
                                                             .decoration(
                                                                     TextDecoration.ITALIC, false)
                                                             .decoration(TextDecoration.BOLD, false))
-                                            .append(Component.text(ending(m.group(2)))))
+                                            .append(
+                                                    Component.text(
+                                                            caption(m.group(0), m.group(2)))))
                     .build();
 
     private ClickHints() {}
@@ -43,16 +47,10 @@ public final class ClickHints {
         };
     }
 
-    private static String ending(String verb) {
-        if (verb == null) return "";
-        return switch (verb) {
-            case "하세요" -> " 누르세요";
-            case "하면" -> " 누르면";
-            case "하고" -> " 누르고";
-            case "한 뒤" -> " 누른 뒤";
-            case "해요" -> " 눌러요";
-            default -> " 눌러";
-        };
+    // Compact controls (Shift+우클릭, 좌클릭 · ...) use the image alone. In a sentence
+    // keep the author's verb, particles and register next to the button.
+    private static String caption(String word, String suffix) {
+        return suffix.isEmpty() ? "" : " " + word;
     }
 
     /** Run before MiniMessage expands player-provided placeholders. */
@@ -64,7 +62,7 @@ public final class ClickHints {
                                 "<font:harbor:mouse><white><!italic><!bold>"
                                         + button(m.group(1))
                                         + "</!bold></!italic></white></font>"
-                                        + ending(m.group(2)));
+                                        + caption(m.group(0), m.group(2)));
     }
 
     public static Component text(String raw, TextColor color) {
@@ -72,6 +70,9 @@ public final class ClickHints {
     }
 
     public static Component decorate(Component line) {
+        for (Component part : line.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (FONT.equals(part.font())) return line;
+        }
         return line.replaceText(LEGACY);
     }
 }

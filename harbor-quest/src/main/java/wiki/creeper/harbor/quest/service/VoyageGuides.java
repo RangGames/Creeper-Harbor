@@ -89,6 +89,11 @@ final class VoyageGuides {
                 && (FirstVoyage.DRIFT.equals(quest) || ReoIntro.includes(quest));
     }
 
+    // A manual tracking request needs feedback even if the tutorial already owns the HUD.
+    boolean announceTracking(UUID id, QuestId quest, boolean automatic) {
+        return !automatic || !covers(id, quest);
+    }
+
     boolean autoTrack(UUID id, QuestId quest, @Nullable QuestId current) {
         return current == null || !covers(id, quest) || covers(id, current);
     }

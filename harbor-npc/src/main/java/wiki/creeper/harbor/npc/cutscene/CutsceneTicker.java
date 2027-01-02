@@ -16,6 +16,7 @@ import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.SoundPreferences;
 import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.content.CutsceneDef;
@@ -190,11 +191,19 @@ final class CutsceneTicker {
         // sounds
         while (pb.soundIndex < def.sounds().size() && def.sounds().get(pb.soundIndex).t() <= t) {
             CutsceneDef.SoundCue cue = def.sounds().get(pb.soundIndex++);
-            // harbor: sounds fall back depending on pack use (Core HarborSounds, '15. Sound')
-            HarborSounds.play(
-                    player,
-                    cue.sound(),
-                    HarborSounds.Options.DEFAULT.withVolume(cue.volume()).withPitch(cue.pitch()));
+            // A player without the cinema pack still hears the original vanilla cues.
+            if (cue.sound().startsWith("harbor_cinema:")
+                    && !HarborSounds.available(api.content().snapshot(), cue.sound())) continue;
+            if (!SoundPreferences.current(player.getUniqueId()).accepts(cue.sound())) continue;
+            // The spectator stays at the start of the shot. Use the tracked camera as the
+            // emitter so the viewer can still hear a cue after a long pan or a hard cut.
+            HarborSounds.resolve(
+                            api.content().snapshot(),
+                            cue.sound(),
+                            HarborSounds.Options.DEFAULT
+                                    .withVolume(cue.volume())
+                                    .withPitch(cue.pitch()))
+                    .ifPresent(sound -> player.playSound(sound, camera));
         }
     }
 

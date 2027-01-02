@@ -10,6 +10,17 @@ final class ConversationClicks {
     private final Map<UUID, Integer> lastClick = new HashMap<>();
     private final Map<UUID, Integer> lastUse = new HashMap<>();
 
+    private final Map<UUID, Integer> lastRejection = new HashMap<>();
+
+    boolean reject(UUID id, int tick) {
+        markUse(id, tick);
+        lastClick.put(id, tick);
+        Integer last = lastRejection.get(id);
+        if (last != null && tick - last < 8) return false;
+        lastRejection.put(id, tick);
+        return true;
+    }
+
     boolean duplicate(UUID id, int tick, int cooldown) {
         Integer last = lastClick.get(id);
         if (last != null && tick - last < cooldown) return true;
@@ -37,5 +48,6 @@ final class ConversationClicks {
     void forget(UUID id) {
         lastClick.remove(id);
         lastUse.remove(id);
+        lastRejection.remove(id);
     }
 }

@@ -24,11 +24,30 @@ class ClickHintsTest {
                         .deserialize(
                                 ClickHints.template("<yellow>Shift+좌클릭 · 우클릭하세요. 좌·우클릭 <player>"),
                                 Placeholder.unparsed("player", "좌클릭"));
-        assertEquals("Shift+\ueba0 · \ueba1 누르세요. \ueba0\ueba1 좌클릭", plain(msg));
+        assertEquals("Shift+\ueba0 · \ueba1 우클릭하세요. \ueba0\ueba1 좌클릭", plain(msg));
         assertTrue(msg.toString().contains("harbor:mouse"));
         Component lore = ClickHints.decorate(Component.text("Shift + 우클릭 · 좌클릭하면"));
-        assertEquals("Shift + \ueba1 · \ueba0 누르면", plain(lore));
+        assertEquals("Shift + \ueba1 · \ueba0 좌클릭하면", plain(lore));
         assertEquals(lore, ClickHints.decorate(lore));
+    }
+
+    @Test
+    void preservesInflectionsAndShortLabels() {
+        for (var ending :
+                new String[] {
+                    "으로", "해야", "해 봐", "해서", "하면", "해요", "하고", "한 뒤", "하세요", " 하여", " 해 주세요", " 한 뒤"
+                }) {
+            String raw = "주민에게 우클릭" + ending;
+            String expected = "주민에게 \ueba1 우클릭" + ending;
+            Component decorated = ClickHints.decorate(Component.text(raw));
+            assertEquals(expected, plain(decorated));
+            assertEquals(decorated, ClickHints.decorate(decorated));
+            Component formatted = MiniMessage.miniMessage().deserialize(ClickHints.template(raw));
+            assertEquals(expected, plain(ClickHints.decorate(formatted)));
+        }
+        assertEquals("\ueba0 · \ueba1", plain(ClickHints.decorate(Component.text("좌클릭 · 우클릭"))));
+        assertEquals(
+                "Shift+\ueba1 한 묶음", plain(ClickHints.decorate(Component.text("Shift+우클릭 한 묶음"))));
     }
 
     @Test

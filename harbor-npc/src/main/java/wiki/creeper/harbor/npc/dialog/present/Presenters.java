@@ -44,8 +44,11 @@ public final class Presenters {
     private final Set<UUID> openWindows = new HashSet<>();
     private static final String PAGE = "minecraft:item.book.page_turn";
 
-    private static void cue(Player p, String key, float volume, float pitch) {
-        HarborSounds.play(p, key, HarborSounds.Options.DEFAULT.withVolume(volume).withPitch(pitch));
+    private void cue(Player p, String key, float volume, float pitch) {
+        float level = npcs.balance().dialogCue(volume);
+        if (level > 0)
+            HarborSounds.play(
+                    p, key, HarborSounds.Options.DEFAULT.withVolume(level).withPitch(pitch));
     }
 
     // A quest handoff may close and reopen a view in the same tick.
@@ -73,12 +76,16 @@ public final class Presenters {
         Component cached;
         int until;
         int noteUntil;
+        int nextBlink;
+        boolean dimClose;
+        final ChoiceHotbar keys = new ChoiceHotbar();
 
         View(DialogueLayout layout, @Nullable Frame frame) {
             this.layout = layout;
             this.frame = frame;
             cached = layout.render();
             noteUntil = Bukkit.getCurrentTick() + 80;
+            nextBlink = Bukkit.getCurrentTick() + 12;
         }
 
         void remove() {
@@ -96,7 +103,7 @@ public final class Presenters {
 
     private static final String TALK = "harbor_dialogue:talk";
     private static final HarborSounds.Options VOICE =
-            HarborSounds.Options.DEFAULT.withSource(Sound.Source.NEUTRAL).withVolume(.23f);
+            HarborSounds.Options.DEFAULT.withSource(Sound.Source.NEUTRAL);
 
     private boolean higherVoice(NpcId npc) {
         return npcs.def(npc).map(NpcDef::skin).map(Skin::slim).orElse(false);
@@ -104,6 +111,13 @@ public final class Presenters {
 
     private String label(String key) {
         return DialogueLayout.plain(api.messages().get("npc.dialog." + key));
+    }
+
+    private Component questPrompt(NpcId npc) {
+        String key =
+                "npc.dialog.quest_prompts."
+                        + npc.id().path().substring(NpcId.PREFIX.length()).replace('/', '.');
+        return api.messages().get(api.messages().has(key) ? key : "npc.dialog.quest_hud");
     }
 
     public void show(Player player, Frame frame) {
@@ -131,7 +145,7 @@ public final class Presenters {
                         title,
                         quests ? label("option.quests") : "",
                         speaker,
-                        quests ? api.messages().get("npc.dialog.quest_hud") : line,
+                        quests ? questPrompt(frame.npc()) : line,
                         frame.choices(),
                         label("continue_hud"),
                         label("wheel_hud"),
@@ -184,15 +198,18 @@ public final class Presenters {
     }
 
     private void send(Player player, View view) {
+        view.keys.update(player.getInventory(), view.layout.numbered());
         api.ui().actionBar(player, view.cached);
         float pitch = view.layout.takePitch();
         if (pitch > 0 && HarborSounds.available(api.content().snapshot(), TALK)) {
-            HarborSounds.play(player, TALK, VOICE.withPitch(pitch));
+            float volume = npcs.balance().voiceVolume();
+            if (volume > 0)
+                HarborSounds.play(player, TALK, VOICE.withVolume(volume).withPitch(pitch));
         }
     }
 
     private void redraw(Player p, View view) {
-        view.cached = view.layout.render();
+        view.cached = view.layout.render(view.dimClose);
         view.noteUntil = Bukkit.getCurrentTick() + 80;
         send(p, view);
     }
@@ -208,12 +225,33 @@ public final class Presenters {
             redraw(player, view);
         } else if (view.frame != null) {
             if (view.layout.dismissOnly()) return true;
-            view.frame.onClick().accept(view.layout.index());
-            if (views.containsKey(player.getUniqueId())) {
-                if (view.frame.nextOnly()) cue(player, PAGE, .10f, 1.55f);
-                else cue(player, "harbor:ui.click", .36f, 1.08f);
-            }
+            choose(player, view, view.frame, view.layout.index());
         } else nextRemark(player, view);
+        return true;
+    }
+
+    private void choose(Player player, View view, Frame frame, int index) {
+        // A quest, gift or shop action must see the item held before the conversation.
+        view.keys.update(player.getInventory(), false);
+        frame.onClick().accept(index);
+        if (views.get(player.getUniqueId()) == view)
+            view.keys.update(player.getInventory(), view.layout.numbered());
+        if (views.containsKey(player.getUniqueId())) {
+            if (frame.nextOnly()) cue(player, PAGE, .10f, 1.55f);
+            else cue(player, "harbor:ui.click", .36f, 1.08f);
+        }
+    }
+
+    public boolean shortcut(Player player, int slot) {
+        View view = views.get(player.getUniqueId());
+        if (view == null
+                || view.frame == null
+                || !view.keys.active()
+                || slot < 0
+                || slot >= DialogueLayout.VISIBLE) return false;
+        int index = view.layout.choiceAt(slot);
+        if (index >= 0) choose(player, view, view.frame, index);
+        // Unoccupied number keys must never scroll to or trigger a different choice.
         return true;
     }
 
@@ -294,22 +332,33 @@ public final class Presenters {
 
     private void follow() {
         closeEndedWindows();
-        boolean updateAnchor = (Bukkit.getCurrentTick() & 1) == 0;
+        int tick = Bukkit.getCurrentTick();
+        boolean updateAnchor = (tick & 1) == 0;
         for (var entry : views.entrySet()) {
             View view = entry.getValue();
             boolean anchorDue = (updateAnchor || view.turn != null) && view.frame != null;
-            if (!anchorDue && !view.layout.typing()) continue;
+            boolean blink = view.frame != null && tick - view.nextBlink >= 0;
+            if (!anchorDue && !blink && !view.layout.typing()) continue;
             Player p = Bukkit.getPlayer(entry.getKey());
             if (p == null || p.isDead()) continue;
             if (anchorDue) anchor(p, view);
+            if (blink) {
+                view.dimClose = !view.dimClose;
+                view.nextBlink = tick + 12;
+            }
             if (view.layout.revealNext()) {
                 if (view.frame == null && !view.layout.typing()) view.until = deadline();
                 redraw(p, view);
+            } else if (blink) {
+                // Blinking is independent of speech sounds and the long tooltip's rotation timer.
+                view.cached = view.layout.render(view.dimClose);
+                api.ui().actionBar(p, view.cached);
             }
         }
     }
 
     private void release(Player player, View view) {
+        view.keys.update(player.getInventory(), false);
         if (view.lens != null) {
             var speed = player.getAttribute(Attribute.MOVEMENT_SPEED);
             if (speed != null) speed.removeModifier(zoom);

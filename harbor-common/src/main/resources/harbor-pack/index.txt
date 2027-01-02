@@ -198,6 +198,7 @@ assets/harbor/items/gear/cold_coat.json
 assets/harbor/items/gear/diving_helmet.json
 assets/harbor/items/gear/heat_boots.json
 assets/harbor/items/material/rpg_red_crab.json
+assets/harbor/items/story/reo_paper_boat.json
 assets/harbor/items/tool/bugnet.json
 assets/harbor/items/tool/bugnet_abyss.json
 assets/harbor/items/tool/bugnet_coral.json
@@ -306,6 +307,7 @@ assets/harbor/models/item/forge/workshop.json
 assets/harbor/models/item/forge/workshop_flash.json
 assets/harbor/models/item/forge/workshop_win.json
 assets/harbor/models/item/material/rpg_red_crab.json
+assets/harbor/models/item/story/reo_paper_boat.json
 assets/harbor/models/item/tool/bugnet.json
 assets/harbor/models/item/tool/bugnet_abyss.json
 assets/harbor/models/item/tool/bugnet_coral.json
@@ -925,6 +927,7 @@ assets/harbor/textures/font/settings/shader1.png
 assets/harbor/textures/font/speech/both.png
 assets/harbor/textures/font/speech/focus.png
 assets/harbor/textures/font/speech/keyf.png
+assets/harbor/textures/font/speech/keys.png
 assets/harbor/textures/font/speech/menu.png
 assets/harbor/textures/font/speech/menu1.png
 assets/harbor/textures/font/speech/menu2.png
@@ -1086,6 +1089,7 @@ assets/harbor/textures/item/forge/workshop.png
 assets/harbor/textures/item/forge/workshop_flash.png
 assets/harbor/textures/item/forge/workshop_win.png
 assets/harbor/textures/item/material/rpg_red_crab.png
+assets/harbor/textures/item/story/reo_paper_boat.png
 assets/harbor/textures/item/tool/bugnet.png
 assets/harbor/textures/item/tool/bugnet_abyss.png
 assets/harbor/textures/item/tool/bugnet_coral.png
@@ -1135,6 +1139,16 @@ assets/harbor/waypoint_style/quest.json
 assets/harbor/waypoint_style/quest_main.json
 assets/harbor/waypoint_style/quest_ready.json
 assets/harbor/waypoint_style/treasure.json
+assets/harbor_cinema/sounds.json
+assets/harbor_cinema/sounds/call.ogg
+assets/harbor_cinema/sounds/canvas.ogg
+assets/harbor_cinema/sounds/door.ogg
+assets/harbor_cinema/sounds/ice.ogg
+assets/harbor_cinema/sounds/lapping.ogg
+assets/harbor_cinema/sounds/latch.ogg
+assets/harbor_cinema/sounds/paper.ogg
+assets/harbor_cinema/sounds/surf.ogg
+assets/harbor_cinema/sounds/timber.ogg
 assets/harbor_dialogue/sounds.json
 assets/harbor_dialogue/sounds/dap.ogg
 assets/minecraft/models/builtin/entity.json

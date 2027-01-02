@@ -1,3 +1,12 @@
+npc:
+  cutscene:
+    arrival:
+      title: "<bold><gradient:#fff4cb:#78efda>크리퍼랜드</gradient></bold>"
+      subtitle: "<#fff2d4>첫 배가 곧 출발합니다"
+cast:
+  reo:
+    hello: "잠깐만요, 발밑에… 아, 다행이네요. 종이배를 밟을 뻔했어요. 출항하려면 G 키로 빠른 메뉴를 열고 ‘항구로 출항’을 눌러요."
+    reply_b: "어, 곧장 가네요! 잠깐만요, 줄 좀 잡아 주세요. 진짜 떠날 줄은 몰랐어요!"
 plaza:
   furniture:
     title: "나루의 가구 상점"

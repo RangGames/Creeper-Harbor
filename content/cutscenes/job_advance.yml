@@ -88,8 +88,16 @@
     - {t: 402, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 73}
   sounds:
     - {t: 0, sound: 'minecraft:block.water.ambient', volume: 0.4}
+    - {t: 15, sound: 'harbor_cinema:canvas', volume: 0.34, pitch: 1.12}
+    - {t: 39, sound: 'minecraft:block.wood.step', volume: 0.34, pitch: 0.91}
+    - {t: 65, sound: 'minecraft:block.wood.step', volume: 0.35, pitch: 1.03}
+    - {t: 89, sound: 'harbor_cinema:timber', volume: 0.43, pitch: 1.03}
+    - {t: 119, sound: 'harbor_cinema:canvas', volume: 0.3, pitch: 0.84}
+    - {t: 257, sound: 'minecraft:item.armor.equip_leather', volume: 0.48, pitch: 0.96}
+    - {t: 371, sound: 'minecraft:block.amethyst_block.chime', volume: 0.48, pitch: 1.24}
     - {t: 385, sound: 'harbor:ui.job_change'}
     - {t: 402, sound: 'minecraft:block.bell.use', volume: 0.5, pitch: 1.2}
+    - {t: 442, sound: 'harbor_cinema:surf', volume: 0.36, pitch: 1.1}
   duration: 513
   end: {return: origin}
   # 셰이더 연출: 따뜻한 오후 빛, 사선 와이프 전환, 전직 순간 금빛 섬광·원·빛기둥

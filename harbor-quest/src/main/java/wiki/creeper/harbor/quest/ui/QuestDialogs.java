@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.quest.ui;
 
+import static wiki.creeper.harbor.quest.ui.QuestDisplay.heading;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -453,13 +455,15 @@ public final class QuestDialogs {
 
     public void offer(Player player, QuestDef def, @Nullable NpcId npc, Consumer<Boolean> result) {
         if (npc != null) {
+            var pages = TaleStories.offer(engine(), player, def);
             speakOffer(
                     player,
                     def,
                     npc,
                     result,
-                    TaleStories.offer(engine(), player, def),
+                    pages,
                     QuestExchange.read(engine(), def).question(npc));
+            if (!pages.isEmpty()) q.offerScene(player, npc, def);
             return;
         }
         var display = QuestDisplay.capture(api, q, player, def, QuestState.AVAILABLE);
@@ -555,16 +559,6 @@ public final class QuestDialogs {
         summary.addAll(
                 QuestDisplay.capture(api, q, player, def, QuestState.AVAILABLE).conditions());
         confirm(player, def, npc, summary, result);
-    }
-
-    static Component heading(QuestDef def, Component title) {
-        var icon =
-                Component.text(
-                                def.main() ? "\ue354" : "\ue355",
-                                net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                        .font(net.kyori.adventure.key.Key.key("harbor:status"))
-                        .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
-        return Component.textOfChildren(icon, Component.space(), title);
     }
 
     private void confirm(

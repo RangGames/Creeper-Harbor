@@ -1,0 +1,11 @@
+{
+  "call": { "sounds": ["harbor_cinema:call"] },
+  "canvas": { "sounds": ["harbor_cinema:canvas"] },
+  "door": { "sounds": ["harbor_cinema:door"] },
+  "ice": { "sounds": ["harbor_cinema:ice"] },
+  "lapping": { "sounds": ["harbor_cinema:lapping"] },
+  "latch": { "sounds": ["harbor_cinema:latch"] },
+  "paper": { "sounds": ["harbor_cinema:paper"] },
+  "surf": { "sounds": ["harbor_cinema:surf"] },
+  "timber": { "sounds": ["harbor_cinema:timber"] }
+}

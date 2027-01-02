@@ -501,6 +501,8 @@ npc:
     timeout_seconds: 300
     option_distance: 6
     click_cooldown_ticks: 10
+    voice_volume: 0.46         # 글자가 나타날 때 나는 목소리 (0~1)
+    cue_multiplier: 1.6        # 대화창 열기·넘기기·선택·닫기 효과음 배율
     # 대화 방식 (추가 제안, 모두 제안값). dialog · hologram · title · chat · actionbar.
     # npcs.yml dialog_style과 dialogs/*.yml 노드 style이 이 값보다 앞선다
     default_style: dialog

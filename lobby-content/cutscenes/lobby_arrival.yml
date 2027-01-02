@@ -1,0 +1,41 @@
+# 첫 배 · 광장 네 상점 사이(-100, 104, -35)를 따라 동쪽 일출을 향한다.
+- id: cutscene/lobby_arrival
+  world: harbor_main
+  skippable: always
+  time: 23250
+  weather: clear
+  duration: 200
+  end: {return: origin}
+  camera:
+    # 지붕 위에서 광장 중심으로 나선형 하강
+    - {t: 0, pos: [-100, 139, -47], yaw: 0, pitch: 71}
+    - {t: 16, pos: [-103, 137, -46.6], yaw: -14.5, pitch: 70}
+    - {t: 32, pos: [-107.6, 131, -43.7], yaw: -41, pitch: 65}
+    - {t: 48, pos: [-109.6, 124, -39], yaw: -67, pitch: 58}
+    - {t: 60, pos: [-109, 121, -36], yaw: -84, pitch: 52}
+    # 바닥 가까이에서 같은 방향으로 이어지는 컷
+    - {t: 61, pos: [-102, 105.2, -35], yaw: -84, pitch: 18}
+    - {t: 78, pos: [-100.6, 105.45, -34.9], yaw: -87, pitch: 8}
+    - {t: 94, pos: [-99.6, 106.5, -34.9], yaw: -90, pitch: -5}
+    - {t: 108, pos: [-99, 109, -35], yaw: -90, pitch: -13}
+    # 일출과 타이틀, 끝에서 천천히 정지
+    - {t: 125, pos: [-99, 115, -35], yaw: -90, pitch: -9}
+    - {t: 145, pos: [-100, 121, -35], yaw: -90, pitch: -3}
+    - {t: 170, pos: [-101, 124, -35], yaw: -90, pitch: 1}
+    - {t: 200, pos: [-101.3, 124.7, -35], yaw: -90, pitch: 2}
+  titles:
+    - {t: 126, title: npc.cutscene.arrival.title, subtitle: npc.cutscene.arrival.subtitle, fade_in: 13, stay: 40, fade_out: 14}
+  sounds:
+    - {t: 6, sound: 'minecraft:block.bell.resonate', volume: 0.38, pitch: 0.65}
+    - {t: 11, sound: 'harbor_cinema:surf', volume: 0.43, pitch: 1.12}
+    - {t: 55, sound: 'minecraft:entity.ender_dragon.flap', volume: 0.28, pitch: 0.85}
+    - {t: 57, sound: 'harbor_cinema:canvas', volume: 0.36, pitch: 0.93}
+    - {t: 64, sound: 'minecraft:block.water.ambient', volume: 0.5, pitch: 0.9}
+    - {t: 74, sound: 'harbor_cinema:timber', volume: 0.36, pitch: 1.23}
+    - {t: 104, sound: 'minecraft:item.trident.riptide_1', volume: 0.28, pitch: 0.75}
+    - {t: 126, sound: 'minecraft:block.bell.use', volume: 0.46, pitch: 0.85}
+    - {t: 132, sound: 'minecraft:block.amethyst_block.chime', volume: 0.65, pitch: 1.1}
+    - {t: 134, sound: 'harbor_cinema:surf', volume: 0.33, pitch: 1.15}
+  look: {letterbox: true, grade: '#ffd0a0', grade_strength: 0.28, grain: 0.06, vignette: 0.27, transition: fade, fade_in: 18, fade_out: 14, fade_color: '#061522'}
+  fx:
+    - {t: 122, cue: flash, color: '#ffe7b9', ticks: 10}

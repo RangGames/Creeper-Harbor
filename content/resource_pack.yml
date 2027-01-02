@@ -2875,6 +2875,7 @@ models:
   - harbor:rod/relic_swamp
   - harbor:rod/relic_void_sea
   - harbor:rod/void
+  - harbor:story/reo_paper_boat
   - harbor:tool/bugnet
   - harbor:tool/bugnet_abyss
   - harbor:tool/bugnet_coral
@@ -3210,6 +3211,15 @@ sounds:
   - harbor:ui.level_up
   - harbor:ui.mulbineul
   - harbor:ui.quest_complete
+  - harbor_cinema:call
+  - harbor_cinema:canvas
+  - harbor_cinema:door
+  - harbor_cinema:ice
+  - harbor_cinema:lapping
+  - harbor_cinema:latch
+  - harbor_cinema:paper
+  - harbor_cinema:surf
+  - harbor_cinema:timber
   - harbor_dialogue:talk
   - mahjong:mj.chi
   - mahjong:mj.dahai

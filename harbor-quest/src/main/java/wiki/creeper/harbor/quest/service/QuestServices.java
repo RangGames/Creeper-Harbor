@@ -25,6 +25,7 @@ import wiki.creeper.harbor.quest.logic.Progress;
 public final class QuestServices {
 
     private final QuestEngine engine;
+    private final ReoBoatScene boats;
     final Fieldwork fieldwork;
     private final RewardPayer payer;
     private final BoardManager board;
@@ -37,6 +38,7 @@ public final class QuestServices {
 
     private QuestServices(QuestEngine engine) {
         this.engine = engine;
+        this.boats = new ReoBoatScene(engine);
         this.fieldwork = new Fieldwork(engine);
         this.payer = new RewardPayer(engine);
         this.board = new BoardManager(engine);
@@ -118,7 +120,12 @@ public final class QuestServices {
                 .register(plugin, new QuestSeasonHook());
     }
 
+    public void offerScene(Player viewer, NpcId npc, QuestDef def) {
+        boats.show(viewer, npc, def.id());
+    }
+
     public void stop() {
+        boats.stop();
         board.cleanup();
         trackerBar.clear();
         locator.clear();
@@ -177,6 +184,7 @@ public final class QuestServices {
     }
 
     void forget(java.util.UUID uuid) {
+        boats.forget(uuid);
         fieldwork.forget(uuid);
         engine.forget(uuid);
         tracker.forget(uuid);

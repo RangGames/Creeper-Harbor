@@ -140,14 +140,22 @@
   sounds:
     - {t: 0, sound: 'minecraft:weather.rain', volume: 0.9}
     - {t: 14, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.6, pitch: 0.8}
+    - {t: 103, sound: 'harbor_cinema:canvas', volume: 0.38, pitch: 0.79}
     - {t: 203, sound: 'minecraft:block.fire.ambient', volume: 0.6, pitch: 0.8}
+    - {t: 218, sound: 'harbor_cinema:latch', volume: 0.5, pitch: 0.93}
+    - {t: 312, sound: 'minecraft:item.firecharge.use', volume: 0.25, pitch: 1.31}
     - {t: 392, sound: 'minecraft:entity.elder_guardian.ambient', volume: 0.5, pitch: 0.5}
+    - {t: 428, sound: 'harbor_cinema:surf', volume: 0.61, pitch: 0.83}
     - {t: 459, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.5, pitch: 0.6}
     - {t: 645, sound: 'minecraft:block.beacon.ambient', volume: 0.6, pitch: 1.6}
+    - {t: 694, sound: 'harbor_cinema:call', volume: 0.48, pitch: 1.11}
     - {t: 797, sound: 'minecraft:block.beacon.power_select', volume: 0.5, pitch: 1.4}
+    - {t: 799, sound: 'harbor_cinema:surf', volume: 0.46, pitch: 1.12}
     - {t: 945, sound: 'minecraft:entity.generic.explode', volume: 1.0, pitch: 0.6}
     - {t: 949, sound: 'minecraft:entity.lightning_bolt.thunder', volume: 0.8, pitch: 0.6}
+    - {t: 1032, sound: 'harbor_cinema:lapping', volume: 0.41, pitch: 0.8}
     - {t: 1054, sound: 'minecraft:weather.rain', volume: 0.3}
+    - {t: 1282, sound: 'harbor_cinema:call', volume: 0.34, pitch: 0.76}
   duration: 1418
   end: {return: origin}
   # 셰이더 연출: 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 번개와 초록 폭발 순간 섬광 · 임팩트 프레임

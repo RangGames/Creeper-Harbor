@@ -244,6 +244,60 @@
       ]
     },
     {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 142,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 128,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 114,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 100,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 86,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keys.png",
+      "height": 142,
+      "ascent": 72,
+      "chars": [
+        ""
+      ]
+    },
+    {
       "type": "space",
       "advances": {
         "": 0.125,

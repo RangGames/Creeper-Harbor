@@ -170,15 +170,25 @@
     - {t: 1242, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, fade_in: 20, stay: 122, fade_out: 20}
   sounds:
     - {t: 0, sound: 'minecraft:ambient.basalt_deltas.mood', volume: 0.3, pitch: 1.4}
+    - {t: 32, sound: 'harbor_cinema:door', volume: 0.56, pitch: 0.87}
+    - {t: 51, sound: 'harbor_cinema:door', volume: 0.46, pitch: 0.78}
+    - {t: 174, sound: 'harbor_cinema:timber', volume: 0.37, pitch: 0.8}
+    - {t: 239, sound: 'harbor_cinema:timber', volume: 0.44, pitch: 1.13}
     - {t: 270, sound: 'minecraft:block.ladder.step', volume: 0.6}
     - {t: 290, sound: 'minecraft:block.ladder.step', volume: 0.6}
     - {t: 344, sound: 'minecraft:block.ladder.step', volume: 0.6}
     - {t: 364, sound: 'minecraft:block.ladder.step', volume: 0.6}
+    - {t: 514, sound: 'harbor_cinema:canvas', volume: 0.28, pitch: 0.86}
+    - {t: 775, sound: 'harbor_cinema:surf', volume: 0.31, pitch: 0.8}
+    - {t: 1030, sound: 'harbor_cinema:latch', volume: 0.48, pitch: 0.93}
     - {t: 1053, sound: 'minecraft:block.beacon.ambient', volume: 0.8, pitch: 0.8}
+    - {t: 1153, sound: 'minecraft:item.firecharge.use', volume: 0.4, pitch: 0.72}
     - {t: 1161, sound: 'minecraft:block.beacon.activate', volume: 1.0}
     - {t: 1164, sound: 'minecraft:block.bell.resonate', volume: 0.7, pitch: 0.8}
     - {t: 1242, sound: 'minecraft:block.bell.resonate', volume: 0.38, pitch: 0.94}
+    - {t: 1302, sound: 'harbor_cinema:surf', volume: 0.44, pitch: 0.98}
     - {t: 1405, sound: 'minecraft:block.bell.use', volume: 0.5, pitch: 0.7}
+    - {t: 1508, sound: 'harbor_cinema:call', volume: 0.34, pitch: 0.88}
   duration: 1593
   end: {return: origin}
   # 셰이더 연출: 노을빛 주황 색보정. t 1161에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·빛줄기)
