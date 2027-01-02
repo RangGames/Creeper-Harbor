@@ -15,7 +15,7 @@ plugins {
 val gameModules =
     listOf(
         "jobs", "fishing", "collection", "npc", "quest", "economy",
-        "world", "boss", "season", "shop", "wildlife", "skript", "web", "mahjong", "social",
+        "world", "boss", "season", "shop", "wildlife", "skript", "web", "support", "mahjong", "social",
     )
 
 fun Configuration.pluginJarAttributes(shadowed: Boolean) {

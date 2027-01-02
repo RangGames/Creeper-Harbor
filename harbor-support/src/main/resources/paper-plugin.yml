@@ -1,0 +1,8 @@
+name: Harbor-Support
+version: '${version}'
+main: wiki.creeper.harbor.support.HarborSupportPlugin
+api-version: '${apiVersion}'
+dependencies:
+  server:
+    Harbor-Core: {load: BEFORE, required: true, join-classpath: true}
+    Harbor-Quest: {load: BEFORE, required: true, join-classpath: true}

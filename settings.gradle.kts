@@ -50,6 +50,7 @@ include(
     "harbor-wildlife",
     "harbor-skript",
     "harbor-web",
+    "harbor-support",
     "harbor-mahjong",
     "harbor-social",
     "harbor-tools",
